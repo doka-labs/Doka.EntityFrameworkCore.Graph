@@ -10,8 +10,7 @@ public sealed class GraphDatabaseImagesTests
     public void Resolve_RepositoryCompose_RetainsAllFourteenPinnedImages()
     {
         // Arrange
-        using var stream = typeof(GraphDatabaseImages).Assembly
-                .GetManifestResourceStream("Doka.Graph.DatabaseImages")
+        using var stream = typeof(GraphDatabaseImages).Assembly.GetManifestResourceStream("Doka.Graph.DatabaseImages")
             ?? throw new InvalidOperationException("The shared image resource was not embedded in the test assembly.");
 
         using var reader = new StreamReader(stream);

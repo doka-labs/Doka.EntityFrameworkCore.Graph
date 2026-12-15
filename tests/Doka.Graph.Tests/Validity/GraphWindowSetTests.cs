@@ -171,8 +171,7 @@ public sealed partial class GraphWindowSetTests
     private static bool RawContains(
         GraphTimeWindow window,
         DateTime instant
-    ) => (window.Start is null || window.Start <= instant)
-        && (window.End is null || instant < window.End);
+    ) => (window.Start is null || window.Start <= instant) && (window.End is null || instant < window.End);
 
     /// <summary>Evaluates the expected membership directly from a bit mask.</summary>
     private static bool[] MaskMembership(
@@ -246,9 +245,7 @@ public sealed partial class GraphWindowSetTests
             if (index > 0)
             {
                 Assert.True(
-                    set[index - 1].End is { } previousEnd
-                    && window.Start is { } nextStart
-                    && previousEnd < nextStart);
+                    set[index - 1].End is { } previousEnd && window.Start is { } nextStart && previousEnd < nextStart);
             }
         }
     }

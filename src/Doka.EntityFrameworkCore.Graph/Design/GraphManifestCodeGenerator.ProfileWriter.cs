@@ -135,8 +135,7 @@ internal static partial class GraphManifestCodeGenerator
             [
                 shape.Format, shape.Document, shape.DigestHex, _descriptor
                     .StorageChecks
-                    .Select(check =>
-                        new object?[] { check.EntityName, check.Sql.ToArray() })
+                    .Select(check => new object?[] { check.EntityName, check.Sql.ToArray() })
                     .ToArray(),
             ];
 
@@ -181,8 +180,7 @@ internal static partial class GraphManifestCodeGenerator
                         _descriptor.StorageShape?.DigestHex,
                         _descriptor
                             .StorageChecks
-                            .Select(check =>
-                                new object?[] { check.EntityName, check.Sql.ToArray() })
+                            .Select(check => new object?[] { check.EntityName, check.Sql.ToArray() })
                             .ToArray(),
                     }
                     : null,

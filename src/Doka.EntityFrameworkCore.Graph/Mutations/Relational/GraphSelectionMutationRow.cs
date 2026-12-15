@@ -12,8 +12,7 @@ internal sealed record GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>(
 {
     /// <summary>Reads the immutable selection by its stored sequence after closing each native reader.</summary>
     internal static async
-        IAsyncEnumerable<GraphRelationalRows<GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>>
-        ReadPagesAsync(
+        IAsyncEnumerable<GraphRelationalRows<GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>> ReadPagesAsync(
             GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> staged,
             GraphExecutionScope execution,
             [EnumeratorCancellation] CancellationToken cancellationToken
@@ -28,13 +27,11 @@ internal sealed record GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>(
             .GetConstructors()
             .Single();
 
-        var selector = Expression.Lambda<Func<Dictionary<string, object>,
-            GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>>(
-            Expression.New(
-                constructor,
-                relation.Selector.Body,
-                sequence),
-            row);
+        var selector =
+            Expression
+                .Lambda<Func<Dictionary<string, object>, GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>>>(
+                    Expression.New(constructor, relation.Selector.Body, sequence),
+                    row);
 
         long after = 0;
 

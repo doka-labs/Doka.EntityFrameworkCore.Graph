@@ -47,9 +47,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             var active = await host
                 .Set<MaintenanceNode>()
                 .AsNoTracking()
-                .CountAsync(
-                    row => row.Active,
-                    cancellationToken);
+                .CountAsync(row => row.Active, cancellationToken);
 
             RequireExactLedger(saved, active, commands, driverCommands, snapshot);
 

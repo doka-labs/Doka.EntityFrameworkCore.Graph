@@ -21,8 +21,7 @@ internal static class GraphDurationPreparation
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sections.Length; index++)
         {
-            var raw = sections[index]
-                ?? throw new GraphDurationException(GraphDurationFailureReason.InvalidSection);
+            var raw = sections[index] ?? throw new GraphDurationException(GraphDurationFailureReason.InvalidSection);
 
             var function = GraphDurationTemplatePreparation.Interpret(raw, policy, out var window);
 
@@ -121,10 +120,7 @@ internal static class GraphDurationPreparation
         // WHY: Two affine functions agreeing at two distinct ticks are the same function. On one
         // shared tick only their exact raw values matter; equal rounded durations alone are insufficient.
         if (overlapEnd - next.Range.StartInclusive != 1
-            || !GraphDurationArithmetic.EqualAt(
-                in previous.Function,
-                in next.Function,
-                next.Range.StartInclusive))
+            || !GraphDurationArithmetic.EqualAt(in previous.Function, in next.Function, next.Range.StartInclusive))
         {
             throw new GraphDurationException(GraphDurationFailureReason.ConflictingSections);
         }

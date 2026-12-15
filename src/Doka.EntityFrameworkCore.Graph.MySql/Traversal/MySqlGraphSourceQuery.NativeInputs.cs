@@ -24,9 +24,7 @@ internal static partial class MySqlGraphSourceQuery
                 "A native input root requires its actual bound source and ordinary query provider.");
         }
 
-        var table = new MySqlGraphMutationTable(
-            source.Metadata,
-            binding.Context.GetService<ISqlGenerationHelper>());
+        var table = new MySqlGraphMutationTable(source.Metadata, binding.Context.GetService<ISqlGenerationHelper>());
 
         var parameters = new List<MySqlGraphParameter>(uses.Count);
         var predicate = NativeInputSqlRootPredicate(table, "p", inputs, uses, parameters);

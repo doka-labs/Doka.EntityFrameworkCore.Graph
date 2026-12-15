@@ -48,8 +48,7 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
             .ConfigureAwait(false);
 
         var shape = GraphRelationalAdjacencyShape.For(
-            adjacency.StorageShape
-            ?? throw Invalid("The captured adjacency layout has no complete storage shape."));
+            adjacency.StorageShape ?? throw Invalid("The captured adjacency layout has no complete storage shape."));
 
         var reader = new GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey>(source, session, 0);
         var joined = reader.ActiveGenerationQuery(shape);
@@ -57,11 +56,7 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
         // WHY: The native join binds publication and complete generation evidence in one bounded
         // statement. The private owner is published only after that same-view observation succeeds.
         using var rows = await GraphRelationalRows<ActiveGeneration>
-            .ReadAsync(
-                joined,
-                session.Execution,
-                2,
-                cancellationToken)
+            .ReadAsync(joined, session.Execution, 2, cancellationToken)
             .ConfigureAwait(false);
 
         session.Validate(session.Execution, cancellationToken);

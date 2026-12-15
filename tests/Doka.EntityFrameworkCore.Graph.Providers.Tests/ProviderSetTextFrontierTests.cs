@@ -140,9 +140,8 @@ public sealed class ProviderSetTextFrontierTests
 
         // Act
         var results = await (forward
-                ? scope.OutgoingNeighborsOf("A")
-                : scope.IncomingNeighborsOf("B"))
-            .ToListAsync(cancellationToken);
+            ? scope.OutgoingNeighborsOf("A")
+            : scope.IncomingNeighborsOf("B")).ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -187,8 +186,9 @@ public sealed class ProviderSetTextFrontierTests
             .WithReachabilityDelta(delta)
             .WithDirectChanges()
             .ExecuteAsync(
-                async (_, writeCancellationToken) =>
-                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, writeCancellationToken),
+                async (_, writeCancellationToken) => await host.SaveGraphHostChangesAsync(
+                    host.SaveChangesAsync,
+                    writeCancellationToken),
                 async (effects, readCancellationToken) =>
                 {
                     added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count;
@@ -218,8 +218,9 @@ public sealed class ProviderSetTextFrontierTests
         bool journal = false
     )
     {
-        var options = new DbContextOptionsBuilder()
-            .UseSqlite("Data Source=:memory:;Pooling=False", native => native.UseGraphs())
+        var options = new DbContextOptionsBuilder().UseSqlite(
+                "Data Source=:memory:;Pooling=False",
+                native => native.UseGraphs())
             .Options;
 
         var host = journal

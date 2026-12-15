@@ -143,8 +143,8 @@ public sealed partial class GraphFailureContractTests
         const GraphRollbackDisposition disposition = GraphRollbackDisposition.Unknown;
 
         // Act
-        var error = Record.Exception(() =>
-            GraphFailures.AttachCompletedBoundary(null!, disposition, Array.Empty<Exception>()));
+        var error = Record.Exception(()
+            => GraphFailures.AttachCompletedBoundary(null!, disposition, Array.Empty<Exception>()));
 
         // Assert
         var failure = Assert.IsType<ArgumentNullException>(error);
@@ -155,8 +155,7 @@ public sealed partial class GraphFailureContractTests
     public void AttachCompletedBoundary_Cancellation_RemainsTheSameOriginalWithItsTokenStackAndAttachedCleanup()
     {
         // Arrange
-        using var cancellation =
-            CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         cancellation.Cancel();
         var primary = Assert.IsType<OperationCanceledException>(

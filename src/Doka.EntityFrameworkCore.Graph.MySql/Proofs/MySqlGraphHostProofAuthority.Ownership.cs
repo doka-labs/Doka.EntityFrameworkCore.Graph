@@ -77,8 +77,8 @@ internal sealed partial class MySqlGraphHostProofAuthority
             ?.LeaveFrame(this);
 
         /// <summary>Checks the exact live epoch and existing frame before forward work.</summary>
-        internal void Validate() => (_owner ?? throw new ObjectDisposedException(nameof(FrameRegistration)))
-            .Validate(this);
+        internal void Validate()
+            => (_owner ?? throw new ObjectDisposedException(nameof(FrameRegistration))).Validate(this);
 
         /// <summary>Lends the existing frame to an admitted rental while retaining its physical gate.</summary>
         internal EfLoan BeginEfChild(

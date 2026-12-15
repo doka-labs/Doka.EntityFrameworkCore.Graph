@@ -52,8 +52,7 @@ internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
     internal DbTransaction? NativeTransaction { get; }
 
     /// <summary>Gets one collision-resistant private savepoint name belonging to this native rental.</summary>
-    internal string NativeHealthSavepoint => field
-        ??= "doka_g_health_"
+    internal string NativeHealthSavepoint => field ??= "doka_g_health_"
         + Guid
             .NewGuid()
             .ToString("N", CultureInfo.InvariantCulture);

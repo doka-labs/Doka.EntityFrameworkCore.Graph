@@ -40,10 +40,7 @@ public sealed partial class GraphNativeInstalledStageOracleTests
         Assert.Equal(
             1L,
             Convert.ToInt64(
-                await ScalarAsync(
-                    administrator,
-                    "SELECT @@innodb_deadlock_detect",
-                    cancellationToken),
+                await ScalarAsync(administrator, "SELECT @@innodb_deadlock_detect", cancellationToken),
                 CultureInfo.InvariantCulture));
 
         await using var first = new MySqlConnection(transport.ConnectionString);

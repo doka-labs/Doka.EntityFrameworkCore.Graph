@@ -88,8 +88,7 @@ public sealed partial class GraphMutationScopeTests
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         await HostBeforeAsync(context, cancellationToken);
         var options = new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) };
-        var execution =
-            new GraphExecutionScope(options, clock, observations: null, cancellationToken: operation.Token);
+        var execution = new GraphExecutionScope(options, clock, observations: null, cancellationToken: operation.Token);
 
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(

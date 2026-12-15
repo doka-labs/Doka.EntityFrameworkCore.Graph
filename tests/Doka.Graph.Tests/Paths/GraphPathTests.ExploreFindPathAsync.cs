@@ -6,10 +6,11 @@ public sealed partial class GraphPathTests
     public async Task ExploreFindPathAsync_CompleteWitness_FitsAtTheExactCombinedSearchAndOutputCapacity()
     {
         // Arrange
-        var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
-        {
-            BatchSize = 1,
-        };
+        var source =
+            new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
+            {
+                BatchSize = 1,
+            };
 
         var traversal = new GraphTraversal<string, int, int>(source);
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 10 };

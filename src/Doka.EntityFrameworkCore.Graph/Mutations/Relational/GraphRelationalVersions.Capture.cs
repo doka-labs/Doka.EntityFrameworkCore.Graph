@@ -19,19 +19,10 @@ internal static partial class GraphRelationalVersions
             GraphVersionRole.Instance => await InstanceAsync(store, cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Node when ownerKey is not null => await GraphRelationalMutationRows
-                .FindNodeAsync(
-                    store,
-                    store.GraphKey,
-                    ownerKey,
-                    cancellationToken)
+                .FindNodeAsync(store, store.GraphKey, ownerKey, cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Edge when ownerKey is not null => await GraphRelationalMutationRows
-                .FindAsync(
-                    store,
-                    store.GraphKey,
-                    GraphSourceKind.Edge,
-                    ownerKey,
-                    cancellationToken)
+                .FindAsync(store, store.GraphKey, GraphSourceKind.Edge, ownerKey, cancellationToken)
                 .ConfigureAwait(false),
             _ => throw new ArgumentException("A version requires its complete logical owner key."),
         };
@@ -71,8 +62,7 @@ internal static partial class GraphRelationalVersions
 
         if (owner is not null
             && (role is GraphVersionRole.Node
-                || (store.Binding.Descriptor.IsMultigraph
-                    && role is GraphVersionRole.Edge)))
+                || (store.Binding.Descriptor.IsMultigraph && role is GraphVersionRole.Edge)))
         {
             logical =
             [
@@ -92,11 +82,7 @@ internal static partial class GraphRelationalVersions
                 .ConfigureAwait(false);
 
             using var from = await GraphRelationalMutationExecutor
-                .RequiredNodeAsync(
-                    store,
-                    store.GraphKey,
-                    first,
-                    cancellationToken)
+                .RequiredNodeAsync(store, store.GraphKey, first, cancellationToken)
                 .ConfigureAwait(false);
 
             using var to = await GraphRelationalMutationExecutor
@@ -124,10 +110,8 @@ internal static partial class GraphRelationalVersions
             owner is null
                 ? []
                 : Address(owner),
-            pair.Version
-            ?? throw Invalid("The selected owner has no complete version component."),
-            pair.Incarnation
-            ?? throw Invalid("The selected owner has no complete incarnation component."),
+            pair.Version ?? throw Invalid("The selected owner has no complete version component."),
+            pair.Incarnation ?? throw Invalid("The selected owner has no complete incarnation component."),
             instanceIncarnation,
             logical,
             kind);
@@ -243,9 +227,7 @@ internal static partial class GraphRelationalVersions
         row.Source.Metadata.Name,
         property.Name,
         Address(row),
-        Provider(
-            property.GetRelationalTypeMapping(),
-            row.Value(property)));
+        Provider(property.GetRelationalTypeMapping(), row.Value(property)));
 
     private static ReadOnlyCollection<GraphVersionField> Address(
         GraphRelationalMutationRow row

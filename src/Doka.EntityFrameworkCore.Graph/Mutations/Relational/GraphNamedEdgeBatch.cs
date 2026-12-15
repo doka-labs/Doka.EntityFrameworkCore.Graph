@@ -68,8 +68,8 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
             return null;
         }
 
-        var nodes = definition.Sources.Single(source =>
-            source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+        var nodes = definition.Sources.Single(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
         if (GraphIndependentEdgePlan.Scalar(nodes.GraphKey) is not { } scope
             || GraphIndependentEdgePlan.Scalar(nodes.Key) is not { } node
@@ -106,8 +106,8 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
             || plan.Source.CreationProperties.Any(column => assigned.Contains(column.Property.Metadata)
                 ? !column.CanAssignForNativeInsert
                 : !column.CanOmitForNativeInsert)
-            || !assigned.All(property =>
-                plan.Source.CreationProperties.Any(item => item.Property.Metadata == property)))
+            || !assigned.All(property
+                => plan.Source.CreationProperties.Any(item => item.Property.Metadata == property)))
         {
             return null;
         }
@@ -214,9 +214,7 @@ internal sealed class GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>
 
             _binding.Descriptor.Rules.ValidateEdge(
                 kind,
-                EqualityComparer<TNodeKey>.Default.Equals(
-                    structure.Source,
-                    structure.Target));
+                EqualityComparer<TNodeKey>.Default.Equals(structure.Source, structure.Target));
 
             var endpoints = (structure.Source, structure.Target);
             if (_originals.TryAdd(key, endpoints))

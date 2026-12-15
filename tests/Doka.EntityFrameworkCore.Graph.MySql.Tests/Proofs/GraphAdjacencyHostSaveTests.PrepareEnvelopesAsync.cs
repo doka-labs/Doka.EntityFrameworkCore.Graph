@@ -29,15 +29,19 @@ public sealed partial class GraphAdjacencyHostSaveTests
                 Enabled = true,
             });
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         using var plan = GraphHostMutationPlan.Create(context, execution);
         plan.CaptureEntries();
         var binding = GraphBinding.Create(context, typeof(GraphLocalEdgeMutationTests.LocalGraph));
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var baseline = execution.RetainedRecords!.Value;
@@ -48,8 +52,8 @@ public sealed partial class GraphAdjacencyHostSaveTests
         // Act
         using (var transition = new MySqlGraphAdjacencyHostSave(frame, plan, _ => binding))
         {
-            failure = await Record.ExceptionAsync(async () =>
-                await transition.PrepareEnvelopesAsync(null, cancellationToken));
+            failure = await Record.ExceptionAsync(async ()
+                => await transition.PrepareEnvelopesAsync(null, cancellationToken));
         }
 
         var after = execution.RetainedRecords;

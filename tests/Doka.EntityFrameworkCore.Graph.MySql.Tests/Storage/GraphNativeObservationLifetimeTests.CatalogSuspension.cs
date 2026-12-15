@@ -20,11 +20,9 @@ public sealed partial class GraphNativeObservationLifetimeTests
         internal int Calls { get; private set; }
         internal DbDataReader? NativeReader { get; private set; }
 
-        internal TaskCompletionSource<bool> Entered { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal TaskCompletionSource<bool> Release { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,

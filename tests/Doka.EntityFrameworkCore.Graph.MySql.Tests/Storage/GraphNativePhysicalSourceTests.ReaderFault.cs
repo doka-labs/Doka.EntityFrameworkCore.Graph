@@ -33,9 +33,8 @@ public sealed partial class GraphNativePhysicalSourceTests
         internal int PayloadCalls { get; private set; }
         internal int ManagedReads => _observations.Sum(observation => observation.ReadCalls);
 
-        internal bool WrapperDisposed => _observations.Count
-            > 0
-            && _observations.All(observation => observation.Disposed);
+        internal bool WrapperDisposed
+            => _observations.Count > 0 && _observations.All(observation => observation.Disposed);
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
@@ -61,8 +60,7 @@ public sealed partial class GraphNativePhysicalSourceTests
                     fake.Rows.Add(1);
 
                     return ValueTask.FromResult(
-                        InterceptionResult<DbDataReader>.SuppressWithResult(
-                            fake.CreateDataReader()));
+                        InterceptionResult<DbDataReader>.SuppressWithResult(fake.CreateDataReader()));
                 }
 
                 command.CommandText = "SELECT 1";

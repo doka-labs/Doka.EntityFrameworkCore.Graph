@@ -15,8 +15,8 @@ public sealed partial class GraphRecurrenceObservationTests
         execution.Retain(1, GraphRetainedRole.SourceCursor);
         var cursor = await source.OpenAsync(new GraphTickRange(0, 8), execution, TestContext.Current.CancellationToken);
         GraphJourneyWindowBatch? output = null;
-        var error = await Record.ExceptionAsync(async () =>
-            output = await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => output = await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);
@@ -66,8 +66,9 @@ public sealed partial class GraphRecurrenceObservationTests
         // Act
         execution.Retain(1, GraphRetainedRole.SourceCursor);
         var cursor = await source.OpenAsync(new GraphTickRange(0, 8), execution, TestContext.Current.CancellationToken);
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);
@@ -119,8 +120,9 @@ public sealed partial class GraphRecurrenceObservationTests
             execution,
             TestContext.Current.CancellationToken);
 
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);

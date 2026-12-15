@@ -30,10 +30,7 @@ public sealed partial class GraphHostProofPreparerProtocolTests
         // Act
         var actual = executor.ExecuteAsync(batches, connection, cancellationToken);
         int? result = null;
-        var error = await Record.ExceptionAsync(async () =>
-        {
-            result = await actual;
-        });
+        var error = await Record.ExceptionAsync(async () => { result = await actual; });
 
         // Assert
         Assert.Same(task, actual);

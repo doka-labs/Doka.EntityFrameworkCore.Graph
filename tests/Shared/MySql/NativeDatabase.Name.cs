@@ -105,8 +105,9 @@ internal sealed partial class NativeDatabase
 
         // WHY: EF's explicit-root contract requires singleton interceptors in DI, while its immutable
         // options comparison still provides the exact native/Graph profile identity for root reuse.
-        var profile = new DbContextOptionsBuilder<NativeContext>(builder.Options)
-            .AddInterceptors(NativeCommandProbe.SharedMaterialization, NativeCommandProbe.SharedCompilation);
+        var profile = new DbContextOptionsBuilder<NativeContext>(builder.Options).AddInterceptors(
+            NativeCommandProbe.SharedMaterialization,
+            NativeCommandProbe.SharedCompilation);
 
         if (interceptor is ISingletonInterceptor)
         {
@@ -228,11 +229,7 @@ internal sealed partial class NativeDatabase
                 command.Parameters.Add(
                     property
                         .GetRelationalTypeMapping()
-                        .CreateParameter(
-                            command,
-                            name,
-                            value,
-                            property.IsNullable));
+                        .CreateParameter(command, name, value, property.IsNullable));
             }
 
             // WHY: Initial/adversarial rows precede the independently constructed coverage oracle.

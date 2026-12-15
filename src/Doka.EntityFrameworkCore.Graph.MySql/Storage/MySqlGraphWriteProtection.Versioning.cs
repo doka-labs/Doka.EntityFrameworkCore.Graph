@@ -85,10 +85,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 continue;
             }
 
-            var row = await CaptureVersionInstanceAsync(
-                    source,
-                    SourceCapturePhase.BeforeSource,
-                    cancellationToken)
+            var row = await CaptureVersionInstanceAsync(source, SourceCapturePhase.BeforeSource, cancellationToken)
                 .ConfigureAwait(false);
 
             if (row is not null)

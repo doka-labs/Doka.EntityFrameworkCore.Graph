@@ -54,20 +54,17 @@ internal static partial class GraphModelCompiler
                 .ToArray(),
             adjacency
                 .Endpoints
-                .SelectMany(endpoint => endpoint.Uses.Select(use =>
-                    new GraphAdjacencyEndpointWitnessDescriptor(
-                        endpoint.Slot,
-                        endpoint.Source.Path,
-                        endpoint.PrincipalEntity.Name,
-                        StoreObjectIdentifier.Create(
-                            endpoint.PrincipalEntity,
-                            StoreObjectType.Table)!.Value,
-                        CaptureKey(endpoint.Source.Key, facts)!,
-                        Tuple(use.Principal),
-                        Tuple(use.Witness),
-                        Tuple(use.Equality),
-                        endpoint.SelectedKind,
-                        use.Side)))
+                .SelectMany(endpoint => endpoint.Uses.Select(use => new GraphAdjacencyEndpointWitnessDescriptor(
+                    endpoint.Slot,
+                    endpoint.Source.Path,
+                    endpoint.PrincipalEntity.Name,
+                    StoreObjectIdentifier.Create(endpoint.PrincipalEntity, StoreObjectType.Table)!.Value,
+                    CaptureKey(endpoint.Source.Key, facts)!,
+                    Tuple(use.Principal),
+                    Tuple(use.Witness),
+                    Tuple(use.Equality),
+                    endpoint.SelectedKind,
+                    use.Side)))
                 .ToArray());
     }
 
@@ -84,8 +81,7 @@ internal static partial class GraphModelCompiler
             (IProperty)property,
             facts
                 ?.Properties
-                .Where(item => item.EntityName == property.DeclaringType.Name
-                    && item.PropertyName == property.Name)
+                .Where(item => item.EntityName == property.DeclaringType.Name && item.PropertyName == property.Name)
                 .ToArray()
             ?? []);
 
@@ -155,8 +151,7 @@ internal static partial class GraphModelCompiler
                 : Property(source.EdgeKind),
             source
                 .Order
-                .Select(order =>
-                    new GraphOrderDescriptor(Property(order.Property), order.Descending))
+                .Select(order => new GraphOrderDescriptor(Property(order.Property), order.Descending))
                 .ToArray(),
             roles,
             source.PrivateProofs,

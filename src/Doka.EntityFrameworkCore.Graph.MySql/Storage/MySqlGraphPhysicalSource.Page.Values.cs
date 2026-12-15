@@ -188,12 +188,7 @@ internal static partial class MySqlGraphPhysicalSource
                     Array.Clear(provider);
                 }
 
-                GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        Frame.Boundary,
-                        Frame.Execution,
-                        1,
-                        primary));
+                GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, 1, primary));
 
                 throw;
             }

@@ -34,8 +34,7 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
         var after = Mapping(target);
         var unchanged = before == after && (_factory is null || Owner(source) == Owner(target));
 
-        if (unchanged
-            && (before is null || operations.Count == 0))
+        if (unchanged && (before is null || operations.Count == 0))
         {
             return operations;
         }
@@ -61,8 +60,8 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
         {
             // WHY: Leading design-time guard operations must remain first. Only table operations
             // or provider SQL can touch the mapped objects before the target journal is installed.
-            var firstChange = builder.Operations.FindIndex(static operation =>
-                operation is ITableMigrationOperation or SqlOperation);
+            var firstChange =
+                builder.Operations.FindIndex(static operation => operation is ITableMigrationOperation or SqlOperation);
 
             var removal = new MigrationBuilder(MySqlGraphOperationQualification.ProviderName);
             Append(removal, previous, source, remove: true);
@@ -97,8 +96,8 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
             return;
         }
 
-        var original = services.Last(static item =>
-            !item.IsKeyedService && item.ServiceType == typeof(IMigrationsModelDiffer));
+        var original = services.Last(static item
+            => !item.IsKeyedService && item.ServiceType == typeof(IMigrationsModelDiffer));
 
         // WHY: Keep the original in DI so that it retains its disposal owner. The unkeyed wrapper must
         // remain last for subsequent provider and migration decorators in either registration order.
@@ -133,7 +132,8 @@ internal sealed class MySqlGraphJournalMigrationsDiffer : IMigrationsModelDiffer
 
     private static string? Owner(
         IRelationalModel? model
-    ) => model?.Model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)?.Value as string;
+    ) => model?.Model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)
+        ?.Value as string;
 
     private void Append(
         MigrationBuilder builder,

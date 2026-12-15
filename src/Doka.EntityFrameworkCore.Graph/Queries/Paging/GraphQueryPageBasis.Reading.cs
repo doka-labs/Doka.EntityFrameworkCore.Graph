@@ -103,8 +103,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
             .FindMapping(typeof(long))!;
 
         command.Parameters.Add(
-            new GraphRelationalWorkspaceParameter("take", mapping, (long)request.Take, false)
-                .Create(command));
+            new GraphRelationalWorkspaceParameter("take", mapping, (long)request.Take, false).Create(command));
 
         var skip = request is GraphPageRequest.Offset offset
             ? offset.Skip

@@ -71,14 +71,10 @@ internal sealed class CalendarPatternCursor
         switch (_rule.Pattern)
         {
             case GraphCalendarPattern.Daily daily:
-                return TryDate(
-                    anchor.Ticks
-                    + (Int128)Position * daily.IntervalDays * TimeSpan.TicksPerDay,
-                    out date);
+                return TryDate(anchor.Ticks + (Int128)Position * daily.IntervalDays * TimeSpan.TicksPerDay, out date);
             case GraphCalendarPattern.Weekly weekly:
                 return TryDate(
-                    _firstWeeklyTicks
-                    + (Int128)Position * weekly.IntervalWeeks * 7 * TimeSpan.TicksPerDay,
+                    _firstWeeklyTicks + (Int128)Position * weekly.IntervalWeeks * 7 * TimeSpan.TicksPerDay,
                     out date);
             case GraphCalendarPattern.Monthly monthly:
                 var monthIndex = (Int128)(anchor.Year - 1) * 12
@@ -193,8 +189,10 @@ internal sealed class CalendarPatternCursor
         var lower = coverageStart - latestBoundary;
         var firstPeriodStart = rule.Pattern switch
         {
-            GraphCalendarPattern.Monthly =>
-                new DateTime(rule.AnchorLocalDate.Year, rule.AnchorLocalDate.Month, 1).Ticks,
+            GraphCalendarPattern.Monthly => new DateTime(
+                rule.AnchorLocalDate.Year,
+                rule.AnchorLocalDate.Month,
+                1).Ticks,
             GraphCalendarPattern.Yearly => new DateTime(rule.AnchorLocalDate.Year, 1, 1).Ticks,
             GraphCalendarPattern.Weekly => _firstWeeklyTicks,
             _ => rule.AnchorLocalDate.Ticks,

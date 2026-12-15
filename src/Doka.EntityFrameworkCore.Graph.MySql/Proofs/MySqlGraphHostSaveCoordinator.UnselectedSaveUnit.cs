@@ -68,11 +68,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             witness.RequireFor(scope);
 
             if (_runtime is { } runtime
-                && MySqlGraphMutationBoundaryRunner.IsQualifiedNativeHostAbort(
-                    scope,
-                    boundary,
-                    witness,
-                    runtime))
+                && MySqlGraphMutationBoundaryRunner.IsQualifiedNativeHostAbort(scope, boundary, witness, runtime))
             {
                 return ValueTask.FromResult(MySqlGraphMutationReconciliation.NativeHostAborted);
             }

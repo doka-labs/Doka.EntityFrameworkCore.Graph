@@ -154,10 +154,10 @@ internal sealed partial class MySqlGraphWriteProtection
             kind);
 
         if (source.Key!.Properties.Count == 0
-            || source.Key.Properties.Any(property =>
-                !values.ContainsKey(property.Metadata)
-                && source.CreationProperties.All(creation =>
-                    !(ReferenceEquals(creation.Property.Metadata, property.Metadata)
+            || source.Key.Properties.Any(property
+                => !values.ContainsKey(property.Metadata)
+                && source.CreationProperties.All(creation
+                    => !(ReferenceEquals(creation.Property.Metadata, property.Metadata)
                         && creation.CanOmitForNativeInsert))))
         {
             return null;

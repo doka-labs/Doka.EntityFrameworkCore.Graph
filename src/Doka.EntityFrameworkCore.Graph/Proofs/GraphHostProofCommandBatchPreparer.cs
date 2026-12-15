@@ -116,8 +116,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
         }
     }
 
-    private sealed class CheckedBatches
-        : IEnumerable<ModificationCommandBatch>
+    private sealed class CheckedBatches : IEnumerable<ModificationCommandBatch>
     {
         private readonly IList<IUpdateEntry>? _entries;
 
@@ -249,8 +248,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
     }
 
     // WHY: The EF Core or BCL member this mirrors declares object in its signature.
-    private sealed class CheckedEnumerator
-        : IEnumerator<ModificationCommandBatch>
+    private sealed class CheckedEnumerator : IEnumerator<ModificationCommandBatch>
     {
         private readonly IEnumerator<ModificationCommandBatch> _inner;
         private readonly CheckedBatches _source;

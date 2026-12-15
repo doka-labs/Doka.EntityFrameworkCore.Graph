@@ -20,23 +20,20 @@ public sealed partial class RoutingJourneyConsumerTests
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 20),
             RoutingConsumerSeed.Link(12, 1, 4, seconds: 20, rule: GraphEdgeAvailabilityRule.Throughout));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(11)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)), cancellationToken);
 
         await writer
             .Edge(12)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)), cancellationToken);
 
         // Act
         var departure = await RoutingConsumerSeed
@@ -53,9 +50,7 @@ public sealed partial class RoutingJourneyConsumerTests
         await writer
             .Edge(12)
             .Availability
-            .ExtendAsync(
-                RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(20)),
-                cancellationToken);
+            .ExtendAsync(RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(20)), cancellationToken);
 
         var inclusiveArrival = await RoutingConsumerSeed
             .Journey(host)

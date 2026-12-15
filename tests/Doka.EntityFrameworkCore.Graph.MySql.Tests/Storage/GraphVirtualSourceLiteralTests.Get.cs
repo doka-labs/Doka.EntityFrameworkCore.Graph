@@ -40,8 +40,7 @@ public sealed partial class GraphVirtualSourceLiteralTests
             operationCancellationToken: TestContext.Current.CancellationToken);
 
         await using var restored = new NativeContext(
-            new DbContextOptionsBuilder<NativeContext>(options)
-                .UseModel(model)
+            new DbContextOptionsBuilder<NativeContext>(options).UseModel(model)
                 .Options);
 
         // Act

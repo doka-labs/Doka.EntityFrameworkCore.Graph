@@ -39,9 +39,7 @@ internal static partial class MySqlGraphObservedQueryPlan
             return MySqlGraphSourceQuery.Select<T>(root, Expression.Lambda(value, row));
         }
 
-        return MySqlGraphSourceQuery.Select<T>(
-            plan.Grouped,
-            Expression.Lambda(plan.Lower(value), plan.Group));
+        return MySqlGraphSourceQuery.Select<T>(plan.Grouped, Expression.Lambda(plan.Lower(value), plan.Group));
     }
 
     /// <summary>Preserves the actual base row while resolving observed predicates through native aggregates.</summary>
@@ -96,18 +94,12 @@ internal static partial class MySqlGraphObservedQueryPlan
             {
                 equal = Expression.AndAlso(
                     equal,
-                    MySqlGraphProjection.Equal(
-                        MySqlGraphProjection.Property(outer, locator[index]),
-                        keys[index]));
+                    MySqlGraphProjection.Equal(MySqlGraphProjection.Property(outer, locator[index]), keys[index]));
             }
 
             return MySqlGraphSourceQuery.Where(
                 root,
-                Expression.Lambda(
-                    MySqlGraphSourceQuery.Any(
-                        filtered,
-                        Expression.Lambda(equal, plan.Group)),
-                    outer));
+                Expression.Lambda(MySqlGraphSourceQuery.Any(filtered, Expression.Lambda(equal, plan.Group)), outer));
         }
 
         var selected = Expression.Call(
@@ -122,10 +114,9 @@ internal static partial class MySqlGraphObservedQueryPlan
 
     private static LambdaExpression Lambda(
         Expression expression
-    ) => (LambdaExpression)(
-        expression is UnaryExpression { NodeType: ExpressionType.Quote } quote
-            ? quote.Operand
-            : expression);
+    ) => (LambdaExpression)(expression is UnaryExpression { NodeType: ExpressionType.Quote } quote
+        ? quote.Operand
+        : expression);
 
     private static Expression Apply(
         LambdaExpression lambda,

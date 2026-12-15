@@ -12,8 +12,8 @@ internal sealed class GraphNodeIndexProjectionBinding<TResult>
         GraphNodeIndexDescriptor index,
         GraphRelationalReadPlatform platform,
         Func<TResult, GraphKeyDescriptor, object?[]> splitNodeKey,
-        Func<GraphRelationalReadSession, GraphExecutionScope, CancellationToken,
-            IAsyncEnumerable<TResult>> readInSession
+        Func<GraphRelationalReadSession, GraphExecutionScope, CancellationToken, IAsyncEnumerable<TResult>>
+            readInSession
     )
     {
         Host = host;
@@ -35,6 +35,6 @@ internal sealed class GraphNodeIndexProjectionBinding<TResult>
     /// <summary>Splits the typed node key of one result into the mapped values of the given key descriptor.</summary>
     internal Func<TResult, GraphKeyDescriptor, object?[]> SplitNodeKey { get; }
 
-    internal Func<GraphRelationalReadSession, GraphExecutionScope, CancellationToken,
-        IAsyncEnumerable<TResult>> ReadInSession { get; }
+    internal Func<GraphRelationalReadSession, GraphExecutionScope, CancellationToken, IAsyncEnumerable<TResult>>
+        ReadInSession { get; }
 }

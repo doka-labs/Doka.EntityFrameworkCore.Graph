@@ -126,12 +126,7 @@ internal static partial class MySqlGraphPhysicalSource
             {
                 range = new Range(frame, metadata, prefix, alternative, locator);
                 var opened = await MySqlGraphNativeProtectionRead
-                    .OpenRangeAsync(
-                        frame,
-                        range.Table,
-                        range._prefix,
-                        cancellationToken,
-                        range._alternative)
+                    .OpenRangeAsync(frame, range.Table, range._prefix, cancellationToken, range._alternative)
                     .ConfigureAwait(false);
 
                 read = opened.Read;

@@ -149,8 +149,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                 host,
                 "BenchmarkNodes",
                 [("Id", (long)node), ("GraphId", 7L)],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         (long, long, long, decimal)[] edges = Domain == "decimal-promotion"
@@ -183,8 +182,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                             : 1L),
                     ("SignedDecimalCost", row.Item4),
                 ],
-                cancellationToken
-            );
+                cancellationToken);
         }
     }
 
@@ -202,11 +200,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
 
         for (var node = 1L; node <= last; node++)
         {
-            await BenchmarkSeed.InsertAsync(
-                host,
-                "BenchmarkNodes",
-                [("Id", node), ("GraphId", 7L)],
-                cancellationToken);
+            await BenchmarkSeed.InsertAsync(host, "BenchmarkNodes", [("Id", node), ("GraphId", 7L)], cancellationToken);
         }
 
         // WHY: Each pair of signed steps costs exactly one. The independent nonnegative role defaults
@@ -301,8 +295,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                         Domain == "direct"
                             ? 2L
                             : 4L)
-                    .MinimumAsync(
-                        cancellationToken: callbackCancellationToken);
+                    .MinimumAsync(cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -317,8 +310,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                 var result = await graph
                     .WithCosts(GraphBenchmarkModel.DecimalCost)
                     .PathsBetween(1L, 4L)
-                    .MinimumAsync(
-                        cancellationToken: callbackCancellationToken);
+                    .MinimumAsync(cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -333,8 +325,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                 var result = await graph
                     .WithCosts(GraphBenchmarkModel.SignedDecimalCost)
                     .PathsBetween(1L, 4L)
-                    .MinimumAsync(
-                        cancellationToken: callbackCancellationToken);
+                    .MinimumAsync(cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -358,13 +349,11 @@ public class WeightedBenchmarks : NativeBenchmarkCase
             var signed = await scope
                 .WithCosts(GraphBenchmarkModel.SignedCost)
                 .PathsBetween(1L, target)
-                .MinimumAsync(
-                    cancellationToken: callbackCancellationToken);
+                .MinimumAsync(cancellationToken: callbackCancellationToken);
 
             return new CostObservation(signed.Outcome, signed.Path?.Cost, signed.Path?.Path.Count ?? 0);
         },
-        cancellationToken
-    );
+        cancellationToken);
 
     /// <summary>Describes a single input shared by the measured reference and candidate methods.</summary>
     public sealed record Scenario

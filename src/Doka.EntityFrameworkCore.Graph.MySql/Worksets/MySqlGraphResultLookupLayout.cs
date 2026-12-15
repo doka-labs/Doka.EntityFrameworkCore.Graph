@@ -116,13 +116,10 @@ internal static class MySqlGraphResultLookupLayout
                     "; ",
                     row
                         .GetIndexes()
-                        .Select(candidate =>
-                            candidate.GetDatabaseName()
+                        .Select(candidate
+                            => candidate.GetDatabaseName()
                             + "("
-                            + string.Join(
-                                ",",
-                                candidate.Properties.Select(property =>
-                                    property.Name))
+                            + string.Join(",", candidate.Properties.Select(property => property.Name))
                             + ") unique="
                             + candidate.IsUnique));
 

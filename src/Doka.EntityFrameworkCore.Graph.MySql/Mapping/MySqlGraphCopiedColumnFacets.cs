@@ -33,8 +33,7 @@ internal static class MySqlGraphCopiedColumnFacets
 
         foreach (var annotation in destination
             .GetAnnotations()
-            .Where(annotation =>
-                annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+            .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                 || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
             .ToArray())
         {

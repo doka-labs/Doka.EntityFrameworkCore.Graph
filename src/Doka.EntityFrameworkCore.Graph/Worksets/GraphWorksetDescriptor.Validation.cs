@@ -7,8 +7,7 @@ internal sealed partial class GraphWorksetDescriptor
     )
     {
         ValidateQueryHeader();
-        var key = sources.FirstOrDefault(source =>
-                source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+        var key = sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             ?.Key;
 
         if (key is null)
@@ -100,9 +99,7 @@ internal sealed partial class GraphWorksetDescriptor
         var owner = Model.FindEntityType(OwnerEntityName)!;
         var physicalScope = RequireInstalledScope(owner, graph);
         var identity = physicalScope
-            .Concat(
-                key.Components.Select((_, index) =>
-                    "K" + index.ToString(CultureInfo.InvariantCulture)))
+            .Concat(key.Components.Select((_, index) => "K" + index.ToString(CultureInfo.InvariantCulture)))
             .ToArray();
 
         foreach (var name in new[] { VisitedEntityName, CurrentEntityName, NextEntityName })
@@ -117,9 +114,7 @@ internal sealed partial class GraphWorksetDescriptor
         GraphKeyDescriptor? graph
     )
     {
-        var scope = (graph?.Components.Select((_, index) =>
-                    "G" + index.ToString(CultureInfo.InvariantCulture))
-                ?? [])
+        var scope = (graph?.Components.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture)) ?? [])
             .Prepend("OperationId")
             .ToArray();
 

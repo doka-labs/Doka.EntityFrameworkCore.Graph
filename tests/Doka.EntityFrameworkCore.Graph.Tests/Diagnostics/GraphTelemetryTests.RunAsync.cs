@@ -23,8 +23,8 @@ public sealed partial class GraphTelemetryTests
             GraphTelemetryOperation.Path,
             "Microsoft.EntityFrameworkCore.Sqlite",
             cancellationToken,
-            static (expectedCancellationToken, operationCancellationToken) =>
-                Task.FromResult(expectedCancellationToken == operationCancellationToken),
+            static (expectedCancellationToken, operationCancellationToken)
+                => Task.FromResult(expectedCancellationToken == operationCancellationToken),
             null,
             cancellationToken);
 
@@ -45,8 +45,7 @@ public sealed partial class GraphTelemetryTests
             GraphTelemetryOperation.Reachability,
             "Doka.EntityFrameworkCore.MySql",
             original,
-            static (task, _) =>
-                task,
+            static (task, _) => task,
             null,
             TestContext.Current.CancellationToken);
 
@@ -65,15 +64,13 @@ public sealed partial class GraphTelemetryTests
         var original = new InvalidOperationException(secret);
 
         // Act
-        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            GraphOperationDiagnostics.RunAsync(
-                GraphTelemetryOperation.EdgeEnsure,
-                secret,
-                original,
-                static (error, _) =>
-                    Task.FromException<int>(error),
-                null,
-                TestContext.Current.CancellationToken));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => GraphOperationDiagnostics.RunAsync(
+            GraphTelemetryOperation.EdgeEnsure,
+            secret,
+            original,
+            static (error, _) => Task.FromException<int>(error),
+            null,
+            TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(original, failure);
@@ -145,8 +142,7 @@ public sealed partial class GraphTelemetryTests
             GraphTelemetryOperation.Reachability,
             "Microsoft.EntityFrameworkCore.Sqlite",
             reused,
-            static (error, _) =>
-                Task.FromException<bool>(error),
+            static (error, _) => Task.FromException<bool>(error),
             null,
             TestContext.Current.CancellationToken));
 
@@ -190,9 +186,7 @@ public sealed partial class GraphTelemetryTests
         var activity = Assert.Single(listener.Activities);
         Assert.Equal("partial", activity.GetTagItem("graph.outcome"));
         Assert.Equal(expectedBudget, activity.GetTagItem("graph.budget"));
-        var count = Assert.Single(
-            listener.Measurements,
-            item => item.Name == GraphTelemetry.OperationsInstrumentName);
+        var count = Assert.Single(listener.Measurements, item => item.Name == GraphTelemetry.OperationsInstrumentName);
 
         Assert.Equal(1, count.Value);
         Assert.Contains(
@@ -218,19 +212,18 @@ public sealed partial class GraphTelemetryTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await Assert.ThrowsAsync<GraphBudgetExceededException>(() =>
-            GraphOperationDiagnostics.RunAsync(
-                GraphTelemetryOperation.Reachability,
-                "Microsoft.EntityFrameworkCore.Sqlite",
-                execution,
-                static (scope, _) =>
-                {
-                    scope.AcquireTransition();
+        var failure = await Assert.ThrowsAsync<GraphBudgetExceededException>(() => GraphOperationDiagnostics.RunAsync(
+            GraphTelemetryOperation.Reachability,
+            "Microsoft.EntityFrameworkCore.Sqlite",
+            execution,
+            static (scope, _) =>
+            {
+                scope.AcquireTransition();
 
-                    return Task.FromResult(false);
-                },
-                null,
-                TestContext.Current.CancellationToken));
+                return Task.FromResult(false);
+            },
+            null,
+            TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(GraphStopReason.TransitionLimit, failure.StopReason);
@@ -250,15 +243,13 @@ public sealed partial class GraphTelemetryTests
         await cancellation.CancelAsync();
 
         // Act
-        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            GraphOperationDiagnostics.RunAsync(
-                GraphTelemetryOperation.Journey,
-                "Microsoft.EntityFrameworkCore.Sqlite",
-                0,
-                static (_, operationCancellationToken) =>
-                    Task.FromCanceled<int>(operationCancellationToken),
-                null,
-                cancellation.Token));
+        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GraphOperationDiagnostics.RunAsync(
+            GraphTelemetryOperation.Journey,
+            "Microsoft.EntityFrameworkCore.Sqlite",
+            0,
+            static (_, operationCancellationToken) => Task.FromCanceled<int>(operationCancellationToken),
+            null,
+            cancellation.Token));
 
         // Assert
         Assert.Equal(cancellation.Token, failure.CancellationToken);
@@ -283,19 +274,18 @@ public sealed partial class GraphTelemetryTests
             GraphTelemetryOperation.Group,
             "Microsoft.EntityFrameworkCore.Sqlite",
             5,
-            static (value, operationCancellationToken) =>
-                GraphOperationDiagnostics.RunAsync(
-                    GraphTelemetryOperation.EdgeEnsure,
-                    "Microsoft.EntityFrameworkCore.Sqlite",
-                    value,
-                    static (child, childCancellationToken) =>
-                    {
-                        childCancellationToken.ThrowIfCancellationRequested();
+            static (value, operationCancellationToken) => GraphOperationDiagnostics.RunAsync(
+                GraphTelemetryOperation.EdgeEnsure,
+                "Microsoft.EntityFrameworkCore.Sqlite",
+                value,
+                static (child, childCancellationToken) =>
+                {
+                    childCancellationToken.ThrowIfCancellationRequested();
 
-                        return Task.FromResult(child + 1);
-                    },
-                    null,
-                    operationCancellationToken),
+                    return Task.FromResult(child + 1);
+                },
+                null,
+                operationCancellationToken),
             null,
             TestContext.Current.CancellationToken);
 

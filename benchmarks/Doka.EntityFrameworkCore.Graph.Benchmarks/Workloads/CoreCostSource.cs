@@ -117,10 +117,7 @@ internal sealed class CoreCostSource<TCost> : IGraphCostReadSource<string, int, 
         execution.Checkpoint(cancellationToken);
 
         return ValueTask.FromResult<IGraphCostEdgeCursor<int, int, TCost>>(
-            new CostCursor(
-                Rows(canonicalNode, direction),
-                direction == GraphTraversalDirection.Reverse,
-                execution));
+            new CostCursor(Rows(canonicalNode, direction), direction == GraphTraversalDirection.Reverse, execution));
     }
 
     private CoreCostEdge<TCost>[] Rows(

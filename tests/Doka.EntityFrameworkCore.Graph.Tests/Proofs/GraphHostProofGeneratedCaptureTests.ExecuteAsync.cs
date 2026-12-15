@@ -65,8 +65,10 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
 
         // Act
         var error = asynchronous
-            ? await Record.ExceptionAsync(() =>
-                executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken))
+            ? await Record.ExceptionAsync(() => executor.ExecuteAsync(
+                [],
+                connection,
+                TestContext.Current.CancellationToken))
             : Record.Exception(() => executor.Execute([], connection));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
@@ -118,8 +120,10 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
         var connection = fixture.Context.GetService<IRelationalConnection>();
 
         // Act
-        var error = await Record.ExceptionAsync(() =>
-            executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(() => executor.ExecuteAsync(
+            [],
+            connection,
+            TestContext.Current.CancellationToken));
 
         var retained = attempt.Execution.RetainedRecords;
 
@@ -221,8 +225,10 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
 
         // Act
         var error = asynchronous
-            ? await Record.ExceptionAsync(() =>
-                executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken))
+            ? await Record.ExceptionAsync(() => executor.ExecuteAsync(
+                [],
+                connection,
+                TestContext.Current.CancellationToken))
             : Record.Exception(() => executor.Execute([], connection));
 
         // Assert

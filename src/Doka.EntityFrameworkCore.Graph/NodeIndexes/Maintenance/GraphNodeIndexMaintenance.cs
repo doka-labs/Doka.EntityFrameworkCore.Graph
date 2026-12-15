@@ -63,8 +63,11 @@ internal static class GraphNodeIndexMaintenance
             new GraphReference<TGraphKey>(host.ReferenceDomain, graphKey.Require<TGraphKey>()),
             null);
 
-        var binding =
-            new GraphNodeIndexBinding<TGraphKey, TNodeKey>(execution, index.Name, index.Kind, index.SortKeyType);
+        var binding = new GraphNodeIndexBinding<TGraphKey, TNodeKey>(
+            execution,
+            index.Name,
+            index.Kind,
+            index.SortKeyType);
 
         GraphNodeIndexStoredGeneration? active = null;
 
@@ -132,20 +135,15 @@ internal static class GraphNodeIndexMaintenance
         else
         {
             using var published = await GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
-                .BuildOrderedAsync<TSortKey>(
-                    binding,
-                    session,
-                    active,
-                    cancellationToken)
+                .BuildOrderedAsync<TSortKey>(binding, session, active, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
 
     private sealed class Dispatch
     {
-        private readonly Dictionary<GraphNodeIndexDescriptor,
-            Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey, GraphRelationalReadSession,
-                bool, CancellationToken, Task>> _publishers = new();
+        private readonly Dictionary<GraphNodeIndexDescriptor, Func<GraphBinding, GraphNodeIndexDescriptor,
+            GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, Task>> _publishers = new();
 
         internal Dispatch(
             GraphModelDescriptor definition
@@ -166,8 +164,8 @@ internal static class GraphNodeIndexMaintenance
 
                 _publishers.Add(
                     index,
-                    typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor,
-                        GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, Task>>());
+                    typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey,
+                        GraphRelationalReadSession, bool, CancellationToken, Task>>());
             }
         }
 

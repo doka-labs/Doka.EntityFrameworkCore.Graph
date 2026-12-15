@@ -70,11 +70,7 @@ internal static partial class MySqlGraphSetPopulation
         var property = plan.OriginalSource.GraphKey!.Properties[0].Metadata;
         MySqlGraphParameter[] parameters =
         [
-            new(
-                "population_scope",
-                property.GetRelationalTypeMapping(),
-                protection.GraphKey.UntypedValue,
-                false),
+            new("population_scope", property.GetRelationalTypeMapping(), protection.GraphKey.UntypedValue, false),
         ];
 
         return ScalarAsync(protection, plan.StructureSql("@population_scope"), parameters, cancellationToken);

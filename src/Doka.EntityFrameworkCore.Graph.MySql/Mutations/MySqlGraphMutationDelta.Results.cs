@@ -86,8 +86,10 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
             source,
             target);
 
-        var selector = Expression.Lambda<Func<Dictionary<string, object>,
-            GraphReachabilityChange<TGraphKey, TNodeKey>>>(output, row);
+        var selector =
+            Expression.Lambda<Func<Dictionary<string, object>, GraphReachabilityChange<TGraphKey, TNodeKey>>>(
+                output,
+                row);
 
         var kind = added
             ? GraphDirectEdgeChangeKind.Added
@@ -108,9 +110,7 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
                 Expression.Property(change, nameof(GraphReachabilityChange<,>.Target)));
 
             relation = relation.Where(
-                Expression.Lambda<Func<GraphReachabilityChange<TGraphKey, TNodeKey>, bool>>(
-                    body,
-                    change));
+                Expression.Lambda<Func<GraphReachabilityChange<TGraphKey, TNodeKey>, bool>>(body, change));
         }
 
         return relation;

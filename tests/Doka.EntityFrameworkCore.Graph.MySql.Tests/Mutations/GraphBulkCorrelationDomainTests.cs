@@ -157,8 +157,8 @@ public sealed class GraphBulkCorrelationDomainTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => operation.ExecuteWithReferencesAsync(
-            async (references, callbackCancellationToken) =>
-                created = await references.LongCountAsync(callbackCancellationToken),
+            async (references, callbackCancellationToken)
+                => created = await references.LongCountAsync(callbackCancellationToken),
             cancellationToken));
 
         // Assert

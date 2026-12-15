@@ -61,12 +61,16 @@ public sealed class GraphNativeFiniteScratchOwnershipTests
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var boundary = new MySqlGraphMutationBoundary();
-        await using var scope =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var scope = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         var owner = new MySqlGraphNativeMetadataReader(scope);
-        var scratch =
-            await owner.WorksetContextAsync("SELECT CAST(0 AS UNSIGNED) AS `n`, 0 AS `v` LIMIT 0", cancellationToken);
+        var scratch = await owner.WorksetContextAsync(
+            "SELECT CAST(0 AS UNSIGNED) AS `n`, 0 AS `v` LIMIT 0",
+            cancellationToken);
 
         var address = MySqlGraphTemporaryWorkspace.RoleAddress(scratch, "finite");
         var sql = mode == 0

@@ -111,9 +111,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: Private addresses may share graph and owner coordinates or use a fixed literal slot.
         // Their authoritative origin layout supplies scope; a fabricated inverse graph key does not.
         return new DatabaseImageScope(
-            GraphRelationalMutationPhysicalSources.Get(
-                Binding.Descriptor,
-                binding.Source.Metadata),
+            GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, binding.Source.Metadata),
             values);
     }
 
@@ -161,9 +159,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
             predicate = Expression.AndAlso(
                 predicate,
-                GraphRelationalSourceQuery.Any(
-                    DatabaseImageRoot(parent),
-                    Expression.Lambda(match, parentRow)));
+                GraphRelationalSourceQuery.Any(DatabaseImageRoot(parent), Expression.Lambda(match, parentRow)));
         }
 
         return GraphRelationalSourceQuery.Where(root, Expression.Lambda(predicate, row));

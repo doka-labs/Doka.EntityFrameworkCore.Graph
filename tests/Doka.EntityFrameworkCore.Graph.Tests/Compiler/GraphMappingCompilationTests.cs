@@ -12,8 +12,7 @@ public sealed class GraphMappingCompilationTests
         using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
         """;
 
-    private const string Positive =
-        """
+    private const string Positive = """
         public static class PositiveControl
         {
             public static object Bind(MappingContext context)
@@ -77,9 +76,7 @@ public sealed class GraphMappingCompilationTests
         _output.WriteLine("Positive control: exit=" + positive.ExitCode + Environment.NewLine + positive.Output);
         var positiveReference = positive
             .Load()
-            .GetType("PositiveControl")!
-            .GetMethod("Bind")!
-            .Invoke(null, [context]);
+            .GetType("PositiveControl")!.GetMethod("Bind")!.Invoke(null, [context]);
 
         var result = await compiler.CompileAsync(
             new Dictionary<string, string>
@@ -159,9 +156,7 @@ public sealed class GraphMappingCompilationTests
         _output.WriteLine(variant + ": compile exit=" + result.ExitCode + Environment.NewLine + result.Output);
         var configure = result
             .Load()
-            .GetType("InvalidMappingControl")!
-            .GetMethod("Configure")!
-            .CreateDelegate<Action<ModelBuilder>>();
+            .GetType("InvalidMappingControl")!.GetMethod("Configure")!.CreateDelegate<Action<ModelBuilder>>();
 
         using var fixture = new OfflineModelFixture();
         await using var context = fixture.Create(configure);

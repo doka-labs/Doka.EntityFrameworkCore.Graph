@@ -50,8 +50,7 @@ public class JourneyBenchmarks : NativeBenchmarkCase
             ("nonfifo", true) => 20,
             _ => 60,
         },
-        cancellationToken
-    );
+        cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -265,8 +264,7 @@ public class JourneyBenchmarks : NativeBenchmarkCase
 
             var result = Fastest
                 ? await query.FastestAsync(cancellationToken: callbackCancellationToken)
-                : await query.EarliestArrivalAsync(
-                    cancellationToken: callbackCancellationToken);
+                : await query.EarliestArrivalAsync(cancellationToken: callbackCancellationToken);
 
             // WHY: Equal fastest duration/hops leaves departure unconstrained; validate the selected
             // optimum rather than imposing an unpromised earliest-arrival witness tie.
@@ -274,6 +272,5 @@ public class JourneyBenchmarks : NativeBenchmarkCase
                 ? result.Journey?.Duration.Ticks ?? -1
                 : result.Journey?.ArrivalUtc.Ticks ?? -1;
         },
-        cancellationToken
-    );
+        cancellationToken);
 }

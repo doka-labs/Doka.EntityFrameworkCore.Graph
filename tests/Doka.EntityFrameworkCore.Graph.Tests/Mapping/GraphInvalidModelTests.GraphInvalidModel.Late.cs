@@ -16,14 +16,11 @@ public sealed partial class GraphInvalidModelTests
             "s_models",
             BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var owners = (ConditionalWeakTable<
-            IConventionModel, GraphIndexOwnership.Ownership>)ownerField.GetValue(null)!;
+        var owners = (ConditionalWeakTable<IConventionModel, GraphIndexOwnership.Ownership>)ownerField.GetValue(null)!;
 
-        var checks = typeof(GraphConstraintReconciler)
-            .GetField(
-                "s_kindChecks",
-                BindingFlags.NonPublic | BindingFlags.Static)!
-            .GetValue(null)!;
+        var checks =
+            typeof(GraphConstraintReconciler).GetField("s_kindChecks", BindingFlags.NonPublic | BindingFlags.Static)!
+                .GetValue(null)!;
 
         var tryGetChecks = checks
             .GetType()
@@ -41,11 +38,9 @@ public sealed partial class GraphInvalidModelTests
                     .Property(row => row.Note)
                     .HasDefaultValue("before");
 
-                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                    .HasData(
-                        new GraphData<string?>("declared-default"),
-                        data => data
-                            .SetConstant(row => row.Note, "supplied"))));
+                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                    new GraphData<string?>("declared-default"),
+                    data => data.SetConstant(row => row.Note, "supplied"))));
             },
             conventions: conventions => conventions.Conventions.Add(provider => new MappingFinalizingProbe(model =>
             {
@@ -56,15 +51,11 @@ public sealed partial class GraphInvalidModelTests
                 var edge = ((IMutableModel)model).FindEntityType(typeof(BasicEdge))!;
                 if (changed == "endpoint")
                 {
-                    edge
-                        .FindProperty("FromId")!
-                        .SetColumnName("changed_from");
+                    edge.FindProperty("FromId")!.SetColumnName("changed_from");
                 }
                 else
                 {
-                    edge
-                        .FindProperty("Note")!
-                        .SetDefaultValue("after");
+                    edge.FindProperty("Note")!.SetDefaultValue("after");
                 }
             })));
 
@@ -130,11 +121,9 @@ public sealed partial class GraphInvalidModelTests
                     .Metadata
                     .SetValueComparer(comparer);
 
-                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                    .HasData(
-                        new GraphData<string?>("captured-comparer"),
-                        data => data
-                            .SetConstant(row => row.Note, "seed"))));
+                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                    new GraphData<string?>("captured-comparer"),
+                    data => data.SetConstant(row => row.Note, "seed"))));
             }
             else
             {

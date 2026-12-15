@@ -13,10 +13,7 @@ internal static partial class MySqlGraphEdgeWriter
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new CreateUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            input,
-            cancellationToken),
+        new CreateUnit<TGraphKey, TNodeKey, TEdgeKey>(request, input, cancellationToken),
         cancellationToken);
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
@@ -77,23 +74,19 @@ internal static partial class MySqlGraphEdgeWriter
         return (selected, structure);
     }
 
-    internal static async ValueTask<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphMutationBinding<TGraphKey> binding,
-            MySqlGraphWriteProtection protection,
-            MySqlGraphWriteProtection.ProtectedRow original,
-            CancellationToken cancellationToken
-        )
+    internal static async ValueTask<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ReferenceAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        MySqlGraphWriteProtection protection,
+        MySqlGraphWriteProtection.ProtectedRow original,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         var endpoints = await protection
-            .ReadOriginalEndpointsAsync(
-                original.Source,
-                original.Root,
-                original.Values,
-                cancellationToken)
+            .ReadOriginalEndpointsAsync(original.Source, original.Root, original.Values, cancellationToken)
             .ConfigureAwait(false);
 
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference = default;
@@ -120,8 +113,8 @@ internal static partial class MySqlGraphEdgeWriter
         return reference;
     }
 
-    private sealed class CreateUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        CreateUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey, EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -153,12 +146,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             Protection = await MySqlGraphWriteProtection
-                .GeneratedAsync(
-                    scope,
-                    _request,
-                    SourceGuard,
-                    OwnProtection,
-                    cancellationToken)
+                .GeneratedAsync(scope, _request, SourceGuard, OwnProtection, cancellationToken)
                 .ConfigureAwait(false);
 
             await MySqlGraphVersions
@@ -180,10 +168,9 @@ internal static partial class MySqlGraphEdgeWriter
             var affectedProofs = await RequireAffectedAsync(
                     selected,
                     values,
-                    static (input, property) =>
-                        input.TryGetValue(property, out var value)
-                            ? value
-                            : throw UnprotectedDomain(),
+                    static (input, property) => input.TryGetValue(property, out var value)
+                        ? value
+                        : throw UnprotectedDomain(),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -211,12 +198,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .PutOriginalAsync(
-                        Protection,
-                        selected,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .PutOriginalAsync(Protection, selected, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 

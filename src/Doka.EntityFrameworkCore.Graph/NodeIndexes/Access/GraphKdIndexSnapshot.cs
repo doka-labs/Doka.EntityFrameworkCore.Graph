@@ -340,10 +340,7 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable, IGr
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => Search(session)
-            .RadiusAsync(
-                point,
-                radius,
-                operationCancellationToken),
+            .RadiusAsync(point, radius, operationCancellationToken),
         cancellationToken);
 
     private IAsyncEnumerable<GraphKdMatch<TGraphKey, TNodeKey>> ReadRangeAsync(
@@ -356,10 +353,7 @@ public sealed class GraphKdIndexSnapshot<TGraphKey, TNodeKey> : IDisposable, IGr
         _binding.Platform,
         execution,
         (session, operationCancellationToken) => Search(session)
-            .RangeAsync(
-                lower,
-                upper,
-                operationCancellationToken),
+            .RangeAsync(lower, upper, operationCancellationToken),
         cancellationToken);
 
     private GraphNodeIndexKdSearch<TGraphKey, TNodeKey> Search(

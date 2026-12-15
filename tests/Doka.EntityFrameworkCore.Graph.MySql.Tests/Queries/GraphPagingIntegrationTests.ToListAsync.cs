@@ -27,8 +27,7 @@ public sealed partial class GraphPagingIntegrationTests
         {
             var replace = typeof(DbContextOptionsBuilder)
                 .GetMethods()
-                .Single(method =>
-                    method.Name == nameof(DbContextOptionsBuilder.ReplaceService)
+                .Single(method => method.Name == nameof(DbContextOptionsBuilder.ReplaceService)
                     && method.GetGenericArguments()
                         .Length
                     == 3);
@@ -42,8 +41,7 @@ public sealed partial class GraphPagingIntegrationTests
         }
         else
         {
-            options.ReplaceService<IQueryCompilationContextFactory,
-                OpaqueCompilationFactory>();
+            options.ReplaceService<IQueryCompilationContextFactory, OpaqueCompilationFactory>();
         }
 
         await using var context = new NativeContext(options.Options) { EngineVersion = database.Target.ServerVersion };
@@ -65,8 +63,9 @@ public sealed partial class GraphPagingIntegrationTests
 
         var hostCommands = database.Probe.Commands;
         using var observation = database.Probe.Observe();
-        var failure =
-            await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken));
+        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(
+            new GraphPageRequest.Offset(0, 2),
+            cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -83,9 +82,7 @@ public sealed partial class GraphPagingIntegrationTests
 
         Assert.Contains(
             hostCommands,
-            command => command.Sql.Contains(
-                "host-opaque-compilation-witness",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("host-opaque-compilation-witness", StringComparison.Ordinal));
 
         Assert.Equal(
             GraphQueryFailureReason.UnsupportedCombination,

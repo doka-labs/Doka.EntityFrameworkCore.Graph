@@ -74,15 +74,13 @@ public sealed partial class GraphNativeQualificationGapTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "`GapProjectedHosts`",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("`GapProjectedHosts`", StringComparison.Ordinal)
                 && command.Sql.Contains("`HostScope`", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Parameters.Any(parameter =>
-                parameter.Name.Contains("TenantId", StringComparison.Ordinal) && Equals(parameter.Value, 42L)));
+            command => command.Parameters.Any(parameter
+                => parameter.Name.Contains("TenantId", StringComparison.Ordinal) && Equals(parameter.Value, 42L)));
 
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Equal(0, database.Probe.OpenReaders);

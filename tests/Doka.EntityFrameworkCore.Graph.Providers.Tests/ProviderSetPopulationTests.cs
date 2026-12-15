@@ -82,8 +82,9 @@ public sealed class ProviderSetPopulationTests
         await using var host = database.CreateContext<PopulationContext>(options => new PopulationContext(options));
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await host.Database.OpenConnectionAsync(cancellationToken);
-        await using (var initial =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
+        await using (var initial = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken))
         {
             await GraphPopulationRegressionScenario.PrepareAsync(host, cancellationToken);
             await initial.CommitAsync(cancellationToken);
@@ -98,8 +99,9 @@ public sealed class ProviderSetPopulationTests
         // Act
         ulong replacement;
 
-        await using (var mutation =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
+        await using (var mutation = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken))
         {
             await graph
                 .Maintenance()
@@ -110,8 +112,9 @@ public sealed class ProviderSetPopulationTests
         }
 
         var restored = await GraphPopulationRegressionScenario.ActiveAsync(host, cancellationToken);
-        await using var check =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+        await using var check = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
         var report = await graph
             .Maintenance()
@@ -177,8 +180,7 @@ public sealed class ProviderSetPopulationTests
     {
         public PopulationContext(
             DbContextOptions<PopulationContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -189,8 +191,7 @@ public sealed class ProviderSetPopulationTests
     {
         public IncompleteContext(
             DbContextOptions<IncompleteContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

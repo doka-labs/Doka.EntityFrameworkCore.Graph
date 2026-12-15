@@ -49,9 +49,7 @@ internal static partial class MySqlGraphNativeTableFacts
             _scope.Validate(cancellationToken);
             result = 0;
 
-            return !_invalidated
-                && _comparisons is not null
-                && _comparisons.TryGetValue(comparison, out result);
+            return !_invalidated && _comparisons is not null && _comparisons.TryGetValue(comparison, out result);
         }
 
         /// <summary>Retains a completed native ordering of two exact key tuples.</summary>
@@ -194,11 +192,7 @@ internal static partial class MySqlGraphNativeTableFacts
                          COLLATION_NAME = @collation
                         """,
                         [
-                            new MySqlGraphParameter(
-                                "collation",
-                                mapping,
-                                collation,
-                                false),
+                            new MySqlGraphParameter("collation", mapping, collation, false),
                         ],
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -238,8 +232,7 @@ internal static partial class MySqlGraphNativeTableFacts
 
             GraphReadCleanup.Throw(failure);
             observation.RequireScalarCurrent(_scope, cancellationToken);
-            var completed = characterSet
-                ?? throw Unqualified("The native collation observation did not complete.");
+            var completed = characterSet ?? throw Unqualified("The native collation observation did not complete.");
 
             (_characterSets ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(collation, completed);
 
@@ -262,10 +255,7 @@ internal static partial class MySqlGraphNativeTableFacts
             CancellationToken cancellationToken
         )
         {
-            var actual = await GetAsync(
-                    new MySqlGraphNativeMetadataReader(_scope),
-                    table.Store,
-                    cancellationToken)
+            var actual = await GetAsync(new MySqlGraphNativeMetadataReader(_scope), table.Store, cancellationToken)
                 .ConfigureAwait(false);
 
             RequirePermanent(actual);

@@ -130,20 +130,11 @@ public sealed partial class GraphSessionLeaseTests
 
         // Act
         var validation = Record.Exception(read.Validate);
-        var connection = Record.Exception(() =>
-        {
-            _ = read.Connection;
-        });
+        var connection = Record.Exception(() => { _ = read.Connection; });
 
-        var native = Record.Exception(() =>
-        {
-            _ = read.NativeConnection;
-        });
+        var native = Record.Exception(() => { _ = read.NativeConnection; });
 
-        var transaction = Record.Exception(() =>
-        {
-            _ = read.Transaction;
-        });
+        var transaction = Record.Exception(() => { _ = read.Transaction; });
 
         var rentalValidation = Record.Exception(rental.Validate);
         await read.DisposeAsync();

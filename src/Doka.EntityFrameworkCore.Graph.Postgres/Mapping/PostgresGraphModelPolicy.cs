@@ -2,14 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Qualifies PostgreSQL scalar, generation, collation and index access-method facts.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class PostgresGraphModelPolicy
-    : GraphRelationalModelPolicy
+internal sealed class PostgresGraphModelPolicy : GraphRelationalModelPolicy
 {
     public PostgresGraphModelPolicy(
         IRelationalTypeMappingSource mappings,
         ISqlGenerationHelper sql
-    )
-        : base(mappings, sql) { }
+    ) : base(mappings, sql) { }
 
     /// <inheritdoc />
     protected override GraphRelationalWorkspaceDialect WorkspaceDialect => PostgresGraphWorkspaceDialect.Instance;
@@ -23,8 +21,7 @@ internal sealed class PostgresGraphModelPolicy
     /// <inheritdoc />
     public override bool IsServerIdentity(
         IConventionProperty property
-    ) => property.GetValueGenerationStrategy() is
-        NpgsqlValueGenerationStrategy.IdentityAlwaysColumn
+    ) => property.GetValueGenerationStrategy() is NpgsqlValueGenerationStrategy.IdentityAlwaysColumn
         or NpgsqlValueGenerationStrategy.IdentityByDefaultColumn
         or NpgsqlValueGenerationStrategy.SerialColumn
         or NpgsqlValueGenerationStrategy.Sequence;
@@ -129,9 +126,8 @@ internal sealed class PostgresGraphModelPolicy
 
         // WHY: Inspect the unchanged EF annotation set separately for options that invalidate complete tuple access.
         // ReSharper disable once PossibleMultipleEnumeration
-        var incomplete = annotations.Any(annotation =>
-            annotation.Name is "Npgsql:IndexExpression" or "Npgsql:IndexOperators"
-            && annotation.Value is not null);
+        var incomplete = annotations.Any(annotation
+            => annotation.Name is "Npgsql:IndexExpression" or "Npgsql:IndexOperators" && annotation.Value is not null);
 
         if (method is null or "btree"
             && !incomplete)

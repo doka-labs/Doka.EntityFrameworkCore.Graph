@@ -4,8 +4,8 @@ internal static partial class MySqlGraphWriterSourceQuery
 {
     internal sealed partial class BoundRoot
     {
-        private (Dictionary<IProperty, object?> Values,
-            IReadOnlyList<MySqlGraphNativeProtectionRead.Comparison> Comparisons) NativePoint()
+        private (Dictionary<IProperty, object?> Values, IReadOnlyList<MySqlGraphNativeProtectionRead.Comparison>
+            Comparisons) NativePoint()
         {
             var values = _scopePrefix is { } scoped
                 ? new Dictionary<IProperty, object?>(scoped.BindValues(_frame, _table))
@@ -172,8 +172,7 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             public object this[
                 int index
-            ] => _operands[index]
-                ?? throw Invariant("The native source cursor has no completed observed coordinate.");
+            ] => _operands[index] ?? throw Invariant("The native source cursor has no completed observed coordinate.");
 
             public IEnumerator<object?> GetEnumerator()
             {

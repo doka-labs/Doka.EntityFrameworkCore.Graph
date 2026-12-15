@@ -116,8 +116,9 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
 
                 if ((mapping.Converter?.ProviderClrType ?? mapping.ClrType) != typeof(string)
                     || (_identity.Nodes.Count == 1
-                        && source.Key!.Components.Any(component =>
-                            ReferenceEquals(component.Property?.Metadata, property))))
+                        && source.Key!.Components.Any(component => ReferenceEquals(
+                            component.Property?.Metadata,
+                            property))))
                 {
                     continue;
                 }

@@ -15,8 +15,7 @@ internal static partial class MySqlGraphVersions
     )
     {
         if (row is null
-            && (role is not GraphVersionRole.Instance
-                || protection.Descriptor.PrivateInstanceProofs is null))
+            && (role is not GraphVersionRole.Instance || protection.Descriptor.PrivateInstanceProofs is null))
         {
             throw Invalid("The addressed version owner is absent or has no declared instance proof.");
         }
@@ -132,8 +131,7 @@ internal static partial class MySqlGraphVersions
         }
 
         var version = mappedVersion
-            ?? privateVersion
-            ?? throw Invalid("The addressed owner has no complete declared version component.");
+            ?? privateVersion ?? throw Invalid("The addressed owner has no complete declared version component.");
 
         var incarnation = mappedIncarnation
             ?? privateIncarnation

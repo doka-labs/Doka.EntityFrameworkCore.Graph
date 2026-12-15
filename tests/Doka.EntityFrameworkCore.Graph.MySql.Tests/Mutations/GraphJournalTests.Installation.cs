@@ -190,8 +190,7 @@ public sealed partial class GraphJournalTests
             """;
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            host.Database.ExecuteSqlRawAsync(statement, cancellationToken));
+        var failure = await Record.ExceptionAsync(() => host.Database.ExecuteSqlRawAsync(statement, cancellationToken));
 
         // Assert
         var error = Assert.IsType<MySqlException>(failure);
@@ -285,8 +284,7 @@ public sealed partial class GraphJournalTests
         NativeContext host
     ) => host.Database.IsMariaDb()
         ? s_definition
-        : MySqlGraphJournalDefinition.Parse(
-            "mysql-v2:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target");
+        : MySqlGraphJournalDefinition.Parse("mysql-v2:Inventory|Id|Member|Inventory|Id|Link|Inventory|Source|Target");
 
     private static async Task InstallAsync(
         NativeContext host,

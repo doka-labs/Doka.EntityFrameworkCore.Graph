@@ -125,13 +125,7 @@ internal sealed partial class MySqlGraphWriteProtection
         try
         {
             var opened = await MySqlGraphNativeProtectionRead
-                .OpenRangeAsync(
-                    frame,
-                    table,
-                    values,
-                    locking,
-                    cancellationToken,
-                    comparisons: comparisons)
+                .OpenRangeAsync(frame, table, values, locking, cancellationToken, comparisons: comparisons)
                 .ConfigureAwait(false);
 
             read = opened.Read;

@@ -37,8 +37,7 @@ public sealed partial class CalendarOwnershipTests
             return new Cursor(this, inner);
         }
 
-        private sealed class Cursor
-            : IGraphRecurrenceExceptionCursor
+        private sealed class Cursor : IGraphRecurrenceExceptionCursor
         {
             private readonly IGraphRecurrenceExceptionCursor _inner;
             private readonly CancellationObservingExceptions _owner;

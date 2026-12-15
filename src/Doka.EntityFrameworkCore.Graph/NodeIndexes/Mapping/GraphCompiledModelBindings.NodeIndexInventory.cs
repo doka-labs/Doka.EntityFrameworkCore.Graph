@@ -73,8 +73,8 @@ internal static partial class GraphCompiledModelBindings
 
         if (model
             .GetAnnotations()
-            .Any(annotation =>
-                (annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.InventoryPrefix, StringComparison.Ordinal)
+            .Any(annotation
+                => (annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.InventoryPrefix, StringComparison.Ordinal)
                     || annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.TypePrefix, StringComparison.Ordinal))
                 && !consumed.Contains(annotation.Name)))
         {

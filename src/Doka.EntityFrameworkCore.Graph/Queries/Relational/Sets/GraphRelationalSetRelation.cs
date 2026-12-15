@@ -4,8 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Binds the shared set producer to bounded native EF projections and actual workspace ownership.</summary>
-internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-    : GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class
+    GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> : GraphRelationalSetProducer<TGraphKey, TNodeKey,
+    TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -48,12 +49,11 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         GraphRelationalReadPlatform platform,
         GraphRelationalWorkspaceDialect dialect
     ) => new GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform),
-            dialect,
-            null,
-            null)
-        .Result<TResult>();
+        request,
+        new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform),
+        dialect,
+        null,
+        null).Result<TResult>();
 
     internal static async ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,

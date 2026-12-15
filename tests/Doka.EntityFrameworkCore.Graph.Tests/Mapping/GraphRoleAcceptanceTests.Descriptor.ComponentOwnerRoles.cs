@@ -32,8 +32,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             window
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.WindowNodeOwner)
+                .Single(role => role.Kind == GraphRoleKind.WindowNodeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -41,8 +40,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             edgeWindow
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.WindowEdgeOwner)
+                .Single(role => role.Kind == GraphRoleKind.WindowEdgeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -50,8 +48,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             nodeRule
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.RecurrenceNodeOwner)
+                .Single(role => role.Kind == GraphRoleKind.RecurrenceNodeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -59,8 +56,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             rule
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.RecurrenceEdgeOwner)
+                .Single(role => role.Kind == GraphRoleKind.RecurrenceEdgeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -68,8 +64,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesRuleKindRuleLocalId,
             rule
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.RecurrenceRuleKey)
+                .Single(role => role.Kind == GraphRoleKind.RecurrenceRuleKey)
                 .Properties
                 .Select(property => property.Name));
 
@@ -77,8 +72,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             exception
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.WindowRuleOwner)
+                .Single(role => role.Kind == GraphRoleKind.WindowRuleOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -86,8 +80,7 @@ public sealed partial class GraphRoleAcceptanceTests
             s_namesKindLocalId,
             duration
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.DurationEdgeOwner)
+                .Single(role => role.Kind == GraphRoleKind.DurationEdgeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -131,9 +124,7 @@ public sealed partial class GraphRoleAcceptanceTests
         Assert.Equal(GraphKind.Mixed, mixed.Kind);
         Assert.True(mixed.AllowSelfEdges);
         Assert.Equal(new FamilyId(Guid.Empty), fixedDescriptor.FixedInstanceKey?.UntypedValue);
-        Assert.Equal(
-            new FamilyId(Guid.Empty),
-            fixedReference.Key);
+        Assert.Equal(new FamilyId(Guid.Empty), fixedReference.Key);
 
         Assert.All(fixedDescriptor.Sources, source => Assert.Null(source.GraphKey));
         Assert.DoesNotContain(fixedDescriptor.Sources, source => source.Kind == GraphSourceKind.Instance);
@@ -181,13 +172,9 @@ public sealed partial class GraphRoleAcceptanceTests
         Assert.Equal(typeof(ResourceKey), scim.NodeKeyType);
         Assert.Equal(s_namesTenantIdSourceId, instance.GraphKey!.Properties.Select(value => value.Name));
         Assert.Equal(s_namesKindLocalId, node.Key!.Properties.Select(value => value.Name));
-        Assert.Equal(
-            s_namesMemberKindMemberLocalId,
-            edge.SourceKey!.Properties.Select(value => value.Name));
+        Assert.Equal(s_namesMemberKindMemberLocalId, edge.SourceKey!.Properties.Select(value => value.Name));
 
-        Assert.Equal(
-            s_namesGroupKindGroupLocalId,
-            edge.TargetKey!.Properties.Select(value => value.Name));
+        Assert.Equal(s_namesGroupKindGroupLocalId, edge.TargetKey!.Properties.Select(value => value.Name));
 
         Assert.Equal("Member", edge.SourceKey.NavigationName);
         Assert.Equal(new ResourceKey(2, 17), readSource(row));
@@ -243,23 +230,14 @@ public sealed partial class GraphRoleAcceptanceTests
                 == "Incarnation");
 
         Assert.True(edge.Metadata.FindProperty("Revision")!.IsConcurrencyToken);
-        Assert.Equal(
-            "scim",
-            edge.Metadata
-                .FindProperty("Origin")!
-                .GetDefaultValue());
+        Assert.Equal("scim", edge.Metadata.FindProperty("Origin")!.GetDefaultValue());
 
-        Assert.Equal(
-            500,
-            edge.Metadata
-                .FindProperty("Note")!
-                .GetMaxLength());
+        Assert.Equal(500, edge.Metadata.FindProperty("Note")!.GetMaxLength());
 
         Assert.True(edge.Metadata.FindProperty("Note")!.IsNullable);
         Assert.Contains(
             edge.CreationProperties,
-            property => property.Property.Name == "Origin"
-                && property.ValueSource == GraphCreationValueSource.Data);
+            property => property.Property.Name == "Origin" && property.ValueSource == GraphCreationValueSource.Data);
 
         Assert.Contains(
             edge.CreationProperties,

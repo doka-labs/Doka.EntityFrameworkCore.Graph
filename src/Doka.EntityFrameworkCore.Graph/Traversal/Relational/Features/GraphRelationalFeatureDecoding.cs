@@ -159,27 +159,26 @@ internal static class GraphRelationalFeatureDecoding
             // WHY: Host-supplied public records can contain runtime nulls despite their annotations;
             // these boundary checks must retain rejection before calendar preparation.
             GraphRecurrence.Calendar
-                {
-                    // WHY: Host-supplied records can carry a runtime null Pattern despite the annotation; reject it
-                    // here.
-                    // ReSharper disable once RedundantAlwaysMatchSubpattern
-                    Pattern: not null,
+            {
+                // WHY: Host-supplied records can carry a runtime null Pattern despite the annotation; reject it
+                // here.
+                // ReSharper disable once RedundantAlwaysMatchSubpattern
+                Pattern: not null,
 
-                    // WHY: Host-supplied records can carry a runtime null Window despite the annotation; reject it
-                    // here.
-                    // ReSharper disable once RedundantAlwaysMatchSubpattern
-                    Window: not null,
+                // WHY: Host-supplied records can carry a runtime null Window despite the annotation; reject it
+                // here.
+                // ReSharper disable once RedundantAlwaysMatchSubpattern
+                Window: not null,
 
-                    // WHY: Host-supplied records can carry a runtime null ClockResolution despite the annotation;
-                    // reject it here.
-                    // ReSharper disable once RedundantAlwaysMatchSubpattern
-                    ClockResolution: not null,
-                    TimeZoneId.Length: > 0,
-                } calendar when zone is not null
-                => new PreparedRecurrence(
-                    null,
-                    CalendarRecurrencePreparation.Prepare(calendar, zone, policy),
-                    exceptions),
+                // WHY: Host-supplied records can carry a runtime null ClockResolution despite the annotation;
+                // reject it here.
+                // ReSharper disable once RedundantAlwaysMatchSubpattern
+                ClockResolution: not null,
+                TimeZoneId.Length: > 0,
+            } calendar when zone is not null => new PreparedRecurrence(
+                null,
+                CalendarRecurrencePreparation.Prepare(calendar, zone, policy),
+                exceptions),
             _ => throw new GraphRecurrenceException(
                 GraphRecurrenceFailureReason.UnsupportedRule,
                 "A selected recurrence has no supported complete structured form.",

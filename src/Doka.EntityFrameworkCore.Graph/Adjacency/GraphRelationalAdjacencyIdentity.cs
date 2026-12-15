@@ -30,8 +30,7 @@ internal static class GraphRelationalAdjacencyIdentity
     )
     {
         var key = source.Key
-            ?? throw GraphRelationalAdjacencyState.Invalid(
-                "A named original requires its complete logical key.");
+            ?? throw GraphRelationalAdjacencyState.Invalid("A named original requires its complete logical key.");
 
         Expression match = Expression.Constant(true);
 

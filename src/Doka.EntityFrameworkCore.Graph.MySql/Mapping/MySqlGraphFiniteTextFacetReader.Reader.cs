@@ -239,10 +239,7 @@ internal static partial class MySqlGraphFiniteTextFacetReader
                 }
 
                 if (_position == _text.Length
-                    || Rune.DecodeFromUtf16(
-                        _text[_position..],
-                        out var scalar,
-                        out var consumed)
+                    || Rune.DecodeFromUtf16(_text[_position..], out var scalar, out var consumed)
                     != OperationStatus.Done)
                 {
                     return false;
@@ -313,8 +310,7 @@ internal static partial class MySqlGraphFiniteTextFacetReader
             {
                 // WHY: Compare one decoded member at a time. Reconstructing both full model
                 // interpretations would retain another domain-sized list during qualification.
-                _membersMatch &= MemberCount < _comparison.Count
-                    && SameMember(decoded, _comparison[MemberCount]);
+                _membersMatch &= MemberCount < _comparison.Count && SameMember(decoded, _comparison[MemberCount]);
             }
         }
 

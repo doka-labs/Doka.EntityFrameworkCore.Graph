@@ -210,8 +210,8 @@ internal static partial class GraphNodeIndexKeyOrder
     ) => (store, sqlServer) switch
     {
         ("varbinary" or "binary", true) => GraphNodeIndexOrderKind.SqlServerBinary,
-        ("blob" or "bytea" or "varbinary" or "binary" or "longblob" or "mediumblob" or "tinyblob", false)
-            => GraphNodeIndexOrderKind.Binary,
+        ("blob" or "bytea" or "varbinary" or "binary" or "longblob" or "mediumblob" or "tinyblob", false) =>
+            GraphNodeIndexOrderKind.Binary,
         _ => GraphNodeIndexOrderKind.Unsupported,
     };
 

@@ -29,8 +29,9 @@ public sealed partial class GraphDirectHostBatchTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, count, cancellationToken);
         AddLinks(host, count, false);
@@ -87,15 +88,13 @@ public sealed partial class GraphDirectHostBatchTests
 
         Assert.DoesNotContain(
             commands,
-            command =>
-                command.Sql.Contains("@literal0 <=> @literal1", StringComparison.Ordinal));
+            command => command.Sql.Contains("@literal0 <=> @literal1", StringComparison.Ordinal));
 
         if (database.Target.IsMariaDb)
         {
             Assert.Contains(
                 commands,
-                command =>
-                    command.Sql.StartsWith("SELECT @@in_transaction, DATABASE();", StringComparison.Ordinal)
+                command => command.Sql.StartsWith("SELECT @@in_transaction, DATABASE();", StringComparison.Ordinal)
                     && command.Sql.Contains("information_schema.COLUMNS", StringComparison.Ordinal));
         }
 
@@ -113,8 +112,9 @@ public sealed partial class GraphDirectHostBatchTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await PrepareAsync(host, count, cancellationToken);
         AddLinks(host, count, false);
@@ -185,8 +185,9 @@ public sealed partial class GraphDirectHostBatchTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var keys = Enumerable
             .Range(0, count)

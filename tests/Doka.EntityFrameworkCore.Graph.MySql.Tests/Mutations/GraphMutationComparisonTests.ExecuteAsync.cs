@@ -82,9 +82,7 @@ public sealed partial class GraphMutationComparisonTests
         Assert.Equal(0L, removed);
         Assert.DoesNotContain(
             commands,
-            command => command.Sql.Contains(
-                "doka-graph-old-view",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("doka-graph-old-view", StringComparison.Ordinal));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -142,8 +140,7 @@ public sealed partial class GraphMutationComparisonTests
             // ReSharper disable once AccessToDisposedClosure
             .Sources(node => host
                 .Set<NativeNode>()
-                .Any(row =>
-                    row.GraphId == 7L && row.Id == node.Key && row.Payload == "eligible"));
+                .Any(row => row.GraphId == 7L && row.Id == node.Key && row.Payload == "eligible"));
 
         List<long> added = [];
         List<long> removed = [];

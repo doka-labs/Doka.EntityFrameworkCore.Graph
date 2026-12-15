@@ -291,18 +291,17 @@ internal static class GraphRelationalOriginalIdentity
                 first,
                 principal,
                 "leftEndpoint",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(first, principal, left, row),
-                        EqualEndpointCore(
-                            descriptor,
-                            principal,
-                            principal.Key!,
-                            row,
-                            secondSource,
-                            second,
-                            right,
-                            join)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(first, principal, left, row),
+                    EqualEndpointCore(
+                        descriptor,
+                        principal,
+                        principal.Key!,
+                        row,
+                        secondSource,
+                        second,
+                        right,
+                        join)));
         }
 
         if (second.BindingKind is GraphEndpointBindingKind.PrincipalJoin)
@@ -314,10 +313,9 @@ internal static class GraphRelationalOriginalIdentity
                 second,
                 principal,
                 "rightEndpoint",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(second, principal, right, row),
-                        GraphRelationalCanonicalIdentity.Equal(first, left, principal.Key!, row)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(second, principal, right, row),
+                    GraphRelationalCanonicalIdentity.Equal(first, left, principal.Key!, row)));
         }
 
         return GraphRelationalCanonicalIdentity.Equal(first, left, second, right);
@@ -343,18 +341,17 @@ internal static class GraphRelationalOriginalIdentity
                 endpoint,
                 principal,
                 "featurePrincipal",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
-                        EqualEndpointFeature(
-                            descriptor,
-                            principal,
-                            principal.Key!,
-                            row,
-                            childKey,
-                            feature,
-                            prefix,
-                            join)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
+                    EqualEndpointFeature(
+                        descriptor,
+                        principal,
+                        principal.Key!,
+                        row,
+                        childKey,
+                        feature,
+                        prefix,
+                        join)));
         }
 
         Expression predicate = Expression.Constant(true);
@@ -392,18 +389,12 @@ internal static class GraphRelationalOriginalIdentity
             var row = Expression.Parameter(root.ElementType, "ownerValuePrincipal");
             var predicate = Expression.AndAlso(
                 GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
-                GraphRelationalProjection.EqualComponents(
-                    principal.Key!,
-                    row,
-                    typedValue.Split(principal.Key!)));
+                GraphRelationalProjection.EqualComponents(principal.Key!, row, typedValue.Split(principal.Key!)));
 
             return GraphRelationalSourceQuery.Any(root, Expression.Lambda(predicate, row));
         }
 
-        return GraphRelationalProjection.EqualComponents(
-            endpoint,
-            original,
-            typedValue.Split(endpoint));
+        return GraphRelationalProjection.EqualComponents(endpoint, original, typedValue.Split(endpoint));
     }
 
     private static GraphQueryException Unqualified(

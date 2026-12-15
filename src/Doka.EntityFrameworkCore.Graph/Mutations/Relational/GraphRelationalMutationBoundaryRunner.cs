@@ -103,10 +103,7 @@ internal static class GraphRelationalMutationBoundaryRunner
                 try
                 {
                     reconciliation = await unit
-                        .ReconcileRollbackAsync(
-                            scope,
-                            witness,
-                            CancellationToken.None)
+                        .ReconcileRollbackAsync(scope, witness, CancellationToken.None)
                         .ConfigureAwait(false);
                 }
                 catch (Exception cleanup)
@@ -255,8 +252,8 @@ internal static class GraphRelationalMutationBoundaryRunner
         {
             true when reconciliation is GraphRelationalMutationReconciliation.ProtectedPrefixRestored
                 && boundary.HasQualifiedRollbackMarker
-                && boundary is { MarkerRolledBack: true, MarkerReleased: true } =>
-                GraphRollbackDisposition.ScopeRolledBackHostUsable,
+                && boundary is { MarkerRolledBack: true, MarkerReleased: true } => GraphRollbackDisposition
+                    .ScopeRolledBackHostUsable,
             true when reconciliation is GraphRelationalMutationReconciliation.NoTouchedState
                 && !boundary.EffectsMayHaveDispatched
                 && (boundary.SupportsSavepoints is false

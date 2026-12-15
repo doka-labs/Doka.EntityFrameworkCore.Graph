@@ -11,11 +11,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             InterceptionResult result
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Create,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Create, transaction, eventData, after: false);
 
             using (observation)
             {
@@ -32,11 +28,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Create,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Create, transaction, eventData, after: true);
 
             using (observation)
             {
@@ -53,11 +45,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Create,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Create, transaction, eventData, after: false);
 
             try
             {
@@ -89,11 +77,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Create,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Create, transaction, eventData, after: true);
 
             try
             {
@@ -124,11 +108,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             InterceptionResult result
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Rollback,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Rollback, transaction, eventData, after: false);
 
             using (observation)
             {
@@ -145,11 +125,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Rollback,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Rollback, transaction, eventData, after: true);
 
             using (observation)
             {
@@ -166,11 +142,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Rollback,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Rollback, transaction, eventData, after: false);
 
             try
             {
@@ -202,11 +174,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Rollback,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Rollback, transaction, eventData, after: true);
 
             try
             {
@@ -237,11 +205,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             InterceptionResult result
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Release,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Release, transaction, eventData, after: false);
 
             using (observation)
             {
@@ -258,11 +222,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Release,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Release, transaction, eventData, after: true);
 
             using (observation)
             {
@@ -279,11 +239,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Release,
-                transaction,
-                eventData,
-                after: false);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Release, transaction, eventData, after: false);
 
             try
             {
@@ -315,11 +271,7 @@ internal sealed partial class MySqlGraphNativeMarkerDiagnostics
             CancellationToken cancellationToken = default
         )
         {
-            var observation = _call.Before(
-                MySqlGraphNativeMarkerAction.Release,
-                transaction,
-                eventData,
-                after: true);
+            var observation = _call.Before(MySqlGraphNativeMarkerAction.Release, transaction, eventData, after: true);
 
             try
             {

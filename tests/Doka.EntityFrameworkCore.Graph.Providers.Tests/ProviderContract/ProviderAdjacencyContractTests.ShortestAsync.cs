@@ -24,8 +24,9 @@ public sealed partial class ProviderAdjacencyContractTests
             new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(probe)
                 .Options));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         // Act
         var path = await ProviderSeed

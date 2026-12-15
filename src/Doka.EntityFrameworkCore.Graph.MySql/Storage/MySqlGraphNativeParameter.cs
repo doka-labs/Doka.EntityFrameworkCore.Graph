@@ -43,9 +43,7 @@ internal readonly partial struct MySqlGraphNativeParameter
     /// <summary>Captures exact driver facets and mutable native bytes without consulting a Host comparer.</summary>
     internal static MySqlGraphNativeParameter CaptureNative(
         MySqlParameter parameter
-    ) => new(
-        parameter,
-        SnapshotNative(parameter.Value));
+    ) => new(parameter, SnapshotNative(parameter.Value));
 
     /// <summary>Recreates the captured native input with an independently owned binary value.</summary>
     internal MySqlParameter CreateNativeParameter() => CreateParameter(_name, SnapshotNative(_value));
@@ -81,9 +79,7 @@ internal readonly partial struct MySqlGraphNativeParameter
     /// <summary>Retains a replay recipe bound to this same mapped parameter without granting row authority.</summary>
     internal object RetainValue(
         RelationalTypeMapping mapping
-    ) => new ReplayValue(
-        new MySqlGraphNativeParameter(this, mapping),
-        mapping);
+    ) => new ReplayValue(new MySqlGraphNativeParameter(this, mapping), mapping);
 
     /// <summary>Replays a bound client input, including NULL, without granting native row authority.</summary>
     internal object RetainInputValue() => new InputReplayValue(new MySqlGraphNativeParameter(this));

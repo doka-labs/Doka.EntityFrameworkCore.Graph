@@ -31,8 +31,8 @@ internal sealed class GraphHostReadProofDeclaration
             .OrderBy(source => source.ToString(), StringComparer.Ordinal)
             .SequenceEqual(other.Sources.OrderBy(source => source.ToString(), StringComparer.Ordinal))
         && Dependencies.Count == other.Dependencies.Count
-        && Dependencies.All(dependency =>
-            other.Dependencies.Any(candidate => dependency.EntityType == candidate.EntityType
-                && dependency.EntityTypeName == candidate.EntityTypeName
-                && GraphDeclarationMerge.Equivalent(dependency.DomainKey, candidate.DomainKey)));
+        && Dependencies.All(dependency => other.Dependencies.Any(candidate
+            => dependency.EntityType == candidate.EntityType
+            && dependency.EntityTypeName == candidate.EntityTypeName
+            && GraphDeclarationMerge.Equivalent(dependency.DomainKey, candidate.DomainKey)));
 }

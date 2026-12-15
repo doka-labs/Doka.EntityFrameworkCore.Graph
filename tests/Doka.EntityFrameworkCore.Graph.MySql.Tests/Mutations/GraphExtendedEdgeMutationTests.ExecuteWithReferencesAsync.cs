@@ -23,12 +23,11 @@ public sealed partial class GraphExtendedEdgeMutationTests
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var input = Enumerable
             .Range(0, 4)
-            .Select(index =>
-                new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, Values>, string>(
-                    "input-" + index,
-                    new GraphDataInput<EdgeInput<long>, Values>(
-                        new EdgeInput<long>(1, 2),
-                        GraphValue.Specified(new Values("input-" + index, index)))));
+            .Select(index => new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, Values>, string>(
+                "input-" + index,
+                new GraphDataInput<EdgeInput<long>, Values>(
+                    new EdgeInput<long>(1, 2),
+                    GraphValue.Specified(new Values("input-" + index, index)))));
 
         var operation = host
             .Graph<ExtendedGraph>()
@@ -62,10 +61,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
                 row.Id,
                 row.Payload,
             })
-            .ToDictionaryAsync(
-                row => row.Id,
-                row => row.Payload,
-                cancellationToken);
+            .ToDictionaryAsync(row => row.Id, row => row.Payload, cancellationToken);
 
         var expired = await Record.ExceptionAsync(() => borrowed!.ToListAsync(cancellationToken));
 
@@ -113,8 +109,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var inputs = Enumerable
             .Range(0, 3)
-            .Select(index =>
-                new CorrelatedEdgeInput<EdgeInput<long>, int>(index, new EdgeInput<long>(1, 2)));
+            .Select(index => new CorrelatedEdgeInput<EdgeInput<long>, int>(index, new EdgeInput<long>(1, 2)));
 
         var operation = host
             .Graph<ExtendedGraph>()

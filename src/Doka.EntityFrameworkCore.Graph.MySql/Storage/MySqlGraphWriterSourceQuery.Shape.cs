@@ -84,8 +84,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         var proofs = binding
             .Descriptor
             .HostReadProofs
-            .Where(proof =>
-                proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
+            .Where(proof => proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
                 || ReferenceEquals(proof.OwnerSource, source))
             .ToArray();
 
@@ -109,8 +108,8 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             var covered = proofs.Any(proof => ReferenceEquals(proof.OwnerSource?.Metadata, entity)
                 || proof.Dependencies.Any(dependency => ReferenceEquals(dependency.Metadata, entity))
-                || proof.SourcePaths.Any(path => binding.Descriptor.Sources.Any(candidate =>
-                    candidate.Path == path && ReferenceEquals(candidate.Metadata, entity))));
+                || proof.SourcePaths.Any(path => binding.Descriptor.Sources.Any(candidate
+                    => candidate.Path == path && ReferenceEquals(candidate.Metadata, entity))));
 
             if (!covered)
             {
@@ -290,8 +289,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             }
 
             if (node.Expression is { } target
-                && (_metadata.ClrType.IsAssignableFrom(target.Type)
-                    || target.Type.IsAssignableFrom(_metadata.ClrType))
+                && (_metadata.ClrType.IsAssignableFrom(target.Type) || target.Type.IsAssignableFrom(_metadata.ClrType))
                 && (_metadata.FindNavigation(node.Member.Name) is not null
                     || _metadata.FindSkipNavigation(node.Member.Name) is not null))
             {

@@ -121,8 +121,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .ToListAsync(cancellationToken);
     }
 
-    private sealed class NativeProjectionDiagnostics
-        : DbCommandInterceptor
+    private sealed class NativeProjectionDiagnostics : DbCommandInterceptor
     {
         private readonly ITestOutputHelper _output;
 

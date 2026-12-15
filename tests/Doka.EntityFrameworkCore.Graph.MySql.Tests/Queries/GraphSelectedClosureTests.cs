@@ -358,8 +358,7 @@ public sealed partial class GraphSelectedClosureTests
         Assert.All(keys, node => Assert.Equal(7, node.Graph.Key));
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.Contains("INSERT INTO", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -416,8 +415,7 @@ public sealed partial class GraphSelectedClosureTests
         {
             Assert.DoesNotContain(
                 database.Probe.Commands,
-                command =>
-                    command.Sql.Contains("WITH RECURSIVE", StringComparison.Ordinal));
+                command => command.Sql.Contains("WITH RECURSIVE", StringComparison.Ordinal));
         }
     }
 

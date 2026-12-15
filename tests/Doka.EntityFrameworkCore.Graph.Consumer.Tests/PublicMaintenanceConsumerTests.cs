@@ -26,8 +26,9 @@ public sealed partial class PublicMaintenanceConsumerTests
     {
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // WHY: Establish complete empty adjacency before its protected Host save. Seeding then
         // uses the same public coordinator and transaction required by later Host mutations.
@@ -90,8 +91,9 @@ public sealed partial class PublicMaintenanceConsumerTests
     )
     {
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var nodes = await Scope(host)
             .ReachableFrom(1L)

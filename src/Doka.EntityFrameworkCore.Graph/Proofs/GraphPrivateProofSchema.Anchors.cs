@@ -65,8 +65,8 @@ internal static partial class GraphPrivateProofSchema
         }
 
         if (definition.PrivateInstanceProofs is not null
-            && definition.Sources.Any(source =>
-                source.Kind is GraphSourceKind.Instance && ReferenceEquals(source.GraphKey, key)))
+            && definition.Sources.Any(source
+                => source.Kind is GraphSourceKind.Instance && ReferenceEquals(source.GraphKey, key)))
         {
             return Bind(definition, null)
                 .Source.GraphKey!.Components[component.Index].Property?.Metadata;
@@ -193,8 +193,8 @@ internal static partial class GraphPrivateProofSchema
                     ? Opposite(binding, endpoint.Key)
                     : endpoint.Key;
 
-                var component = key.Components.Single(candidate =>
-                    candidate.Path.SequenceEqual(endpoint.Component.Path));
+                var component =
+                    key.Components.Single(candidate => candidate.Path.SequenceEqual(endpoint.Component.Path));
 
                 return new AddressProjection(
                     origin,

@@ -140,8 +140,7 @@ internal static partial class GraphRelationalInputProjection
                 .ToArray(),
             Mappings = select
                 .Projection
-                .Select(projection => projection.Expression.TypeMapping
-                    ?? throw Unsupported())
+                .Select(projection => projection.Expression.TypeMapping ?? throw Unsupported())
 
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression

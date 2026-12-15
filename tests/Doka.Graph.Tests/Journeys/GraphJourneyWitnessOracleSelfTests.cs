@@ -124,8 +124,8 @@ public sealed class GraphJourneyWitnessOracleSelfTests
             ]);
 
         // Act
-        var error = Record.Exception(() =>
-            GraphJourneyWitnessOracle.AssertOptimal(graph, "S", "T", request, expected, actual));
+        var error = Record.Exception(()
+            => GraphJourneyWitnessOracle.AssertOptimal(graph, "S", "T", request, expected, actual));
 
         // Assert
         Assert.Equal(optimal, error is null);

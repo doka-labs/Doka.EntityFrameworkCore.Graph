@@ -8,8 +8,8 @@ internal abstract partial class GraphRelationalCoordinateReadSession : GraphRela
 {
     private Dictionary<IProperty, GraphRelationalCoordinateFacts>? _nativeCoordinates;
 
-    private Dictionary<(GraphModelDescriptor, GraphKeyComponentDescriptor, IProperty?),
-        GraphNativeValueFacts>? _workspaceCoordinates;
+    private Dictionary<(GraphModelDescriptor, GraphKeyComponentDescriptor, IProperty?), GraphNativeValueFacts>?
+        _workspaceCoordinates;
 
     /// <summary>Observes an actual source or installed workspace column through the native provider.</summary>
     protected abstract ValueTask<GraphRelationalCoordinateFacts> CaptureNativeCoordinateAsync(
@@ -98,9 +98,7 @@ internal abstract partial class GraphRelationalCoordinateReadSession : GraphRela
         // WHY: Virtual coordinates have no source column collation. When physical family members
         // exist, literals use that native family authority rather than an unrelated database default.
         selected ??= virtualDomain ?? throw DomainConflict();
-        var carrier = workspaceColumn?.GetRelationalTypeMapping()
-            ?? component.NativeMapping
-            ?? throw DomainConflict();
+        var carrier = workspaceColumn?.GetRelationalTypeMapping() ?? component.NativeMapping ?? throw DomainConflict();
 
         if (workspaceColumn is not null
             && definition.Workset.IsInstalled)

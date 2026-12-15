@@ -158,11 +158,7 @@ internal static partial class MySqlGraphConfiguredProofValidation
                 }
 
                 using var domains = await MySqlGraphPrivateProofDomains
-                    .OpenAsync(
-                        _scope,
-                        binding,
-                        stored.Columns,
-                        cancellationToken)
+                    .OpenAsync(_scope, binding, stored.Columns, cancellationToken)
                     .ConfigureAwait(false);
 
                 await InspectSourceToProofAsync(source, binding, stored, domains, cancellationToken)
@@ -236,8 +232,7 @@ internal static partial class MySqlGraphConfiguredProofValidation
                 && projection.Reverse is { } reverseIndex
                 && actual[reverseIndex] is true;
 
-            return !((projection.Kind is not null && kind is null)
-                || (!forward && !reverse));
+            return !((projection.Kind is not null && kind is null) || (!forward && !reverse));
         }
 
         private void InspectPrivateComponents(

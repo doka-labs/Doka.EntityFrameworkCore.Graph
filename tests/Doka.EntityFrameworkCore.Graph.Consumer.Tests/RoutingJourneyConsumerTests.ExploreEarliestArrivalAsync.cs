@@ -17,18 +17,14 @@ public sealed partial class RoutingJourneyConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var query = RoutingConsumerSeed
             .Scope(host)
             .WithQueryOptions(new GraphQueryOptions { MaxRetainedSearchStates = 0 })
-            .JourneysBetween(
-                1,
-                4,
-                RoutingGraph.Fixed,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                JourneyWaiting.Forbidden)
+            .JourneysBetween(1, 4, RoutingGraph.Fixed, GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Forbidden)
             .DepartAt(RoutingConsumerSeed.Epoch);
 
         using var canceled = new CancellationTokenSource();

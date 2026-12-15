@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static partial class MySqlGraphEdgeWriter
 {
     /// <summary>Runs one qualified local batch while its source scalars and native proof owners remain alive.</summary>
-    private sealed class CreateBatchUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-        : Unit<TGraphKey, IReadOnlyList<(long Ordinal, EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge)>>
+    private sealed class CreateBatchUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> : Unit<TGraphKey,
+        IReadOnlyList<(long Ordinal, EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge)>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -26,11 +26,11 @@ internal static partial class MySqlGraphEdgeWriter
 
         // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
         // async helper would allocate that helper's state machine on every suspending call.
-        public override async ValueTask<IReadOnlyList<(long Ordinal,
-            EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge)>> ExecuteAsync(
-            MySqlGraphMutationScope scope,
-            CancellationToken cancellationToken
-        )
+        public override async
+            ValueTask<IReadOnlyList<(long Ordinal, EdgeReference<TGraphKey, TNodeKey, TEdgeKey> Edge)>> ExecuteAsync(
+                MySqlGraphMutationScope scope,
+                CancellationToken cancellationToken
+            )
         {
             // WHY: Outer compensation retains this unit after Execute returns. Its raw input
             // belongs only to the awaited bounded capture and must not remain held by that unit.
@@ -54,12 +54,7 @@ internal static partial class MySqlGraphEdgeWriter
                 first.Structure);
 
             Protection = await MySqlGraphWriteProtection
-                .GeneratedAsync(
-                    scope,
-                    firstRequest,
-                    SourceGuard,
-                    OwnProtection,
-                    cancellationToken)
+                .GeneratedAsync(scope, firstRequest, SourceGuard, OwnProtection, cancellationToken)
                 .ConfigureAwait(false);
 
             RequireAtomicEffects(scope);
@@ -125,11 +120,7 @@ internal static partial class MySqlGraphEdgeWriter
             }
 
             await foreach (var captured in Protection
-                .ReadGeneratedBatchAsync(
-                    selected!,
-                    locators,
-                    Own,
-                    cancellationToken)
+                .ReadGeneratedBatchAsync(selected!, locators, Own, cancellationToken)
 
                 // WHY: ReadGeneratedBatchAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -147,11 +138,7 @@ internal static partial class MySqlGraphEdgeWriter
                 var input = pending[index];
                 Protection.UseGeneratedEndpoints(input.From, input.To);
                 await Protection
-                    .RequireOriginalAddressAsync(
-                        selected!,
-                        captured.Row.Root,
-                        captured.Row.Values,
-                        cancellationToken)
+                    .RequireOriginalAddressAsync(selected!, captured.Row.Root, captured.Row.Values, cancellationToken)
                     .ConfigureAwait(false);
 
                 await Protection

@@ -69,10 +69,8 @@ public sealed class GraphTextAddressFamilyTests
                 cancellationToken: cancellationToken);
 
             await using var context = database.CreateContext();
-            obligations = GraphBinding
-                .Create(context, typeof(TextFamilyGraph))
-                .Descriptor
-                .IntegrityObligations;
+            obligations = GraphBinding.Create(context, typeof(TextFamilyGraph))
+                .Descriptor.IntegrityObligations;
 
             foreignKeys = await context
                 .Database

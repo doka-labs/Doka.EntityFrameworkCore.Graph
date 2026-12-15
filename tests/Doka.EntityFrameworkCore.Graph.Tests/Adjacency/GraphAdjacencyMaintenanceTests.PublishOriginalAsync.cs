@@ -52,8 +52,8 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         var probe = new Probe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
                 new OriginalAdapter(probe),
                 GraphAdjacencyGenerationParticipation.Retiring,
                 CancellationToken.None));
@@ -84,8 +84,8 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
                 new OriginalAdapter(probe),
                 GraphAdjacencyGenerationParticipation.Complete,
                 CancellationToken.None));
@@ -106,8 +106,8 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         await cancellation.CancelAsync();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
                 new OriginalAdapter(probe),
                 GraphAdjacencyGenerationParticipation.Complete,
                 cancellation.Token));

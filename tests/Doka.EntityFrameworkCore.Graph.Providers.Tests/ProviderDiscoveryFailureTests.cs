@@ -51,8 +51,8 @@ public sealed class ProviderDiscoveryFailureTests
             : await ArrangeAsync<PairTemporaryContext>(resources, target, false, true, cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
+        var failure = await Record.ExceptionAsync(()
+            => discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
 
         discovery.Commands.Enabled = false;
         var residue = await discovery.RemainingAsync(cancellationToken);
@@ -80,8 +80,8 @@ public sealed class ProviderDiscoveryFailureTests
             : await ArrangeAsync<PairTemporaryContext>(resources, target, false, false, cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
+        var failure = await Record.ExceptionAsync(()
+            => discovery.Graph.CanReachAsync("alpha", "omega", discovery.Cancellation.Token));
 
         var exploration = await discovery
             .Graph
@@ -112,8 +112,7 @@ public sealed class ProviderDiscoveryFailureTests
     )
         where TContext : PairContext
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var cleanup = new PairProbe(database.Target, installed);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();

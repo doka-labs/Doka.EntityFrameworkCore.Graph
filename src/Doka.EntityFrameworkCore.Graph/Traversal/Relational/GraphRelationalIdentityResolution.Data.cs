@@ -148,9 +148,7 @@ internal sealed partial class GraphRelationalIdentityResolution<TGraphKey, TNode
 
                     related = Expression.AndAlso(related, GraphRelationalProjection.Apply(predicate.Predicate, target));
                     condition = GraphRelationalSourceQuery.Any(
-                        GraphRelationalSourceQuery.Root(
-                            _context,
-                            navigation.TargetEntityType),
+                        GraphRelationalSourceQuery.Root(_context, navigation.TargetEntityType),
                         Expression.Lambda(related, target));
                 }
                 else
@@ -195,8 +193,7 @@ internal sealed partial class GraphRelationalIdentityResolution<TGraphKey, TNode
 
             if (path.Count > 0)
             {
-                result[prefix + "." + string.Join(".", path)] =
-                    GraphRelationalProjection.Component(key, index, row);
+                result[prefix + "." + string.Join(".", path)] = GraphRelationalProjection.Component(key, index, row);
             }
         }
 

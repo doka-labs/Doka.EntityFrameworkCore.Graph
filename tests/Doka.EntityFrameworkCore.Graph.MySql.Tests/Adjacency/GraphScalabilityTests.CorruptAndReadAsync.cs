@@ -20,8 +20,9 @@ public sealed partial class GraphScalabilityTests
 
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = await GraphAdjacencyReadRegressionScenario.PrepareAsync(host, cancellationToken);
 

@@ -36,8 +36,7 @@ public sealed partial class GraphJourneyOwnershipTests
             return ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand, execution));
         }
 
-        private sealed class Cursor
-            : IGraphJourneyAvailabilityCursor
+        private sealed class Cursor : IGraphJourneyAvailabilityCursor
         {
             private readonly GraphTickRange _demand;
             private readonly GraphExecutionScope _execution;

@@ -102,8 +102,11 @@ public sealed class GraphCapturedDemandCancellationTests
         }
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await search.RunAsync(0, 2, GraphTraversalDirection.Forward, demand.Token));
+        var failure = await Record.ExceptionAsync(async () => await search.RunAsync(
+            0,
+            2,
+            GraphTraversalDirection.Forward,
+            demand.Token));
 
         // Assert
         var cancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);

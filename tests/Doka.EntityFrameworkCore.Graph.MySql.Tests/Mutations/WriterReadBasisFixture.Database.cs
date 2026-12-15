@@ -57,10 +57,8 @@ internal sealed partial class WriterReadBasisFixture
             builder,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         if (model is not null)
         {
@@ -432,10 +430,7 @@ internal sealed partial class WriterReadBasisFixture
     {
         var mariaDb = MySqlTestSessionFacts.IsMariaDb(context);
         var active = !mariaDb
-            && await MySqlTestSessionFacts.ReadTransactionActiveAsync(
-                context,
-                cancellationToken,
-                audit.RecordNative);
+            && await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken, audit.RecordNative);
 
         await using var command = Command(context, MySqlTestSessionFacts.SessionSql(context));
         audit.RecordNative(command, "reader");

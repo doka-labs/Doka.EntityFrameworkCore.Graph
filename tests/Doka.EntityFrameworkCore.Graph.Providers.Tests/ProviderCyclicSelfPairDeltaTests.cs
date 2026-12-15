@@ -111,12 +111,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
-            host,
-            false,
-            cancellationToken,
-            (11, 1, 2),
-            (12, 3, 4));
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(host, false, cancellationToken, (11, 1, 2), (12, 3, 4));
 
         var baseline = await CloseAsync(host, probe, 13, 2, 1, cancellationToken);
 
@@ -329,8 +324,10 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         var close = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(22L, new EdgeInput<long>(2L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                22L,
+                new EdgeInput<long>(2L, 1L),
+                callbackCancellationToken),
             cancellationToken);
 
         var open = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
@@ -375,8 +372,10 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         var add = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(31L, new EdgeInput<long>(3L, 3L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                31L,
+                new EdgeInput<long>(3L, 3L),
+                callbackCancellationToken),
             cancellationToken);
 
         var remove = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
@@ -417,19 +416,16 @@ public sealed class ProviderCyclicSelfPairDeltaTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
-            host,
-            adjacency,
-            cancellationToken,
-            (41, 1, 2),
-            (42, 2, 1));
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(host, adjacency, cancellationToken, (41, 1, 2), (42, 2, 1));
 
         // Act
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(43L, new EdgeInput<long>(1L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                43L,
+                new EdgeInput<long>(1L, 1L),
+                callbackCancellationToken),
             cancellationToken);
 
         // Assert
@@ -510,8 +506,10 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(61L, new EdgeInput<long>(4L, 5L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                61L,
+                new EdgeInput<long>(4L, 5L),
+                callbackCancellationToken),
             cancellationToken);
 
         // Assert
@@ -588,8 +586,10 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(82L, new EdgeInput<long>(2L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                82L,
+                new EdgeInput<long>(2L, 1L),
+                callbackCancellationToken),
             cancellationToken,
             delta => delta
                 .Sources(node => node.Key == 2L)
@@ -656,10 +656,12 @@ public sealed class ProviderCyclicSelfPairDeltaTests
         await writer
             .WithReachabilityDelta(delta)
             .ExecuteAsync(
-                async (group, writeCancellationToken) =>
-                    await group.AddNamedEdgeAsync(id, new EdgeInput<long>(source, target), writeCancellationToken),
-                async (effects, readCancellationToken) =>
-                    added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count,
+                async (group, writeCancellationToken) => await group.AddNamedEdgeAsync(
+                    id,
+                    new EdgeInput<long>(source, target),
+                    writeCancellationToken),
+                async (effects, readCancellationToken)
+                    => added = (await effects.Reachability!.Added.ToListAsync(readCancellationToken)).Count,
                 cancellationToken);
 
         return (added, probe
@@ -694,8 +696,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     {
         public PlainContext(
             DbContextOptions<PlainContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -706,8 +707,7 @@ public sealed class ProviderCyclicSelfPairDeltaTests
     {
         public AdjacencyContext(
             DbContextOptions<AdjacencyContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

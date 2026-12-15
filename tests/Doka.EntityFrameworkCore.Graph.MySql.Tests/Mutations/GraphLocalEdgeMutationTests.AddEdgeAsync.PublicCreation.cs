@@ -24,8 +24,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -42,10 +41,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         var receipt = typed
             ? await writer
                 .WithData(OptionalData)
-                .AddEdgeAsync(
-                    new EdgeInput<long>(1L, 2L),
-                    input,
-                    cancellationToken)
+                .AddEdgeAsync(new EdgeInput<long>(1L, 2L), input, cancellationToken)
             : await writer.AddEdgeAsync(1L, 2L, cancellationToken);
 
         var payload = await host
@@ -78,8 +74,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(0, database.Probe.HostMaterializations);
         var insert = Assert.Single(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
 
         Assert.DoesNotContain("`Payload`", insert.Sql, StringComparison.Ordinal);
     }
@@ -367,7 +362,6 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal("state-1001", baseline);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
     }
 }

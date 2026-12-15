@@ -35,9 +35,6 @@ public sealed partial class GraphRegistrationAcceptanceTests
         var error = Assert.IsType<InvalidOperationException>(captured);
         Assert.Contains("actual native", error.Message, StringComparison.Ordinal);
         var registration = Assert.Single(actual);
-        Assert.Equal(
-            "Doka.EntityFrameworkCore.MySql",
-            registration
-                .ProviderName);
+        Assert.Equal("Doka.EntityFrameworkCore.MySql", registration.ProviderName);
     }
 }

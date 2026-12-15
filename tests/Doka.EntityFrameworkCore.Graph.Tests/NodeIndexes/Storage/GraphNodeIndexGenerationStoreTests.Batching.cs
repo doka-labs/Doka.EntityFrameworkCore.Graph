@@ -64,8 +64,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var input = new GraphNodeIndexStreams<GraphNodeIndexStoredNode<long>>(Input());
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await fixture.Store.WriteGenerationAsync(generation, 0, 257, input, cancellation.Token));
+        var failure = await Record.ExceptionAsync(async ()
+            => await fixture.Store.WriteGenerationAsync(generation, 0, 257, input, cancellation.Token));
 
         var retainedAfterFailure = fixture.Session.Execution.RetainedRecords;
         await fixture.Transaction.RollbackToSavepointAsync("before_cancelled_batch", cancellationToken);

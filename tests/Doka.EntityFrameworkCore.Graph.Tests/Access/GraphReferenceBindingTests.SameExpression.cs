@@ -30,10 +30,7 @@ public sealed partial class GraphReferenceBindingTests
 
         var implicitReceiver = Expression.Lambda(Expression.Call(first, method, arguments), parameters);
         var explicitReceiver = Expression.Lambda(
-            Expression.Call(
-                Expression.Convert(first, typeof(object)),
-                method,
-                arguments),
+            Expression.Call(Expression.Convert(first, typeof(object)), method, arguments),
             parameters);
 
         // Act
@@ -41,10 +38,7 @@ public sealed partial class GraphReferenceBindingTests
 
         // Assert
         Assert.True(same);
-        Assert.False(
-            ExpressionEqualityComparer.Instance.Equals(
-                implicitReceiver,
-                explicitReceiver));
+        Assert.False(ExpressionEqualityComparer.Instance.Equals(implicitReceiver, explicitReceiver));
     }
 
     [Fact]

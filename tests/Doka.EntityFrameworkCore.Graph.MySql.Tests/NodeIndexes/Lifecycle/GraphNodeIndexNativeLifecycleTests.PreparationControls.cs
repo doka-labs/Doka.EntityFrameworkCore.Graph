@@ -138,9 +138,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         // Act
         var result = await context
             .Database
-            .SqlQueryRaw<int>(
-                "SELECT 1 AS Value WHERE {0} IS NOT NULL",
-                s_controlGeneration)
+            .SqlQueryRaw<int>("SELECT 1 AS Value WHERE {0} IS NOT NULL", s_controlGeneration)
             .SingleAsync(cancellationToken);
 
         // Assert

@@ -48,10 +48,7 @@ internal sealed partial class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, 
                 {
                     qualification = new GraphCostQualification();
                     await _source
-                        .EnsureCostContractAsync(
-                            qualification,
-                            execution,
-                            cancellationToken)
+                        .EnsureCostContractAsync(qualification, execution, cancellationToken)
                         .ConfigureAwait(false);
 
                     execution.Checkpoint(cancellationToken);
@@ -89,8 +86,7 @@ internal sealed partial class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, 
                 {
                     _ when signed
                         && (_strategy
-                            & (GraphCostSearchStrategy.Worklist
-                                | GraphCostSearchStrategy.IntegratedRelevance))
+                            & (GraphCostSearchStrategy.Worklist | GraphCostSearchStrategy.IntegratedRelevance))
                         != 0 => await GraphWorklistCostSearch
                             .RunAsync(
                                 _source,

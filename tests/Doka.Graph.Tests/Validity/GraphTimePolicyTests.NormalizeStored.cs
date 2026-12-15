@@ -56,8 +56,7 @@ public sealed partial class GraphTimePolicyTests
         var input = s_originUtc.AddTicks(37);
 
         // Act
-        var result = GraphTimePolicy.Microseconds.NormalizeStored(
-            GraphTimePolicy.Microseconds.NormalizeStored(input));
+        var result = GraphTimePolicy.Microseconds.NormalizeStored(GraphTimePolicy.Microseconds.NormalizeStored(input));
 
         // Assert
         Assert.Equal(s_originUtc.AddTicks(30), result);

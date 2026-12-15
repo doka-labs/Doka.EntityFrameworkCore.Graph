@@ -127,8 +127,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                  information_schema.CHARACTER_SETS AS cs ON cs.CHARACTER_SET_NAME = c.CHARACTER_SET_NAME WHERE
                  c.TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND c.TABLE_NAME = @table AND c.COLUMN_NAME =
                  @column
-                """,
-            [
+                """, [
                 new MySqlGraphParameter("schema", mapping, facts.Schema, true),
                 new MySqlGraphParameter("table", mapping, facts.TableName, false),
                 new MySqlGraphParameter("column", mapping, facts.ColumnName, false),
@@ -155,7 +154,6 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         return ("""
             SELECT MAXLEN FROM information_schema.CHARACTER_SETS WHERE CHARACTER_SET_NAME =
              @@character_set_database
-            """,
-            null);
+            """, null);
     }
 }

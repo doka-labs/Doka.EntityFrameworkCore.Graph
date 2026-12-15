@@ -17,8 +17,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         var previous = await writer
@@ -38,11 +39,7 @@ public sealed partial class PublicMutationContractTests
         {
             await writer
                 .WithData(PublicContractContext.EdgeData)
-                .AddNamedEdgeAsync(
-                    named,
-                    new EdgeInput<long>(2, 3),
-                    new ContractData("new", 0),
-                    cancellationToken);
+                .AddNamedEdgeAsync(named, new EdgeInput<long>(2, 3), new ContractData("new", 0), cancellationToken);
         }
 
         // Act
@@ -73,8 +70,7 @@ public sealed partial class PublicMutationContractTests
         Assert.Contains(stored, row => row.Key == parallel.Key && row.Label == "parallel");
         Assert.Contains(
             stored,
-            row => row.Key == receipt.Current.Key
-                && row is { Source: 2, Target: 3, Label: "new", Weight: 0 });
+            row => row.Key == receipt.Current.Key && row is { Source: 2, Target: 3, Label: "new", Weight: 0 });
 
         Assert.DoesNotContain(stored, row => row.Key == previous.Key);
 

@@ -24,9 +24,7 @@ public sealed partial class GraphIndexAcceptanceTests
             .Single();
 
         var definition = GraphModelCompiler
-            .Bind(
-                (IConventionModel)model.Model,
-                GraphDeclarationStore.Get(model.Model))
+            .Bind((IConventionModel)model.Model, GraphDeclarationStore.Get(model.Model))
             .Single();
 
         var plan = GraphIndexPlanner.Plan(definition, policy);
@@ -85,9 +83,6 @@ public sealed partial class GraphIndexAcceptanceTests
         Assert.Equal("HostRenamedGraphIndex", renamed.GetDatabaseName());
         Assert.Equal("required", changed.FindAnnotation("Host:Retain")!.Value);
         Assert.All(disposable, index => Assert.False(index.IsInModel));
-        Assert.NotNull(
-            model.Model
-                .FindEntityType(typeof(BasicNode))!
-                .FindIndex("HostTenant"));
+        Assert.NotNull(model.Model.FindEntityType(typeof(BasicNode))!.FindIndex("HostTenant"));
     }
 }

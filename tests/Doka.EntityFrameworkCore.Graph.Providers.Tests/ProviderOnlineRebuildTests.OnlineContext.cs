@@ -10,8 +10,7 @@ public sealed partial class ProviderOnlineRebuildTests
 
         public OnlineContext(
             DbContextOptions options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<OnlineNode> Nodes => Set<OnlineNode>();
         internal DbSet<OnlineEdge> Edges => Set<OnlineEdge>();

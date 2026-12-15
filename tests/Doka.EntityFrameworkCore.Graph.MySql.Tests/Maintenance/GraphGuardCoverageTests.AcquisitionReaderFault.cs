@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphGuardCoverageTests
 {
     /// <summary>Wraps exactly one productive native acquisition reader after its command executes.</summary>
-    private sealed class AcquisitionReaderFault
-        : DbCommandInterceptor
+    private sealed class AcquisitionReaderFault : DbCommandInterceptor
     {
         private readonly Exception _cleanupFailure;
         private readonly bool _isMariaDb;

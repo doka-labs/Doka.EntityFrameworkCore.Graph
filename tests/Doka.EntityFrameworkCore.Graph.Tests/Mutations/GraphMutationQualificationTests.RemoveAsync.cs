@@ -6,8 +6,8 @@ public sealed partial class GraphMutationQualificationTests
     public async Task RemoveAsync_UnknownNonexactReference_CannotReachAnAlreadyAbsentNativeCore()
     {
         // Arrange
-        using var fixture = new MutationForwardingFixture(model =>
-            GraphReferenceBindingTests.ConfigureText(model, false));
+        using var fixture =
+            new MutationForwardingFixture(model => GraphReferenceBindingTests.ConfigureText(model, false));
 
         var source = fixture
             .Context
@@ -48,8 +48,8 @@ public sealed partial class GraphMutationQualificationTests
     public async Task RemoveAsync_ExactProviderValues_AllowAnIdempotentReferenceTerminalUnderDefaultTextMapping()
     {
         // Arrange
-        using var fixture = new MutationForwardingFixture(model =>
-            GraphReferenceBindingTests.ConfigureText(model, false));
+        using var fixture =
+            new MutationForwardingFixture(model => GraphReferenceBindingTests.ConfigureText(model, false));
 
         var source = fixture
             .Context
@@ -110,8 +110,7 @@ public sealed partial class GraphMutationQualificationTests
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(
-            configureServices: services =>
-                services.AddScoped<GraphMutationExecutor, MutationForwardingExecutor>());
+            configureServices: services => services.AddScoped<GraphMutationExecutor, MutationForwardingExecutor>());
 
         var edge = fixture
             .Context
@@ -132,11 +131,10 @@ public sealed partial class GraphMutationQualificationTests
 
         Assert.All(
             fixture.Executors,
-            executor =>
-                Assert.Equal(
-                    0,
-                    Assert.IsType<MutationForwardingExecutor>(executor)
-                        .Calls));
+            executor => Assert.Equal(
+                0,
+                Assert.IsType<MutationForwardingExecutor>(executor)
+                    .Calls));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

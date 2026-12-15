@@ -27,9 +27,7 @@ public sealed partial class GraphAdjacencyMaintenanceTests
 
         // Assert
         Assert.Equal(entered, probe.Calls.Count);
-        Assert.Equal(
-            failureAt ?? "node-map",
-            probe.Calls[^1]);
+        Assert.Equal(failureAt ?? "node-map", probe.Calls[^1]);
 
         Assert.Same(
             failureAt is null

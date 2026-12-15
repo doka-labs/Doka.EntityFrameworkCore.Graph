@@ -18,9 +18,7 @@ public sealed partial class GraphTraversalTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(
-            [0, 1, 2],
-            NodeKeys(values));
+        Assert.Equal([0, 1, 2], NodeKeys(values));
 
         Assert.Equal(1, source.OpenCalls);
         Assert.Equal(1, source.InspectCalls);

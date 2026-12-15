@@ -43,8 +43,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
             // WHY: These entries originated in ScopeValues, not in the requested identity.
             // Their actual native scope is already captured; independent identity overlaps stay ANDed.
-            address = values.Where(pair => graph.Properties.All(property =>
-                    !ReferenceEquals(property.Metadata, pair.Key))
+            address = values.Where(pair
+                => graph.Properties.All(property => !ReferenceEquals(property.Metadata, pair.Key))
                 || identity?.Contains(pair.Key) is true);
         }
 
@@ -198,8 +198,8 @@ internal sealed partial class MySqlGraphWriteProtection
             && ReferenceEquals(group.Scope.Binding.Descriptor, Descriptor);
 
         if (Descriptor.PrivateInstanceProofs is not null
-            || Descriptor.Sources.Any(candidate =>
-                candidate.PrivateProofs is not null || GraphPrivateProofSchema.HasMappedComponents(candidate))
+            || Descriptor.Sources.Any(candidate
+                => candidate.PrivateProofs is not null || GraphPrivateProofSchema.HasMappedComponents(candidate))
             || direct)
         {
             var native = root.BorrowNativePage(batch);
@@ -213,8 +213,7 @@ internal sealed partial class MySqlGraphWriteProtection
                         .Concat(
                             source
                                 .Roles
-                                .Where(role => role.Kind is GraphRoleKind.Version
-                                    or GraphRoleKind.Incarnation)
+                                .Where(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)
                                 .SelectMany(role => role.Properties)
                                 .Select(property => property.Metadata)))
                 .Where(property => root.Properties.Contains(property))

@@ -64,8 +64,12 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
         return GraphResultBasisCommand.RunAsync(
             insert,
-            (command, operationCancellationToken) =>
-                CopySnapshotRowsCoreAsync(command, source, offset, take, operationCancellationToken),
+            (command, operationCancellationToken) => CopySnapshotRowsCoreAsync(
+                command,
+                source,
+                offset,
+                take,
+                operationCancellationToken),
             cancellationToken);
     }
 
@@ -174,11 +178,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
         {
             var name = "v" + cell.ToString(CultureInfo.InvariantCulture);
             insert.Parameters.Add(
-                new GraphRelationalWorkspaceParameter(
-                    name,
-                    _layout.Mappings[cell],
-                    row[cell],
-                    true).Create(insert));
+                new GraphRelationalWorkspaceParameter(name, _layout.Mappings[cell], row[cell], true).Create(insert));
         }
     }
 
@@ -237,8 +237,10 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
                             for (var index = 0; index < values.Length; index++)
                             {
-                                values[index] =
-                                    GraphRelationalMappedReader.ReadValue(reader, index, _layout.Mappings[index]);
+                                values[index] = GraphRelationalMappedReader.ReadValue(
+                                    reader,
+                                    index,
+                                    _layout.Mappings[index]);
                             }
 
                             rows.Add(values);

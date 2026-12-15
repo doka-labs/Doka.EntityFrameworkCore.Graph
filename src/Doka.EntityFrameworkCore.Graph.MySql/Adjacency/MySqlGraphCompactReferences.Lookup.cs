@@ -203,12 +203,7 @@ internal static partial class MySqlGraphCompactReferences
             execution.Retain(1);
             reserved = true;
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    protection.Frame.Lease,
-                    execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(protection.Frame.Lease, execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (await reader

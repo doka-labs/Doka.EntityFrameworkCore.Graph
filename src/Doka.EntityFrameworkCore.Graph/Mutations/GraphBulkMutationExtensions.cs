@@ -20,15 +20,19 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>,
-            GraphNoData, int>(
-            writer.Binding,
-            source,
-            null,
-            null,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(default, row, default, 0),
-            null,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>, GraphNoData, int>(
+                writer.Binding,
+                source,
+                null,
+                null,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(
+                    default,
+                    row,
+                    default,
+                    0),
+                null,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -49,15 +53,19 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>,
-            GraphNoData, int>(
-            writer.Binding,
-            null,
-            source,
-            null,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(default, row, default, 0),
-            null,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>, GraphNoData, int>(
+                writer.Binding,
+                null,
+                source,
+                null,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(
+                    default,
+                    row,
+                    default,
+                    0),
+                null,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -78,15 +86,19 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>,
-            GraphNoData, int>(
-            writer.Binding,
-            null,
-            null,
-            source,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(default, row, default, 0),
-            null,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, EdgeInput<TNodeKey>, GraphNoData, int>(
+                writer.Binding,
+                null,
+                null,
+                source,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, GraphNoData, int>(
+                    default,
+                    row,
+                    default,
+                    0),
+                null,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -98,12 +110,12 @@ public static class GraphBulkMutationExtensions
     /// <param name="replacement">The complete replacement structure.</param>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The actual before and after references.</returns>
-    public static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        ReplaceWithAsync<TGraphKey, TNodeKey>(
-            this GraphEdgeMutation<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> edge,
-            EdgeInput<TNodeKey> replacement,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> ReplaceWithAsync<TGraphKey,
+        TNodeKey>(
+        this GraphEdgeMutation<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> edge,
+        EdgeInput<TNodeKey> replacement,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -131,16 +143,20 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>,
-            TData, int>(
-            writer.Binding,
-            source,
-            null,
-            null,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(default, row.Input, row.Data, 0),
-            writer.Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
+                GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                writer.Binding,
+                source,
+                null,
+                null,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(
+                    default,
+                    row.Input,
+                    row.Data,
+                    0),
+                writer.Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -162,16 +178,20 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>,
-            TData, int>(
-            writer.Binding,
-            null,
-            source,
-            null,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(default, row.Input, row.Data, 0),
-            writer.Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
+                GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                writer.Binding,
+                null,
+                source,
+                null,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(
+                    default,
+                    row.Input,
+                    row.Data,
+                    0),
+                writer.Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -193,16 +213,20 @@ public static class GraphBulkMutationExtensions
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
         writer.Binding.Validate();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>,
-            TData, int>(
-            writer.Binding,
-            null,
-            null,
-            source,
-            row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(default, row.Input, row.Data, 0),
-            writer.Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>,
+                GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                writer.Binding,
+                null,
+                null,
+                source,
+                row => new GraphBulkInput<TNodeKey, SimpleEdgeKey<TNodeKey>, TData, int>(
+                    default,
+                    row.Input,
+                    row.Data,
+                    0),
+                writer.Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -216,13 +240,13 @@ public static class GraphBulkMutationExtensions
     /// <param name="values">The supplied creation data.</param>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The actual before and after references.</returns>
-    public static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        ReplaceWithAsync<TGraphKey, TNodeKey, TData>(
-            this GraphEdgeDataMutation<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, TData> edge,
-            EdgeInput<TNodeKey> replacement,
-            TData values,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> ReplaceWithAsync<TGraphKey,
+        TNodeKey, TData>(
+        this GraphEdgeDataMutation<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, TData> edge,
+        EdgeInput<TNodeKey> replacement,
+        TData values,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -230,10 +254,6 @@ public static class GraphBulkMutationExtensions
         var kind = edge.EdgeBinding.ResolveKind(replacement);
         var key = new SimpleEdgeKey<TNodeKey>(replacement.Source, replacement.Target, kind);
 
-        return edge.ExchangeAsync(
-            GraphValue.Specified(key),
-            replacement,
-            values,
-            cancellationToken);
+        return edge.ExchangeAsync(GraphValue.Specified(key), replacement, values, cancellationToken);
     }
 }

@@ -20,8 +20,8 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             || Roles(_source.NodeSources[0])
                 .Count
             != 0
-            || binding.Descriptor.Sources.Any(source =>
-                source.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
+            || binding.Descriptor.Sources.Any(source
+                => source.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
         {
             return null;
         }
@@ -84,11 +84,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         _source.ValidatePathWindow(execution, cancellationToken);
         var layout = _incident!;
         using var rows = await GraphRelationalRows<IncidentRow>
-            .ReadAsync(
-                layout.Query(current),
-                execution,
-                IncidentLimit + 1,
-                cancellationToken)
+            .ReadAsync(layout.Query(current), execution, IncidentLimit + 1, cancellationToken)
             .ConfigureAwait(false);
 
         _source.ValidatePathWindow(execution, cancellationToken);

@@ -17,8 +17,9 @@ public sealed class GraphNativeStageColumnPolicyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 100 },
+            cancellationToken);
 
         var column = Timestamp();
 
@@ -64,8 +65,9 @@ public sealed class GraphNativeStageColumnPolicyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 100 },
+            cancellationToken);
 
         var column = Timestamp();
 
@@ -122,8 +124,9 @@ public sealed class GraphNativeStageColumnPolicyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 0 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 0 },
+            cancellationToken);
 
         var column = Timestamp();
 

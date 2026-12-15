@@ -151,8 +151,7 @@ public sealed class ProviderPostgresCatalogTests
     {
         public SchemaContext(
             DbContextOptions<SchemaContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<SchemaNode> Nodes => Set<SchemaNode>();
         internal DbSet<SchemaEdge> Edges => Set<SchemaEdge>();

@@ -2,14 +2,12 @@ namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderMappedVersionTests
 {
-    private sealed class MappedVersionContext<TGraph>
-        : DbContext
+    private sealed class MappedVersionContext<TGraph> : DbContext
         where TGraph : GraphAccess<long, long, long>, new()
     {
         public MappedVersionContext(
             DbContextOptions<MappedVersionContext<TGraph>> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

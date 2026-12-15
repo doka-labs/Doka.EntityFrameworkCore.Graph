@@ -240,8 +240,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         protected DeletionContext(
             DbContextOptions options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<DeletionNode> Nodes => Set<DeletionNode>();
         internal DbSet<DeletionEdge> Edges => Set<DeletionEdge>();
@@ -281,8 +280,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         public CascadeContext(
             DbContextOptions options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken
@@ -334,8 +332,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         public SingleCascadeContext(
             DbContextOptions<SingleCascadeContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken
@@ -387,8 +384,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         public GuardedContext(
             DbContextOptions<GuardedContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken

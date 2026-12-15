@@ -7,8 +7,8 @@ internal static partial class MySqlGraphSourceQuery
 
     // WHY: The EF Core or BCL member this mirrors declares object in its signature.
     private static readonly MethodInfo s_propertyMethod =
-        ((MethodCallExpression)((Expression<Func<object, object>>)(row => EF.Property<object>(row, string.Empty)))
-            .Body).Method.GetGenericMethodDefinition();
+        ((MethodCallExpression)((Expression<Func<object, object>>)(row => EF.Property<object>(row, string.Empty))).Body)
+        .Method.GetGenericMethodDefinition();
 
     internal static IQueryable Root(
         DbContext context,
@@ -35,10 +35,7 @@ internal static partial class MySqlGraphSourceQuery
 
         if (source.GraphKey is { } scope)
         {
-            predicate = MySqlGraphProjection.EqualComponents(
-                scope,
-                row,
-                graphKey.Split(scope));
+            predicate = MySqlGraphProjection.EqualComponents(scope, row, graphKey.Split(scope));
         }
 
         return Where(root, Expression.Lambda(predicate, row));

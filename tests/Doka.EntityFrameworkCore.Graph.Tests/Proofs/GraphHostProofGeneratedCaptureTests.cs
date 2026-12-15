@@ -21,15 +21,14 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
                         : value.Length,
                     value => value));
 
-        model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge =>
-            edge.WhereSource(row => row.BinaryPayload != null)));
+        model.HasGraph<BasicGraph>(graph
+            => graph.Edges<BasicEdge>(edge => edge.WhereSource(row => row.BinaryPayload != null)));
     }
 
     private static GraphHostProofPropertySelection StorageOutput(
         HostProofTestFixture fixture,
         IUpdateEntry entry
-    ) => fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs
-        .Single(item => item.Metadata.Name is "StorageId");
+    ) => fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs.Single(item => item.Metadata.Name is "StorageId");
 
     private static void ConfigureSnapshots(
         ModelBuilder model,

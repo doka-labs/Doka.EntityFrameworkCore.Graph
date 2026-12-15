@@ -121,8 +121,7 @@ internal static partial class MySqlGraphCheckGrammar
             var number = char.IsAsciiDigit(sql[position]);
 
             while (position < sql.Length
-                && (WordCharacter(sql[position])
-                    || (number && sql[position] == '.')))
+                && (WordCharacter(sql[position]) || (number && sql[position] == '.')))
             {
                 if ((position & 255) == 0)
                 {
@@ -168,8 +167,7 @@ internal static partial class MySqlGraphCheckGrammar
                 lexing.Sql,
                 ref position,
                 '\'',
-                prefix == 'n'
-                && (lexing.Catalog || !lexing.NoBackslashEscapes),
+                prefix == 'n' && (lexing.Catalog || !lexing.NoBackslashEscapes),
                 lexing.Execution,
                 lexing.CancellationToken);
 

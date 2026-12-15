@@ -17,8 +17,7 @@ internal sealed partial class SqlServerGraphReadPlatform
             for (var index = 0; index < consumedEntities.Count; index++)
             {
                 var entity = consumedEntities[index];
-                var table = entity.GetTableName()
-                    ?? throw UnsupportedTable();
+                var table = entity.GetTableName() ?? throw UnsupportedTable();
 
                 var schema = entity.GetSchema();
                 _tables ??= [];

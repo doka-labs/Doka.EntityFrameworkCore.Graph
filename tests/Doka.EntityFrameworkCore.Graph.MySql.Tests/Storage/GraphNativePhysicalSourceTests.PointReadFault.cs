@@ -46,8 +46,7 @@ public sealed partial class GraphNativePhysicalSourceTests
                     fake.Rows.Add(1);
 
                     return ValueTask.FromResult(
-                        InterceptionResult<DbDataReader>.SuppressWithResult(
-                            fake.CreateDataReader()));
+                        InterceptionResult<DbDataReader>.SuppressWithResult(fake.CreateDataReader()));
                 }
 
                 command.CommandText = "SELECT 1";

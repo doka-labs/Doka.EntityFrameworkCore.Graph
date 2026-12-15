@@ -208,18 +208,16 @@ internal static partial class GraphKeyExpressionShape
 
             if (value is MemberInitExpression initialized
                 && initialized
-                        .Bindings
-                        .OfType<MemberAssignment>()
-                        .SingleOrDefault(binding => binding.Member.Name == name)
-                    is { } assigned)
+                    .Bindings
+                    .OfType<MemberAssignment>()
+                    .SingleOrDefault(binding => binding.Member.Name == name) is { } assigned)
             {
                 value = assigned.Expression;
             }
             else if (value is NewExpression constructed)
             {
                 var parameters = constructed.Constructor?.GetParameters() ?? [];
-                var members = constructed.Type.GetMembers(
-                    BindingFlags.Public | BindingFlags.Instance);
+                var members = constructed.Type.GetMembers(BindingFlags.Public | BindingFlags.Instance);
 
                 var found = -1;
 

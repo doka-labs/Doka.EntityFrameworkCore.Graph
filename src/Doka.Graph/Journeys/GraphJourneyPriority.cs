@@ -4,8 +4,7 @@ namespace Doka.Graph;
 internal readonly record struct GraphJourneyPriority(
     BigInteger Primary,
     long Hops
-)
-    : IComparable<GraphJourneyPriority>
+) : IComparable<GraphJourneyPriority>
 {
     /// <inheritdoc />
     public int CompareTo(

@@ -67,8 +67,8 @@ internal static class ProviderExplicitKeys
 
         if (entity.FindPrimaryKey()
                 ?.Properties is not [var key]
-            || SqlServerPropertyExtensions.GetValueGenerationStrategy(key)
-                is not SqlServerValueGenerationStrategy.IdentityColumn)
+            || SqlServerPropertyExtensions.GetValueGenerationStrategy(key) is not SqlServerValueGenerationStrategy
+                .IdentityColumn)
         {
             return null;
         }

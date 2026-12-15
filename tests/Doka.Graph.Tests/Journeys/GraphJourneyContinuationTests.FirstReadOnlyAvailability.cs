@@ -2,8 +2,7 @@ namespace Doka.Graph.Tests;
 
 public sealed partial class GraphJourneyContinuationTests
 {
-    private sealed class FirstReadOnlyAvailability
-        : IGraphJourneyAvailabilitySource
+    private sealed class FirstReadOnlyAvailability : IGraphJourneyAvailabilitySource
     {
         private readonly IGraphJourneyAvailabilitySource _inner;
 
@@ -33,8 +32,7 @@ public sealed partial class GraphJourneyContinuationTests
             return new Cursor(this, cursor);
         }
 
-        private sealed class Cursor
-            : IGraphJourneyAvailabilityCursor
+        private sealed class Cursor : IGraphJourneyAvailabilityCursor
         {
             private readonly IGraphJourneyAvailabilityCursor _innerCursor;
             private readonly FirstReadOnlyAvailability _owner;

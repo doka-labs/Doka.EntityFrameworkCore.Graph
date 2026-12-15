@@ -145,8 +145,7 @@ internal static partial class MySqlGraphIdentityFacts
     /// <summary>Checks metadata eligibility before a genuine producer qualifies its actual wire carrier.</summary>
     private static bool PhysicalSeekStoreType(
         RelationalTypeMapping mapping
-    ) => ScalarTypeNameBase(mapping) is
-        "tinyint"
+    ) => ScalarTypeNameBase(mapping) is "tinyint"
         or "smallint"
         or "mediumint"
         or "int"
@@ -246,8 +245,7 @@ internal static partial class MySqlGraphIdentityFacts
                 // ReSharper disable once UseCollectionExpression
                 : Array.AsReadOnly(descending.ToArray()),
             PrefixLengths = configured.FirstOrDefault(annotation => annotation.Name == PrefixLengths)
-                    ?.Value
-                is int[] capturedLengths
+                ?.Value is int[] capturedLengths
                 ? Array.AsReadOnly((int[])capturedLengths.Clone())
                 : null,
             Filter = configured.FirstOrDefault(annotation => annotation.Name == RelationalAnnotationNames.Filter)
@@ -255,8 +253,9 @@ internal static partial class MySqlGraphIdentityFacts
             IsUnique = unique,
             FullText = configured.Any(annotation => annotation is { Name: "Doka:MySql:FullTextIndex", Value: true }),
             Spatial = configured.Any(annotation => annotation is { Name: "Doka:MySql:SpatialIndex", Value: true }),
-            WithoutOverlaps = configured.Any(annotation => annotation.Name is
-                    "Doka:MySql:ApplicationTimeIndexWithoutOverlaps" or "Doka:MySql:ApplicationTimeKeyWithoutOverlaps"
+            WithoutOverlaps = configured.Any(annotation
+                => annotation.Name is "Doka:MySql:ApplicationTimeIndexWithoutOverlaps"
+                    or "Doka:MySql:ApplicationTimeKeyWithoutOverlaps"
                 && annotation.Value is true),
         };
     }

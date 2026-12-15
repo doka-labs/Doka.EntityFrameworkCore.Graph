@@ -74,8 +74,8 @@ public sealed partial class GraphHostProofUnrelatedSaveTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node =>
-            node.HasVersion(row => row.TenantId)));
+        model.HasGraph<NativeDirectedGraph>(graph
+            => graph.Nodes<NativeNode>(node => node.HasVersion(row => row.TenantId)));
 
         model
             .Entity<OrdinaryRow>()

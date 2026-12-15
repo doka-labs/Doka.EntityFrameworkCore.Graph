@@ -183,14 +183,13 @@ internal static partial class MySqlGraphWriterSourceQuery
         }
 
         return new StringBuilder(
-                distinct
-                    ? "SELECT DISTINCT "
-                    : "SELECT ")
-            .AppendJoin(
-                ", ",
-                properties
-                    .Select(property => table.Column(property, "p"))
-                    .Distinct(StringComparer.Ordinal));
+            distinct
+                ? "SELECT DISTINCT "
+                : "SELECT ").AppendJoin(
+            ", ",
+            properties
+                .Select(property => table.Column(property, "p"))
+                .Distinct(StringComparer.Ordinal));
     }
 
     private static void AppendProviderColumnsSql(

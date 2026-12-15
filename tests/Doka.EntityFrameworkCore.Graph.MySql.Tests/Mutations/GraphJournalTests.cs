@@ -92,8 +92,7 @@ public sealed partial class GraphJournalTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT INTO doka_graph_capture", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO doka_graph_capture", StringComparison.Ordinal));
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -333,8 +332,7 @@ public sealed partial class GraphJournalTests
         Assert.Equal(0, result.Direct);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("w.depth", StringComparison.Ordinal));
+            command => command.Sql.Contains("w.depth", StringComparison.Ordinal));
     }
 
     [Theory(SkipTestWithoutData = true)]
@@ -584,8 +582,7 @@ public sealed partial class GraphJournalTests
         Assert.Empty(result.Removed);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("w.depth", StringComparison.Ordinal));
+            command => command.Sql.Contains("w.depth", StringComparison.Ordinal));
     }
 
     private static GraphMutationCapture<string, string, SimpleEdgeKey<string>> Capture(
@@ -613,8 +610,7 @@ public sealed partial class GraphJournalTests
         CancellationToken cancellationToken
     ) => host
         .Database
-        .SqlQueryRaw<long>(
-            "SELECT COUNT(*) AS Value FROM doka_graph_capture WHERE owner_id = CONNECTION_ID()")
+        .SqlQueryRaw<long>("SELECT COUNT(*) AS Value FROM doka_graph_capture WHERE owner_id = CONNECTION_ID()")
         .SingleAsync(cancellationToken);
 
     private static Task<long> JournalRowsAsync(
@@ -633,8 +629,7 @@ public sealed partial class GraphJournalTests
         var commands = database.Probe.Commands;
         var admission = Assert.Single(
             commands,
-            command =>
-                command.Sql.Contains("doka_graph_changes j", StringComparison.Ordinal));
+            command => command.Sql.Contains("doka_graph_changes j", StringComparison.Ordinal));
 
         // WHY: Engine and table classification share one inventory only after all three
         // physical metadata locks have been acquired by the journal admission command.
@@ -646,8 +641,7 @@ public sealed partial class GraphJournalTests
 
         Assert.DoesNotContain(
             commands,
-            command =>
-                command.Sql.StartsWith("SELECT requested.Ordinal, actual.ENGINE", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SELECT requested.Ordinal, actual.ENGINE", StringComparison.Ordinal));
 
         Assert.Contains("FOR UPDATE", admission.Sql, StringComparison.Ordinal);
 
@@ -659,8 +653,7 @@ public sealed partial class GraphJournalTests
             Assert.Contains("BEGIN NOT ATOMIC", admission.Sql, StringComparison.Ordinal);
             var traversal = Assert.Single(
                 commands,
-                command =>
-                    command.Sql.Contains("w.depth", StringComparison.Ordinal));
+                command => command.Sql.Contains("w.depth", StringComparison.Ordinal));
 
             Assert.Contains("BEGIN NOT ATOMIC", traversal.Sql, StringComparison.Ordinal);
             Assert.Contains("SELECT dg_rows", traversal.Sql, StringComparison.Ordinal);
@@ -716,8 +709,8 @@ public sealed partial class GraphJournalTests
             ? "FORCE"
             : "USE";
 
-        var anchor = commands.FindIndex(sql =>
-            sql.StartsWith($"SELECT COUNT(*) FROM `Inventory` {hint} INDEX", StringComparison.Ordinal)
+        var anchor = commands.FindIndex(sql
+            => sql.StartsWith($"SELECT COUNT(*) FROM `Inventory` {hint} INDEX", StringComparison.Ordinal)
             && sql.EndsWith("FOR UPDATE", StringComparison.Ordinal));
 
         Assert.True(anchor >= 0);

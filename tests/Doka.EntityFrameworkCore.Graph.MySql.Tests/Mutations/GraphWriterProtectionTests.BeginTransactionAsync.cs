@@ -60,8 +60,7 @@ public sealed partial class GraphWriterProtectionTests
                 .Rules
                 .Where(row => row.StorageId == rule)
                 .ExecuteUpdateAsync(
-                    update => update
-                        .SetProperty(row => row.Enabled, becomesEnabled),
+                    update => update.SetProperty(row => row.Enabled, becomesEnabled),
                     cancellationToken);
 
             await change.CommitAsync(cancellationToken);

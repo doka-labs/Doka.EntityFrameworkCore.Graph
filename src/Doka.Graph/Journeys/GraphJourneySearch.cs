@@ -154,15 +154,15 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
                         .ConfigureAwait(false),
                     DiscoveryWork discovery => await DiscoverAsync(discovery, cancellationToken)
                         .ConfigureAwait(false),
-                    GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> departure
-                        => await PrepareAsync(departure, cancellationToken)
-                            .ConfigureAwait(false),
+                    GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> departure => await PrepareAsync(
+                            departure,
+                            cancellationToken)
+                        .ConfigureAwait(false),
                     IntervalWork interval => await TraverseAsync(interval, cancellationToken)
                         .ConfigureAwait(false),
-                    GraphJourneyWideWork<TNodeKey, TEdgeKey> wide
-                        => await wide
-                            .ReadAsync(cancellationToken)
-                            .ConfigureAwait(false),
+                    GraphJourneyWideWork<TNodeKey, TEdgeKey> wide => await wide
+                        .ReadAsync(cancellationToken)
+                        .ConfigureAwait(false),
                     _ => throw new InvalidOperationException("The journey agenda contains an unknown work owner."),
                 };
             }

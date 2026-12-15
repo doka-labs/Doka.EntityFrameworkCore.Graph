@@ -1,8 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Releases a real native reader before exposing an independent cleanup failure.</summary>
-internal sealed class NativeFaultReader
-    : ForwardingDbDataReader
+internal sealed class NativeFaultReader : ForwardingDbDataReader
 {
     private readonly Exception? _cleanupFailure;
     private readonly Exception? _readFailure;
@@ -11,8 +10,7 @@ internal sealed class NativeFaultReader
         DbDataReader inner,
         Exception? readFailure,
         Exception? cleanupFailure
-    )
-        : base(inner)
+    ) : base(inner)
     {
         _readFailure = readFailure;
         _cleanupFailure = cleanupFailure;

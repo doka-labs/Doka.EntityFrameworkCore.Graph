@@ -74,8 +74,8 @@ public sealed partial class GraphIndexAcceptanceTests
         using var context = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureSimpleOwners(model, GraphKind.Directed);
-            model.HasGraph<OwnerDirectedGraph>(graph => graph.Instances<SourceScope>(instance => instance
-                .WhereSource(row => row.IsActive)));
+            model.HasGraph<OwnerDirectedGraph>(graph
+                => graph.Instances<SourceScope>(instance => instance.WhereSource(row => row.IsActive)));
         });
 
         // Act
@@ -88,8 +88,7 @@ public sealed partial class GraphIndexAcceptanceTests
         // Assert
         Assert.DoesNotContain(
             window.GetCheckConstraints(),
-            constraint =>
-                constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
+            constraint => constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
 
         Assert.Contains(GraphSchemaIntegrityObligation.OwnerKindIntegrity, descriptor.IntegrityObligations);
         Assert.Single(
@@ -120,8 +119,9 @@ public sealed partial class GraphIndexAcceptanceTests
 
             if (writeOnlyData)
             {
-                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                    .HasData(new GraphData<string?>("write-only-note"), data => data.Value(row => row.Note))));
+                model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                    new GraphData<string?>("write-only-note"),
+                    data => data.Value(row => row.Note))));
             }
         });
 
@@ -130,8 +130,7 @@ public sealed partial class GraphIndexAcceptanceTests
         var host = context
             .GetService<IDesignTimeModel>()
             .Model
-            .FindEntityType(typeof(BasicEdge))!
-            .FindIndex("HostFullTextPayload")!;
+            .FindEntityType(typeof(BasicEdge))!.FindIndex("HostFullTextPayload")!;
 
         // Assert
         Assert.True(Assert.IsType<bool>(host.FindAnnotation("Doka:MySql:FullTextIndex")!.Value));
@@ -151,18 +150,14 @@ public sealed partial class GraphIndexAcceptanceTests
                     .Take(3)
                     .SequenceEqual(s_namesGraphIdFromIdToId));
 
-        Assert.NotNull(
-            context.Model
-                .FindEntityType(typeof(BasicEdge))!
-                .FindIndex("HostFullTextPayload"));
+        Assert.NotNull(context.Model.FindEntityType(typeof(BasicEdge))!.FindIndex("HostFullTextPayload"));
 
         Assert.Equal(
             writeOnlyData,
             OfflineModelFixture
                 .Source<BasicEdge>(descriptor)
                 .Roles
-                .Any(role =>
-                    role is { Kind: GraphRoleKind.DataAssignment, Name: "write-only-note" }));
+                .Any(role => role is { Kind: GraphRoleKind.DataAssignment, Name: "write-only-note" }));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -173,19 +168,17 @@ public sealed partial class GraphIndexAcceptanceTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         var field = typeof(GraphIndexOwnership).GetField("s_models", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var owners = (ConditionalWeakTable<
-            IConventionModel, GraphIndexOwnership.Ownership>)field.GetValue(null)!;
+        var owners = (ConditionalWeakTable<IConventionModel, GraphIndexOwnership.Ownership>)field.GetValue(null)!;
 
         IConventionModel? source = null;
         var existedBeforeFinalization = false;
         using var context = fixture.Create(
             MappingDefinitions.ConfigureBasic,
-            conventions: conventions =>
-                conventions.Conventions.Add(provider => new MappingFinalizingProbe(model =>
-                {
-                    source = model;
-                    existedBeforeFinalization = owners.TryGetValue(model, out _);
-                })));
+            conventions: conventions => conventions.Conventions.Add(provider => new MappingFinalizingProbe(model =>
+            {
+                source = model;
+                existedBeforeFinalization = owners.TryGetValue(model, out _);
+            })));
 
         // Act
         _ = OfflineModelFixture.Descriptor<BasicGraph>(context);
@@ -233,8 +226,7 @@ public sealed partial class GraphIndexAcceptanceTests
         // Assert
         Assert.DoesNotContain(
             window.GetCheckConstraints(),
-            constraint =>
-                constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
+            constraint => constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
 
         Assert.Contains(GraphSchemaIntegrityObligation.OwnerKindIntegrity, descriptor.IntegrityObligations);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -259,8 +251,7 @@ public sealed partial class GraphIndexAcceptanceTests
             s_namesFirstSecondKind,
             window
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.WindowEdgeOwner)
+                .Single(role => role.Kind == GraphRoleKind.WindowEdgeOwner)
                 .Properties
                 .Select(property => property.Name));
 
@@ -268,8 +259,7 @@ public sealed partial class GraphIndexAcceptanceTests
             s_namesFirstSecondKind,
             duration
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.DurationEdgeOwner)
+                .Single(role => role.Kind == GraphRoleKind.DurationEdgeOwner)
                 .Properties
                 .Select(property => property.Name));
 

@@ -7,8 +7,7 @@ public sealed partial class ProviderResultLookupTests
     public void GetService_SqlServerOfflineDdlDeclares_CompleteNonuniqueLookupKeys()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<InstalledResultLookupContext<Guid>>()
-            .UseSqlServer(
+        var options = new DbContextOptionsBuilder<InstalledResultLookupContext<Guid>>().UseSqlServer(
                 "Server=unused;Database=LookupOffline;Integrated Security=true",
                 native => native.UseGraphs())
             .Options;
@@ -34,8 +33,7 @@ public sealed partial class ProviderResultLookupTests
         // Assert
         Assert.Contains(
             indexes,
-            index => index.Columns.SequenceEqual(new[] { "K0" })
-                && index is { IsUnique: false, Filter: null });
+            index => index.Columns.SequenceEqual(new[] { "K0" }) && index is { IsUnique: false, Filter: null });
 
         Assert.Equal(3, indexes.Length);
         Assert.DoesNotContain(indexes, index => index.Columns.SequenceEqual(s_expectedProviderResultLookup1));
@@ -44,8 +42,7 @@ public sealed partial class ProviderResultLookupTests
             index => index
                     .Columns
                     .Take(4)
-                    .SequenceEqual(
-                        s_expectedProviderResultLookup1)
+                    .SequenceEqual(s_expectedProviderResultLookup1)
                 && index is { IsUnique: false, Filter: null });
 
         Assert.Contains(

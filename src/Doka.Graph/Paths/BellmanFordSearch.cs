@@ -86,8 +86,7 @@ internal static class BellmanFordSearch
     /// <summary>
     /// Reads only completed input labels; a cycle probe tests strict cost improvement rather than hops.
     /// </summary>
-    private static async ValueTask<bool> ScanAsync<
-        TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+    private static async ValueTask<bool> ScanAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
         IGraphCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> source,
         TNodeKey target,
         GraphTraversalDirection direction,

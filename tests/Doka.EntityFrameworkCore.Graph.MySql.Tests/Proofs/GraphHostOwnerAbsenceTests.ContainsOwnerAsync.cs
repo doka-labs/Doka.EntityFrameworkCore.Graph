@@ -22,8 +22,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
         var fault = new HiddenOwnerFault("existence");
         await using var context = database.CreateContext(interceptor: fault);
         await SeedAsync(context, true, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -31,8 +32,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var first = Request(binding)

@@ -204,12 +204,7 @@ internal sealed class GraphRecurrenceCutCursor : IAsyncDisposable
             }
             catch (Exception primary)
             {
-                GraphReadCleanup.Throw(
-                    GraphReadCleanup.Release(
-                        _execution,
-                        1,
-                        primary,
-                        GraphRetainedRole.CutRow));
+                GraphReadCleanup.Throw(GraphReadCleanup.Release(_execution, 1, primary, GraphRetainedRole.CutRow));
             }
             finally
             {

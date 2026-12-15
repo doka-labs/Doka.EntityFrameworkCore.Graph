@@ -94,8 +94,8 @@ internal static class GraphVersionOperations
             GraphTelemetryOperation.Version,
             binding.Descriptor.ProviderName,
             (Executor: executor, Binding: binding, Role: role, Key: key),
-            static (state, operationCancellationToken) =>
-                state.Executor.ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            static (state, operationCancellationToken)
+                => state.Executor.ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     state.Role,
                     state.Key,

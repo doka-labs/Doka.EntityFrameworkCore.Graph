@@ -5,8 +5,8 @@ namespace Doka.Graph;
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B.
 /// <summary>Optionally extends the canonical binding/view; structural sources need no temporal members.</summary>
-internal interface IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>
+internal interface
+    IGraphJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> : IGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

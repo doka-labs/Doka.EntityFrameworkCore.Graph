@@ -14,9 +14,8 @@ public sealed partial class GraphNativeLongUniqueDictionaryTests
         command.CommandText = sql;
         command.Parameters.AddRange(
             parameters
-                .Select(parameter => new MySqlParameter(
-                    parameter.ParameterName,
-                    parameter.MySqlDbType) { Value = parameter.Value })
+                .Select(parameter
+                    => new MySqlParameter(parameter.ParameterName, parameter.MySqlDbType) { Value = parameter.Value })
                 .ToArray());
 
         return command;

@@ -11,8 +11,7 @@ internal sealed class GraphComponentSelection : GraphSelection
         LambdaExpression compose,
         LambdaExpression parts,
         IReadOnlyList<GraphSelection> components
-    )
-        : base(entityType, keyType)
+    ) : base(entityType, keyType)
     {
         PartsType = partsType;
         Split = split;

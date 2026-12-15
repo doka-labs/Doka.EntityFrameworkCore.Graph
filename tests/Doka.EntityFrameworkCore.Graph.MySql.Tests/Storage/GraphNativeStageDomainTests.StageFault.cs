@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeStageDomainTests
 {
-    private sealed class StageFault
-        : DbCommandInterceptor
+    private sealed class StageFault : DbCommandInterceptor
     {
         private readonly CancellationTokenSource _cancellation;
         private readonly Exception _cleanup;
@@ -28,8 +27,7 @@ public sealed partial class GraphNativeStageDomainTests
 
         private bool Matches(
             DbCommand command
-        ) => Armed
-            && command.CommandText.StartsWith("SHOW FULL COLUMNS FROM ", StringComparison.Ordinal);
+        ) => Armed && command.CommandText.StartsWith("SHOW FULL COLUMNS FROM ", StringComparison.Ordinal);
 
         public override DbCommand CommandInitialized(
             CommandEndEventData eventData,
@@ -71,8 +69,7 @@ public sealed partial class GraphNativeStageDomainTests
             {
                 Entered = true;
 
-                return InterceptionResult<DbDataReader>.SuppressWithResult(
-                    new DataTable().CreateDataReader());
+                return InterceptionResult<DbDataReader>.SuppressWithResult(new DataTable().CreateDataReader());
             }
 
             return result;

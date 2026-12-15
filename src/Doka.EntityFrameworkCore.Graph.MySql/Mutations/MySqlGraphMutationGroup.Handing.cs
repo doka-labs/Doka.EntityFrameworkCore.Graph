@@ -42,9 +42,7 @@ internal sealed partial class MySqlGraphMutationGroup
         }
 
         return await MySqlGraphMutationBoundaryRunner
-            .RunAsync(
-                new CallbackUnit<TGraphKey, TResult>(binding, work, cancellationToken),
-                cancellationToken)
+            .RunAsync(new CallbackUnit<TGraphKey, TResult>(binding, work, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
     }
 

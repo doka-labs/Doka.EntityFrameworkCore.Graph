@@ -39,15 +39,11 @@ internal abstract class GraphKeyValue
     {
         var value = Expression.Parameter(typeof(object), "value");
         var carrier = carrierDefinition.MakeGenericType(keyType);
-        var constructor = carrier.GetConstructor(
-                BindingFlags.Instance | BindingFlags.NonPublic,
-                [keyType])
+        var constructor = carrier.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, [keyType])
             ?? throw new InvalidOperationException("The typed key carrier has no key constructor.");
 
         return Expression
-            .Lambda<Func<object, TCarrier>>(
-                Expression.New(constructor, Expression.Convert(value, keyType)),
-                value)
+            .Lambda<Func<object, TCarrier>>(Expression.New(constructor, Expression.Convert(value, keyType)), value)
             .Compile();
     }
 

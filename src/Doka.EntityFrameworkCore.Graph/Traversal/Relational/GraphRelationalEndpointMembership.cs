@@ -111,12 +111,7 @@ internal static class GraphRelationalEndpointMembership
                 var second = selected[secondIndex];
                 var right = Expression.Parameter(second.Root.ElementType, "secondPrincipal");
                 var different = Expression.Not(
-                    GraphRelationalPhysicalIdentity.Same(
-                        first.Source,
-                        left,
-                        second.Source,
-                        right,
-                        physicalTables));
+                    GraphRelationalPhysicalIdentity.Same(first.Source, left, second.Source, right, physicalTables));
 
                 var other = GraphRelationalSourceQuery.Any(second.Root, Expression.Lambda(different, right));
                 ambiguous = Expression.OrElse(
@@ -127,10 +122,11 @@ internal static class GraphRelationalEndpointMembership
 
         // WHY: Consumers need absent/one/ambiguous, not an exact distinct count. This native
         // relation accepts overlapping aliases without materializing or encoding a graph key set.
-        return (exists, Expression.Condition(
-            exists,
-            Expression.Condition(ambiguous, Expression.Constant(2), Expression.Constant(1)),
-            Expression.Constant(0)));
+        return (exists,
+            Expression.Condition(
+                exists,
+                Expression.Condition(ambiguous, Expression.Constant(2), Expression.Constant(1)),
+                Expression.Constant(0)));
     }
 
     /// <summary>Detects a matching canonical claim made by a different complete physical principal.</summary>

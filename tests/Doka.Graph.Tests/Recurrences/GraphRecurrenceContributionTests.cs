@@ -37,8 +37,7 @@ public sealed class GraphRecurrenceContributionTests
             _ => GraphRecurrenceTestFixtures.Cuts(0, 12),
         };
 
-        var rule = GraphRecurrencePreparation.Prepare(
-            GraphRecurrenceTestFixtures.Rule(0, width, period, count, 5, 10));
+        var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, width, period, count, 5, 10));
 
         var expected = GraphRecurrenceTestFixtures.ExplicitOracle(
             0,
@@ -336,16 +335,14 @@ public sealed class GraphRecurrenceContributionTests
             observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var source = new ProbeRecurrenceRanges(
-            new GraphRecurrenceSegment(10, 12),
-            new GraphRecurrenceSegment(5, 8));
+        var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(10, 12), new GraphRecurrenceSegment(5, 8));
 
         var request = new GraphTickRange(0, 20);
         var cursor = new GraphRecurrenceCursor(source, request, request, execution);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<InvalidOperationException>(error);

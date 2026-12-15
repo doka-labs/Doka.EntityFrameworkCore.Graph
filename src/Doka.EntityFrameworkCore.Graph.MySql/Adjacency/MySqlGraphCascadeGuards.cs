@@ -5,8 +5,8 @@ internal static class MySqlGraphCascadeGuards
 {
     internal static bool Selected(
         IReadOnlyModel model
-    ) => GraphAdjacencyDescriptor.OriginalDelete(model, MySqlGraphOperationQualification.ProviderName)
-        is DeleteBehavior.Restrict;
+    ) => GraphAdjacencyDescriptor.OriginalDelete(model, MySqlGraphOperationQualification.ProviderName) is DeleteBehavior
+        .Restrict;
 
     /// <summary>Removes source guards before the first DDL change and installs target guards last.</summary>
     internal static IReadOnlyList<MigrationOperation> Apply(

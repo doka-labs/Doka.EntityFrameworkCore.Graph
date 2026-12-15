@@ -9,8 +9,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
 /// <summary>Stages requested direct events in bounded batches with the shared native result domains.</summary>
-internal sealed partial class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
-    : IMySqlGraphDirectEffects, IMySqlGraphHostChangePublisher, IAsyncDisposable
+internal sealed partial class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey> : IMySqlGraphDirectEffects,
+    IMySqlGraphHostChangePublisher, IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -453,13 +453,13 @@ internal sealed partial class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdge
             MySqlGraphProjection.Property(row, _table.Metadata.FindProperty("EffectKind")!),
             edge);
 
-        var selector = Expression.Lambda<Func<Dictionary<string, object>,
-            GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>(output, row);
+        var selector =
+            Expression.Lambda<Func<Dictionary<string, object>, GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>(
+                output,
+                row);
 
         var order = Expression.Lambda(
-            MySqlGraphProjection.Property(
-                row,
-                _table.Metadata.FindProperty("Sequence")!),
+            MySqlGraphProjection.Property(row, _table.Metadata.FindProperty("Sequence")!),
             row);
 
         var relation = GraphQueryRelation.Create(root, selector, [new GraphQueryOrder(order, false)]);

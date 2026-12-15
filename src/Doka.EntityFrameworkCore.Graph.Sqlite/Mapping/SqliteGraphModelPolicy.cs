@@ -2,14 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Qualifies SQLite affinity and ROWID generation without inventing CLR collation equivalence.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class SqliteGraphModelPolicy
-    : GraphRelationalModelPolicy
+internal sealed class SqliteGraphModelPolicy : GraphRelationalModelPolicy
 {
     public SqliteGraphModelPolicy(
         IRelationalTypeMappingSource mappings,
         ISqlGenerationHelper sql
-    )
-        : base(mappings, sql) { }
+    ) : base(mappings, sql) { }
 
     /// <inheritdoc />
     protected override GraphRelationalWorkspaceDialect WorkspaceDialect => SqliteGraphWorkspaceDialect.Instance;

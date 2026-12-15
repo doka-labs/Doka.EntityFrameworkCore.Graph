@@ -44,12 +44,7 @@ public sealed partial class CalendarBoundsTests
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 7, 1);
         var zone = CalendarZonePreparation.Capture(
-            CalendarReferenceOracle.Steps(
-                day.Ticks + 100,
-                day.Ticks + 125,
-                0,
-                10,
-                -10));
+            CalendarReferenceOracle.Steps(day.Ticks + 100, day.Ticks + 125, 0, 10, -10));
 
         var rule = CalendarTestFixtures.Prepare(
             zone,

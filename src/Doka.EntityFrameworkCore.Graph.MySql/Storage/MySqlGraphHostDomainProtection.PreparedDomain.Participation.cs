@@ -134,10 +134,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
             for (var index = 0; index < locator.Count; index++)
             {
-                payload[index + 1] = FirstValue(
-                    root,
-                    row,
-                    MySqlGraphProjection.Property(row, locator[index]));
+                payload[index + 1] = FirstValue(root, row, MySqlGraphProjection.Property(row, locator[index]));
             }
 
             for (var index = 0; index < ownerKey.Components.Count; index++)

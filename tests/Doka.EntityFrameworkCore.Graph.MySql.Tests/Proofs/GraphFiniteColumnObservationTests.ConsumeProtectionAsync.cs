@@ -46,15 +46,15 @@ public sealed partial class GraphFiniteColumnObservationTests
         await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken);
         var before = database.Probe.Commands.Count(IsActualTableCatalog);
         await scope.CompensateAsync(primary, cancellationToken);
-        var compensated = await Record.ExceptionAsync(async () =>
-            await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
+        var compensated = await Record.ExceptionAsync(async ()
+            => await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
 
         // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
         // operation (var closed = await Record.ExceptionAsync(async () =>); automatic scope cleanup occurs too late.
         // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
-        var closed = await Record.ExceptionAsync(async () =>
-            await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
+        var closed = await Record.ExceptionAsync(async ()
+            => await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
 
         var after = database.Probe.Commands.Count(IsActualTableCatalog);
 

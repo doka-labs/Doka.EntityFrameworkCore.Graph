@@ -17,8 +17,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         var source = GraphBinding
@@ -94,8 +93,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         var source = GraphBinding
@@ -138,8 +136,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureRequired,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         var source = GraphBinding

@@ -34,13 +34,12 @@ public sealed partial class GraphNativeQualificationGapTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var pathError = await Record.ExceptionAsync(async () =>
-            await graph
-                .PathsBetween(s_start, s_goal)
-                .ShortestAsync(cancellationToken));
+        var pathError = await Record.ExceptionAsync(async () => await graph
+            .PathsBetween(s_start, s_goal)
+            .ShortestAsync(cancellationToken));
 
-        var answerError = await Record.ExceptionAsync(async () =>
-            await graph.CanReachAsync(s_start, s_goal, cancellationToken));
+        var answerError =
+            await Record.ExceptionAsync(async () => await graph.CanReachAsync(s_start, s_goal, cancellationToken));
 
         // Assert
         Assert.Equal(GraphEndpointBindingKind.PrincipalJoin, edge.SourceKey!.BindingKind);
@@ -79,9 +78,7 @@ public sealed partial class GraphNativeQualificationGapTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "`PublicId`",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("`PublicId`", StringComparison.Ordinal)
                 && command.Sql.Contains("`ToStorageId`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostMaterializations);

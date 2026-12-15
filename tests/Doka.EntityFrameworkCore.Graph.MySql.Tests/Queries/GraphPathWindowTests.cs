@@ -47,8 +47,9 @@ public sealed class GraphPathWindowTests
         // Assert
         Assert.Equal(259, result.Path?.Count);
         Assert.InRange(
-            database.Probe.Commands.Count(command =>
-                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            database.Probe.Commands.Count(command => command.Sql.Contains(
+                "FROM `WindowEdges`",
+                StringComparison.Ordinal)),
             1,
             16);
     }
@@ -93,8 +94,9 @@ public sealed class GraphPathWindowTests
         Assert.Equal(259, result.Journey?.Count);
         Assert.Equal(TimeSpan.FromTicks(259), result.Journey?.Duration);
         Assert.InRange(
-            database.Probe.Commands.Count(command =>
-                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            database.Probe.Commands.Count(command => command.Sql.Contains(
+                "FROM `WindowEdges`",
+                StringComparison.Ordinal)),
             1,
             280);
     }
@@ -136,8 +138,9 @@ public sealed class GraphPathWindowTests
         Assert.Equal(259, result.Path?.Path.Count);
         Assert.Equal(259L, result.Path?.Cost);
         Assert.InRange(
-            database.Probe.Commands.Count(command =>
-                command.Sql.Contains("FROM `WindowEdges`", StringComparison.Ordinal)),
+            database.Probe.Commands.Count(command => command.Sql.Contains(
+                "FROM `WindowEdges`",
+                StringComparison.Ordinal)),
             1,
             16);
     }
@@ -241,9 +244,7 @@ public sealed class GraphPathWindowTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await host.Database.ExecuteSqlRawAsync(
-            "UPDATE WindowEdges SET Price=-1 WHERE Origin=259",
-            cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("UPDATE WindowEdges SET Price=-1 WHERE Origin=259", cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,

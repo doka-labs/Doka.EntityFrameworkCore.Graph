@@ -76,8 +76,8 @@ public sealed partial class GraphExecutionScopeTests
         var invalid = (GraphBudgetKind)kind;
 
         // Act
-        var error = Record.Exception(() =>
-            new GraphBudgetExceededException(invalid, new GraphQueryOptions(), "Invalid budget."));
+        var error = Record.Exception(()
+            => new GraphBudgetExceededException(invalid, new GraphQueryOptions(), "Invalid budget."));
 
         // Assert
         Assert.IsType<ArgumentOutOfRangeException>(error);

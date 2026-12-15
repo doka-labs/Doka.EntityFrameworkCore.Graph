@@ -134,10 +134,7 @@ internal partial class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
             }
 
             return expression is ConditionalExpression condition
-                ? Expression.Condition(
-                    condition.Test,
-                    Typed(condition.IfTrue, type),
-                    Typed(condition.IfFalse, type))
+                ? Expression.Condition(condition.Test, Typed(condition.IfTrue, type), Typed(condition.IfFalse, type))
                 : expression is ConstantExpression { Value: null }
                     ? Expression.Default(type)
                     : expression.Type == type

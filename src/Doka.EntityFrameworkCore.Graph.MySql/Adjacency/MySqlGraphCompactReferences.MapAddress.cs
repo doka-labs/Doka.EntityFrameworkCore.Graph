@@ -67,8 +67,7 @@ internal static partial class MySqlGraphCompactReferences
                 Table,
                 Identity,
                 parameters,
-                alias
-                ?? throw Invariant("A native map correlation requires its actual table alias."),
+                alias ?? throw Invariant("A native map correlation requires its actual table alias."),
                 indexed: false)
             : $$"""
             {{Table.Match(Identity, parameters, alias)}} AND {{Table.Match(Witness, parameters, alias)}}

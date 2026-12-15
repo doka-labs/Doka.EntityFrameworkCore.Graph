@@ -73,9 +73,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
             var name = "L" + index.ToString(CultureInfo.InvariantCulture);
             match = Expression.AndAlso(
                 match,
-                MySqlGraphProjection.Equal(
-                    Property(firstType, first, name),
-                    Property(secondType, second, name)));
+                MySqlGraphProjection.Equal(Property(firstType, first, name), Property(secondType, second, name)));
         }
 
         if (firstType.FindProperty("Kind") is not null
@@ -83,9 +81,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
         {
             match = Expression.AndAlso(
                 match,
-                MySqlGraphProjection.Equal(
-                    Property(firstType, first, "Kind"),
-                    Property(secondType, second, "Kind")));
+                MySqlGraphProjection.Equal(Property(firstType, first, "Kind"), Property(secondType, second, "Kind")));
         }
 
         return match;
@@ -189,12 +185,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
         {
             var property = singleton ?? metadata.FindProperty("S" + index.ToString(CultureInfo.InvariantCulture))!;
             var name = "scope" + index.ToString(CultureInfo.InvariantCulture);
-            parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    _scope[index],
-                    false));
+            parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), _scope[index], false));
 
             predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }
@@ -203,11 +194,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
         {
             var property = metadata.FindProperty("Generation")!;
             parameters.Add(
-                new MySqlGraphParameter(
-                    "generation",
-                    property.GetRelationalTypeMapping(),
-                    _generation,
-                    false));
+                new MySqlGraphParameter("generation", property.GetRelationalTypeMapping(), _generation, false));
 
             predicates.Add(
                 $$"""
@@ -219,8 +206,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
 
         var columns = metadata
             .GetProperties()
-            .Select(property =>
-                helper.DelimitIdentifier(property.GetColumnName(store)!));
+            .Select(property => helper.DelimitIdentifier(property.GetColumnName(store)!));
 
         var columnSql = string.Join(", ", columns);
         var identifierSql = helper.DelimitIdentifier(store.Name, store.Schema);

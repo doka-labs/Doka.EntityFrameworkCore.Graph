@@ -12,8 +12,10 @@ public sealed class GraphMutationInputReaderTests
         var reader = new FaultingReader(primary, cleanup);
 
         // Act
-        var failure = await Assert.ThrowsAsync<AggregateException>(async () =>
-            await GraphRelationalDbMutationInputStage.ReadOrdinalAsync(reader, TestContext.Current.CancellationToken));
+        var failure = await Assert.ThrowsAsync<AggregateException>(async ()
+            => await GraphRelationalDbMutationInputStage.ReadOrdinalAsync(
+                reader,
+                TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Collection(

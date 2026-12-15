@@ -47,14 +47,12 @@ public sealed partial class GraphSelectedClosureTests
             .Set<NativeNode>()
             .Where(node => node.GraphId == 7);
 
-        GraphQuery<long> Compose() => nodes
-            .ComposeGraph(
-                pairs,
-                (rows, paths) => rows
-                    .Where(node => paths.Any(path => path.Source == node.Id)
-                        && paths.Any(path => path.Target == node.Id))
-                    .OrderBy(node => node.Id)
-                    .Select(node => node.Id));
+        GraphQuery<long> Compose() => nodes.ComposeGraph(
+            pairs,
+            (rows, paths) => rows
+                .Where(node => paths.Any(path => path.Source == node.Id) && paths.Any(path => path.Target == node.Id))
+                .OrderBy(node => node.Id)
+                .Select(node => node.Id));
 
         using var observation = database.Probe.Observe();
 

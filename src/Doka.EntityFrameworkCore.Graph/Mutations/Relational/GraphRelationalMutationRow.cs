@@ -169,8 +169,9 @@ internal sealed class GraphRelationalMutationRow : IDisposable
         try
         {
             var snapshot = GraphRelationalProjection.Compose(key, GraphRelationalProjection.Split(key, value));
-            (_keys ??= new Dictionary<GraphKeyDescriptor, object>(ReferenceEqualityComparer.Instance))
-                .Add(key, snapshot);
+            (_keys ??= new Dictionary<GraphKeyDescriptor, object>(ReferenceEqualityComparer.Instance)).Add(
+                key,
+                snapshot);
 
             _keyReservations += count;
 

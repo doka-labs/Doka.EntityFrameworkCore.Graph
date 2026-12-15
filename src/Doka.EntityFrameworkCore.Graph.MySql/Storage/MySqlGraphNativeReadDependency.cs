@@ -7,8 +7,8 @@ internal readonly partial struct MySqlGraphNativeReadDependency
     private readonly object? _owner;
 
     /// <summary>Identifies only the actual borrowed observed-population capability.</summary>
-    internal MySqlGraphObservedRelation.ObservedQueryInputs? ObservedInputs => _owner
-        as MySqlGraphObservedRelation.ObservedQueryInputs;
+    internal MySqlGraphObservedRelation.ObservedQueryInputs? ObservedInputs
+        => _owner as MySqlGraphObservedRelation.ObservedQueryInputs;
 
     private MySqlGraphNativeReadDependency(
         MySqlGraphDirectQuery.PointRelation points

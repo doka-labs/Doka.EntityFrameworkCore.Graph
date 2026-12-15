@@ -17,8 +17,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         /// <inheritdoc />
         public void ProcessModelFinalizing(
             IConventionModelBuilder modelBuilder,
-            IConventionContext<
-                IConventionModelBuilder> context
+            IConventionContext<IConventionModelBuilder> context
         )
         {
             var model = modelBuilder.Metadata;
@@ -52,8 +51,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
         public void ProcessModelFinalizing(
             IConventionModelBuilder modelBuilder,
-            IConventionContext<
-                IConventionModelBuilder> context
+            IConventionContext<IConventionModelBuilder> context
         )
         {
             var model = modelBuilder.Metadata;
@@ -84,8 +82,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
             foreach (var entity in model
                 .GetEntityTypes()
-                .Where(entity =>
-                    entity.Name.StartsWith(prefix + ":", StringComparison.Ordinal)))
+                .Where(entity => entity.Name.StartsWith(prefix + ":", StringComparison.Ordinal)))
             {
                 ApplyWorksetEntity(entity, definition, prefix, observedEntities.Contains(entity));
             }
@@ -110,18 +107,16 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             bool observed
         )
         {
-            var node = definition.Sources.FirstOrDefault(source =>
-                source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+            var node = definition.Sources.FirstOrDefault(source
+                => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
             var graph = definition.Sources.FirstOrDefault(source => source.GraphKey is not null);
             var resultRole = entity.Name == prefix + ":Result"
-                || GraphWorksetDescriptor.ResultRoles.Any(role =>
-                    entity.Name == prefix + ":Result" + role);
+                || GraphWorksetDescriptor.ResultRoles.Any(role => entity.Name == prefix + ":Result" + role);
 
             foreach (var property in entity
                 .GetProperties()
-                .Where(property => property
-                    .FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
+                .Where(property => property.FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
                     ?.Value is true))
             {
                 ApplyOperationalProperty(property, resultRole, observed);
@@ -246,8 +241,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
                         var facts = _native
                             .CaptureProperty(source.EntityType, field.Origin)
-                            .Single(fact =>
-                                fact.TableName == table.Name && fact.Schema == table.Schema);
+                            .Single(fact => fact.TableName == table.Name && fact.Schema == table.Schema);
 
                         var target = address.FindProperty(field.Alias)!;
                         MySqlGraphCopiedColumnFacets.Apply(target, facts);
@@ -343,8 +337,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
                 var facts = _native
                     .CaptureProperty(source.EntityType, property)
-                    .Single(fact =>
-                        fact.TableName == table.Value.Name && fact.Schema == table.Value.Schema);
+                    .Single(fact => fact.TableName == table.Value.Name && fact.Schema == table.Value.Schema);
 
                 MySqlGraphCopiedColumnFacets.Apply(target, facts);
             }

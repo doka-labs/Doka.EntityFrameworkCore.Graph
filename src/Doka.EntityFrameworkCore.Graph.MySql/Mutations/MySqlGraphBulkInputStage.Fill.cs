@@ -21,14 +21,11 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
             .ConfigureAwait(false);
 
         _context = await MySqlGraphWorksetContext
-            .BorrowAsync(
-                Frame,
-                _request.Binding.HostBinding,
-                cancellationToken)
+            .BorrowAsync(Frame, _request.Binding.HostBinding, cancellationToken)
             .ConfigureAwait(false);
 
-        if (_request.Binding.Options.Algorithms?.MutationComparison?.InputCapture
-            is GraphInputCaptureStrategy.DatabaseStaging)
+        if (_request.Binding.Options.Algorithms?.MutationComparison?.InputCapture is GraphInputCaptureStrategy
+            .DatabaseStaging)
         {
             await EnsureTableAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -37,10 +34,7 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
         if (_references)
         {
             _outputs = await MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
-                .OpenAsync(
-                    _request.Binding,
-                    Frame,
-                    cancellationToken)
+                .OpenAsync(_request.Binding, Frame, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -165,8 +159,8 @@ internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdg
     )
     {
         if (query.Provider != Frame.Lease.Context.GetService<IAsyncQueryProvider>()
-            || Frame.Lease.Context.GetService<IQueryCompilationContextFactory>()
-                is not MySqlGraphPagingCompilationContextFactory { IsQualified: true })
+            || Frame.Lease.Context.GetService<IQueryCompilationContextFactory>() is not
+                MySqlGraphPagingCompilationContextFactory { IsQualified: true })
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,

@@ -11,12 +11,12 @@ public static class GraphMutationExtensions
     /// <param name="structure">The explicitly claimed original-edge structure.</param>
     /// <param name="cancellationToken">The original host cancellation signal.</param>
     /// <returns>The same typed logical receipt as addressed Ensure.</returns>
-    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        AddEdgeAsync<TGraphKey, TNodeKey>(
-            this GraphMutationWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> writer,
-            EdgeInput<TNodeKey> structure,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> AddEdgeAsync<TGraphKey,
+        TNodeKey>(
+        this GraphMutationWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> writer,
+        EdgeInput<TNodeKey> structure,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -37,13 +37,13 @@ public static class GraphMutationExtensions
     /// <param name="target">The complete target key.</param>
     /// <param name="cancellationToken">The original host cancellation signal.</param>
     /// <returns>One logical addition or already-present receipt.</returns>
-    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        AddEdgeAsync<TGraphKey, TNodeKey>(
-            this GraphMutationWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> writer,
-            TNodeKey source,
-            TNodeKey target,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> AddEdgeAsync<TGraphKey,
+        TNodeKey>(
+        this GraphMutationWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> writer,
+        TNodeKey source,
+        TNodeKey target,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull => writer.AddEdgeAsync(new EdgeInput<TNodeKey>(source, target), cancellationToken);
 
@@ -80,13 +80,13 @@ public static class GraphMutationExtensions
     /// <param name="values">The explicitly supplied mapped values.</param>
     /// <param name="cancellationToken">The original host cancellation signal.</param>
     /// <returns>One logical addition or matching already-present receipt.</returns>
-    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        AddEdgeAsync<TGraphKey, TNodeKey, TData>(
-            this GraphEdgeDataWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, TData> writer,
-            EdgeInput<TNodeKey> structure,
-            TData values,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> AddEdgeAsync<TGraphKey,
+        TNodeKey, TData>(
+        this GraphEdgeDataWriter<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>, TData> writer,
+        EdgeInput<TNodeKey> structure,
+        TData values,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -110,13 +110,13 @@ public static class GraphMutationExtensions
     /// <param name="target">The complete target key.</param>
     /// <param name="cancellationToken">The original host cancellation signal.</param>
     /// <returns>The addressed ensure receipt without a second execution path.</returns>
-    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        AddEdgeAsync<TGraphKey, TNodeKey>(
-            this GraphScope<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> scope,
-            TNodeKey source,
-            TNodeKey target,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> AddEdgeAsync<TGraphKey,
+        TNodeKey>(
+        this GraphScope<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> scope,
+        TNodeKey source,
+        TNodeKey target,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {
@@ -136,13 +136,13 @@ public static class GraphMutationExtensions
     /// <param name="target">The complete target or second undirected endpoint.</param>
     /// <param name="cancellationToken">The original host cancellation signal.</param>
     /// <returns>The requested logical key and removed or already-absent outcome.</returns>
-    public static Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-        RemoveEdgeAsync<TGraphKey, TNodeKey>(
-            this GraphScope<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> scope,
-            TNodeKey source,
-            TNodeKey target,
-            CancellationToken cancellationToken
-        )
+    public static Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> RemoveEdgeAsync<TGraphKey,
+        TNodeKey>(
+        this GraphScope<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>> scope,
+        TNodeKey source,
+        TNodeKey target,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
     {

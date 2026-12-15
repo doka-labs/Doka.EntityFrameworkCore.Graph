@@ -18,8 +18,10 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             var removed = 0L;
-            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>
-                .ReadPagesAsync(relation, owner.Execution, callbackCancellationToken);
+            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>.ReadPagesAsync(
+                relation,
+                owner.Execution,
+                callbackCancellationToken);
 
             var plan = GraphIndependentEdgePlan.Resolve(
                 selection.Binding,
@@ -75,8 +77,9 @@ internal static partial class MySqlGraphEdgeWriter
         },
         cancellationToken);
 
-    private sealed class SelectionUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        SelectionUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey,
+        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -105,13 +108,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             _inspection = await MySqlGraphWriteProtection
-                .InspectAsync(
-                    scope,
-                    Binding,
-                    OperationBinding.Graph.Key,
-                    [],
-                    SourceGuard,
-                    cancellationToken)
+                .InspectAsync(scope, Binding, OperationBinding.Graph.Key, [], SourceGuard, cancellationToken)
                 .ConfigureAwait(false);
 
             Protection = _inspection.Protection;
@@ -127,11 +124,7 @@ internal static partial class MySqlGraphEdgeWriter
 
             var request = _selection.CreateReadRequest();
             _relation = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .CaptureAsync(
-                    request,
-                    scope,
-                    Protection,
-                    cancellationToken)
+                .CaptureAsync(request, scope, Protection, cancellationToken)
                 .ConfigureAwait(false);
 
             SealSourceBefore();

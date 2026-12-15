@@ -41,8 +41,7 @@ internal sealed partial class MySqlGraphPrivateProofInitializationScope : IDispo
         _requests = binding
             .Descriptor
             .HostReadProofs
-            .Select(proof =>
-                new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, graphKey, []))
+            .Select(proof => new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, graphKey, []))
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -104,10 +103,7 @@ internal sealed partial class MySqlGraphPrivateProofInitializationScope : IDispo
         if (_requests.Length != 0)
         {
             await MySqlGraphHostDomainProtection
-                .RequireInitializationColumnsAsync(
-                    _frame,
-                    _requests,
-                    cancellationToken)
+                .RequireInitializationColumnsAsync(_frame, _requests, cancellationToken)
                 .ConfigureAwait(false);
         }
 

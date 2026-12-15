@@ -71,8 +71,8 @@ public sealed partial class ExactCostTests
         var expanded = CompactInteger.FromBigInteger(new BigInteger(42));
 
         // Act
-        var result = (Order: small.CompareTo(expanded), Equal: small.Equals(expanded),
-            SmallHash: small.GetHashCode(), ExpandedHash: expanded.GetHashCode());
+        var result = (Order: small.CompareTo(expanded), Equal: small.Equals(expanded), SmallHash: small.GetHashCode(),
+            ExpandedHash: expanded.GetHashCode());
 
         // Assert
         Assert.Equal(0, result.Order);

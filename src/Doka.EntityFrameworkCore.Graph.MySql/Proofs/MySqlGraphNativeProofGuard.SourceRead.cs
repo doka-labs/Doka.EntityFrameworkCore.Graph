@@ -95,11 +95,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
                     var current = required[index];
                     _ = MySqlGraphWriterSourceQuery.InspectShape(binding, current);
                     var observations = await guard
-                        .SelectSourceObservationsAsync(
-                            binding,
-                            current,
-                            owner.GraphKey,
-                            cancellationToken)
+                        .SelectSourceObservationsAsync(binding, current, owner.GraphKey, cancellationToken)
                         .ConfigureAwait(false);
 
                     // WHY: BindAsync appends observations entries directly in their existing traversal order.

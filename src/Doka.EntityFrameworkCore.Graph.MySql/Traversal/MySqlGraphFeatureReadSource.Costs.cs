@@ -1,7 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
-internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphCostProofSource
+internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey> : IGraphCostProofSource
 {
     async Task<bool> IGraphCostProofSource.ProveCostsAsync(
         GraphSourceDescriptor source,

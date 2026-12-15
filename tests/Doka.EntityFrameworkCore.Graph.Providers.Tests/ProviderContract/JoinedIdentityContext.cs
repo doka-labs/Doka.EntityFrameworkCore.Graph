@@ -4,8 +4,7 @@ internal sealed class JoinedIdentityContext : DbContext
 {
     public JoinedIdentityContext(
         DbContextOptions<JoinedIdentityContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     protected override void OnModelCreating(
         ModelBuilder model

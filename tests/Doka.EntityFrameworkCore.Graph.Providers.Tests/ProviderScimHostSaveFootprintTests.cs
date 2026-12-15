@@ -121,9 +121,7 @@ public sealed class ProviderScimHostSaveFootprintTests
     )
     {
         var groups = await new ScimMembershipService(host)
-            .DirectGroups(
-                ProviderScimConsumerTests.DirectoryId,
-                ProviderScimConsumerTests.Subject)
+            .DirectGroups(ProviderScimConsumerTests.DirectoryId, ProviderScimConsumerTests.Subject)
             .OrderBy(row => row.Value)
             .ToListAsync(cancellationToken);
 

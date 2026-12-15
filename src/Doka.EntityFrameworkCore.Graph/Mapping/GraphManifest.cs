@@ -32,8 +32,7 @@ internal static class GraphManifest
         selected.UnionWith(worksets.SelectMany(entity => entity.GetProperties()));
 
         var sourceNames = descriptors
-            .SelectMany(descriptor =>
-                descriptor.Sources.Select(source => source.Metadata.Name))
+            .SelectMany(descriptor => descriptor.Sources.Select(source => source.Metadata.Name))
             .ToHashSet(StringComparer.Ordinal);
 
         var entityNames = sourceNames
@@ -60,8 +59,7 @@ internal static class GraphManifest
             .Select(entity => EntityStamp(entity, selected, physical, sourceNames))
             .ToArray();
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(
-            new object?[] { entities, KeyComponentStamps(descriptors) });
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new object?[] { entities, KeyComponentStamps(descriptors) });
 
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
@@ -85,9 +83,7 @@ internal static class GraphManifest
             ?.Value,
         entity
             .GetMappingFragments(StoreObjectType.Table)
-            .OrderBy(
-                fragment => fragment.StoreObject.Schema,
-                StringComparer.Ordinal)
+            .OrderBy(fragment => fragment.StoreObject.Schema, StringComparer.Ordinal)
             .ThenBy(fragment => fragment.StoreObject.Name, StringComparer.Ordinal)
             .Select(fragment => new object?[] { fragment.StoreObject.Schema, fragment.StoreObject.Name })
             .ToArray(),
@@ -158,9 +154,7 @@ internal static class GraphManifest
     ) => entity
         .GetKeys()
         .Where(key => key.Properties.Any(selected.Contains))
-        .OrderBy(
-            key => string.Join("\0", key.Properties.Select(property => property.Name)),
-            StringComparer.Ordinal)
+        .OrderBy(key => string.Join("\0", key.Properties.Select(property => property.Name)), StringComparer.Ordinal)
         .Select(key => new object?[]
         {
             key.GetName(),
@@ -179,9 +173,7 @@ internal static class GraphManifest
         .GetIndexes()
         .Where(index => selected.Contains(index.Properties[0]))
         .OrderBy(index => index.Name, StringComparer.Ordinal)
-        .ThenBy(
-            index => string.Join("\0", index.Properties.Select(property => property.Name)),
-            StringComparer.Ordinal)
+        .ThenBy(index => string.Join("\0", index.Properties.Select(property => property.Name)), StringComparer.Ordinal)
         .Select(index => new object?[]
         {
             index.Name,
@@ -201,12 +193,8 @@ internal static class GraphManifest
         HashSet<IReadOnlyProperty> selected
     ) => entity
         .GetForeignKeys()
-        .Where(key => key.Properties.Any(selected.Contains)
-            || key.PrincipalKey.Properties.Any(selected.Contains))
-        .OrderBy(
-            key =>
-                string.Join("\0", key.Properties.Select(property => property.Name)),
-            StringComparer.Ordinal)
+        .Where(key => key.Properties.Any(selected.Contains) || key.PrincipalKey.Properties.Any(selected.Contains))
+        .OrderBy(key => string.Join("\0", key.Properties.Select(property => property.Name)), StringComparer.Ordinal)
         .Select(key => new object?[]
         {
             key
@@ -229,9 +217,9 @@ internal static class GraphManifest
     private static object?[][][] KeyComponentStamps(
         IReadOnlyList<GraphModelDescriptor> descriptors
     ) => descriptors
-        .SelectMany(descriptor => descriptor.Sources.SelectMany(source =>
-            new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey }
-                .Concat(source.Roles.Select(role => role.KeyBinding))))
+        .SelectMany(descriptor => descriptor.Sources.SelectMany(source
+            => new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey }.Concat(
+                source.Roles.Select(role => role.KeyBinding))))
         .OfType<GraphKeyDescriptor>()
         .Select(key => key
             .Components

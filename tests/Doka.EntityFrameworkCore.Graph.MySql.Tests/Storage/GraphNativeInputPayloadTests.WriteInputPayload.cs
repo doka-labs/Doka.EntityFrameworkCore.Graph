@@ -33,9 +33,7 @@ public sealed partial class GraphNativeInputPayloadTests
         var carrier = new byte[payload.Length + 7];
         Array.Fill(carrier, (byte)127);
         payload.CopyTo(carrier, 3);
-        var restored = MySqlGraphNativeParameter.ReadInputPayload(
-            carrier.AsSpan(3, payload.Length),
-            MaximumBytes);
+        var restored = MySqlGraphNativeParameter.ReadInputPayload(carrier.AsSpan(3, payload.Length), MaximumBytes);
 
         Array.Fill(payload, (byte)0);
         Array.Fill(carrier, (byte)0);

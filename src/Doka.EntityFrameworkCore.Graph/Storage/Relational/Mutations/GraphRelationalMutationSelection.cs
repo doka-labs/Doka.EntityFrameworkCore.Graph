@@ -61,8 +61,7 @@ internal static class GraphRelationalMutationSelection
 
                 var result = metadata
                     .GetProperties()
-                    .Where(property => selected.Contains(property)
-                        && property.GetColumnName(store) is not null)
+                    .Where(property => selected.Contains(property) && property.GetColumnName(store) is not null)
                     .ToArray();
 
                 _properties.Add(metadata, result);

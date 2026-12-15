@@ -44,8 +44,7 @@ internal static class MySqlExplainFacts
     /// <summary>Requires a primary SELECT/table receipt rather than a textual plan marker.</summary>
     internal static bool HasNativeSelectPlan(
         IReadOnlyList<SelectPlanRow> rows
-    ) => rows.Any(row =>
-        row.SelectType is "SIMPLE" or "PRIMARY" && !string.IsNullOrEmpty(row.Table));
+    ) => rows.Any(row => row.SelectType is "SIMPLE" or "PRIMARY" && !string.IsNullOrEmpty(row.Table));
 
     /// <summary>
     /// Explains a Graph wire statement as JSON; a MariaDB statement-scoped optimizer switch stays the outer clause so the

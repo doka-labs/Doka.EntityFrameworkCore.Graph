@@ -94,12 +94,7 @@ public sealed class GraphJourneyDelayTests
             ],
             [
                 new JourneyTestEdge<int>(1, 0, 1, TimeSpan.FromTicks(1)),
-                new JourneyTestEdge<int>(
-                    2,
-                    1,
-                    8,
-                    TimeSpan.FromTicks(1),
-                    Availability: Window(5, null)),
+                new JourneyTestEdge<int>(2, 1, 8, TimeSpan.FromTicks(1), Availability: Window(5, null)),
                 new JourneyTestEdge<int>(3, 0, 8, TimeSpan.FromTicks(directTicks), Availability: Window(0, 1)),
             ]);
 
@@ -150,8 +145,13 @@ public sealed class GraphJourneyDelayTests
         GraphJourneyReadSourceFixture<int> source,
         GraphJourneyRequest request,
         GraphJourneyDiagnostics diagnostics
-    ) => new GraphJourneyTraversal<string, int, int>(source, diagnostics: diagnostics)
-        .ExecuteAsync(0, 8, request, GraphTraversalDirection.Forward, null, TestContext.Current.CancellationToken);
+    ) => new GraphJourneyTraversal<string, int, int>(source, diagnostics: diagnostics).ExecuteAsync(
+        0,
+        8,
+        request,
+        GraphTraversalDirection.Forward,
+        null,
+        TestContext.Current.CancellationToken);
 
     private static GraphJourneyReadSourceFixture<int> Create(
         int transferDelay,

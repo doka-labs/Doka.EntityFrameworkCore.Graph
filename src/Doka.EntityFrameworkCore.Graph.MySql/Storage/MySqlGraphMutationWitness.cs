@@ -69,10 +69,7 @@ internal sealed class MySqlGraphMutationWitness : IGraphRelationalMutationWitnes
         }
 
         var sample = await MySqlGraphRuntimeFacts
-            .TryReadFinalCleanupTransactionStateAsync(
-                lease,
-                scope.Boundary,
-                cleanupCancellationToken)
+            .TryReadFinalCleanupTransactionStateAsync(lease, scope.Boundary, cleanupCancellationToken)
             .ConfigureAwait(false);
 
         if (sample is not { } observed)

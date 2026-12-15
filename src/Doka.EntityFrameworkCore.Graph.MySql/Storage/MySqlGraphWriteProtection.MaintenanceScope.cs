@@ -40,8 +40,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
         internal GenerationProtection.HeaderObservation Header => Protection.GenerationState.Header;
 
-        internal IReadOnlyList<GenerationProtection.GenerationObservation> ObservedGenerations => Protection
-            .GenerationState.ObservedGenerations;
+        internal IReadOnlyList<GenerationProtection.GenerationObservation> ObservedGenerations
+            => Protection.GenerationState.ObservedGenerations;
 
         internal long EffectVersion => Protection._maintenanceEffectVersion;
         internal bool IsCurrentReadback { get; }
@@ -186,8 +186,9 @@ internal sealed partial class MySqlGraphWriteProtection
         )
         {
             var protection = Protection;
-            var purpose = protection._canonicalPrincipals?.SingleOrDefault(read =>
-                    ReferenceEquals(read.Dependent, dependent) && ReferenceEquals(read.Endpoint, endpoint))
+            var purpose =
+                protection._canonicalPrincipals?.SingleOrDefault(read
+                    => ReferenceEquals(read.Dependent, dependent) && ReferenceEquals(read.Endpoint, endpoint))
                 ?? throw Invariant("Select the actual canonical endpoint before acquiring this maintenance unit.");
 
             purpose.ValidateOwner(protection);

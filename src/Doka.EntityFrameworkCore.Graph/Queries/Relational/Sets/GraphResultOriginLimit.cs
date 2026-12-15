@@ -33,15 +33,13 @@ internal static class GraphResultOriginLimit
             " AND ",
             identity
                 .Skip(arity)
-                .Select(column =>
-                    $$"""{{visited}}.{{quote(column)}} = {{candidate}}.{{quote(column)}}"""));
+                .Select(column => $$"""{{visited}}.{{quote(column)}} = {{candidate}}.{{quote(column)}}"""));
 
         var sameOrigin = string.Join(
             " AND ",
             identity
                 .Take(arity)
-                .Select(column =>
-                    $$"""{{visited}}.{{quote(column)}} = {{candidate}}.{{quote(column)}}"""));
+                .Select(column => $$"""{{visited}}.{{quote(column)}} = {{candidate}}.{{quote(column)}}"""));
 
         var count = $$"""COUNT(DISTINCT {{visited}}.{{quote("Sequence")}})""";
         var groups = $$"""

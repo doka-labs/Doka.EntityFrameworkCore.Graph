@@ -66,10 +66,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
         ArgumentNullException.ThrowIfNull(version);
 
         return new GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphVersionOperations.Bind(
-                Binding,
-                version.State,
-                GraphVersionRole.Instance));
+            GraphVersionOperations.Bind(Binding, version.State, GraphVersionRole.Instance));
     }
 
     /// <summary>Reads a current instance proof in the actual qualified Host transaction.</summary>
@@ -80,10 +77,6 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     ) => GraphVersionOperations.Instance<TGraphKey, TNodeKey, TEdgeKey>(
         Binding,
         await GraphVersionOperations
-            .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                Binding,
-                GraphVersionRole.Instance,
-                null,
-                cancellationToken)
+            .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(Binding, GraphVersionRole.Instance, null, cancellationToken)
             .ConfigureAwait(false));
 }

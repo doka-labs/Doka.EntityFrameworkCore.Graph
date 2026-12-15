@@ -23,8 +23,8 @@ public sealed partial class CalendarBoundsTests
         var cursor = rule.Open(CalendarTestFixtures.Range(day, day.AddDays(1)), scope);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRecurrenceTestFixtures.CollectAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await GraphRecurrenceTestFixtures.CollectAsync(
                 cursor,
                 1,
                 cancellationToken: TestContext.Current.CancellationToken));
@@ -70,8 +70,8 @@ public sealed partial class CalendarBoundsTests
         GraphTickRange[]? result = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            result = await GraphRecurrenceTestFixtures.CollectAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => result = await GraphRecurrenceTestFixtures.CollectAsync(
                 cursor,
                 1,
                 cancellationToken: TestContext.Current.CancellationToken));
@@ -122,8 +122,8 @@ public sealed partial class CalendarBoundsTests
         var cursor = rule.Open(CalendarTestFixtures.Range(day.AddHours(10), day.AddHours(11)), execution);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRecurrenceTestFixtures.CollectAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await GraphRecurrenceTestFixtures.CollectAsync(
                 cursor,
                 1,
                 cancellationToken: TestContext.Current.CancellationToken));

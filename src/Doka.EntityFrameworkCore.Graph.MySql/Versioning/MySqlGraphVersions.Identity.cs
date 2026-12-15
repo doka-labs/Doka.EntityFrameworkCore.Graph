@@ -23,12 +23,11 @@ internal static partial class MySqlGraphVersions
             row.Source.Path,
             shape
                 .Components
-                .Select((component, index) =>
-                    new GraphVersionField(
-                        CoordinateName(component, index),
-                        component.Property is { } property
-                            ? row.NativeValue(property.Metadata)
-                            : Provider(MySqlGraphProjection.NativeMapping(component, mappings), parts[index])))
+                .Select((component, index) => new GraphVersionField(
+                    CoordinateName(component, index),
+                    component.Property is { } property
+                        ? row.NativeValue(property.Metadata)
+                        : Provider(MySqlGraphProjection.NativeMapping(component, mappings), parts[index])))
                 .ToArray());
     }
 
@@ -57,11 +56,7 @@ internal static partial class MySqlGraphVersions
         }
 
         using var endpoints = await protection
-            .ReadOriginalEndpointsAsync(
-                row.Source,
-                row.Root,
-                row.Values,
-                cancellationToken)
+            .ReadOriginalEndpointsAsync(row.Source, row.Root, row.Values, cancellationToken)
             .ConfigureAwait(false);
 
         return ([CaptureIdentity(protection, endpoints.From), CaptureIdentity(protection, endpoints.To)],
@@ -133,8 +128,8 @@ internal static partial class MySqlGraphVersions
         }
     }
 
-    internal static GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> BindIdentity<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> BindIdentity<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionState state
     )

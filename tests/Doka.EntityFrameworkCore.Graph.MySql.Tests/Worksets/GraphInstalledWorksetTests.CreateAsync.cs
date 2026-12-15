@@ -174,21 +174,15 @@ public sealed partial class GraphInstalledWorksetTests
 
         Assert.Single(
             failedCommands,
-            command => command.Sql.StartsWith(
-                "INSERT INTO `NativeWorkOwner` ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `NativeWorkOwner` ", StringComparison.Ordinal));
 
         Assert.Single(
             failedCommands,
-            command => command.Sql.StartsWith(
-                "DELETE FROM `NativeWorkOwner` ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("DELETE FROM `NativeWorkOwner` ", StringComparison.Ordinal));
 
         Assert.Equal(
             4,
-            failedCommands.Count(command => command.Sql.StartsWith(
-                "DELETE FROM ",
-                StringComparison.Ordinal)));
+            failedCommands.Count(command => command.Sql.StartsWith("DELETE FROM ", StringComparison.Ordinal)));
 
         Assert.Equal(0, rowsAfterFailure);
         Assert.Equal(1, rowsDuringReuse);
@@ -300,10 +294,7 @@ public sealed partial class GraphInstalledWorksetTests
             database.Probe.Commands,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(INSERT|UPDATE|DELETE)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"^\s*(INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }

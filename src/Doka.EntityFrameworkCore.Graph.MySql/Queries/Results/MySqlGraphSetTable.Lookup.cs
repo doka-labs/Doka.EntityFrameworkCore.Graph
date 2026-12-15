@@ -145,11 +145,7 @@ internal sealed partial class MySqlGraphSetTable
             {
                 var tuple = tuples[index];
                 eligible[index] = await MySqlGraphWorksetModelPolicy
-                    .QualifyResultLookupAsync(
-                        Session,
-                        Metadata,
-                        tuple,
-                        cancellationToken)
+                    .QualifyResultLookupAsync(Session, Metadata, tuple, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (!eligible[index])

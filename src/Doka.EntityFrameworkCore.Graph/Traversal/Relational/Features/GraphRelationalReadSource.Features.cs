@@ -37,8 +37,8 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         var session = await InitializeAsync(execution, cancellationToken)
             .ConfigureAwait(false);
 
-        var cursor = _prefetch?.Take(canonicalNode, direction)
-                as GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
+        var cursor =
+            _prefetch?.Take(canonicalNode, direction) as GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
             ?? new GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>(this, session, canonicalNode, direction);
 
         cursor.SelectFeatures(roles);
@@ -59,11 +59,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         }
 
         var temporal = await GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
-            .OpenAsync(
-                Request,
-                this,
-                session,
-                cancellationToken)
+            .OpenAsync(Request, this, session, cancellationToken)
             .ConfigureAwait(false);
 
         _temporal = temporal;

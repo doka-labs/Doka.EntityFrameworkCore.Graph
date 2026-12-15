@@ -32,8 +32,8 @@ public sealed partial class CalendarOwnershipTests
         GraphTickRange[]? result = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            result = await GraphRecurrenceTestFixtures.CollectAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => result = await GraphRecurrenceTestFixtures.CollectAsync(
                 cursor,
                 1,
                 cancellationToken: TestContext.Current.CancellationToken));
@@ -100,8 +100,8 @@ public sealed partial class CalendarOwnershipTests
         var cursor = rule.Open(request, execution);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRecurrenceTestFixtures.CollectAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await GraphRecurrenceTestFixtures.CollectAsync(
                 cursor,
                 1,
                 cancellationToken: TestContext.Current.CancellationToken));

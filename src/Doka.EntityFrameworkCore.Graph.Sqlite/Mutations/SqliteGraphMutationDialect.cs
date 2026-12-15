@@ -6,8 +6,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     internal static readonly SqliteGraphMutationDialect Instance = new();
 
     // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
-    private readonly ConditionalWeakTable<GraphRelationalSessionLease, object>
-        _writeOwners = new();
+    private readonly ConditionalWeakTable<GraphRelationalSessionLease, object> _writeOwners = new();
 
     internal override string ProviderName => "Microsoft.EntityFrameworkCore.Sqlite";
     internal override bool ProtectionSurvivesSavepointRollback => true;
@@ -16,15 +15,13 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     // The existing writer reservation protects the main catalog for the rest of the transaction.
     internal override (string Sql, string Relation)? IndependentEdgeCheck(
         GraphRelationalMutationTable table
-    ) => (
-        """
+    ) => ("""
         SELECT EXISTS (SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = @relation COLLATE NOCASE)
             AND NOT EXISTS (SELECT 1 FROM main.sqlite_schema
                 WHERE type = 'trigger' AND tbl_name = @relation COLLATE NOCASE)
             AND NOT EXISTS (SELECT 1 FROM temp.sqlite_schema
                 WHERE type IN ('trigger', 'table', 'view') AND tbl_name = @relation COLLATE NOCASE)
-        """,
-        table.Store.Name);
+        """, table.Store.Name);
 
     internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
@@ -87,7 +84,9 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
 
         var sql = lease.Context.GetService<ISqlGenerationHelper>();
         var table = new GraphRelationalMutationTable(source.Metadata, sql);
-        var writable = table.Properties.FirstOrDefault(property => property.GetComputedColumnSql(table.Store) is null
+        var writable =
+            table.Properties.FirstOrDefault(property
+                => property.GetComputedColumnSql(table.Store) is null
                 && property.GetBeforeSaveBehavior() is PropertySaveBehavior.Save)
             ?? throw new GraphQueryException(
                 GraphQueryFailureReason.UnsupportedCombination,

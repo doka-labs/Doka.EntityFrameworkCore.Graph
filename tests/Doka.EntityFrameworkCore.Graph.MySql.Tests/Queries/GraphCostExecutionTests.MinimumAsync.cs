@@ -33,8 +33,9 @@ public sealed partial class GraphCostExecutionTests
             "UPDATE `CostEdges` SET `SignedLong` = 0, `SignedDecimal` = 0 WHERE `Id` = 1",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<CostGraph>()
@@ -121,8 +122,9 @@ public sealed partial class GraphCostExecutionTests
             """INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`LongCost`) VALUES (1,1,2,0),(2,3,4,-1)""",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<CostGraph>()
@@ -189,8 +191,9 @@ public sealed partial class GraphCostExecutionTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<CostGraph>()
@@ -249,8 +252,9 @@ public sealed partial class GraphCostExecutionTests
             "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<CostGraph>()

@@ -74,10 +74,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         var context = new WriterReadBasisContext(options.Options, WriterReadFilterProfile.Flat)
         {
@@ -135,11 +133,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        parameter,
-                        value,
-                        false));
+                    .CreateParameter(command, parameter, value, false));
         }
 
         command.CommandText = $$"""
@@ -254,11 +248,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             {
                 var parameter = parameters[index];
                 command.Parameters.Add(
-                    parameter.Mapping.CreateParameter(
-                        command,
-                        parameter.Name,
-                        parameter.Value,
-                        parameter.IsNullable));
+                    parameter.Mapping.CreateParameter(command, parameter.Name, parameter.Value, parameter.IsNullable));
             }
 
             affected = await command.ExecuteNonQueryAsync(cancellationToken);
@@ -300,10 +290,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         GraphModelDescriptor descriptor,
         GraphAdjacencyTableRole role,
         CancellationToken cancellationToken
-    ) => ScalarAsync(
-        context,
-        $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""",
-        cancellationToken);
+    ) => ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""", cancellationToken);
 
     private static Task<long> CountAsync(
         NativeContext context,

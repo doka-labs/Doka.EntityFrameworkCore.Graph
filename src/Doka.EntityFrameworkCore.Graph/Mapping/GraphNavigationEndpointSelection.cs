@@ -7,8 +7,7 @@ internal abstract class GraphNavigationEndpointSelection : GraphSelection
         Type entityType,
         Type targetEntityType,
         LambdaExpression navigation
-    )
-        : base(entityType, targetEntityType)
+    ) : base(entityType, targetEntityType)
     {
         TargetEntityType = targetEntityType;
         Navigation = navigation;

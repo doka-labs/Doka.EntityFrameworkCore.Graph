@@ -7,8 +7,9 @@ internal static class GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
-    private static readonly Lazy<Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey>> s_factory =
-        new(BuildFactory, LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly Lazy<Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey>> s_factory = new(
+        BuildFactory,
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     [UsedImplicitly]
     internal static Func<TNodeKey, TNodeKey, EdgeKind, TEdgeKey> Constructor => s_factory.Value;
@@ -25,8 +26,8 @@ internal static class GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>
         var source = Expression.Parameter(typeof(TNodeKey), "source");
         var target = Expression.Parameter(typeof(TNodeKey), "target");
         var kind = Expression.Parameter(typeof(EdgeKind), "kind");
-        var constructor = typeof(SimpleEdgeKey<TNodeKey>)
-            .GetConstructor([typeof(TNodeKey), typeof(TNodeKey), typeof(EdgeKind)])!;
+        var constructor =
+            typeof(SimpleEdgeKey<TNodeKey>).GetConstructor([typeof(TNodeKey), typeof(TNodeKey), typeof(EdgeKind)])!;
 
         // WHY: This closed typed delegate avoids boxing a struct key or reflecting for
         // each edge. Its body still calls the sole core constructor and its validation.

@@ -34,10 +34,7 @@ internal static class GraphJourneyBoundaryAnalysis
             observations);
 
         var arrival = endpoint
-            + GraphDurationArithmetic.EvaluateTicks(
-                duration.Function,
-                endpoint,
-                duration.OriginShift);
+            + GraphDurationArithmetic.EvaluateTicks(duration.Function, endpoint, duration.OriginShift);
 
         var first = parent.IsInitial
             ? endpoint

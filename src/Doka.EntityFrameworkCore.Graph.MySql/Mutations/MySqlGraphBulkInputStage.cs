@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // WHY: Releasing it runs database I/O (releasing the native workspace and its open readers), which this code performs
 // only through asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Completes finite input before authoritative effects, spilling typed scalars to native storage.</summary>
-internal sealed partial class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-    : IAsyncDisposable
+internal sealed partial class
+    MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> : IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

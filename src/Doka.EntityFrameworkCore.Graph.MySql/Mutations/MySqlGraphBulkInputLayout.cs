@@ -1,8 +1,9 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Adds protected native MySQL column domains to the shared typed bulk input layout.</summary>
-internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-    : GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
+internal sealed class
+    MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> : GraphMutationInputLayout<
+    TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -63,8 +64,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
                 : column.Mapping.StoreType;
 
             if (native is null
-                && (column.Mapping.Converter?.ProviderClrType ?? column.Mapping.ClrType)
-                == typeof(string))
+                && (column.Mapping.Converter?.ProviderClrType ?? column.Mapping.ClrType) == typeof(string))
             {
                 type += " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin";
             }

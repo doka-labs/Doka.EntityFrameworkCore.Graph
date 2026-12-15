@@ -24,18 +24,17 @@ public sealed partial class GraphJourneyReductionTests
 
         // Act
         var result = await new GraphJourneyTraversal<string, string, int>(
-                source,
-                reductions: reduced
-                    ? GraphJourneyReduction.R2
-                    : GraphJourneyReduction.None,
-                diagnostics: diagnostics)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                options: Measured(),
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken);
+            source,
+            reductions: reduced
+                ? GraphJourneyReduction.R2
+                : GraphJourneyReduction.None,
+            diagnostics: diagnostics).ExecuteAsync(
+            "S",
+            "T",
+            request,
+            options: Measured(),
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(expected);
@@ -94,18 +93,17 @@ public sealed partial class GraphJourneyReductionTests
 
         // Act
         var result = await new GraphJourneyTraversal<string, string, int>(
-                source,
-                reductions: reduced
-                    ? GraphJourneyReduction.R3
-                    : GraphJourneyReduction.None,
-                diagnostics: diagnostics)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                options: Measured(),
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken);
+            source,
+            reductions: reduced
+                ? GraphJourneyReduction.R3
+                : GraphJourneyReduction.None,
+            diagnostics: diagnostics).ExecuteAsync(
+            "S",
+            "T",
+            request,
+            options: Measured(),
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(expected);
@@ -141,16 +139,17 @@ public sealed partial class GraphJourneyReductionTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.R3,
-            diagnostics: diagnostics).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: Measured(),
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: GraphJourneyReduction.R3,
+                diagnostics: diagnostics).ExecuteAsync(
+                "S",
+                "T",
+                request,
+                options: Measured(),
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(expected);
@@ -199,20 +198,21 @@ public sealed partial class GraphJourneyReductionTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.R4,
-            diagnostics: diagnostics).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = 2,
-                MaxRetainedSearchStates = 128,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: GraphJourneyReduction.R4,
+                diagnostics: diagnostics).ExecuteAsync(
+                "S",
+                "T",
+                request,
+                options: new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 2,
+                    MaxRetainedSearchStates = 128,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(source.IsTimeTranslationInvariant);
@@ -256,20 +256,21 @@ public sealed partial class GraphJourneyReductionTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.R4,
-            diagnostics: diagnostics).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = 2,
-                MaxRetainedSearchStates = 128,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: GraphJourneyReduction.R4,
+                diagnostics: diagnostics).ExecuteAsync(
+                "S",
+                "T",
+                request,
+                options: new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 2,
+                    MaxRetainedSearchStates = 128,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);

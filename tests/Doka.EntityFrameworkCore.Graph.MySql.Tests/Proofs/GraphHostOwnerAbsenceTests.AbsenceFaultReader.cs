@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphHostOwnerAbsenceTests
 {
     /// <summary>Uses the shared ordinary forwarding foundation and owns only explicit test fault behavior.</summary>
-    private sealed class AbsenceFaultReader
-        : ForwardingDbDataReader
+    private sealed class AbsenceFaultReader : ForwardingDbDataReader
     {
         private readonly Exception _cleanupFailure;
         private readonly Exception _managedFailure;
@@ -13,8 +12,7 @@ public sealed partial class GraphHostOwnerAbsenceTests
             DbDataReader inner,
             Exception managedFailure,
             Exception cleanupFailure
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _managedFailure = managedFailure;
             _cleanupFailure = cleanupFailure;

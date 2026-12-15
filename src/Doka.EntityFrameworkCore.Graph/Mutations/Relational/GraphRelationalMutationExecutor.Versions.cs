@@ -120,8 +120,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
             ? binding.Descriptor.PrivateInstanceProofs
             : null;
 
-        var complete = candidates.Any(source =>
-                (source.Roles.Any(value => value.Kind is GraphRoleKind.Version)
+        var complete = candidates.Any(source
+                => (source.Roles.Any(value => value.Kind is GraphRoleKind.Version)
                     || source.PrivateProofs?.Version is true
                     || global?.Version is true)
                 && (source.Roles.Any(value => value.Kind is GraphRoleKind.Incarnation)

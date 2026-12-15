@@ -130,8 +130,9 @@ public sealed class ProviderCapabilityTests
 
         // Act
         var support = maintenance.InspectSupport(GraphMaintenanceOperation.PlanOnlineRebuild);
-        var failure =
-            await Record.ExceptionAsync(() => maintenance.PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken));
+        var failure = await Record.ExceptionAsync(() => maintenance.PlanRebuildAsync(
+            GraphRebuildMode.Online,
+            cancellationToken));
 
         // Assert
         Assert.Equal(GraphSupportStatus.Unsupported, support.Status);

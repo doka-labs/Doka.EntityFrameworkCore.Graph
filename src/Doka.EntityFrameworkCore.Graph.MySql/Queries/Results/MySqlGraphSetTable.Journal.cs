@@ -28,10 +28,7 @@ internal sealed partial class MySqlGraphSetTable
 
         var declaration = string.Join(", ", fields);
         var table = await _workspace
-            .CreateRoleAsync(
-                _producerRole + "_walk",
-                declaration,
-                cancellationToken)
+            .CreateRoleAsync(_producerRole + "_walk", declaration, cancellationToken)
             .ConfigureAwait(false);
 
         var sql = new MySqlGraphJournalWalk(
@@ -63,10 +60,7 @@ internal sealed partial class MySqlGraphSetTable
         }
 
         var stage = await _workspace
-            .CreateRoleAsync(
-                _producerRole + "_next",
-                declaration,
-                cancellationToken)
+            .CreateRoleAsync(_producerRole + "_next", declaration, cancellationToken)
             .ConfigureAwait(false);
 
         await TraverseWavesAsync(sql, table.Address, stage.Address, parameters, cancellationToken)

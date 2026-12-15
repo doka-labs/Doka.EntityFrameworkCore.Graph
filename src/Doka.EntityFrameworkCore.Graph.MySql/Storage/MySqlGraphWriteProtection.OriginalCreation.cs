@@ -114,8 +114,8 @@ internal sealed partial class MySqlGraphWriteProtection
             return ValueTask.FromResult(true);
         }
 
-        var creation = source.CreationProperties.SingleOrDefault(item =>
-            ReferenceEquals(item.Property.Metadata, discriminator));
+        var creation =
+            source.CreationProperties.SingleOrDefault(item => ReferenceEquals(item.Property.Metadata, discriminator));
 
         if (creation?.Property.NativeFacts is not { Count: 1 } facts)
         {

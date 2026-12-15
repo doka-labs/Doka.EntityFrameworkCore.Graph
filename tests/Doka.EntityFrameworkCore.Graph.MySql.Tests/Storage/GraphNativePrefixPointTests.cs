@@ -100,18 +100,14 @@ public sealed partial class GraphNativePrefixPointTests
             row
                 .Property(value => value.Scope)
                 .HasConversion(
-                    new ValueConverter<PrefixKey, long>(
-                        value => codec.Encode(value),
-                        value => new PrefixKey(value)))
+                    new ValueConverter<PrefixKey, long>(value => codec.Encode(value), value => new PrefixKey(value)))
                 .HasColumnType("bigint");
         }
 
         row
             .Property(value => value.Other)
             .HasConversion(
-                new ValueConverter<PrefixKey, long>(
-                    value => codec.Encode(value),
-                    value => new PrefixKey(value)))
+                new ValueConverter<PrefixKey, long>(value => codec.Encode(value), value => new PrefixKey(value)))
             .HasColumnType("bigint");
 
         row

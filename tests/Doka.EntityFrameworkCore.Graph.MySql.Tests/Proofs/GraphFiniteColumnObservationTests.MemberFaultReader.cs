@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphFiniteColumnObservationTests
 {
     /// <summary>Faults only after a genuine native read and always disposes the original stream first.</summary>
-    private sealed class MemberFaultReader
-        : ForwardingDbDataReader
+    private sealed class MemberFaultReader : ForwardingDbDataReader
     {
         private readonly Exception? _cleanup;
         private readonly Action<DbDataReader>? _observe;
@@ -17,8 +16,7 @@ public sealed partial class GraphFiniteColumnObservationTests
             Exception? cleanup,
             bool truncated,
             Action<DbDataReader>? observe
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _primary = primary;
             _cleanup = cleanup;

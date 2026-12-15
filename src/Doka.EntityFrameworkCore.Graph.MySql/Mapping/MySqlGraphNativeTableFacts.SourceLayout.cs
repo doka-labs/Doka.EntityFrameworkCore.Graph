@@ -36,8 +36,8 @@ internal static partial class MySqlGraphNativeTableFacts
 
             if (!MySqlGraphJournalDefinition.Supports(model)
                 || model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Instance) is not { } instance
-                || model.Sources.FirstOrDefault(source =>
-                    source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode) is not { } node
+                || model.Sources.FirstOrDefault(source
+                    => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode) is not { } node
                 || model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge) is not { } edge
                 || !GraphRelationalFactLayout.Covers(node, edge)
                 || Table(instance) is not { } instances

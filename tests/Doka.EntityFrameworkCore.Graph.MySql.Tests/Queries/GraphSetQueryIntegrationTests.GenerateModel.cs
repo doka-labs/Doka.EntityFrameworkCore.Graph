@@ -97,9 +97,7 @@ public sealed partial class GraphSetQueryIntegrationTests
 
         Assert.All(
             layout.InstalledResultEntities,
-            role => Assert.Equal(
-                typeof(int),
-                role.FindProperty("Direct")!.ClrType));
+            role => Assert.Equal(typeof(int), role.FindProperty("Direct")!.ClrType));
 
         Assert.Equal(s_expectedBoolTrueTrueFalseFalse, pairs.Select(pair => pair.IsDirect));
         Assert.Equal(0, database.Probe.OpenReaders);

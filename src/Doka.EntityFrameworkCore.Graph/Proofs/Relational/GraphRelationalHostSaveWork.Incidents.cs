@@ -25,10 +25,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 var source = effect.Sources[selected];
                 var impact = GraphHostAdjacencyTransition.Impact(
                     effect.Entry,
-                    new GraphHostAdjacencyBinding(
-                        view.Store.Binding.Descriptor,
-                        source.Source,
-                        source.Aliases));
+                    new GraphHostAdjacencyBinding(view.Store.Binding.Descriptor, source.Source, source.Aliases));
 
                 source.Incident = impact is GraphHostAdjacencyImpact.Incident or GraphHostAdjacencyImpact.NodeBirth;
                 view.HasIncidentTransitions |= source.Incident;
@@ -238,11 +235,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 if (effect.Sources[source].Before is { } before)
                 {
                     await GraphRelationalAdjacencyState
-                        .PrepareAsync(
-                            view.Store,
-                            before,
-                            cancellationToken,
-                            effect.Entry.State is EntityState.Deleted)
+                        .PrepareAsync(view.Store, before, cancellationToken, effect.Entry.State is EntityState.Deleted)
                         .ConfigureAwait(false);
                 }
             }

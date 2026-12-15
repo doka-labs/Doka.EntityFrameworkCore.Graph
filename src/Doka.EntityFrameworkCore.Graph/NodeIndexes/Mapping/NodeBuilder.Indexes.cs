@@ -45,8 +45,7 @@ public partial class NodeBuilder<TEntity>
         GraphNodeIndexDeclaration declaration
     )
     {
-        var existing = Declaration.Indexes?.Find(index =>
-            StringComparer.Ordinal.Equals(index.Name, declaration.Name));
+        var existing = Declaration.Indexes?.Find(index => StringComparer.Ordinal.Equals(index.Name, declaration.Name));
 
         if (existing is not null)
         {

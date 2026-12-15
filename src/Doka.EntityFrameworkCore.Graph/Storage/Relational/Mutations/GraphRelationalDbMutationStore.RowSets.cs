@@ -216,11 +216,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             }
         }
 
-        await foreach (var candidate in ReadRootAsync(
-                source,
-                root,
-                cancellationToken,
-                additionalProperties)
+        await foreach (var candidate in ReadRootAsync(source, root, cancellationToken, additionalProperties)
 
             // WHY: ReadRootAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
@@ -268,13 +264,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         try
         {
-            await foreach (var row in ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    locator,
-                    cancellationToken,
-                    maximumRows: 2)
+            await foreach (var row in ReadRowsAsync(source, null, null, locator, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -349,9 +339,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 : Expression.OrElse(predicate, claims);
         }
 
-        return GraphRelationalSourceQuery.Where(
-            root,
-            Expression.Lambda(predicate ?? Expression.Constant(false), row));
+        return GraphRelationalSourceQuery.Where(root, Expression.Lambda(predicate ?? Expression.Constant(false), row));
     }
 
     private static void DisposeAll(

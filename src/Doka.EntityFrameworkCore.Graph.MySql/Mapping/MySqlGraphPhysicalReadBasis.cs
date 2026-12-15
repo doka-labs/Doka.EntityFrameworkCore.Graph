@@ -13,8 +13,7 @@ internal static class MySqlGraphPhysicalReadBasis
 
     internal static bool HasFixedLayout(
         IEntityType metadata
-    ) => metadata.GetType() == typeof(RuntimeEntityType)
-        && metadata.Model.GetType() == typeof(RuntimeModel);
+    ) => metadata.GetType() == typeof(RuntimeEntityType) && metadata.Model.GetType() == typeof(RuntimeModel);
 
     /// <summary>Selects finite source comparison and presence inputs without native authority.</summary>
     internal static IReadOnlyList<IProperty> RequiredColumns(
@@ -69,8 +68,14 @@ internal static class MySqlGraphPhysicalReadBasis
 
     private static bool IsTextLocator(
         IProperty property
-    ) => MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()) is
-        "char" or "varchar" or "tinytext" or "text" or "mediumtext" or "longtext" or "enum" or "set";
+    ) => MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()) is "char"
+        or "varchar"
+        or "tinytext"
+        or "text"
+        or "mediumtext"
+        or "longtext"
+        or "enum"
+        or "set";
 
     /// <summary>
     /// Retains one fresh column witness under the exact source locator and actual native scalar loan.
@@ -152,8 +157,7 @@ internal static class MySqlGraphPhysicalReadBasis
         var store = FlatStore(metadata);
         var mappings = metadata
             .GetTableMappings()
-            .Where(mapping => mapping.Table.Name == store.Name
-                && mapping.Table.Schema == store.Schema)
+            .Where(mapping => mapping.Table.Name == store.Name && mapping.Table.Schema == store.Schema)
             .ToArray();
 
         if (mappings.Length != 1)
@@ -171,8 +175,7 @@ internal static class MySqlGraphPhysicalReadBasis
 
         if (locator.Count != primary.Columns.Count
             || locator
-                .Where((property, index) =>
-                    !ReferenceEquals(table.FindColumn(property), primary.Columns[index]))
+                .Where((property, index) => !ReferenceEquals(table.FindColumn(property), primary.Columns[index]))
                 .Any())
         {
             throw Unsupported("The source locator differs from the complete actual relational primary key.");
@@ -201,8 +204,7 @@ internal static class MySqlGraphPhysicalReadBasis
         var roots = new HashSet<IEntityType> { metadata.GetRootType() };
         var links = table
             .EntityTypeMappings
-            .SelectMany(mapping =>
-                table.GetRowInternalForeignKeys((IEntityType)mapping.TypeBase))
+            .SelectMany(mapping => table.GetRowInternalForeignKeys((IEntityType)mapping.TypeBase))
             .Distinct()
             .ToArray();
 

@@ -132,8 +132,7 @@ public sealed partial class GraphAdjacencySchemaTests
                 Assert.Equal(typeof(byte), table.FindProperty("ScopeSlot")!.ClrType);
                 Assert.Contains(
                     table.GetCheckConstraints(),
-                    check =>
-                        check.Sql.Contains("ScopeSlot", StringComparison.Ordinal)
+                    check => check.Sql.Contains("ScopeSlot", StringComparison.Ordinal)
                         && check.Sql.Contains(" = 1", StringComparison.Ordinal));
             });
 
@@ -177,28 +176,21 @@ public sealed partial class GraphAdjacencySchemaTests
         var descriptor = GraphModelMapping.Get(design, typeof(ScimGraph));
         var tables = descriptor.Adjacency!.Tables;
         var owner = design.FindEntityType(
-            tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.MultiOwner)
+            tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiOwner)
                 .EntityName)!;
 
         var arc = design.FindEntityType(
-            tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.MultiArc)
+            tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiArc)
                 .EntityName)!;
 
         // Assert
-        Assert.Equal(
-            s_namesS0S1GenerationL0,
-            owner.FindPrimaryKey()!.Properties.Select(property => property.Name));
+        Assert.Equal(s_namesS0S1GenerationL0, owner.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.Equal(
             s_namesS0S1GenerationL0KindOrientation,
             arc.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
-        Assert.DoesNotContain(
-            arc.GetKeys(),
-            key => key.Properties.Any(property =>
-                property.Name.StartsWith('F')));
+        Assert.DoesNotContain(arc.GetKeys(), key => key.Properties.Any(property => property.Name.StartsWith('F')));
 
         Assert.Contains(
             arc.GetForeignKeys(),
@@ -234,8 +226,7 @@ public sealed partial class GraphAdjacencySchemaTests
         var descriptor = GraphModelMapping.Get(design, typeof(GraphLiteralKeyComponentTests.LiteralGraph));
         var adjacency = descriptor.Adjacency!;
         var arc = design.FindEntityType(
-            adjacency.Tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.SimpleArc)
+            adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.SimpleArc)
                 .EntityName)!;
 
         var primary = arc.FindPrimaryKey()!
@@ -245,18 +236,15 @@ public sealed partial class GraphAdjacencySchemaTests
 
         var checks = adjacency
             .Tables
-            .SelectMany(table =>
-                design.FindEntityType(table.EntityName)!.GetCheckConstraints())
+            .SelectMany(table => design.FindEntityType(table.EntityName)!.GetCheckConstraints())
             .Select(check => check.Sql)
             .ToArray();
 
         var originalForeignKeys = adjacency
             .Originals
-            .Select(original => design
-                .FindEntityType(original.WitnessTuple[0].EntityName)!
+            .Select(original => design.FindEntityType(original.WitnessTuple[0].EntityName)!
                 .GetForeignKeys()
-                .Single(key =>
-                    key
+                .Single(key => key
                         .Properties
                         .Select(property => property.Name)
                         .SequenceEqual(original.WitnessTuple.Select(property => property.Name))
@@ -276,9 +264,7 @@ public sealed partial class GraphAdjacencySchemaTests
             adjacency.Endpoints,
             endpoint =>
             {
-                Assert.Equal(
-                    s_namesTenantSourceIdStorageId,
-                    endpoint.PrincipalTuple.Select(property => property.Name));
+                Assert.Equal(s_namesTenantSourceIdStorageId, endpoint.PrincipalTuple.Select(property => property.Name));
 
                 Assert.All(endpoint.WitnessTuple, property => Assert.True(property.IsNullable));
                 Assert.Equal(2, endpoint.CanonicalEqualityTuple.Count);
@@ -333,13 +319,11 @@ public sealed partial class GraphAdjacencySchemaTests
         var descriptor = GraphModelMapping.Get(design, typeof(BasicGraph));
         var adjacency = descriptor.Adjacency!;
         var header = design.FindEntityType(
-            adjacency.Tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.Scope)
+            adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.Scope)
                 .EntityName)!;
 
         var generation = design.FindEntityType(
-            adjacency.Tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.Generation)
+            adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.Generation)
                 .EntityName)!;
 
         var headerForeignKeys = header
@@ -348,9 +332,7 @@ public sealed partial class GraphAdjacencySchemaTests
 
         // Assert
         Assert.Equal(s_namesS0, header.FindPrimaryKey()!.Properties.Select(property => property.Name));
-        Assert.Equal(
-            s_namesS0Generation,
-            generation.FindPrimaryKey()!.Properties.Select(property => property.Name));
+        Assert.Equal(s_namesS0Generation, generation.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.Contains(
             headerForeignKeys,
@@ -375,8 +357,7 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(2, headerForeignKeys.Length);
         Assert.DoesNotContain(
             header.GetProperties(),
-            property =>
-                property.Name.StartsWith("Doka:Graph:", StringComparison.Ordinal));
+            property => property.Name.StartsWith("Doka:Graph:", StringComparison.Ordinal));
 
         Assert.Equal("binary(32)", generation.FindProperty("ShapeDigest")!.GetColumnType());
         Assert.Equal("longblob", generation.FindProperty("ShapeDocument")!.GetColumnType());

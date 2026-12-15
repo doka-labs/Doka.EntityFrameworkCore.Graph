@@ -372,20 +372,21 @@ public sealed partial class GraphJourneySearchTests
             objective);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: reductions,
-            diagnostics: diagnostics).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = 20,
-                MaxRetainedSearchStates = 1024,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: reductions,
+                diagnostics: diagnostics).ExecuteAsync(
+                "S",
+                "T",
+                request,
+                options: new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 20,
+                    MaxRetainedSearchStates = 1024,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(source.IsTimeTranslationInvariant);

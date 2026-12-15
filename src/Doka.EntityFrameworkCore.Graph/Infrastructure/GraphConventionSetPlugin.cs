@@ -30,14 +30,13 @@ internal sealed class GraphConventionSetPlugin : IConventionSetPlugin
     )
     {
         ArgumentNullException.ThrowIfNull(conventionSet);
-        var runtimeIndex = conventionSet.ModelFinalizedConventions
-            .FindIndex(convention => convention is RuntimeModelConvention);
+        var runtimeIndex =
+            conventionSet.ModelFinalizedConventions.FindIndex(convention => convention is RuntimeModelConvention);
 
         // WHY: An existing graph bridge does not prove that a caller retained native runtime conversion.
         if (runtimeIndex < 0)
         {
-            throw new InvalidOperationException(
-                "Graph model binding requires the native EF runtime-model convention.");
+            throw new InvalidOperationException("Graph model binding requires the native EF runtime-model convention.");
         }
 
         if (!conventionSet

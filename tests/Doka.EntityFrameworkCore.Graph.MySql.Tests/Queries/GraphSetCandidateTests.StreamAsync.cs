@@ -18,8 +18,9 @@ public sealed partial class GraphSetCandidateTests
             cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var primary = new IOException("native result-basis read");
         var readerCleanup = new InvalidOperationException("native result-basis reader cleanup");

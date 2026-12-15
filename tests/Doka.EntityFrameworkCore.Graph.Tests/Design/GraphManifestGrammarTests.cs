@@ -19,9 +19,7 @@ public sealed class GraphManifestGrammarTests
         var builder = new ModelBuilder();
         builder.HasAnnotation(
             GraphManifest.AnnotationName,
-            "["
-            + version.ToString(CultureInfo.InvariantCulture)
-            + ",[]]");
+            "[" + version.ToString(CultureInfo.InvariantCulture) + ",[]]");
 
         builder.HasAnnotation(GraphCompiledModelBindings.AccessTypesAnnotationName, 0);
         var model = builder.FinalizeModel();
@@ -43,9 +41,7 @@ public sealed class GraphManifestGrammarTests
         var builder = new ModelBuilder();
         builder.HasAnnotation(
             GraphManifest.AnnotationName,
-            "["
-            + GraphManifest.Version.ToString(CultureInfo.InvariantCulture)
-            + ",[]]");
+            "[" + GraphManifest.Version.ToString(CultureInfo.InvariantCulture) + ",[]]");
 
         builder.HasAnnotation(GraphCompiledModelBindings.AccessTypesAnnotationName, 0);
         var model = builder.FinalizeModel();
@@ -69,8 +65,7 @@ public sealed class GraphManifestGrammarTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model =>
-            GraphHostReadProofMappingTests.ConfigureCreation(model, "literal"));
+        using var context = fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(model, "literal"));
 
         var original = OfflineModelFixture.Descriptor<GraphHostReadProofMappingTests.CreationGraph>(context);
         var document = JsonNode.Parse(original.StorageShape!.Document)!;
@@ -79,8 +74,7 @@ public sealed class GraphManifestGrammarTests
         var shape = new GraphStorageShape(
             format,
             text,
-            Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
 
         var changed = new GraphModelDescriptor(
             original.AccessType,

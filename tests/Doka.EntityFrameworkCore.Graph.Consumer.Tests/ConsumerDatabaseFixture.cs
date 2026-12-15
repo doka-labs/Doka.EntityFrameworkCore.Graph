@@ -66,8 +66,7 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
     {
         // WHY: xUnit replaces and disposes its initialization context before running cases.
         // Capture the live assembly-running token so cancellation still reaches shared startup.
-        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         _lifetimeToken = _lifetimeCancellation.Token;
     }

@@ -43,8 +43,7 @@ internal abstract partial class GraphRelationalQueryExecutor
             // expansion order determines the budget boundary and the observable exploratory result.
             var strategy = options.Algorithms?.CostStrategy
                 ?? (request is { Signed: true, Exploratory: false }
-                    && options is
-                        { MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
+                    && options is { MaxElapsedTime: null, MaxExaminedTransitions: null, MaxRetainedSearchStates: null }
                         ? GraphCostSearchStrategy.Worklist
                         : GraphCostSearchStrategy.Reference);
 
@@ -66,10 +65,7 @@ internal abstract partial class GraphRelationalQueryExecutor
                             cancellationToken)
                         .ConfigureAwait(false)
                     : await ExecuteTraversalAsync(
-                            GraphCostTraversal.ForLong(
-                                typedSource,
-                                strategy: strategy,
-                                diagnostics: diagnostics),
+                            GraphCostTraversal.ForLong(typedSource, strategy: strategy, diagnostics: diagnostics),
                             typedRequest,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -88,10 +84,7 @@ internal abstract partial class GraphRelationalQueryExecutor
                             cancellationToken)
                         .ConfigureAwait(false)
                     : await ExecuteTraversalAsync(
-                            GraphCostTraversal.ForDecimal(
-                                typedSource,
-                                strategy: strategy,
-                                diagnostics: diagnostics),
+                            GraphCostTraversal.ForDecimal(typedSource, strategy: strategy, diagnostics: diagnostics),
                             typedRequest,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -122,8 +115,7 @@ internal abstract partial class GraphRelationalQueryExecutor
     // WHY: The request's signed and exploratory flags select one of four result types at run time; the result
     // crosses as object, and the caller checks it once against its TResult.
     /// <summary>Dispatches the same public terminal independently of its exact internal representation.</summary>
-    private static async Task<object> ExecuteTraversalAsync<
-        TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+    private static async Task<object> ExecuteTraversalAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
         GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic> traversal,
         GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
         CancellationToken cancellationToken

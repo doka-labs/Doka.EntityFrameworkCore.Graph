@@ -26,11 +26,7 @@ internal sealed partial class MySqlGraphMutationTable
             columns.Add(Column(property));
             slots.Add($$"""@{{name}}""");
             parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    value,
-                    property.IsNullable));
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
         }
 
         // WHY: A command can throw before its producer returns any handle. Keep dispatch history
@@ -70,11 +66,7 @@ internal sealed partial class MySqlGraphMutationTable
             columns.Add(Column(property));
             slots.Add($$"""@{{name}}""");
             parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    value,
-                    property.IsNullable));
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
         }
 
         var insert = $$"""
@@ -129,17 +121,12 @@ internal sealed partial class MySqlGraphMutationTable
         {
             protection.BeforeEffect();
             var returned = await MySqlGraphCommand
-                .ReadMappedNativeAsync(
-                    protection.Frame,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadMappedNativeAsync(protection.Frame, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = returned.Reader;
             var native = returned.NativeReader
-                ?? throw Invariant(
-                    "Generated insertion has no genuine nonsuppressed native returning reader.");
+                ?? throw Invariant("Generated insertion has no genuine nonsuppressed native returning reader.");
 
             if (native.FieldCount != locator.Count)
             {

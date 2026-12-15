@@ -137,9 +137,7 @@ internal static partial class MySqlGraphPrivateProofAddressAgreement
 
                     if (key.BindingKind is not GraphEndpointBindingKind.PrincipalJoin)
                     {
-                        return Direct(
-                            MySqlGraphProjection.Component(component, _row),
-                            component.Literal is not null);
+                        return Direct(MySqlGraphProjection.Component(component, _row), component.Literal is not null);
                     }
 
                     var principal = Principal(key);
@@ -212,19 +210,11 @@ internal static partial class MySqlGraphPrivateProofAddressAgreement
             {
                 var input = PrincipalRows(opposite);
                 var inputMatch = MatchForeignKey(opposite, _row, input.Row);
-                var inputCount = Claim(
-                    input,
-                    inputMatch,
-                    true,
-                    coordinate,
-                    use,
-                    canonicalInput: true);
+                var inputCount = Claim(input, inputMatch, true, coordinate, use, canonicalInput: true);
 
                 joined = joined with
                 {
-                    Valid = Expression.AndAlso(
-                        joined.Valid,
-                        Expression.Equal(inputCount, Expression.Constant(1L))),
+                    Valid = Expression.AndAlso(joined.Valid, Expression.Equal(inputCount, Expression.Constant(1L))),
                 };
             }
 
@@ -276,8 +266,7 @@ internal static partial class MySqlGraphPrivateProofAddressAgreement
 
         private GraphSourceDescriptor Principal(
             GraphKeyDescriptor key
-        ) => _definition.Sources.Single(source =>
-            source.Path == key.PrincipalSourcePath);
+        ) => _definition.Sources.Single(source => source.Path == key.PrincipalSourcePath);
 
         private PrincipalQuery PrincipalRows(
             GraphKeyDescriptor key

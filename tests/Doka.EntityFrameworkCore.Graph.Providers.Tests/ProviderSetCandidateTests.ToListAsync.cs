@@ -23,8 +23,9 @@ public sealed partial class ProviderSetCandidateTests
             ProviderSeed.Edge(15, 5, 6),
             ProviderSeed.Edge(16, 6, 6));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var pairs = scope
@@ -45,16 +46,12 @@ public sealed partial class ProviderSetCandidateTests
             .ToListAsync(cancellationToken);
 
         var hostOutput = await hostQuery
-            .GraphWhereExists(
-                pairs,
-                (row, pair) => row.Id == pair.Source.Key && row.Id > 1)
+            .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key && row.Id > 1)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 
         var selfUnion = await hostQuery
-            .GraphWhereExists(
-                multipleTargets,
-                (row, pair) => row.Id == pair.Source.Key)
+            .GraphWhereExists(multipleTargets, (row, pair) => row.Id == pair.Source.Key)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 
@@ -87,8 +84,9 @@ public sealed partial class ProviderSetCandidateTests
             ProviderSeed.Edge(15, 5, 6),
             ProviderSeed.Edge(16, 6, 2));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var pairs = scope
@@ -98,9 +96,7 @@ public sealed partial class ProviderSetCandidateTests
         // Act
         var origins = await scope
             .Host(host.Nodes.AsNoTracking())
-            .GraphWhereExists(
-                pairs,
-                (row, pair) => row.Id == pair.Source.Key)
+            .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 
@@ -141,8 +137,9 @@ public sealed partial class ProviderSetCandidateTests
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 3, 4));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate)
             .WhereTraversalEdges(edge => edge.Key != 13);
@@ -160,23 +157,17 @@ public sealed partial class ProviderSetCandidateTests
             .ToListAsync(cancellationToken);
 
         var direct = await hostQuery
-            .GraphWhereExists(
-                pairs,
-                (row, pair) => row.Id == pair.Source.Key && pair.IsDirect)
+            .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key && pair.IsDirect)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 
         var filtered = await hostQuery
-            .GraphWhereExists(
-                pairs.Where(pair => pair.Source.Key == 2),
-                (row, pair) => row.Id == pair.Source.Key)
+            .GraphWhereExists(pairs.Where(pair => pair.Source.Key == 2), (row, pair) => row.Id == pair.Source.Key)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 
         var observedTarget = await hostQuery
-            .GraphWhereExists(
-                pairs,
-                (row, pair) => row.Id == pair.Target.Key)
+            .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Target.Key)
             .Select(row => row.Id)
             .ToListAsync(cancellationToken);
 

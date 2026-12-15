@@ -158,8 +158,7 @@ public sealed class ProviderPathWindowTests
     {
         internal WindowContext(
             DbContextOptions<WindowContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

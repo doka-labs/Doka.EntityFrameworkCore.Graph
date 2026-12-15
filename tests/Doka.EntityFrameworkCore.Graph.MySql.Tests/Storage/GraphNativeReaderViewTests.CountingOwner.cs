@@ -7,8 +7,7 @@ public sealed partial class GraphNativeReaderViewTests
     {
         public CountingOwner(
             DbDataReader inner
-        )
-            : base(inner) { }
+        ) : base(inner) { }
 
         internal int Reads { get; private set; }
 

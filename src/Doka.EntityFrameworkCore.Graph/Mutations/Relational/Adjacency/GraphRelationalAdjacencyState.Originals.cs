@@ -21,12 +21,7 @@ internal static partial class GraphRelationalAdjacencyState
 
         return await GraphAdjacencyMaintenance
             .PublishOriginalAsync<RelationalPublicationRows, GraphAdjacencyPublishedRow>(
-                new RelationalPublicationRows(
-                    store,
-                    generation,
-                    original,
-                    endpoints,
-                    createMissingNodes),
+                new RelationalPublicationRows(store, generation, original, endpoints, createMissingNodes),
                 createMissingNodes
                     ? GraphAdjacencyGenerationParticipation.Partial
                     : GraphAdjacencyGenerationParticipation.Complete,
@@ -136,8 +131,8 @@ internal static partial class GraphRelationalAdjacencyState
     {
         var values = Scope(store, table, generation);
         var decoder = compact is null
-            ? store.Binding.Descriptor.Adjacency!.Originals.Single(item =>
-                item.SourcePaths.Contains(original.Source.Path))
+            ? store.Binding.Descriptor.Adjacency!.Originals.Single(item
+                => item.SourcePaths.Contains(original.Source.Path))
             : null;
 
         var reader = new RelationalRowValues(store, table, original);
@@ -174,8 +169,9 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationRow original
     )
     {
-        var decoder = store.Binding.Descriptor.Adjacency!.Originals.Single(item =>
-            item.SourcePaths.Contains(original.Source.Path));
+        var decoder =
+            store.Binding.Descriptor.Adjacency!.Originals.Single(item
+                => item.SourcePaths.Contains(original.Source.Path));
 
         var reader = new RelationalRowValues(store, table, original);
         GraphAdjacencyRowEncoding.AddOriginalHeader(values, false, null, null, decoder, reader);

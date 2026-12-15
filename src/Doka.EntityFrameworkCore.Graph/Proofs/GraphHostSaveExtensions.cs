@@ -36,8 +36,8 @@ public static class GraphHostSaveExtensions
                 return saveChanges(cancellationToken);
             }
 
-            var coordinator = ((IInfrastructure<IServiceProvider>)context).Instance
-                .GetService<GraphHostSaveCoordinator>();
+            var coordinator =
+                ((IInfrastructure<IServiceProvider>)context).Instance.GetService<GraphHostSaveCoordinator>();
 
             var borrowed = coordinator?.BorrowExecution(context);
             var execution = borrowed
@@ -63,12 +63,11 @@ public static class GraphHostSaveExtensions
                 GraphTelemetryOperation.HostSave,
                 context.Database.ProviderName,
                 (Coordinator: coordinator, Context: context, Execution: execution, Save: saveChanges),
-                static (state, operationCancellationToken) =>
-                    state.Coordinator.ExecuteAsync(
-                        state.Context,
-                        state.Execution,
-                        state.Save,
-                        operationCancellationToken),
+                static (state, operationCancellationToken) => state.Coordinator.ExecuteAsync(
+                    state.Context,
+                    state.Execution,
+                    state.Save,
+                    operationCancellationToken),
                 null,
                 cancellationToken);
         }

@@ -24,14 +24,12 @@ public static class GraphMutationCaptureExtensions
         /// <param name="consume">Reads borrowed effects before group completion. Failure aborts the group.</param>
         /// <param name="cancellationToken">Cancels forward execution.</param>
         /// <returns>The addition or already-present receipt. The host still owns the transaction.</returns>
-        public async Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-            AddEdgeAsync(
-                TNodeKey source,
-                TNodeKey target,
-                Func<GraphMutationEffects<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>,
-                    CancellationToken, Task> consume,
-                CancellationToken cancellationToken
-            )
+        public async Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> AddEdgeAsync(
+            TNodeKey source,
+            TNodeKey target,
+            Func<GraphMutationEffects<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>, CancellationToken, Task> consume,
+            CancellationToken cancellationToken
+        )
         {
             ArgumentNullException.ThrowIfNull(capture);
             cancellationToken.ThrowIfCancellationRequested();
@@ -43,8 +41,8 @@ public static class GraphMutationCaptureExtensions
             // for its typed result only after group success, without a second async callback.
             await capture
                 .ExecuteAsync(
-                    (writer, writeCancellationToken) => operation = writer
-                        .AddEdgeAsync(source, target, writeCancellationToken),
+                    (writer, writeCancellationToken)
+                        => operation = writer.AddEdgeAsync(source, target, writeCancellationToken),
                     consume,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -59,14 +57,12 @@ public static class GraphMutationCaptureExtensions
         /// <param name="consume">Reads borrowed effects before group completion. Failure aborts the group.</param>
         /// <param name="cancellationToken">Cancels forward execution.</param>
         /// <returns>The removal or already-absent receipt. The host still owns the transaction.</returns>
-        public async Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>>
-            RemoveEdgeAsync(
-                TNodeKey source,
-                TNodeKey target,
-                Func<GraphMutationEffects<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>,
-                    CancellationToken, Task> consume,
-                CancellationToken cancellationToken
-            )
+        public async Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>> RemoveEdgeAsync(
+            TNodeKey source,
+            TNodeKey target,
+            Func<GraphMutationEffects<TGraphKey, TNodeKey, SimpleEdgeKey<TNodeKey>>, CancellationToken, Task> consume,
+            CancellationToken cancellationToken
+        )
         {
             ArgumentNullException.ThrowIfNull(capture);
             cancellationToken.ThrowIfCancellationRequested();

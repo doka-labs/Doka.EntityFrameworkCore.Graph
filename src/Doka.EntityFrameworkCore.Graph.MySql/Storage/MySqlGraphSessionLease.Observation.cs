@@ -3,10 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphSessionLease
 {
     /// <summary>Gets only this actual opted-in producer's optional origin observer.</summary>
-    internal MySqlGraphCommandExecutionObservation? ExecutionObservation => _executionObservation
-        is { IsActive: true } observer
-        ? observer
-        : null;
+    internal MySqlGraphCommandExecutionObservation? ExecutionObservation
+        => _executionObservation is { IsActive: true } observer
+            ? observer
+            : null;
 
     /// <summary>Preserves the scoped logger and adds optional correlation for this actual mutation owner.</summary>
     internal IRelationalCommandDiagnosticsLogger CommandDiagnostics
@@ -98,11 +98,7 @@ internal sealed partial class MySqlGraphSessionLease
         _executionObservation ??= new MySqlGraphCommandExecutionObservation(this, MutationBoundary);
 
         return _executionObservation.Begin(
-            MySqlGraphCommandExecutionObservation.Envelope.Workspace(
-                cleanup,
-                sql,
-                inputs,
-                actualInputs));
+            MySqlGraphCommandExecutionObservation.Envelope.Workspace(cleanup, sql, inputs, actualInputs));
     }
 
     /// <summary>Observes one closed ordinary source envelope with its genuine prepared native inputs.</summary>
@@ -144,8 +140,8 @@ internal sealed partial class MySqlGraphSessionLease
         dependency.RequireCurrent();
 
         if (!ReferenceEquals(dependency.Frame.Lease, this)
-            || Context.GetService<IRelationalCommandDiagnosticsLogger>()
-                is not MySqlGraphHostProofCommandDiagnostics preserving)
+            || Context.GetService<IRelationalCommandDiagnosticsLogger>() is not MySqlGraphHostProofCommandDiagnostics
+                preserving)
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,

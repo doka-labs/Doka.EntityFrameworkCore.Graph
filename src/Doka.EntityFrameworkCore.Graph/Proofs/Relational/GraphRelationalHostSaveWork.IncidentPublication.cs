@@ -22,19 +22,12 @@ internal sealed partial class GraphRelationalHostSaveWork
             }
 
             using var after = await GraphRelationalMutationExecutor
-                .ReloadOptionalAsync(
-                    view.Store,
-                    incident.Before,
-                    cancellationToken)
+                .ReloadOptionalAsync(view.Store, incident.Before, cancellationToken)
                 .ConfigureAwait(false);
 
             if (after is null
                 || await GraphRelationalMutationRows
-                    .HasChangedAsync(
-                        view.Store,
-                        incident.Before,
-                        after,
-                        cancellationToken)
+                    .HasChangedAsync(view.Store, incident.Before, after, cancellationToken)
                     .ConfigureAwait(false))
             {
                 await view

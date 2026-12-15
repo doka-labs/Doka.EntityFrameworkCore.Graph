@@ -121,9 +121,7 @@ internal static partial class Net10CalendarZoneMetadata
             if (transition.Week <= 4)
             {
                 var first = new DateTime(year, transition.Month, 1);
-                day = 1
-                    + ((int)transition.DayOfWeek - (int)first.DayOfWeek + 7) % 7
-                    + 7 * (transition.Week - 1);
+                day = 1 + ((int)transition.DayOfWeek - (int)first.DayOfWeek + 7) % 7 + 7 * (transition.Week - 1);
             }
             else
             {

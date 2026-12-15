@@ -32,8 +32,7 @@ public sealed partial class GraphLabelReferenceMapTests
         public bool Equals(
             Key first,
             Key second
-        ) => first.Scope == second.Scope
-            && StringComparer.OrdinalIgnoreCase.Equals(first.Local, second.Local);
+        ) => first.Scope == second.Scope && StringComparer.OrdinalIgnoreCase.Equals(first.Local, second.Local);
 
         public int GetHashCode(
             Key key

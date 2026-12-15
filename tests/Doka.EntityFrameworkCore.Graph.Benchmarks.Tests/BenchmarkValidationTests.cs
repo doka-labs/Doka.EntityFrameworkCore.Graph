@@ -98,8 +98,7 @@ public sealed class BenchmarkValidationTests
         // Assert
         Assert.Contains(
             errors,
-            error => error.IsCritical
-                && error.Message.Contains("sealed", StringComparison.OrdinalIgnoreCase));
+            error => error.IsCritical && error.Message.Contains("sealed", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Actual jobs retain build optimization validation; structural checks do not weaken

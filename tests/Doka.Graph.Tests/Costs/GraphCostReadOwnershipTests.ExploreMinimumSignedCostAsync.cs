@@ -16,12 +16,11 @@ public sealed partial class GraphCostReadOwnershipTests
     {
         // Arrange
         var captured = GraphExecutionScopeTests.CaptureActualBudgetFailure(dimension);
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
-        {
-            ReadFailure = captured.Failure,
-        };
+        var source =
+            new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
+            {
+                ReadFailure = captured.Failure,
+            };
 
         var traversal = GraphCostTraversal.ForLong(source);
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 1000 };
@@ -123,9 +122,7 @@ public sealed partial class GraphCostReadOwnershipTests
     {
         // Arrange
         GraphBudgetExceededException? cleanupFailure = null;
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             OnDispose = execution =>
             {
@@ -198,9 +195,7 @@ public sealed partial class GraphCostReadOwnershipTests
         )
     {
         // Arrange
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)]);
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)]);
 
         var traversal = GraphCostTraversal.ForLong(source);
         var options = new GraphQueryOptions { MaxRetainedSearchStates = limit };
@@ -262,8 +257,8 @@ public sealed partial class GraphCostReadOwnershipTests
                 new CostTestEdge<int, long>(4, 2, 3, 0),
             ]);
 
-        var traversal = new GraphCostTraversal<string, int, int, long, ExactInteger, ProvisionalProjectionProbe>(
-            source);
+        var traversal =
+            new GraphCostTraversal<string, int, int, long, ExactInteger, ProvisionalProjectionProbe>(source);
 
         // Act
         var result = await traversal.ExploreMinimumSignedCostAsync(

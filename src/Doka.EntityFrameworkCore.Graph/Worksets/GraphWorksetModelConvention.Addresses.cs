@@ -72,8 +72,7 @@ internal static partial class GraphWorksetModelConvention
         ITypeMappingSource mappings
     )
     {
-        var mapping = (origin.FindTypeMapping() ?? mappings.FindMapping((IProperty)origin))
-            as RelationalTypeMapping
+        var mapping = (origin.FindTypeMapping() ?? mappings.FindMapping((IProperty)origin)) as RelationalTypeMapping
             ?? throw Conflict("A physical address origin has no actual relational property mapping.");
 
         var nullable = origin.IsColumnNullable(table);
@@ -292,8 +291,7 @@ internal static partial class GraphWorksetModelConvention
         IConventionEntityType row,
         IReadOnlyList<string> names
     ) => names
-        .Select(name => row.FindProperty(name)
-            ?? throw Conflict("A graph workset key component is missing."))
+        .Select(name => row.FindProperty(name) ?? throw Conflict("A graph workset key component is missing."))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression

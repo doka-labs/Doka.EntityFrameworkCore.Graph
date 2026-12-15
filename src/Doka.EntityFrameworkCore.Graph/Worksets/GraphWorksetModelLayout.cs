@@ -36,8 +36,7 @@ internal static class GraphWorksetModelLayout
         var children = layout.ScopeKeyed
             ? legacy
             : legacy
-                .Concat(
-                    GraphWorksetDescriptor.InstalledResultEntitiesFor(definition))
+                .Concat(GraphWorksetDescriptor.InstalledResultEntitiesFor(definition))
 
                 // WHY: Keep this eager materialization explicit instead of using a spread.
                 // ReSharper disable once UseCollectionExpression
@@ -124,8 +123,7 @@ internal static class GraphWorksetModelLayout
 
         foreach (var index in row
             .GetIndexes()
-            .Where(index => index.IsUnique
-                && index.Properties[^1].Name == "Sequence")
+            .Where(index => index.IsUnique && index.Properties[^1].Name == "Sequence")
             .ToArray())
         {
             row.RemoveIndex(index);

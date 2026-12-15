@@ -6,8 +6,7 @@ internal sealed class InstalledResultLookupContext<TKey> : ResultLookupContext<T
     public InstalledResultLookupContext(
         DbContextOptions<InstalledResultLookupContext<TKey>> options,
         ResultLookupProbe probe
-    )
-        : base(options, probe) { }
+    ) : base(options, probe) { }
 
     protected override bool Installed => true;
 }

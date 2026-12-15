@@ -24,8 +24,8 @@ internal static class GraphNodeIndexSourceReader
 
         var execution = session.Execution;
         var sources = Sources(binding.Descriptor, index);
-        var identity = binding.Descriptor.Sources.Count(source =>
-                source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+        var identity =
+            binding.Descriptor.Sources.Count(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             > 1
                 ? GraphNodeIndexSourceIdentity<TNodeKey>.Create(binding, graphKey)
                 : null;
@@ -288,9 +288,7 @@ internal static class GraphNodeIndexSourceReader
         }
 
         var key = source.Key!;
-        var ownedKey = GraphRelationalProjection.Compose<TNodeKey>(
-            key,
-            GraphRelationalProjection.Split(key, row.Key));
+        var ownedKey = GraphRelationalProjection.Compose<TNodeKey>(key, GraphRelationalProjection.Split(key, row.Key));
 
         if (selected.SortKey is { } sort)
         {

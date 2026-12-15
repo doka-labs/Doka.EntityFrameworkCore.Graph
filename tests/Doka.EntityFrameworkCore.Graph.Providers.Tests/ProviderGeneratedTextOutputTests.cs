@@ -56,8 +56,8 @@ public sealed class ProviderGeneratedTextOutputTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<GeneratedTextContext>(options =>
-            new GeneratedTextContext(options));
+        await using var host =
+            database.CreateContext<GeneratedTextContext>(options => new GeneratedTextContext(options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -93,8 +93,7 @@ public sealed class ProviderGeneratedTextOutputTests
     {
         public GeneratedTextContext(
             DbContextOptions<GeneratedTextContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<GeneratedNode> Nodes => Set<GeneratedNode>();
         internal DbSet<GeneratedTextEdge> Edges => Set<GeneratedTextEdge>();
@@ -132,8 +131,7 @@ public sealed class ProviderGeneratedTextOutputTests
                     .HasColumnType("varchar(64)")
                     .IsUnicode()
                     .UseCollation("Cyrillic_General_100_BIN2")
-                    .HasDefaultValueSql(
-                        "CONVERT(varchar(64), NCHAR(1046) COLLATE Cyrillic_General_100_BIN2)");
+                    .HasDefaultValueSql("CONVERT(varchar(64), NCHAR(1046) COLLATE Cyrillic_General_100_BIN2)");
             }
             else if (Database.IsNpgsql())
             {

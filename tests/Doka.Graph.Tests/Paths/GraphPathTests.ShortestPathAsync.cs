@@ -14,10 +14,7 @@ public sealed partial class GraphPathTests
         var direction = (GraphTraversalDirection)rawDirection;
         var edges = GraphTraversalTests.BuildEdges(mask, kind);
         var expected = Distances(edges, direction)[0, 2];
-        var source = new GraphReadSourceFixture<int>(
-            s_nodesZeroOneTwo,
-            edges,
-            new GraphRules(kind, true, true));
+        var source = new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, edges, new GraphRules(kind, true, true));
 
         var traversal = new GraphTraversal<string, int, int>(source);
 

@@ -92,19 +92,17 @@ public sealed partial class GraphMutationQualificationTests
         model.HasGraph<CountingReferenceGraph>(graph =>
         {
             graph.IsDirected();
-            graph.Instances<GraphReferenceBindingTests.TextReferenceInstance>(source =>
-                source.HasGraphKey(row => row.Id));
+            graph.Instances<GraphReferenceBindingTests.TextReferenceInstance>(source
+                => source.HasGraphKey(row => row.Id));
 
-            graph.Nodes<GraphReferenceBindingTests.TextReferenceNode>(source =>
-                source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasNodeKey(row => row.Id));
+            graph.Nodes<GraphReferenceBindingTests.TextReferenceNode>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
 
-            graph.Edges<GraphReferenceBindingTests.TextReferenceEdge>(source =>
-                source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasSource(row => row.FromId)
-                    .HasTarget(row => row.ToId));
+            graph.Edges<GraphReferenceBindingTests.TextReferenceEdge>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasSource(row => row.FromId)
+                .HasTarget(row => row.ToId));
         });
 
         static void Configure(

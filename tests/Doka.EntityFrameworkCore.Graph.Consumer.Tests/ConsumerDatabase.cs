@@ -3,8 +3,7 @@ namespace Doka.Graph.Consumer.Tests;
 // WHY: Releasing it runs database I/O (dropping the consumer database), which this code performs only through
 // asynchronous APIs; a synchronous Dispose could only block on that I/O.
 /// <summary>Owns one fixture-created schema; all contexts must be disposed before its database.</summary>
-internal sealed class ConsumerDatabase
-    : IAsyncDisposable
+internal sealed class ConsumerDatabase : IAsyncDisposable
 {
     private readonly string _administration;
     private readonly string _connectionString;
@@ -42,15 +41,16 @@ internal sealed class ConsumerDatabase
     }
 
     internal ScimGraphContext CreateContext() => new(
-        new DbContextOptionsBuilder<ScimGraphContext>()
-            .UseMySql(_connectionString, _version, provider => provider.UseGraphs())
+        new DbContextOptionsBuilder<ScimGraphContext>().UseMySql(
+                _connectionString,
+                _version,
+                provider => provider.UseGraphs())
             .Options);
 
     internal TContext CreateContext<TContext>(
         Func<DbContextOptions<TContext>, TContext> factory
     )
         where TContext : DbContext => factory(
-        new DbContextOptionsBuilder<TContext>()
-            .UseMySql(_connectionString, _version, provider => provider.UseGraphs())
+        new DbContextOptionsBuilder<TContext>().UseMySql(_connectionString, _version, provider => provider.UseGraphs())
             .Options);
 }

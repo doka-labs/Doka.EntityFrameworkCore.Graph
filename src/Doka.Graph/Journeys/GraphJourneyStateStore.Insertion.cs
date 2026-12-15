@@ -249,11 +249,7 @@ internal sealed partial class GraphJourneyStateStore<TNodeKey, TEdgeKey>
             catch (Exception primary)
             {
                 GraphReadCleanup.Throw(
-                    GraphReadCleanup.Release(
-                        _execution,
-                        1,
-                        primary,
-                        GraphRetainedRole.DominanceBucket));
+                    GraphReadCleanup.Release(_execution, 1, primary, GraphRetainedRole.DominanceBucket));
 
                 throw;
             }

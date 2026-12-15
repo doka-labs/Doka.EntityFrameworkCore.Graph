@@ -173,10 +173,7 @@ public sealed partial class GraphCompactReferenceTests
     )
     {
         var values = ScopeValues(descriptor)
-            .ToDictionary(
-                pair => pair.Key,
-                pair => (object?)pair.Value,
-                StringComparer.Ordinal);
+            .ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
 
         values.Add("Generation", generation);
         var key = source.Key!;
@@ -201,8 +198,8 @@ public sealed partial class GraphCompactReferenceTests
 
         if (original)
         {
-            var bound = descriptor.Adjacency!.Originals.Single(candidate =>
-                candidate.SourcePaths.Contains(source.Path));
+            var bound = descriptor.Adjacency!.Originals.Single(candidate
+                => candidate.SourcePaths.Contains(source.Path));
 
             values.Add("Source", bound.Slot);
             principal = bound.ScopedPrincipalTuple;
@@ -210,8 +207,8 @@ public sealed partial class GraphCompactReferenceTests
         }
         else
         {
-            var bound = descriptor.Adjacency!.Endpoints.Single(candidate =>
-                candidate.Side is GraphAdjacencyEndpointSide.Node);
+            var bound = descriptor.Adjacency!.Endpoints.Single(candidate
+                => candidate.Side is GraphAdjacencyEndpointSide.Node);
 
             principal = bound.PrincipalTuple;
             witness = bound.WitnessTuple;
@@ -298,8 +295,8 @@ public sealed partial class GraphCompactReferenceTests
             [new MySqlGraphParameter("id", mapping, new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), false)],
             cancellationToken);
 
-        var otherSource = protection.Descriptor.Sources.Single(candidate =>
-            candidate.Metadata.ClrType == typeof(OriginalA));
+        var otherSource =
+            protection.Descriptor.Sources.Single(candidate => candidate.Metadata.ClrType == typeof(OriginalA));
 
         using var otherRoot = MySqlGraphWriterSourceQuery.BindScope(
             protection.Frame,
@@ -348,11 +345,7 @@ public sealed partial class GraphCompactReferenceTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        name,
-                        value,
-                        value is null || property.IsNullable));
+                    .CreateParameter(command, name, value, value is null || property.IsNullable));
 
             predicates.Add($$"""{{sql.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }

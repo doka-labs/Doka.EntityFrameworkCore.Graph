@@ -21,8 +21,7 @@ public class StructuralBenchmarks : NativeBenchmarkCase
         Family == "discovery"
             ? 1
             : 23,
-        cancellationToken
-    );
+        cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -41,8 +40,7 @@ public class StructuralBenchmarks : NativeBenchmarkCase
                 host,
                 "BenchmarkEdges",
                 [("Id", 100L + source), ("GraphId", 7L), ("Source", (long)source), ("Target", 32L + source)],
-                cancellationToken
-            );
+                cancellationToken);
         }
     }
 
@@ -88,6 +86,5 @@ public class StructuralBenchmarks : NativeBenchmarkCase
 
             return path.Path?.Count ?? 0;
         },
-        cancellationToken
-    );
+        cancellationToken);
 }

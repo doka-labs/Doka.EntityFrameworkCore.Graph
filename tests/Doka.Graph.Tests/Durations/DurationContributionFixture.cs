@@ -4,10 +4,7 @@ namespace Doka.Graph.Tests;
 internal static class DurationContributionFixture
 {
     internal static async Task<(
-        GraphDurationContribution[] Rows,
-        GraphJourneyTemporalCoverage Coverage,
-        long? Retained
-        )> DrainAsync(
+        GraphDurationContribution[] Rows, GraphJourneyTemporalCoverage Coverage, long? Retained )> DrainAsync(
         IGraphDurationContributionSource source,
         GraphTickRange demand,
         CancellationToken cancellationToken

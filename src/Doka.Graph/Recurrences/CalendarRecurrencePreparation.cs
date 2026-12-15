@@ -78,8 +78,7 @@ internal static class CalendarRecurrencePreparation
         var valid = pattern switch
         {
             GraphCalendarPattern.Daily daily => daily.IntervalDays > 0,
-            GraphCalendarPattern.Weekly weekly => weekly.IntervalWeeks > 0
-                && (int)weekly.Day is >= 0 and <= 6,
+            GraphCalendarPattern.Weekly weekly => weekly.IntervalWeeks > 0 && (int)weekly.Day is >= 0 and <= 6,
             GraphCalendarPattern.Monthly monthly => monthly is { IntervalMonths: > 0, Day: >= 1 and <= 31 }
                 && IsMissingDay(monthly.MissingDay),
             GraphCalendarPattern.Yearly yearly => yearly is

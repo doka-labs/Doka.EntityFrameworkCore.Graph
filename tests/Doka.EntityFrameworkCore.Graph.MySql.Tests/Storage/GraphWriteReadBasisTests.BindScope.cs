@@ -73,8 +73,7 @@ public sealed partial class GraphWriteReadBasisTests
         var source = GraphModelMapping
             .Get(host.Model, typeof(NativeDirectedGraph))
             .Sources
-            .Single(item =>
-                item.Kind is GraphSourceKind.Node);
+            .Single(item => item.Kind is GraphSourceKind.Node);
 
         using var observation = database.Probe.Observe();
 

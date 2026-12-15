@@ -102,9 +102,7 @@ public sealed class GraphQualificationTests
         Assert.Equal(new long[] { 3, 5, 4 }, path.Select(step => step.To.Key));
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`Enabled`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`Enabled`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);

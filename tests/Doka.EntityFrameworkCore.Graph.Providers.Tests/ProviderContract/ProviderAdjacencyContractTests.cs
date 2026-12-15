@@ -75,8 +75,7 @@ public sealed partial class ProviderAdjacencyContractTests
     {
         public DirectContext(
             DbContextOptions<DirectContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -159,8 +158,7 @@ public sealed partial class ProviderAdjacencyContractTests
     {
         public MappedContext(
             DbContextOptions<MappedContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -228,13 +226,12 @@ public sealed partial class ProviderAdjacencyContractTests
     {
         internal ConcurrentQueue<string> Commands { get; } = new();
 
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Commands.Enqueue(command.CommandText);
 

@@ -11,11 +11,11 @@ public sealed partial class GraphInvalidModelTests
 
         // Act
         // WHY: Both rejected declarations precede success to exercise recovery of the same declaration owner.
-        var costFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
-            graph.Edges<BasicEdge>(edge => edge.Costs(GraphCosts.Int64("negative"), cost => cost.Constant(-1)))));
+        var costFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph
+            => graph.Edges<BasicEdge>(edge => edge.Costs(GraphCosts.Int64("negative"), cost => cost.Constant(-1)))));
 
-        var durationFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
-            graph.Edges<BasicEdge>(edge => edge.Durations(
+        var durationFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph
+            => graph.Edges<BasicEdge>(edge => edge.Durations(
                 new GraphDurations("negative"),
                 duration => duration.Constant(TimeSpan.FromTicks(-1))))));
 

@@ -93,17 +93,12 @@ internal static partial class GraphCompiledModelBindings
             var digest = Text(value[2]);
 
             if (format != GraphManifest.StorageFormat
-                || digest
-                != Convert.ToHexString(
-                    SHA256.HashData(
-                        Encoding.UTF8.GetBytes(document))))
+                || digest != Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(document))))
             {
                 throw Invalid("The native storage format or complete document digest is invalid.");
             }
 
-            using var parsed = JsonDocument.Parse(
-                document,
-                new JsonDocumentOptions { MaxDepth = 1024 });
+            using var parsed = JsonDocument.Parse(document, new JsonDocumentOptions { MaxDepth = 1024 });
 
             RequireArray(parsed.RootElement, 18);
 
@@ -119,8 +114,7 @@ internal static partial class GraphCompiledModelBindings
                 throw Invalid("The native storage document belongs to another format or definition.");
             }
 
-            return (new GraphStorageShape(format, document, digest),
-                ReadStorageChecks(value[3], parsed.RootElement));
+            return (new GraphStorageShape(format, document, digest), ReadStorageChecks(value[3], parsed.RootElement));
         }
 
         /// <summary>Matches each retained CHECK owner and SQL list to its complete captured table document.</summary>

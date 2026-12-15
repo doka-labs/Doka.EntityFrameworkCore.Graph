@@ -32,8 +32,7 @@ internal sealed partial class GraphWorksetDescriptor
                     .Sources[0]
                     .EntityType
                     .Model
-                    .FindEntityType(
-                        Name(definition.Identity) + ":Owner")
+                    .FindEntityType(Name(definition.Identity) + ":Owner")
                 ?? throw Invalid("Installed operation results require their actual owner metadata."));
 
     /// <summary>Requires the finite query-only result layout and the original native coordinate mappings.</summary>
@@ -123,8 +122,7 @@ internal sealed partial class GraphWorksetDescriptor
             var component = key.Components[index];
             var name = prefix + index.ToString(CultureInfo.InvariantCulture);
             names.Add(name);
-            var property = row.FindProperty(name)
-                ?? throw Invalid("A required operation-result coordinate is absent.");
+            var property = row.FindProperty(name) ?? throw Invalid("A required operation-result coordinate is absent.");
 
             var type = component.ClrType.IsValueType && Nullable.GetUnderlyingType(component.ClrType) is null
                 ? typeof(Nullable<>).MakeGenericType(component.ClrType)

@@ -5,8 +5,8 @@ internal static partial class MySqlGraphEdgeWriter
     // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls):
     // a synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
     // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
-    private sealed class AddUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        AddUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey, GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -18,8 +18,7 @@ internal static partial class MySqlGraphEdgeWriter
             GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
             GraphMutationValues.IInput? input,
             CancellationToken cancellationToken
-        )
-            : base(request.Binding, cancellationToken)
+        ) : base(request.Binding, cancellationToken)
         {
             _request = request;
             _input = input;
@@ -139,10 +138,9 @@ internal static partial class MySqlGraphEdgeWriter
             var affectedProofs = await RequireAffectedAsync(
                     selected,
                     values,
-                    static (input, property) =>
-                        input.TryGetValue(property, out var value)
-                            ? value
-                            : throw UnprotectedDomain(),
+                    static (input, property) => input.TryGetValue(property, out var value)
+                        ? value
+                        : throw UnprotectedDomain(),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -179,12 +177,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .PutOriginalAsync(
-                        Protection,
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .PutOriginalAsync(Protection, original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -215,11 +208,7 @@ internal static partial class MySqlGraphEdgeWriter
         )
         {
             var endpoints = await protection
-                .ReadOriginalEndpointsAsync(
-                    original.Source,
-                    original.Root,
-                    original.Values,
-                    cancellationToken)
+                .ReadOriginalEndpointsAsync(original.Source, original.Root, original.Values, cancellationToken)
                 .ConfigureAwait(false);
 
             GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>? receipt = null;

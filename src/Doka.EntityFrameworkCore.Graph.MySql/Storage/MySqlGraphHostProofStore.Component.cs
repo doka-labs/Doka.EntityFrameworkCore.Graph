@@ -84,8 +84,7 @@ internal static partial class MySqlGraphHostProofStore
                 .ConfigureAwait(false);
 
             var database = table.Store.Schema
-                ?? runtime.Database
-                ?? throw Invariant("The requested proof owner has no actual native database.");
+                ?? runtime.Database ?? throw Invariant("The requested proof owner has no actual native database.");
 
             if (!StringComparer.Ordinal.Equals(database, protectedOwner.Database)
                 || !StringComparer.Ordinal.Equals(table.Store.Name, protectedOwner.Store.Name))
@@ -109,12 +108,7 @@ internal static partial class MySqlGraphHostProofStore
 
             AppendOwnerTuple(table, primary.Properties, protectedOwner, parameters, clauses);
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexForScalarAsync(
-                    scope,
-                    table,
-                    primary.Properties,
-                    nativeObservation,
-                    cancellationToken)
+                .QualifyIndexForScalarAsync(scope, table, primary.Properties, nativeObservation, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!StringComparer.Ordinal.Equals(index, "PRIMARY"))
@@ -177,10 +171,7 @@ internal static partial class MySqlGraphHostProofStore
                 ?? throw Invariant("The actual proof owner has no resolved native database address.");
 
             var owner = new OwnerAddress(table.Metadata, table.Store, database, Range.Locator, address);
-            var value = MySqlGraphValueReader.ReadValue(
-                reader,
-                address.Length,
-                Property.GetRelationalTypeMapping());
+            var value = MySqlGraphValueReader.ReadValue(reader, address.Length, Property.GetRelationalTypeMapping());
 
             return new CurrentComponent(owner, Property, value);
         }
@@ -199,11 +190,7 @@ internal static partial class MySqlGraphHostProofStore
             scope.RequireHostBinding(Range.Binding);
             var table = Range.Table;
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    scope,
-                    table,
-                    Range.ScopeProperties,
-                    cancellationToken)
+                .QualifyIndexAsync(scope, table, Range.ScopeProperties, cancellationToken)
                 .ConfigureAwait(false);
 
             var projection = OwnerProjection();

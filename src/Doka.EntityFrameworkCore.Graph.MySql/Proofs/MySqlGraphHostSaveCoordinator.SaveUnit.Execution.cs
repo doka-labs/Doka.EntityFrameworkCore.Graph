@@ -35,9 +35,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 var domain = _plan.Domains[index];
                 var binding = Bind(domain.Binding.Definition);
 
-                var input = MySqlGraphHostProofStore.ComposeDomain(
-                    domain.Binding.InputKey,
-                    domain.Components);
+                var input = MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components);
 
                 var addresses = Addresses(domain);
 
@@ -87,10 +85,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 for (var index = 0; index < _plan.Entries.Count; index++)
                 {
                     var entry = _plan.Entries[index];
-                    var effect = new Effect(
-                        entry,
-                        scope,
-                        footprints.GetValueOrDefault(entry) ?? []);
+                    var effect = new Effect(entry, scope, footprints.GetValueOrDefault(entry) ?? []);
 
                     _effects.Add(effect);
                     _effectByEntry.Add(entry, effect);
@@ -117,10 +112,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 // gap receipt until after-effect subtype exclusion and unchanged absence both hold.
                 var absence = effect.RequiresEarlyBefore && effect.CanExcludeMissingOwner(input.Binding)
                     ? await MySqlGraphHostDomainProtection
-                        .TryAcquireOwnerAbsenceAsync(
-                            scope,
-                            request,
-                            cancellationToken)
+                        .TryAcquireOwnerAbsenceAsync(scope, request, cancellationToken)
                         .ConfigureAwait(false)
                     : null;
 
@@ -140,11 +132,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             if (protectedGuard is not null)
             {
                 await protectedGuard
-                    .ProtectAsync(
-                        protectedRequests,
-                        _domainResolutions,
-                        _ownerAbsences,
-                        cancellationToken)
+                    .ProtectAsync(protectedRequests, _domainResolutions, _ownerAbsences, cancellationToken)
                     .ConfigureAwait(false);
 
                 for (var index = 0; index < protectedRequests.Count; index++)
@@ -296,10 +284,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             if (indexes is { HasChanges: true })
             {
                 var indexSession = await MySqlGraphNodeIndexReadSession
-                    .BorrowAsync(
-                        scope,
-                        Binding,
-                        cancellationToken)
+                    .BorrowAsync(scope, Binding, cancellationToken)
                     .ConfigureAwait(false);
 
                 await using var indexSessionDisposal = indexSession.ConfigureAwait(false);

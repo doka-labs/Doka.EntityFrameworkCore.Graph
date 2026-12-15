@@ -119,10 +119,8 @@ internal static partial class MySqlGraphAdjacencyStore
             native.GetInt64(11));
 
         if (native.GetInt32(0) != 0
-            || GraphAdjacencyMaintenance.InspectContribution(
-                aggregate,
-                protection.Descriptor.IsMultigraph,
-                arcs.Count) is not GraphAdjacencyContributionDefect.None)
+            || GraphAdjacencyMaintenance.InspectContribution(aggregate, protection.Descriptor.IsMultigraph, arcs.Count)
+                is not GraphAdjacencyContributionDefect.None)
         {
             throw Invariant("An unproved candidate insertion lacks its complete actual native contribution.");
         }

@@ -4,8 +4,7 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
 {
     // WHY: Releasing it runs database I/O (dropping the temporary account), which this code performs only through
     // asynchronous APIs; a synchronous Dispose could only block on that I/O.
-    private sealed class TemporaryAccount
-        : IAsyncDisposable
+    private sealed class TemporaryAccount : IAsyncDisposable
     {
         private readonly string _account;
         private readonly DbContext _administrator;
@@ -89,8 +88,8 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
             {
                 command.Parameters.Clear();
                 command.CommandText = $$"""DROP USER {{account}}""";
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(CancellationToken.None));
+                var cleanup = await Record.ExceptionAsync(async ()
+                    => await command.ExecuteNonQueryAsync(CancellationToken.None));
 
                 if (cleanup is not null)
                 {

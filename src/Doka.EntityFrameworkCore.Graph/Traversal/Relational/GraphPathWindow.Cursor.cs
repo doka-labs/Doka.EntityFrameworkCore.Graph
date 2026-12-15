@@ -80,8 +80,8 @@ internal sealed partial class GraphPathWindow<TNodeKey, TEdgeKey, TCost>
             }
         }
 
-        ValueTask<GraphCostEdgeBatch<TNodeKey, TEdgeKey, TCost>?>
-            IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>.ReadAsync(
+        ValueTask<GraphCostEdgeBatch<TNodeKey, TEdgeKey, TCost>?> IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>.
+            ReadAsync(
                 CancellationToken cancellationToken
             )
         {

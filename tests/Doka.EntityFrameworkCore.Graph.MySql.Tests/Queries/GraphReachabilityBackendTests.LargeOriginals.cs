@@ -159,8 +159,7 @@ public sealed partial class GraphReachabilityBackendTests
 
         var parameter = Assert.Single(
             command.Parameters,
-            item =>
-                string.Equals(item.Name.TrimStart('@'), value.TrimStart('@'), StringComparison.Ordinal));
+            item => string.Equals(item.Name.TrimStart('@'), value.TrimStart('@'), StringComparison.Ordinal));
 
         return parameter.Value switch
         {
@@ -239,8 +238,8 @@ public sealed partial class GraphReachabilityBackendTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node =>
-            node.WhereSource(row => row.Id > 0)));
+        model.HasGraph<NativeDirectedGraph>(graph
+            => graph.Nodes<NativeNode>(node => node.WhereSource(row => row.Id > 0)));
     }
 
     private static void ConfigureJoinedRoute(

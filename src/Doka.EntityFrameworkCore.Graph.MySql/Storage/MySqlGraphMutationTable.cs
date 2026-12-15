@@ -18,8 +18,7 @@ internal sealed partial class MySqlGraphMutationTable
         _sql = sql;
         Metadata = metadata;
         Store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()
-            ?? throw Invariant("A protected source requires an actual table."),
+            metadata.GetTableName() ?? throw Invariant("A protected source requires an actual table."),
             metadata.GetSchema());
 
         Properties = metadata
@@ -46,8 +45,8 @@ internal sealed partial class MySqlGraphMutationTable
     internal string Address { get; }
 
     /// <summary>Gets the immutable metadata presence plan, independently of native fact authority.</summary>
-    internal GraphModelFactSelection.PresenceCondition Presence => field ??= GraphModelFactSelection
-        .ImplicitPresence(Metadata);
+    internal GraphModelFactSelection.PresenceCondition Presence
+        => field ??= GraphModelFactSelection.ImplicitPresence(Metadata);
 
     /// <summary>Gets an actual required model component without reconstructing a column mapping.</summary>
     internal IProperty Property(
@@ -155,11 +154,7 @@ internal sealed partial class MySqlGraphMutationTable
         {
             var name = "set" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    value,
-                    property.IsNullable));
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
 
             assignments.Add($$"""{{Column(property)}} = @{{name}}""");
         }

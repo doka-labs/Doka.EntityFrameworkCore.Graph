@@ -43,8 +43,9 @@ internal sealed partial class MySqlGraphMutationScope
             return;
         }
 
-        var diagnostics = Lease.Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
-                as MySqlGraphNativeMarkerDiagnostics
+        var diagnostics =
+            Lease.Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>() as
+                MySqlGraphNativeMarkerDiagnostics
             ?? throw new InvalidOperationException("The actual native marker diagnostics are unavailable.");
 
         using var call = diagnostics.Observe(this, MySqlGraphNativeMarkerAction.Create);
@@ -183,10 +184,7 @@ internal sealed partial class MySqlGraphMutationScope
         }
 
         var final = await MySqlGraphRuntimeFacts
-            .TryReadCleanupTransactionStateAsync(
-                Lease,
-                Boundary,
-                cleanupCancellationToken)
+            .TryReadCleanupTransactionStateAsync(Lease, Boundary, cleanupCancellationToken)
             .ConfigureAwait(false);
 
         if (final is { } observed)
@@ -224,20 +222,17 @@ internal sealed partial class MySqlGraphMutationScope
     /// <summary>Tags only this existing frame's actual marker call; public events do not carry marker names.</summary>
     private MySqlGraphHostProofAuthority.MarkerObservation ObserveMarker() => NativeFrame?.ObserveMarker() ?? default;
 
-    private MySqlGraphNativeMarkerDiagnostics MarkerDiagnostics() => Lease
-                .Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
-            as MySqlGraphNativeMarkerDiagnostics
-        ?? throw new InvalidOperationException("The actual native marker diagnostics are unavailable.");
+    private MySqlGraphNativeMarkerDiagnostics MarkerDiagnostics()
+        => Lease.Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>() as
+                MySqlGraphNativeMarkerDiagnostics
+            ?? throw new InvalidOperationException("The actual native marker diagnostics are unavailable.");
 
     private async Task VerifyCompletionActivityAsync(
         CancellationToken cancellationToken
     )
     {
         var final = await MySqlGraphRuntimeFacts
-            .ReadTransactionStateAsync(
-                Lease,
-                _execution,
-                cancellationToken)
+            .ReadTransactionStateAsync(Lease, _execution, cancellationToken)
             .ConfigureAwait(false);
 
         Boundary.FinalTransactionActive = final.Active;

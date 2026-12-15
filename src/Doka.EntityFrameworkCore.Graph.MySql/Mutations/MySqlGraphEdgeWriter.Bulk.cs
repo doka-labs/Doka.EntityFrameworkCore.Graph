@@ -23,9 +23,7 @@ internal static partial class MySqlGraphEdgeWriter
         }
 
         if (request.Query is { } query
-            && !ReferenceEquals(
-                query.Provider,
-                request.Binding.Context.GetService<IAsyncQueryProvider>()))
+            && !ReferenceEquals(query.Provider, request.Binding.Context.GetService<IAsyncQueryProvider>()))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,
@@ -63,8 +61,8 @@ internal static partial class MySqlGraphEdgeWriter
     // async helper would allocate that helper's state machine on every suspending call.
     internal static Task<GraphAddBatchReceipt> BulkAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-            CancellationToken, Task>? consume,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>?
+            consume,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -170,9 +168,7 @@ internal static partial class MySqlGraphEdgeWriter
                     else
                     {
                         reference = await CreateAsync(
-                                new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                    binding,
-                                    row.Structure),
+                                new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, row.Structure),
                                 input,
                                 callbackCancellationToken)
                             .ConfigureAwait(false);
@@ -246,19 +242,19 @@ internal static partial class MySqlGraphEdgeWriter
         where TNodeKey : notnull
         where TEdgeKey : notnull
         where TCorrelation : notnull => !request.Named
-        && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
-            is GraphGeneratedCaptureStrategy.BundledReadback
+        && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture is GraphGeneratedCaptureStrategy
+            .BundledReadback
         && GraphGeneratedBatchQualification.IsLocal(
             request.Binding.HostBinding,
             request.Binding.VersionPreconditions.Count)
         && MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
             ?.CaptureDirect is not true;
 
-    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>
-        Correlated<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-            GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> created,
-            IQueryable<GraphBulkCorrelationRow<TCorrelation>> correlations
-        )
+    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>> Correlated<
+        TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+        GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> created,
+        IQueryable<GraphBulkCorrelationRow<TCorrelation>> correlations
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -266,9 +262,7 @@ internal static partial class MySqlGraphEdgeWriter
         correlations,
         change => change.OperationIndex,
         input => input.Ordinal,
-        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-            input.Value,
-            change.Edge));
+        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(input.Value, change.Edge));
 
     /// <summary>Feeds bounded complete input groups to genuine native generated-original readback.</summary>
     private static async ValueTask<long> CreateBatchesAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
@@ -305,8 +299,9 @@ internal static partial class MySqlGraphEdgeWriter
 
                         // WHY: CaptureAsync awaits every callback before the outer batch count advances.
                         // ReSharper disable once AccessToModifiedClosure
-                        (index, operationCancellationToken) =>
-                            stage.ReadAsync(added + index, operationCancellationToken),
+                        (index, operationCancellationToken) => stage.ReadAsync(
+                            added + index,
+                            operationCancellationToken),
                         cancellationToken)
                     .ConfigureAwait(false);
 

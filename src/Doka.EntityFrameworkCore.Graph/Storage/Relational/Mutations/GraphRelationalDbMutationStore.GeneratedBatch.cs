@@ -24,11 +24,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: One extra row proves multiplicity instead of trusting result order or silently truncating
         // an ambiguous native locator. The complete reader closes before a caller maintains derived state.
         using var read = await GraphRelationalRows<object?[]>
-            .ReadAsync(
-                query,
-                Execution,
-                locators.Count + 1,
-                cancellationToken)
+            .ReadAsync(query, Execution, locators.Count + 1, cancellationToken)
             .ConfigureAwait(false);
 
         Validate(cancellationToken);
@@ -93,9 +89,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         return GraphRelationalSourceQuery
-            .Select<object?[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .Select<object?[]>(root, Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
             .TagWith("doka-graph-generated-batch");
     }
 

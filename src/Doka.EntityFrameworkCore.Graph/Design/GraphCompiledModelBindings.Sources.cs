@@ -39,11 +39,10 @@ internal static partial class GraphCompiledModelBindings
                 OptionalProperty(value[9]),
                 value[10]
                     .EnumerateArray()
-                    .Select(order =>
-                        new GraphOrderDescriptor(
-                            Property(order[0]),
-                            order[1]
-                                .GetBoolean()))
+                    .Select(order => new GraphOrderDescriptor(
+                        Property(order[0]),
+                        order[1]
+                            .GetBoolean()))
                     .ToArray(),
                 value[11]
                     .EnumerateArray()
@@ -180,15 +179,14 @@ internal static partial class GraphCompiledModelBindings
                 NullableText(value[11]),
                 value[12]
                     .EnumerateArray()
-                    .Select(path =>
-                        (IReadOnlyList<string>)Array.AsReadOnly(
-                            path
-                                .EnumerateArray()
-                                .Select(Text)
+                    .Select(path => (IReadOnlyList<string>)Array.AsReadOnly(
+                        path
+                            .EnumerateArray()
+                            .Select(Text)
 
-                                // WHY: Keep this eager materialization explicit instead of using a spread.
-                                // ReSharper disable once UseCollectionExpression
-                                .ToArray()))
+                            // WHY: Keep this eager materialization explicit instead of using a spread.
+                            // ReSharper disable once UseCollectionExpression
+                            .ToArray()))
                     .ToArray(),
                 components);
         }

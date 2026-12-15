@@ -44,8 +44,8 @@ internal static partial class GraphPrivateProofSchema
             {
                 if ((_auxiliary && _locator.Contains(property))
                     || (graphCoordinate
-                        && _owner.Key?.Properties.Any(candidate =>
-                            ReferenceEquals(candidate.Metadata, property)) is true))
+                        && _owner.Key?.Properties.Any(candidate => ReferenceEquals(candidate.Metadata, property)) is
+                            true))
                 {
                     uses.Add(new OwnerPropertyOrigin(stored, property));
                 }
@@ -146,16 +146,14 @@ internal static partial class GraphPrivateProofSchema
                     var path = simpleKey.Components[coordinate.Index].Path;
 
                     if (path.Count > 0
-                        && path[0] is nameof(SimpleEdgeKey<>.First)
-                            or nameof(SimpleEdgeKey<>.Second))
+                        && path[0] is nameof(SimpleEdgeKey<>.First) or nameof(SimpleEdgeKey<>.Second))
                     {
                         endpointKey = path[0] == nameof(SimpleEdgeKey<>.First)
                             ? _owner.SourceKey
                             : _owner.TargetKey;
 
-                        component = endpointKey
-                            ?.Components
-                            .Single(candidate => candidate.Path.SequenceEqual(path.Skip(1)));
+                        component = endpointKey?.Components.Single(candidate
+                            => candidate.Path.SequenceEqual(path.Skip(1)));
                     }
                 }
 
@@ -198,8 +196,7 @@ internal static partial class GraphPrivateProofSchema
                 ? new LiteralOrigin(stored, literal)
                 : new OwnerPropertyOrigin(
                     stored,
-                    coordinate.Property
-                    ?? throw Invalid("A private proof address lost its mapped owner origin."));
+                    coordinate.Property ?? throw Invalid("A private proof address lost its mapped owner origin."));
         }
     }
 }

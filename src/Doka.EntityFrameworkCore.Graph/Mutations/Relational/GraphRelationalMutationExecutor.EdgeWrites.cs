@@ -301,10 +301,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         foreach (var (property, value) in row.Values)
         {
-            if (!GraphRelationalMutationState.HostLifecycle.SameStoredValue(
-                property,
-                value,
-                current.Value(property)))
+            if (!GraphRelationalMutationState.HostLifecycle.SameStoredValue(property, value, current.Value(property)))
             {
                 throw GraphRelationalMutationRows.Invariant("The Host callback changed the protected edge.");
             }

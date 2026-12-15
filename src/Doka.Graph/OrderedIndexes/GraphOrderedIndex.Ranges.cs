@@ -67,13 +67,7 @@ public sealed partial class GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        return ReadRange(
-            new Position(default, -2),
-            new Position(default, 2),
-            reverse,
-            null,
-            scope,
-            cancellationToken);
+        return ReadRange(new Position(default, -2), new Position(default, 2), reverse, null, scope, cancellationToken);
     }
 
     /// <summary>Starts strictly beyond a complete immutable entry in the selected traversal order.</summary>

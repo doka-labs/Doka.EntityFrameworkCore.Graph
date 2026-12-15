@@ -40,9 +40,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
             .Single();
 
         var property = restored.Model.FindEntityType(
-            GraphConstraintReconciler.ProofEntityName(
-                descriptor.Identity,
-                null))!.FindProperty("GraphAddress0")!;
+            GraphConstraintReconciler.ProofEntityName(descriptor.Identity, null))!.FindProperty("GraphAddress0")!;
 
         var equivalent = (byte[])GraphHostReadProofMappingTests.StructuralFixedKey.Clone();
 
@@ -135,8 +133,8 @@ public sealed partial class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-            GraphHostReadProofMappingTests.ConfigureSourceBindings(model, fixedGraph, aliases));
+        await using var ordinary = fixture.Create(model
+            => GraphHostReadProofMappingTests.ConfigureSourceBindings(model, fixedGraph, aliases));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -172,9 +170,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                     .Literal!.Value);
 
             var privateEntity = restored.Model.FindEntityType(
-                GraphConstraintReconciler.ProofEntityName(
-                    definition.Identity,
-                    null))!;
+                GraphConstraintReconciler.ProofEntityName(definition.Identity, null))!;
 
             Assert.Empty(index.Find(privateEntity)!.DomainBindings);
         }
@@ -225,8 +221,8 @@ public sealed partial class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        await using var ordinary = fixture.Create(model =>
-            GraphHostReadProofMappingTests.ConfigureIndependentOwners(model, aliases));
+        await using var ordinary = fixture.Create(model
+            => GraphHostReadProofMappingTests.ConfigureIndependentOwners(model, aliases));
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -247,11 +243,11 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                 : typeof(GraphHostReadProofMappingTests.IndependentOwner))!;
 
         var selection = index.Find(entity)!;
-        var first = selection.DomainBindings.Single(binding =>
-            binding.Definition.AccessType == typeof(GraphHostReadProofMappingTests.FirstOwnerGraph));
+        var first = selection.DomainBindings.Single(binding
+            => binding.Definition.AccessType == typeof(GraphHostReadProofMappingTests.FirstOwnerGraph));
 
-        var second = selection.DomainBindings.Single(binding =>
-            binding.Definition.AccessType == typeof(GraphHostReadProofMappingTests.SecondOwnerGraph));
+        var second = selection.DomainBindings.Single(binding
+            => binding.Definition.AccessType == typeof(GraphHostReadProofMappingTests.SecondOwnerGraph));
 
         _ = restored.Graph<GraphHostReadProofMappingTests.FirstOwnerGraph>();
         _ = restored.Graph<GraphHostReadProofMappingTests.SecondOwnerGraph>();
@@ -331,16 +327,14 @@ public sealed partial class GraphHostReadProofCompiledModelTests
 
         var before = expected
             .Sources
-            .SelectMany(source => source.CreationProperties.Select(property =>
-                (source.Path, property.Property.Name, property.ValueSource,
-                    property.CanOmitForNativeInsert, property.CanAssignForNativeInsert)))
+            .SelectMany(source => source.CreationProperties.Select(property => (source.Path, property.Property.Name,
+                property.ValueSource, property.CanOmitForNativeInsert, property.CanAssignForNativeInsert)))
             .ToArray();
 
         var after = actual
             .Sources
-            .SelectMany(source => source.CreationProperties.Select(property =>
-                (source.Path, property.Property.Name, property.ValueSource,
-                    property.CanOmitForNativeInsert, property.CanAssignForNativeInsert)))
+            .SelectMany(source => source.CreationProperties.Select(property => (source.Path, property.Property.Name,
+                property.ValueSource, property.CanOmitForNativeInsert, property.CanAssignForNativeInsert)))
             .ToArray();
 
         // Assert
@@ -350,8 +344,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         Assert.Equal(proofs, actual.HostReadProofs.Count > 0);
         Assert.All(
             actual.Sources.SelectMany(source => source.CreationProperties),
-            property =>
-                Assert.Same(restored.Model, property.Property.Metadata.DeclaringType.Model));
+            property => Assert.Same(restored.Model, property.Property.Metadata.DeclaringType.Model));
 
         Assert.Equal(GraphManifest.Version, version);
         Assert.Equal(

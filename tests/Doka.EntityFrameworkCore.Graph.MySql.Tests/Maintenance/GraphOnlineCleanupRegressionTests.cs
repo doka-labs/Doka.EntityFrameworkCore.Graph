@@ -50,8 +50,13 @@ public sealed partial class GraphOnlineCleanupRegressionTests
         CancellationToken cancellationToken
     )
     {
-        var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, layout, true, cancellationToken, online: true);
+        var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            layout,
+            true,
+            cancellationToken,
+            online: true);
 
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
@@ -80,8 +85,9 @@ public sealed partial class GraphOnlineCleanupRegressionTests
             }
         }
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await Scope(host)
             .Maintenance()

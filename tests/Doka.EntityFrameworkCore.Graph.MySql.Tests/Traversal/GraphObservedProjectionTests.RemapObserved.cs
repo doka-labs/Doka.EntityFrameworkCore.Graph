@@ -49,9 +49,7 @@ public sealed partial class GraphObservedProjectionTests
             aliasProperty));
 
         var foreignField = Expression.Field(
-            Expression.Convert(
-                Expression.Convert(original, typeof(object)),
-                typeof(ForeignStorage)),
+            Expression.Convert(Expression.Convert(original, typeof(object)), typeof(ForeignStorage)),
             nameof(ForeignStorage.StorageId));
 
         var otherMemberKind = Record.Exception(() => MySqlGraphSourceQuery.RemapObserved(

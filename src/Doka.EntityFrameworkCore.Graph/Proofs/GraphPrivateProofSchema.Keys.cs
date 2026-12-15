@@ -125,8 +125,7 @@ internal static partial class GraphPrivateProofSchema
             var joined = declaredKey.BindingKind is GraphEndpointBindingKind.PrincipalJoin
                 && !declaredKey.Components.All(component => Array.Exists(
                     coordinates,
-                    coordinate => coordinate.Slot == slot
-                        && coordinate.Index == component.Index));
+                    coordinate => coordinate.Slot == slot && coordinate.Index == component.Index));
 
             for (var index = 0; index < components.Length; index++)
             {
@@ -189,8 +188,7 @@ internal static partial class GraphPrivateProofSchema
         {
             var position = Array.FindIndex(
                 coordinates,
-                coordinate => coordinate.Slot == slot
-                    && coordinate.Index == index);
+                coordinate => coordinate.Slot == slot && coordinate.Index == index);
 
             if (position < 0
                 && component.Property is null
@@ -201,8 +199,7 @@ internal static partial class GraphPrivateProofSchema
                     ? nameof(SimpleEdgeKey<>.First)
                     : nameof(SimpleEdgeKey<>.Second);
 
-                var original = simpleKey.Components.Single(candidate =>
-                    candidate.Path.Count == component.Path.Count + 1
+                var original = simpleKey.Components.Single(candidate => candidate.Path.Count == component.Path.Count + 1
                     && candidate.Path[0] == prefix
                     && candidate
                         .Path
@@ -211,8 +208,7 @@ internal static partial class GraphPrivateProofSchema
 
                 position = Array.FindIndex(
                     coordinates,
-                    coordinate => coordinate.Slot == 1
-                        && coordinate.Index == original.Index);
+                    coordinate => coordinate.Slot == 1 && coordinate.Index == original.Index);
             }
 
             var mapped = true switch
@@ -222,12 +218,7 @@ internal static partial class GraphPrivateProofSchema
                 _ => throw Invalid("A private proof projection lost a declared literal owner coordinate."),
             };
 
-            return new GraphKeyComponentDescriptor(
-                index,
-                component.Path,
-                component.ClrType,
-                Property(mapped),
-                null);
+            return new GraphKeyComponentDescriptor(index, component.Path, component.ClrType, Property(mapped), null);
         }
     }
 }

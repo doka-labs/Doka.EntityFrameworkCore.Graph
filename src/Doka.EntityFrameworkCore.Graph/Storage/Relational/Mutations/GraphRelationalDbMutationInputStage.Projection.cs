@@ -46,9 +46,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         _projectionCreatedInsideMarker = _boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: false };
         await CreateOwnedTableAsync(
-                _workspace.CreateTemporaryTableSql(
-                    _projectionTable,
-                    string.Join(", ", fields)),
+                _workspace.CreateTemporaryTableSql(_projectionTable, string.Join(", ", fields)),
                 () => _projectionCreated = true,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -125,9 +123,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
     private string ProjectionColumn(
         int ordinal
-    ) => _sql.DelimitIdentifier(
-        "p"
-        + ordinal.ToString(CultureInfo.InvariantCulture));
+    ) => _sql.DelimitIdentifier("p" + ordinal.ToString(CultureInfo.InvariantCulture));
 
     private async ValueTask<Exception?> DisposeProjectionCopyAsync()
     {
@@ -152,8 +148,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         {
             command = _lease.CreateCleanupCommand(
                 _workspace.DropTemporaryTableSql(
-                    _projectionTable
-                    ?? throw Invalid("A native projection capture lost its owned table address.")),
+                    _projectionTable ?? throw Invalid("A native projection capture lost its owned table address.")),
                 CancellationToken.None);
 
             _ = await command

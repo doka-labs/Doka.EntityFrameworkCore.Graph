@@ -205,12 +205,11 @@ internal sealed partial class GraphRelationalHostSaveWork
         {
             var selected = effect.Sources[index];
             if (GraphHostAdjacencyTransition.Impact(
-                        effect.Entry,
-                        new GraphHostAdjacencyBinding(
-                            effect.View.Store.Binding.Descriptor,
-                            selected.Source,
-                            selected.Aliases))
-                    is GraphHostAdjacencyImpact.Instance
+                    effect.Entry,
+                    new GraphHostAdjacencyBinding(
+                        effect.View.Store.Binding.Descriptor,
+                        selected.Source,
+                        selected.Aliases)) is GraphHostAdjacencyImpact.Instance
                 && effect.Entry.State is not EntityState.Added)
             {
                 return true;

@@ -263,11 +263,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        slot,
-                        value,
-                        property.IsNullable));
+                    .CreateParameter(command, slot, value, property.IsNullable));
 
             // WHY: The copied native PK column owns equality even if the LIVE row was deleted.
             // A managed comparer or a live-table existence join would change OLD membership.

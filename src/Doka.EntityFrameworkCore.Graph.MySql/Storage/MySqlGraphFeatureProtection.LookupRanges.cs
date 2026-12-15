@@ -265,11 +265,7 @@ internal static partial class MySqlGraphFeatureProtection
             }
 
             using var range = await MySqlGraphPhysicalSource
-                .AcquireAsync(
-                    Frame,
-                    principal.Metadata,
-                    values,
-                    cancellationToken)
+                .AcquireAsync(Frame, principal.Metadata, values, cancellationToken)
                 .ConfigureAwait(false);
 
             using var cursor = range.OpenCursor(Required(principal));

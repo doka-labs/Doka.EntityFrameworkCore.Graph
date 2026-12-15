@@ -26,12 +26,11 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         if (_owner is { _databaseImageMode: true, _databaseImagesReady: true }
-            && properties.All(property => _owner._databaseImages.Any(image =>
-                image.View.Table(image.Scope.Source)
+            && properties.All(property => _owner._databaseImages.Any(image => image.View.Table(image.Scope.Source)
                     .Store
                 == table.Store
-                && image.Properties.Any(captured =>
-                    captured.GetColumnName(table.Store) == property.GetColumnName(table.Store)))))
+                && image.Properties.Any(captured
+                    => captured.GetColumnName(table.Store) == property.GetColumnName(table.Store)))))
         {
             return Task.CompletedTask;
         }
@@ -135,16 +134,16 @@ internal sealed partial class GraphRelationalDbMutationStore
             throw Invariant("A delta requires its protected initial image before any group effect.");
         }
 
-        var image = _owner._databaseImages.Single(candidate =>
-            ReferenceEquals(candidate.View, this) && ReferenceEquals(candidate.Scope.Source, source));
+        var image = _owner._databaseImages.Single(candidate
+            => ReferenceEquals(candidate.View, this) && ReferenceEquals(candidate.Scope.Source, source));
 
         var table = Table(source);
         var sql = Binding.Context.GetService<ISqlGenerationHelper>();
 
         // WHY: A physical image is already scoped and stores native types and collations under
         // private column names. Restore mapped aliases without copying or publishing payload rows.
-        var aliases = image.Properties.Select((property, index) =>
-            $"{image.Columns[index]} AS {sql.DelimitIdentifier(property.GetColumnName(table.Store)!)}");
+        var aliases = image.Properties.Select((property, index)
+            => $"{image.Columns[index]} AS {sql.DelimitIdentifier(property.GetColumnName(table.Store)!)}");
 
         return $"(SELECT {string.Join(", ", aliases)} FROM {image.Before})";
     }

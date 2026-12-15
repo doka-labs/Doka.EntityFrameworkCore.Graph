@@ -7,8 +7,7 @@ public sealed partial class GraphHostProofEpochTests
     {
         public TransferredReader(
             DbDataReader inner
-        )
-            : base(inner) { }
+        ) : base(inner) { }
 
         internal int DisposeAttempts { get; private set; }
 
@@ -73,8 +72,7 @@ public sealed partial class GraphHostProofEpochTests
             int ordinal
         ) => Inner.GetDouble(ordinal);
 
-        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner)
-            .GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         public override Type GetFieldType(
             int ordinal

@@ -14,8 +14,8 @@ public sealed class GraphCompilerCancellationTests
         await cancellation.CancelAsync();
 
         // Act
-        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            compiler.CompileAsync(sources, null, null, cancellation.Token));
+        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(()
+            => compiler.CompileAsync(sources, null, null, cancellation.Token));
 
         // Assert
         Assert.Equal(cancellation.Token, failure.CancellationToken);

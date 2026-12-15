@@ -280,8 +280,7 @@ public sealed partial class GraphHostProofUnrelatedSaveTests
         }
 
         await using var context = database.CreateContext();
-        context.ChangeTracker.CascadeDeleteTiming =
-            CascadeTiming.OnSaveChanges;
+        context.ChangeTracker.CascadeDeleteTiming = CascadeTiming.OnSaveChanges;
 
         var parent = await context
             .Set<OrdinaryRow>()

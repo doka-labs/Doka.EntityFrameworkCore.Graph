@@ -9,8 +9,9 @@ public sealed class GraphSharedNativeGrammarTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 128 },
+            cancellationToken);
 
         const string literal = "'line\\nnext\\_part'";
         const string declaration = "enum('line\\nnext\\_part')";

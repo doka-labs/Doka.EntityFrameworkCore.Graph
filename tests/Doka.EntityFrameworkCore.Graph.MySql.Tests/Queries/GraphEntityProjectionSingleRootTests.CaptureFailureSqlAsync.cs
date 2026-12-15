@@ -76,10 +76,7 @@ public sealed partial class GraphEntityProjectionSingleRootTests
             Assert.All(
                 tables,
                 table => Assert.InRange(
-                    Regex.Count(
-                        output.Sql,
-                        Regex.Escape(table),
-                        RegexOptions.CultureInvariant),
+                    Regex.Count(output.Sql, Regex.Escape(table), RegexOptions.CultureInvariant),
                     0,
                     1));
 

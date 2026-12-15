@@ -26,8 +26,10 @@ public static class ScimMembershipDemo
     {
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var options = new DbContextOptionsBuilder<ScimGraphContext>()
-            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+        var options = new DbContextOptionsBuilder<ScimGraphContext>().UseMySql(
+                connectionString,
+                version,
+                provider => provider.UseGraphs())
             .Options;
 
         var directory = Guid.NewGuid();
@@ -172,8 +174,7 @@ public static class ScimMembershipDemo
             ("All groups: "
                 + string.Join(
                     ", ",
-                    inherited.Select(group =>
-                        group.Display
+                    inherited.Select(group => group.Display
                         + (group.IsDirect
                             ? " (direct)"
                             : " (inherited)")))).AsMemory(),

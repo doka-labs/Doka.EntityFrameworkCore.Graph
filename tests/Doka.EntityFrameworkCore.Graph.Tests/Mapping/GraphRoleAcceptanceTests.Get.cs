@@ -18,11 +18,9 @@ public sealed partial class GraphRoleAcceptanceTests
                 .HasColumnType("varbinary(128)")
                 .HasMaxLength(128);
 
-            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                .HasData(
-                    new GraphData<byte[]?>("binary-constant"),
-                    data => data
-                        .SetConstant(row => row.BinaryPayload, callerValue))));
+            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                new GraphData<byte[]?>("binary-constant"),
+                data => data.SetConstant(row => row.BinaryPayload, callerValue))));
         });
 
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
@@ -34,8 +32,7 @@ public sealed partial class GraphRoleAcceptanceTests
         var constant = OfflineModelFixture
             .Source<BasicEdge>(cached)
             .Roles
-            .Single(role =>
-                role is { Kind: GraphRoleKind.DataAssignment, Name: "binary-constant" })
+            .Single(role => role is { Kind: GraphRoleKind.DataAssignment, Name: "binary-constant" })
             .Constant!;
 
         // Assert

@@ -161,7 +161,5 @@ internal sealed partial class MySqlGraphTemporalWritePlan
     ) => FeatureProperties(page.Source)
         .ToDictionary(
             property => property,
-            property => MySqlGraphProjection.Snapshot(
-                property,
-                page.Root.Value(page[ordinal], property)));
+            property => MySqlGraphProjection.Snapshot(property, page.Root.Value(page[ordinal], property)));
 }

@@ -388,9 +388,7 @@ public sealed partial class GraphWriteReadBasisTests
     private static GraphSourceDescriptor Source(
         NativeContext context
     ) => GraphModelMapping
-        .Get(
-            context.Model,
-            typeof(CurrentGraph))
+        .Get(context.Model, typeof(CurrentGraph))
         .Sources
         .Single(source => source.Kind is GraphSourceKind.HostNode);
 
@@ -406,9 +404,7 @@ public sealed partial class GraphWriteReadBasisTests
         root = MySqlGraphSourceQuery.Where(
             root,
             Expression.Lambda(
-                GraphRelationalProjection.Equal(
-                    identity,
-                    GraphRelationalProjection.Parameter(id, typeof(Guid))),
+                GraphRelationalProjection.Equal(identity, GraphRelationalProjection.Parameter(id, typeof(Guid))),
                 row));
 
         return MySqlGraphSourceQuery.Select<string?>(

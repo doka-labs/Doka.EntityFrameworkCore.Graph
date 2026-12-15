@@ -66,11 +66,7 @@ public sealed class PostgresGraphMutationDialectTests
             ];
 
         // Act
-        var sql = PostgresGraphMutationDialect.ReadPageSql(
-            command,
-            table,
-            [table.Locator[1], table.Locator[0]],
-            rows);
+        var sql = PostgresGraphMutationDialect.ReadPageSql(command, table, [table.Locator[1], table.Locator[0]], rows);
 
         // Assert
         Assert.Contains("VALUES (0, @dg0, @dg1), (1, @dg2, @dg3)", sql, StringComparison.Ordinal);

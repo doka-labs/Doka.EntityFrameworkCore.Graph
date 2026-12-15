@@ -100,8 +100,7 @@ public sealed class GraphDurationFifoTests
     public void Create_FifoArrivalSlope_IsWidenedBeforeAddingLargeCoprimeCoefficients()
     {
         // Arrange
-        GraphDurationSection[] input =
-            [GraphDurationTestFixtures.Affine(0, 2, 0, 0, long.MaxValue, long.MaxValue - 1)];
+        GraphDurationSection[] input = [GraphDurationTestFixtures.Affine(0, 2, 0, 0, long.MaxValue, long.MaxValue - 1)];
 
         // Act
         var profile = GraphDurationProfile.Create(input, requireFifo: true);
@@ -175,9 +174,7 @@ public sealed class GraphDurationFifoTests
         // Arrange
         GraphDurationSection[] input =
         [
-            new GraphDurationSection.Constant(
-                new GraphTimeWindow(null, null),
-                TimeSpan.MaxValue),
+            new GraphDurationSection.Constant(new GraphTimeWindow(null, null), TimeSpan.MaxValue),
         ];
 
         // Act

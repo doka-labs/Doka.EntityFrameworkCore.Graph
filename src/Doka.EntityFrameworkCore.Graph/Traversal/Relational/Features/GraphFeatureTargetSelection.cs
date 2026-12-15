@@ -45,11 +45,10 @@ internal static class GraphFeatureTargetSelection
         Expression edge,
         Expression node,
         ParameterExpression principal
-    ) => endpoint.PrincipalSourcePath is { } path
-        && !StringComparer.Ordinal.Equals(path, nodes.Path)
-            ? Expression.Constant(false)
-            : GraphRelationalProjection.Replace(
-                GraphRelationalEndpointMembership.Match(endpoint, nodes, edge, principal),
-                principal,
-                node);
+    ) => endpoint.PrincipalSourcePath is { } path && !StringComparer.Ordinal.Equals(path, nodes.Path)
+        ? Expression.Constant(false)
+        : GraphRelationalProjection.Replace(
+            GraphRelationalEndpointMembership.Match(endpoint, nodes, edge, principal),
+            principal,
+            node);
 }

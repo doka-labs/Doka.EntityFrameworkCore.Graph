@@ -44,19 +44,19 @@ public sealed partial class GraphJourneySearchTests
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.None).ExploreAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = work,
-                MaxRetainedSearchStates = 512,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(source, reductions: GraphJourneyReduction.None)
+                .ExploreAsync(
+                    "S",
+                    "T",
+                    request,
+                    options: new GraphQueryOptions
+                    {
+                        MaxExaminedTransitions = work,
+                        MaxRetainedSearchStates = 512,
+                    },
+                    direction: GraphTraversalDirection.Forward,
+                    cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(complete, result.IsComplete);
@@ -114,19 +114,19 @@ public sealed partial class GraphJourneySearchTests
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.None).ExploreAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = work,
-                MaxRetainedSearchStates = 256,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(source, reductions: GraphJourneyReduction.None)
+                .ExploreAsync(
+                    "S",
+                    "T",
+                    request,
+                    options: new GraphQueryOptions
+                    {
+                        MaxExaminedTransitions = work,
+                        MaxRetainedSearchStates = 256,
+                    },
+                    direction: GraphTraversalDirection.Forward,
+                    cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(0, source.LastExecution!.RetainedRecords);

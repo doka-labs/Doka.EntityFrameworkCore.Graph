@@ -62,8 +62,7 @@ internal sealed partial class MySqlGraphNativeReaderView
     {
         try
         {
-            return _native
-                .GetEnumerator();
+            return _native.GetEnumerator();
         }
         catch (Exception failure)
         {

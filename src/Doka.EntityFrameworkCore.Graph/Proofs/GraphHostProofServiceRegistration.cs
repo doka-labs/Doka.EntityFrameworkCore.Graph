@@ -45,8 +45,8 @@ internal static partial class GraphHostProofServiceRegistration
         var interceptors = options.Options.FindExtension<CoreOptionsExtension>()
             ?.Interceptors;
 
-        if (interceptors?.Any(value =>
-            ReferenceEquals(value, GraphHostProofSaveAdmissionInterceptor.Instance)) is not true)
+        if (interceptors?.Any(value => ReferenceEquals(value, GraphHostProofSaveAdmissionInterceptor.Instance)) is not
+            true)
         {
             options.AddInterceptors(GraphHostProofSaveAdmissionInterceptor.Instance);
         }
@@ -91,8 +91,8 @@ internal static partial class GraphHostProofServiceRegistration
         var stateDescriptor =
             ServiceDescriptor.Scoped<GraphHostProofScopeState>(provider => new GraphHostProofScopeState(provider));
 
-        var resetDescriptor = ServiceDescriptor.Scoped<IResettableService>(provider =>
-            new GraphHostProofPoolReset(provider.GetRequiredService<GraphHostProofScopeState>()));
+        var resetDescriptor = ServiceDescriptor.Scoped<IResettableService>(provider
+            => new GraphHostProofPoolReset(provider.GetRequiredService<GraphHostProofScopeState>()));
 
         services.Add(stateDescriptor);
         services.Add(resetDescriptor);
@@ -100,8 +100,8 @@ internal static partial class GraphHostProofServiceRegistration
             services,
             preparer,
             s_preparerKey,
-            provider =>
-                new GraphHostProofCommandBatchPreparer(provider.GetRequiredService<GraphHostProofScopeState>()));
+            provider => new GraphHostProofCommandBatchPreparer(
+                provider.GetRequiredService<GraphHostProofScopeState>()));
 
         var executed = WrapScoped<IBatchExecutor, GraphHostProofBatchExecutor>(
             services,
@@ -111,13 +111,7 @@ internal static partial class GraphHostProofServiceRegistration
 
         services.Add(
             ServiceDescriptor.Singleton(
-                new Topology(
-                    registrationType,
-                    providerName,
-                    prepared,
-                    executed,
-                    stateDescriptor,
-                    resetDescriptor)));
+                new Topology(registrationType, providerName, prepared, executed, stateDescriptor, resetDescriptor)));
     }
 
     /// <summary>Resolves exactly one real private scoped original without returning its wrapper.</summary>
@@ -336,8 +330,7 @@ internal static partial class GraphHostProofServiceRegistration
         }
 
         var originals = services
-            .Where(item => !item.IsKeyedService
-                && item.ServiceType == typeof(IDiagnosticsLogger<>))
+            .Where(item => !item.IsKeyedService && item.ServiceType == typeof(IDiagnosticsLogger<>))
             .ToArray();
 
         if (originals is not

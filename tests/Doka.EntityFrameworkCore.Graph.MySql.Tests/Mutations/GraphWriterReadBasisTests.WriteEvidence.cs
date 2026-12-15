@@ -31,10 +31,7 @@ public sealed partial class GraphWriterReadBasisTests
             + JsonSerializer.Serialize(oracle));
 
         _output.WriteLine(
-            "sentinelHost="
-            + (ownSentinel ?? "not-sampled")
-            + "; sentinelCommitted="
-            + (externalSentinel ?? "absent"));
+            "sentinelHost=" + (ownSentinel ?? "not-sampled") + "; sentinelCommitted=" + (externalSentinel ?? "absent"));
 
         _output.WriteLine(
             "primary="

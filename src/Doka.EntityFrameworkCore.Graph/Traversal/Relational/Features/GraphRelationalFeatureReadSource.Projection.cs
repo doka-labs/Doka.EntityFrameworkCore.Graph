@@ -143,11 +143,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
         }
 
         var rows = await GraphRelationalRows<GraphRelationalFeatureRow<TNodeKey>>
-            .ReadAsync(
-                selected,
-                _session.Execution,
-                checked(candidates.Count + 1),
-                cancellationToken)
+            .ReadAsync(selected, _session.Execution, checked(candidates.Count + 1), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -329,10 +325,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
                         : nameof(Queryable.OrderBy),
                     [selected.ElementType, value.Type],
                     selected.Expression,
-                    Expression.Quote(
-                        Expression.Lambda(
-                            value,
-                            parameter))));
+                    Expression.Quote(Expression.Lambda(value, parameter))));
 
             ordered = true;
         }

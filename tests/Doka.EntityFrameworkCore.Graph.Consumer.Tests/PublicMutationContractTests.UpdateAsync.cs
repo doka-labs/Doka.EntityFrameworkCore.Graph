@@ -16,8 +16,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var reference = await Writer(host)
             .WithData(PublicContractContext.EdgeData)

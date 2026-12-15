@@ -39,8 +39,7 @@ public sealed partial class GraphGuardCoverageTests
             Assert.Equal(GraphSupportStatus.Conditional, support?.Status);
             Assert.Contains(
                 support?.Requirements ?? [],
-                requirement =>
-                    requirement.Code == "ActualProtectedSourceReadRequired");
+                requirement => requirement.Code == "ActualProtectedSourceReadRequired");
         }
         else
         {

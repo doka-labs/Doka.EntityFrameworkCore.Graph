@@ -12,11 +12,7 @@ internal sealed partial class MySqlGraphWriteProtection
             var table = _owner._tables[GraphAdjacencyTableRole.Generation];
             var scope = _owner.ScopeValues(table);
             await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    _owner.Frame,
-                    table,
-                    scope.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(_owner.Frame, table, scope.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             List<MySqlGraphParameter> parameters = [];
@@ -57,12 +53,7 @@ internal sealed partial class MySqlGraphWriteProtection
             try
             {
                 reader = await MySqlGraphCommand
-                    .ReadAsync(
-                        _owner.Frame.Lease,
-                        _owner.Frame.Execution,
-                        sql,
-                        parameters,
-                        cancellationToken)
+                    .ReadAsync(_owner.Frame.Lease, _owner.Frame.Execution, sql, parameters, cancellationToken)
                     .ConfigureAwait(false);
 
                 while (await reader
@@ -138,8 +129,8 @@ internal sealed partial class MySqlGraphWriteProtection
                 or AcquisitionKind.Online)
             {
                 _owner.Frame.Execution.Retain(1);
-                (_generationObservations ?? throw Invariant("Maintenance observation ownership is absent."))
-                    .Add(new GenerationObservation(generation, shapeMatches, coverage));
+                (_generationObservations ?? throw Invariant("Maintenance observation ownership is absent.")).Add(
+                    new GenerationObservation(generation, shapeMatches, coverage));
 
                 if (generation == 0
                     || !shapeMatches)
@@ -151,8 +142,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 || !shapeMatches
                 || (coverage != 1 && (generation != allowTarget || coverage != 0)))
             {
-                throw Invariant(
-                    "A retained adjacency generation has incompatible shape or incomplete coverage.");
+                throw Invariant("A retained adjacency generation has incompatible shape or incomplete coverage.");
             }
 
             _owner.Frame.Execution.Retain(1);
@@ -263,12 +253,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             _owner.BeforeEffect();
             var affected = await MySqlGraphCommand
-                .ExecuteAsync(
-                    _owner.Frame.Lease,
-                    _owner.Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ExecuteAsync(_owner.Frame.Lease, _owner.Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (affected != 1)

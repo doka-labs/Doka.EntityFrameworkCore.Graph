@@ -64,10 +64,9 @@ public sealed class GraphSafeMigrationScriptTests
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the owned context is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var exception = Record.Exception(() =>
-            script = context
-                .GetService<IMigrator>()
-                .GenerateScript(options: options));
+        var exception = Record.Exception(() => script = context
+            .GetService<IMigrator>()
+            .GenerateScript(options: options));
 
         var historyAfter = await database.ReadHistoryAsync(cancellationToken);
         var catalogAfter = await database.ReadCatalogAsync(cancellationToken);

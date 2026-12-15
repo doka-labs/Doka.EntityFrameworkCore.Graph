@@ -4,9 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed class SqliteGraphReferenceProvider : GraphRelationalReferenceProvider
 {
-    private static readonly ConditionalWeakTable<
-        SqliteConnection,
-        ConditionalWeakTable<string, ConnectionAddress>> s_connections = new();
+    private static readonly ConditionalWeakTable<SqliteConnection, ConditionalWeakTable<string, ConnectionAddress>>
+        s_connections = new();
 
     private static readonly string s_processMemoryNamespace = Guid
         .NewGuid()
@@ -109,8 +108,7 @@ internal sealed class SqliteGraphReferenceProvider : GraphRelationalReferencePro
         if (name.Length == 0
             || name == ":memory:"
             || name.StartsWith("file:", StringComparison.Ordinal)
-            || (options.Mode is SqliteOpenMode.Memory
-                && options.Cache is not SqliteCacheMode.Shared))
+            || (options.Mode is SqliteOpenMode.Memory && options.Cache is not SqliteCacheMode.Shared))
         {
             // WHY: URI parameters and private-memory names are not an allowlisted reference
             // projection. Their identity stays in the existing opaque connection-address owner.

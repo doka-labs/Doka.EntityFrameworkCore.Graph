@@ -16,9 +16,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(
             new DbContextOptionsBuilder<VolatileContext>(options)
                 .AddInterceptors(new NativeProjectionDiagnostics(_output))
-                .LogTo(
-                    message => _output.WriteLine(message),
-                    [CoreEventId.QueryExecutionPlanned])
+                .LogTo(message => _output.WriteLine(message), [CoreEventId.QueryExecutionPlanned])
                 .Options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);

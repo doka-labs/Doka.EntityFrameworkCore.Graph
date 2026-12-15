@@ -13,10 +13,7 @@ public sealed partial class GraphSetCompositionTests
         var edge = default(EdgeReference<int, string, int>);
 
         // Act
-        var failure = Record.Exception(() =>
-        {
-            _ = new GraphStep<int, string, int>(edge, reversed);
-        });
+        var failure = Record.Exception(() => { _ = new GraphStep<int, string, int>(edge, reversed); });
 
         // Assert
         Assert.IsType<InvalidOperationException>(failure);

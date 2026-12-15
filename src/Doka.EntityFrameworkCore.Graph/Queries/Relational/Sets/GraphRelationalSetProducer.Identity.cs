@@ -44,14 +44,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Expression edge,
         Expression row,
         string prefix
-    ) => EndpointEquals(
-        endpoint,
-        edge,
-        index => Field(
-            row,
-            prefix
-            + index
-                .ToString(CultureInfo.InvariantCulture)));
+    ) => EndpointEquals(endpoint, edge, index => Field(row, prefix + index.ToString(CultureInfo.InvariantCulture)));
 
     private Expression EndpointEquals(
         GraphKeyDescriptor endpoint,
@@ -120,8 +113,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var component = source?.Key?.Components[index].Property;
 
         return component is not null
-            && source!.Order.FirstOrDefault(order =>
-                    ReferenceEquals(order.Property.Metadata, component.Metadata))
+            && source!.Order.FirstOrDefault(order => ReferenceEquals(order.Property.Metadata, component.Metadata))
                 ?.Descending is true;
     }
 
@@ -146,8 +138,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             {
                 var order = source.Order[orderIndex];
                 var keyComponent = Identity.Nodes.Count == 1
-                    ? source.Key!.Components.FirstOrDefault(component =>
-                        ReferenceEquals(component.Property?.Metadata, order.Property.Metadata))
+                    ? source.Key!.Components.FirstOrDefault(component => ReferenceEquals(
+                        component.Property?.Metadata,
+                        order.Property.Metadata))
                     : null;
 
                 if (keyComponent is not null)
@@ -164,8 +157,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                         Expression.Lambda(keyValue, result),
                         order.Descending,
                         AscendingNullsFirst,
-                        PositionConverter:
-                        RowMetadata.FindProperty("K" + keyComponent.Index.ToString(CultureInfo.InvariantCulture))!
+                        PositionConverter: RowMetadata.FindProperty(
+                                "K" + keyComponent.Index.ToString(CultureInfo.InvariantCulture))!
                             .GetRelationalTypeMapping()
                             .Converter);
 
@@ -184,16 +177,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                             Field(result, "K" + index.ToString(CultureInfo.InvariantCulture))));
                 }
 
-                var root = GraphRelationalSourceQuery.Where(
-                    Identity.Root(source),
-                    Expression.Lambda(match, original));
+                var root = GraphRelationalSourceQuery.Where(Identity.Root(source), Expression.Lambda(match, original));
 
                 var value = NativeValue(
                     GraphRelationalSourceQuery.First(
                         root,
-                        Expression.Lambda(
-                            GraphRelationalProjection.Property(original, order.Property),
-                            original)),
+                        Expression.Lambda(GraphRelationalProjection.Property(original, order.Property), original)),
                     order.Property.Metadata.GetRelationalTypeMapping());
 
                 yield return new GraphQueryOrder(
@@ -210,8 +199,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         string prefix
     ) => NodeKey
         .Components
-        .Select((_, index) =>
-            prefix + index.ToString(CultureInfo.InvariantCulture))
+        .Select((_, index) => prefix + index.ToString(CultureInfo.InvariantCulture))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
@@ -227,8 +215,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         if (Request.Binding.Descriptor.IsMultigraph)
         {
             columns = columns.Concat(
-                EdgeSources[0].Key!.Components.Select((_, index) =>
-                    "E" + index.ToString(CultureInfo.InvariantCulture)));
+                EdgeSources[0].Key!.Components.Select((_, index)
+                    => "E" + index.ToString(CultureInfo.InvariantCulture)));
         }
 
         columns = columns.Append("Kind");
@@ -263,9 +251,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         var property = RowMetadata.FindProperty(name)!;
 
-        return NativeValue(
-            GraphRelationalProjection.Property(row, property),
-            property.GetRelationalTypeMapping());
+        return NativeValue(GraphRelationalProjection.Property(row, property), property.GetRelationalTypeMapping());
     }
 
     private Expression EqualKey(

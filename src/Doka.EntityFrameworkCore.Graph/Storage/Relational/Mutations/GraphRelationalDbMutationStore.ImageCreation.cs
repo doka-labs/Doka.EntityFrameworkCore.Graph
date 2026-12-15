@@ -27,10 +27,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         {
             columns[index] = sql.DelimitIdentifier("c" + index.ToString(CultureInfo.InvariantCulture));
             var facts = await _session
-                .CapturePhysicalCoordinateAsync(
-                    Binding.Descriptor,
-                    properties[index],
-                    cancellationToken)
+                .CapturePhysicalCoordinateAsync(Binding.Descriptor, properties[index], cancellationToken)
                 .ConfigureAwait(false);
 
             declarations[index] = $$"""
@@ -94,8 +91,9 @@ internal sealed partial class GraphRelationalDbMutationStore
         var row = Expression.Parameter(root.ElementType, "databaseImage");
         var values = Expression.NewArrayInit(
             typeof(object),
-            image.Properties.Select(property =>
-                Expression.Convert(GraphRelationalProjection.Property(row, property), typeof(object))));
+            image.Properties.Select(property => Expression.Convert(
+                GraphRelationalProjection.Property(row, property),
+                typeof(object))));
 
         var projected = GraphRelationalSourceQuery.Select<object?[]>(root, Expression.Lambda(values, row));
         var command = projected.CreateDbCommand();

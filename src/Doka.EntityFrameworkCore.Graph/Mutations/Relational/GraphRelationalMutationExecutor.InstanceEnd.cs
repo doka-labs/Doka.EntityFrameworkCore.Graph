@@ -199,11 +199,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         await GraphNodeIndexDirectMutation
-            .EndAsync(
-                store.Binding,
-                store.GraphKey,
-                store.ReadSession,
-                cancellationToken)
+            .EndAsync(store.Binding, store.GraphKey, store.ReadSession, cancellationToken)
             .ConfigureAwait(false);
 
         if (_active is { } frame)

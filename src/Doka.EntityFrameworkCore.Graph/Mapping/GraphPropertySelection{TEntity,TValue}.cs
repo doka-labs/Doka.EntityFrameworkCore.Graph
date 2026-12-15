@@ -6,6 +6,5 @@ internal sealed class GraphPropertySelection<TEntity, TValue> : GraphPropertySel
     internal GraphPropertySelection(
         Expression<Func<TEntity, TValue>>? expression,
         string? propertyName
-    )
-        : base(typeof(TEntity), typeof(TValue), expression, propertyName) { }
+    ) : base(typeof(TEntity), typeof(TValue), expression, propertyName) { }
 }

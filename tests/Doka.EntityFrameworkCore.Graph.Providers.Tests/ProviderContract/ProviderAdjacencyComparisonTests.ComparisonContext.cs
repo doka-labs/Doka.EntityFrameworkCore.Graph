@@ -2,14 +2,12 @@ namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderAdjacencyComparisonTests
 {
-    private sealed class ComparisonContext
-        : DbContext
+    private sealed class ComparisonContext : DbContext
     {
         public ComparisonContext(
             DbContextOptions<ComparisonContext> options,
             string layout
-        )
-            : base(options)
+        ) : base(options)
         {
             Layout = layout;
             Commands = new ConcurrentQueue<Command>();

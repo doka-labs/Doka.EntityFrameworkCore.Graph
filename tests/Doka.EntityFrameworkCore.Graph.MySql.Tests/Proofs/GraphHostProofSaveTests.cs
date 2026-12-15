@@ -95,9 +95,7 @@ public sealed partial class GraphHostProofSaveTests
                 for (var index = 0; index < command.Parameters.Count; index++)
                 {
                     if (command.Parameters[index].Value is string value
-                        && value.StartsWith(
-                            "state-",
-                            StringComparison.Ordinal))
+                        && value.StartsWith("state-", StringComparison.Ordinal))
                     {
                         command.Parameters[index].Value = "changed-native-parameter";
                         Mutations++;

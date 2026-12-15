@@ -152,8 +152,7 @@ public sealed partial class GraphPagingIntegrationTests
     public sealed class FixedPagingGraph : GraphAccess<long, long>;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    private sealed class OpaqueCompilationFactory
-        : IQueryCompilationContextFactory
+    private sealed class OpaqueCompilationFactory : IQueryCompilationContextFactory
     {
         private readonly IQueryCompilationContextFactory _inner;
 
@@ -161,8 +160,9 @@ public sealed partial class GraphPagingIntegrationTests
             IServiceProvider services
         )
         {
-            _inner = (IQueryCompilationContextFactory)
-                ActivatorUtilities.CreateInstance(services, NativeCompilationFactoryType);
+            _inner = (IQueryCompilationContextFactory)ActivatorUtilities.CreateInstance(
+                services,
+                NativeCompilationFactoryType);
         }
 
         public QueryCompilationContext Create(
@@ -192,8 +192,8 @@ public sealed partial class GraphPagingIntegrationTests
         )
         {
             context.Tags.Add("host-factory-witness");
-            var native = (IQueryTranslationPostprocessorFactory)
-                ActivatorUtilities.CreateInstance(_services, NativeFactoryType);
+            var native =
+                (IQueryTranslationPostprocessorFactory)ActivatorUtilities.CreateInstance(_services, NativeFactoryType);
 
             return native.Create(context);
         }

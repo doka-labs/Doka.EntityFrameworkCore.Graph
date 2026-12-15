@@ -8,8 +8,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 // offers only DisposeAsync.
 /// <summary>Stages requested mutation effects as bounded native relations within the actual mutation frame.</summary>
 /// <remarks>Publication borrows the frame; it never attaches Host entities or owns the Host transaction.</remarks>
-internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
-    : GraphRelationalDirectEffects, IAsyncDisposable
+internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey> : GraphRelationalDirectEffects,
+    IAsyncDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -63,9 +63,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
 
         if (_edges is { } edges)
         {
-            columns.AddRange(
-                edges.Components.Select((_, index) => "E"
-                    + index.ToString(CultureInfo.InvariantCulture)));
+            columns.AddRange(edges.Components.Select((_, index) => "E" + index.ToString(CultureInfo.InvariantCulture)));
         }
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
@@ -249,8 +247,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
 
     private IEnumerable<string> Columns(
         string prefix
-    ) => _nodes.Components.Select((_, index) => prefix
-        + index.ToString(CultureInfo.InvariantCulture));
+    ) => _nodes.Components.Select((_, index) => prefix + index.ToString(CultureInfo.InvariantCulture));
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
     // object.
@@ -306,11 +303,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         }
 
         await _table
-            .AppendAsync(
-                _address,
-                _directColumns,
-                _buffer,
-                cancellationToken)
+            .AppendAsync(_address, _directColumns, _buffer, cancellationToken)
             .ConfigureAwait(false);
 
         _session.Execution.Release(_buffer.Count);

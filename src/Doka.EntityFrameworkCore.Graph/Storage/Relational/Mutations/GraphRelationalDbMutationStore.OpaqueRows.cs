@@ -55,8 +55,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                         root,
                         source,
                         key,
-                        keyValue
-                        ?? throw Invariant("An addressed owner read has no complete key."),
+                        keyValue ?? throw Invariant("An addressed owner read has no complete key."),
                         cancellationToken)
                     .ConfigureAwait(false);
 
@@ -123,8 +122,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     .KeyBinding,
                 key)
             && Binding.Descriptor.Sources.FirstOrDefault(parent => parent.Path == source.OwnerPath)
-                    ?.Kind
-                is GraphSourceKind.Edge
+                ?.Kind is GraphSourceKind.Edge
             && value is GraphSourceKey owner)
         {
             var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(owner);

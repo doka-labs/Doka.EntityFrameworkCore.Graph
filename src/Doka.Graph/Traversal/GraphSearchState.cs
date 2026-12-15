@@ -118,12 +118,7 @@ internal sealed class GraphSearchState<TNodeKey, TEdgeKey> : IDisposable
             byNode.Add(arc.Neighbor, witnessIndex);
             Reserve();
             _witnesses.Add(
-                new GraphWitness<TNodeKey, TEdgeKey>(
-                    arc.Neighbor,
-                    parentIndex,
-                    arc.EdgeKey,
-                    arc.Kind,
-                    arc.IsReversed));
+                new GraphWitness<TNodeKey, TEdgeKey>(arc.Neighbor, parentIndex, arc.EdgeKey, arc.Kind, arc.IsReversed));
         }
         else
         {

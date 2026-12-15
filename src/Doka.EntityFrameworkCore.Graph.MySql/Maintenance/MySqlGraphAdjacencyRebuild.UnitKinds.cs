@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphAdjacencyRebuild
 {
-    private sealed class ValidationUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        ValidationUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey,
+        GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -40,11 +41,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
             RememberAcquisition(acquisition);
             using var inspection = await MySqlGraphAdjacencyValidation
-                .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    Request,
-                    acquisition,
-                    _options,
-                    cancellationToken)
+                .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(Request, acquisition, _options, cancellationToken)
                 .ConfigureAwait(false);
 
             await FinishSourcesAsync(cancellationToken)
@@ -54,8 +51,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
     }
 
-    private sealed class PreviewUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        PreviewUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey, GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -93,11 +90,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             RememberAcquisition(acquisition);
             var validationOptions = new GraphValidationOptions { Areas = RebuildAreas };
             using var inspection = await MySqlGraphAdjacencyValidation
-                .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    Request,
-                    acquisition,
-                    validationOptions,
-                    cancellationToken)
+                .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(Request, acquisition, validationOptions, cancellationToken)
                 .ConfigureAwait(false);
 
             await FinishSourcesAsync(cancellationToken)
@@ -107,14 +100,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
             var online = _mode is GraphRebuildMode.Online;
             var blockers = report
                 .Findings
-                .Where(finding => online
-                    || finding.Code is not GraphValidationCode.DerivedState)
+                .Where(finding => online || finding.Code is not GraphValidationCode.DerivedState)
                 .ToList();
 
             var blocked = report
                 .FindingCounts
-                .Where(count => online
-                    || count.Code is not GraphValidationCode.DerivedState)
+                .Where(count => online || count.Code is not GraphValidationCode.DerivedState)
                 .Sum(count => count.Count.Value ?? 0);
 
             if (online && acquisition.Header.Exists)
@@ -168,8 +159,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         internal RebuildUnit(
             GraphMutationBinding<TGraphKey> binding,
             CancellationToken cancellationToken
-        )
-            : base(binding, execution: null, cancellationToken: cancellationToken) { }
+        ) : base(binding, execution: null, cancellationToken: cancellationToken) { }
 
         public override async ValueTask<GraphRebuildReceipt<TGraphKey>> ExecuteAsync(
             MySqlGraphMutationScope scope,

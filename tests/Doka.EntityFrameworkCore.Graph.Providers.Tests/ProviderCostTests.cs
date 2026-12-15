@@ -32,8 +32,9 @@ public sealed class ProviderCostTests
             ProviderSeed.Edge(12, 2, 4, 3, 0.2m),
             ProviderSeed.Edge(13, 1, 4, 5, 0.3m));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = ProviderSeed.Scope(host);
 
@@ -97,8 +98,9 @@ public sealed class ProviderCostTests
             ProviderSeed.Edge(13, 3, 2, balance: 0),
             ProviderSeed.Edge(14, 3, 4, balance: 2));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var costs = ProviderSeed
             .Scope(host)

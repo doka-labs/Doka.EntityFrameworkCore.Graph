@@ -175,11 +175,9 @@ public sealed partial class GraphNativeMarkerBoundaryTests
             _afterCreated = afterCreated;
         }
 
-        internal TaskCompletionSource<bool> Entered { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal TaskCompletionSource<bool> Release { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <inheritdoc />
         public override async ValueTask<InterceptionResult> CreatingSavepointAsync(
@@ -217,11 +215,9 @@ public sealed partial class GraphNativeMarkerBoundaryTests
     {
         internal bool Armed { get; set; }
 
-        internal TaskCompletionSource<bool> Entered { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal TaskCompletionSource<bool> Release { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <inheritdoc />
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(

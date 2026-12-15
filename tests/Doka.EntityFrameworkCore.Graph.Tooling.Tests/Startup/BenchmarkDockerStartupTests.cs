@@ -94,8 +94,10 @@ public sealed class BenchmarkDockerStartupTests
             false,
             async currentCancellationToken =>
             {
-                await using var database =
-                    await GraphBenchmarkDatabase.OpenAsync(engine, Configure, currentCancellationToken);
+                await using var database = await GraphBenchmarkDatabase.OpenAsync(
+                    engine,
+                    Configure,
+                    currentCancellationToken);
             },
             cancellationToken);
 

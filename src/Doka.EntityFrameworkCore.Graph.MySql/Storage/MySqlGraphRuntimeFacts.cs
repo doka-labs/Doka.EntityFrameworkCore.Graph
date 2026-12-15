@@ -66,10 +66,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
         try
         {
             var dispatched = await access
-                .ReadAsync(
-                    "SELECT VERSION(), DATABASE(), @@innodb_page_size",
-                    [],
-                    cancellationToken)
+                .ReadAsync("SELECT VERSION(), DATABASE(), @@innodb_page_size", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;

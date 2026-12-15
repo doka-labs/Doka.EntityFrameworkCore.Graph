@@ -24,8 +24,7 @@ internal static partial class MySqlGraphAdjacencyStore
             var generation = retired[index];
             protection.GenerationState.RequireRetiringOnlineGeneration(generation);
             await GraphAdjacencyMaintenance
-                .WithdrawOriginalAsync<NativeWithdrawalRows,
-                    NativeOriginalAddress>(
+                .WithdrawOriginalAsync<NativeWithdrawalRows, NativeOriginalAddress>(
                     new NativeWithdrawalRows(protection, generation, captured),
                     GraphAdjacencyGenerationParticipation.Retiring,
                     GraphAdjacencyWithdrawalIntent.Retiring,
@@ -77,11 +76,7 @@ internal static partial class MySqlGraphAdjacencyStore
             }
 
             var reference = await MySqlGraphCompactReferences
-                .FindRetiringNodeAsync(
-                    protection,
-                    generation,
-                    node,
-                    cancellationToken)
+                .FindRetiringNodeAsync(protection, generation, node, cancellationToken)
                 .ConfigureAwait(false);
 
             if (reference is null)
@@ -91,9 +86,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
             await GraphAdjacencyMaintenance
                 .WithdrawNodeAsync(
-                    new NativeRetiringNodeWithdrawal(
-                        protection,
-                        generation),
+                    new NativeRetiringNodeWithdrawal(protection, generation),
                     reference.Value,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -101,8 +94,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Supplies addressed retiring-node deletes after its original dependencies were withdrawn.</summary>
-    private readonly struct NativeRetiringNodeWithdrawal
-        : IGraphAdjacencyNodeWithdrawal
+    private readonly struct NativeRetiringNodeWithdrawal : IGraphAdjacencyNodeWithdrawal
     {
         private readonly MySqlGraphWriteProtection _protection;
         private readonly ulong _generation;

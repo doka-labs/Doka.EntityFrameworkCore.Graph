@@ -19,8 +19,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         _sources = binding
             .Index
             .Sources
-            .Select(input => binding.Host.Descriptor.Sources
-                .Single(source => source.Path == input.SourcePath))
+            .Select(input => binding.Host.Descriptor.Sources.Single(source => source.Path == input.SourcePath))
             .Where(source => typeof(TEntity).IsAssignableFrom(source.Metadata.ClrType))
 
             // WHY: Preserve the LINQ iterator's specialized ToArray materialization and existing allocation strategy.
@@ -42,10 +41,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
         _binding.Host,
         _binding.Platform,
         execution,
-        (session, operationCancellationToken) => ReadInSessionAsync(
-            session,
-            execution,
-            operationCancellationToken),
+        (session, operationCancellationToken) => ReadInSessionAsync(session, execution, operationCancellationToken),
         cancellationToken);
 
     /// <summary>Requires the bound session and collects every Host root and projection dependency.</summary>
@@ -100,12 +96,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
             .ConfigureAwait(false);
 
         var domains = await GraphRelationalNativeGraphDomains
-            .OpenAsync(
-                session,
-                _binding.Host.Descriptor,
-                _binding.GraphKey,
-                _binding.Platform,
-                cancellationToken)
+            .OpenAsync(session, _binding.Host.Descriptor, _binding.GraphKey, _binding.Platform, cancellationToken)
             .ConfigureAwait(false);
 
         var capacity = execution.RemainingRetainedRecords is { } remaining
@@ -193,9 +184,7 @@ internal sealed partial class GraphNodeIndexProjector<TResult, TEntity, TProject
                         break;
                     }
 
-                    yield return new GraphNodeIndexResolution<TResult, TProjection>(
-                        batch[index],
-                        current[index]);
+                    yield return new GraphNodeIndexResolution<TResult, TProjection>(batch[index], current[index]);
                 }
             }
         }

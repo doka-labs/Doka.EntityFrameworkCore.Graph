@@ -380,9 +380,7 @@ public sealed partial class CalendarBoundsTests
 
         // Assert
         Assert.Equal(
-            CalendarTestFixtures.Range(
-                CalendarTestFixtures.Utc(1, 1, 2, 19),
-                CalendarTestFixtures.Utc(1, 1, 2, 20)),
+            CalendarTestFixtures.Range(CalendarTestFixtures.Utc(1, 1, 2, 19), CalendarTestFixtures.Utc(1, 1, 2, 20)),
             Assert.Single(result.Ranges));
 
         Assert.True(result.Coverage.IsComplete);

@@ -43,11 +43,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
             {
                 var name = "k" + component.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        Key.Components[component].NativeMapping!,
-                        values[component],
-                        false));
+                    new MySqlGraphParameter(name, Key.Components[component].NativeMapping!, values[component], false));
 
                 arguments.Add($$"""@{{name}}""");
             }
@@ -98,8 +94,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
     {
         var equality = string.Join(
             " AND ",
-            Key.Components.Select((_, index) =>
-                $$"""
+            Key.Components.Select((_, index) => $$"""
                 {{
                     Quote("K" + index.ToString(CultureInfo.InvariantCulture))
                 }} = @k{{
@@ -174,11 +169,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
                     + component.ToString(CultureInfo.InvariantCulture);
 
                 parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        Key.Components[component].NativeMapping!,
-                        values[component],
-                        false));
+                    new MySqlGraphParameter(name, Key.Components[component].NativeMapping!, values[component], false));
 
                 fields[component] = $$"""
                     @{{name}} AS {{

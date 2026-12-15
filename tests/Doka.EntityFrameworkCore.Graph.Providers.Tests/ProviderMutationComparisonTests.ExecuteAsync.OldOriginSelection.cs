@@ -22,10 +22,7 @@ public sealed partial class ProviderMutationComparisonTests
         await host
             .Inputs
             .Where(row => row.Id == 1)
-            .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Source, 1L),
-                cancellationToken);
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Source, 1L), cancellationToken);
 
         var options = new GraphQueryOptions
         {
@@ -66,8 +63,7 @@ public sealed partial class ProviderMutationComparisonTests
                         .Inputs
                         .Where(row => row.Id == 1)
                         .ExecuteUpdateAsync(
-                            update => update
-                                .SetProperty(row => row.Source, 99L),
+                            update => update.SetProperty(row => row.Source, 99L),
                             callbackCancellationToken);
                 },
                 async (effects, callbackCancellationToken) =>
@@ -112,8 +108,7 @@ public sealed partial class ProviderMutationComparisonTests
             .Inputs
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Correlation, "outer-prefix"),
+                update => update.SetProperty(row => row.Correlation, "outer-prefix"),
                 cancellationToken);
 
         var options = new GraphQueryOptions

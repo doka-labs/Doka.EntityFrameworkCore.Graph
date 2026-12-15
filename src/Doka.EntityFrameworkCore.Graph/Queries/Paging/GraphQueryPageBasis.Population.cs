@@ -14,8 +14,8 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
         return GraphResultBasisCommand.RunAsync(
             _platform.Command(string.Empty),
-            (command, operationCancellationToken) =>
-                PopulateCommandAsync(command, prepared, operationCancellationToken),
+            (command, operationCancellationToken)
+                => PopulateCommandAsync(command, prepared, operationCancellationToken),
             cancellationToken);
     }
 

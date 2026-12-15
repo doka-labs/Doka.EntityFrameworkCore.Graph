@@ -35,8 +35,7 @@ internal sealed partial class MySqlGraphMutationTable
             }
 
             if (property.FindAnnotation("Doka:MySql:ValueGenerationStrategy")
-                        ?.Value
-                    is not MySqlValueGenerationStrategy.AutoIncrement
+                    ?.Value is not MySqlValueGenerationStrategy.AutoIncrement
                 || ++generated != 1)
             {
                 throw new GraphQueryException(

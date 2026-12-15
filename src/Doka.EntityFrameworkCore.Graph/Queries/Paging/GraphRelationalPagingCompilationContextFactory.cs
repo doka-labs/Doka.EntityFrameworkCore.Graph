@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Supplies a Graph postprocessor through the actual native factory's dependency record.</summary>
-internal class GraphRelationalPagingCompilationContextFactory
-    : IQueryCompilationContextFactory, IDisposable, IAsyncDisposable
+internal class GraphRelationalPagingCompilationContextFactory : IQueryCompilationContextFactory, IDisposable,
+    IAsyncDisposable
 {
     private readonly ServiceDescriptor _original;
     private readonly IServiceProvider _services;
@@ -24,9 +24,7 @@ internal class GraphRelationalPagingCompilationContextFactory
 
         // WHY: EF matches a specific replacement against the captured native type before the Graph adapter existed.
         if (replacements is not null
-            && (replacements.TryGetValue(
-                    (_original.ServiceType, _original.ImplementationType),
-                    out var replacement)
+            && (replacements.TryGetValue((_original.ServiceType, _original.ImplementationType), out var replacement)
                 || replacements.TryGetValue((_original.ServiceType, null), out replacement)))
         {
             _original = ServiceDescriptor.Describe(_original.ServiceType, replacement, _original.Lifetime);

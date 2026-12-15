@@ -83,10 +83,7 @@ public sealed partial class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(
-                false,
-                new GraphQueryOptions { MaxExaminedTransitions = 0 },
-                CancellationToken.None)
+            .Enumerate(false, new GraphQueryOptions { MaxExaminedTransitions = 0 }, CancellationToken.None)
             .GetEnumerator();
 
         // Act
@@ -104,10 +101,7 @@ public sealed partial class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(
-                false,
-                new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-                CancellationToken.None)
+            .Enumerate(false, new GraphQueryOptions { MaxRetainedSearchStates = 1 }, CancellationToken.None)
             .GetEnumerator();
 
         // Act
@@ -156,10 +150,7 @@ public sealed partial class GraphOrderedIndexTests
         // Arrange
         var index = Seed();
         using var reader = index
-            .Enumerate(
-                false,
-                new GraphQueryOptions { MaxExaminedTransitions = 0 },
-                CancellationToken.None)
+            .Enumerate(false, new GraphQueryOptions { MaxExaminedTransitions = 0 }, CancellationToken.None)
             .GetEnumerator();
 
         // Act

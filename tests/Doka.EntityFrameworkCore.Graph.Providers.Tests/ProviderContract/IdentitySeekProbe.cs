@@ -20,13 +20,12 @@ internal sealed class IdentitySeekProbe : DbCommandInterceptor
     }
 
     /// <inheritdoc />
-    public override ValueTask<InterceptionResult<DbDataReader>>
-        ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default
-        )
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<DbDataReader> result,
+        CancellationToken cancellationToken = default
+    )
     {
         Observe(command);
 

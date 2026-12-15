@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphWriteProtection
 {
-    private sealed class NativeRow
-        : IDisposable
+    private sealed class NativeRow : IDisposable
     {
         private readonly GraphExecutionScope _execution;
 

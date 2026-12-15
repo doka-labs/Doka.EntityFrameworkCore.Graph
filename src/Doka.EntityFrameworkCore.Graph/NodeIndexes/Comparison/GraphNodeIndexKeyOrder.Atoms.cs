@@ -200,14 +200,12 @@ internal static partial class GraphNodeIndexKeyOrder
         // WHY: Microsoft.Data.Sqlite encodes malformed UTF-16 using replacement characters before SQLite sees it.
         return unit switch
         {
-            _ when char.IsHighSurrogate(unit) => index + 1 < value.Length
-                && char.IsLowSurrogate(value[index + 1])
-                    ? unit
-                    : '\uFFFD',
-            _ when char.IsLowSurrogate(unit) => index > 0
-                && char.IsHighSurrogate(value[index - 1])
-                    ? unit
-                    : '\uFFFD',
+            _ when char.IsHighSurrogate(unit) => index + 1 < value.Length && char.IsLowSurrogate(value[index + 1])
+                ? unit
+                : '\uFFFD',
+            _ when char.IsLowSurrogate(unit) => index > 0 && char.IsHighSurrogate(value[index - 1])
+                ? unit
+                : '\uFFFD',
             _ => unit,
         };
     }

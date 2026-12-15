@@ -40,11 +40,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
             _disposed = true;
             GraphReadCleanup.Throw(
-                MySqlGraphMutationCleanup.Release(
-                    _frame.Boundary,
-                    _frame.Execution,
-                    _reserved,
-                    null));
+                MySqlGraphMutationCleanup.Release(_frame.Boundary, _frame.Execution, _reserved, null));
         }
 
         /// <summary>Publishes a receipt only after real native owner reads and all independent cleanup.</summary>
@@ -105,11 +101,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
             {
                 release = false;
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        reserved,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, reserved, primary));
 
                 throw;
             }
@@ -118,11 +110,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 if (release)
                 {
                     GraphReadCleanup.Throw(
-                        MySqlGraphMutationCleanup.Release(
-                            frame.Boundary,
-                            frame.Execution,
-                            reserved,
-                            null));
+                        MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, reserved, null));
                 }
             }
         }

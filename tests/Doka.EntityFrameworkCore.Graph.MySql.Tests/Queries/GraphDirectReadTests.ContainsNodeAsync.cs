@@ -68,8 +68,7 @@ public sealed partial class GraphDirectReadTests
         Assert.Contains(commands, command => command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
         var qualification = Assert.Single(
             commands,
-            command =>
-                command.Sql.Contains("information_schema.TABLES", StringComparison.Ordinal));
+            command => command.Sql.Contains("information_schema.TABLES", StringComparison.Ordinal));
 
         Assert.Equal(
             s_expectedStringNativeEdgesNativeGraphsNativeNodes,

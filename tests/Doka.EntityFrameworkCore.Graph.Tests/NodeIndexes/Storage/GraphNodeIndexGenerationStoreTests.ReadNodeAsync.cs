@@ -21,8 +21,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         // Act
         var foreignNode = await other.ReadNodeAsync(generation, 0, cancellationToken);
         var foreignGeneration = await other.ReadActiveAsync(cancellationToken);
-        var publication = await Record.ExceptionAsync(async () =>
-            await other.TryPublishAsync(null, generation, cancellationToken));
+        var publication =
+            await Record.ExceptionAsync(async () => await other.TryPublishAsync(null, generation, cancellationToken));
 
         // Assert
         Assert.Null(foreignNode);

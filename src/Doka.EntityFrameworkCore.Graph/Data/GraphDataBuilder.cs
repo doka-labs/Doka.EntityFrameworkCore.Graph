@@ -51,9 +51,7 @@ public sealed class GraphDataBuilder<TEntity, TData>
     )
     {
         _declaration.Add(
-            new GraphOptionalDataAssignment<TData, TValue>(
-                input,
-                GraphPropertySelection.Create(property)));
+            new GraphOptionalDataAssignment<TData, TValue>(input, GraphPropertySelection.Create(property)));
 
         return this;
     }
@@ -66,9 +64,7 @@ public sealed class GraphDataBuilder<TEntity, TData>
     )
     {
         _declaration.Add(
-            new GraphDataAssignment<TData, TData>(
-                value => value,
-                GraphPropertySelection.Create(property)));
+            new GraphDataAssignment<TData, TData>(value => value, GraphPropertySelection.Create(property)));
 
         return this;
     }

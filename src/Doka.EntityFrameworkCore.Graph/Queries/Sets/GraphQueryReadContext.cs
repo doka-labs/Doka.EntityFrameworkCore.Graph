@@ -8,9 +8,7 @@ internal sealed class GraphQueryReadContext : IAsyncDisposable
 {
     private readonly List<IAsyncDisposable> _disposalOrder = [];
 
-    private readonly Dictionary<object, IAsyncDisposable> _owners = new(
-        ReferenceEqualityComparer.Instance
-    );
+    private readonly Dictionary<object, IAsyncDisposable> _owners = new(ReferenceEqualityComparer.Instance);
 
     private bool _disposed;
 

@@ -12,11 +12,7 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
 
     private protected override Task VerifyAsync(
         CancellationToken cancellationToken
-    ) => VerifyResultAsync(
-        Execute,
-        (long)GraphAddOutcome.AlreadyPresent,
-        cancellationToken
-    );
+    ) => VerifyResultAsync(Execute, (long)GraphAddOutcome.AlreadyPresent, cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -130,8 +126,7 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
                 .InGraph(7L)
                 .Structural()
                 .Maintenance()
-                .RebuildAsync(
-                    cancellationToken: cancellationToken);
+                .RebuildAsync(cancellationToken: cancellationToken);
 
             await transaction.CommitAsync(cancellationToken: cancellationToken);
         }
@@ -170,8 +165,7 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
 
             return (long)reverse.Outcome;
         },
-        cancellationToken
-    );
+        cancellationToken);
 
     /// <summary>Names the complete native simple-undirected benchmark mapping.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

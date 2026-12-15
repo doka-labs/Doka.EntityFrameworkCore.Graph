@@ -14,11 +14,7 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
 
     private protected override Task VerifyAsync(
         CancellationToken cancellationToken
-    ) => VerifyResultAsync(
-        Execute,
-        2L * Rows,
-        cancellationToken
-    );
+    ) => VerifyResultAsync(Execute, 2L * Rows, cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -27,11 +23,7 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
     private protected override Task SeedAsync(
         GraphBenchmarkContext host,
         CancellationToken cancellationToken
-    ) => GraphBenchmarkModel.SeedAsync(
-        host,
-        24,
-        cancellationToken
-    );
+    ) => GraphBenchmarkModel.SeedAsync(host, 24, cancellationToken);
 
     /// <summary>Includes inserts, locator receipts, complete readback, reference consumption and cleanup.</summary>
     [Benchmark(Baseline = true)]
@@ -59,12 +51,11 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
 
             var rows = Enumerable
                 .Range(0, Rows)
-                .Select(index =>
-                    new CorrelatedEdgeInput<EdgeInput<long>, string>(
-                        index == Rows - 1
-                            ? "last"
-                            : "same",
-                        new EdgeInput<long>(1, 3)));
+                .Select(index => new CorrelatedEdgeInput<EdgeInput<long>, string>(
+                    index == Rows - 1
+                        ? "last"
+                        : "same",
+                    new EdgeInput<long>(1, 3)));
 
             long references = 0;
             var receipt = await writer
@@ -78,6 +69,5 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
 
             return receipt.Created + references;
         },
-        cancellationToken
-    );
+        cancellationToken);
 }

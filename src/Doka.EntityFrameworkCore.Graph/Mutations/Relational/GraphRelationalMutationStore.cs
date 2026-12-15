@@ -7,8 +7,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 // ADO.NET accept them only as object.
 /// <summary>Exposes source/property operations under the same protected native transaction.</summary>
 /// <remarks>Native SQL, equality, protection, generated output and failure evidence belong to this owner.</remarks>
-internal abstract class GraphRelationalMutationStore
-    : IGraphRelationalMutationScope<GraphRelationalMutationStoreWitness>
+internal abstract class
+    GraphRelationalMutationStore : IGraphRelationalMutationScope<GraphRelationalMutationStoreWitness>
 {
     /// <summary>Gets the exact captured Host rental and graph definition.</summary>
     internal abstract GraphBinding Binding { get; }

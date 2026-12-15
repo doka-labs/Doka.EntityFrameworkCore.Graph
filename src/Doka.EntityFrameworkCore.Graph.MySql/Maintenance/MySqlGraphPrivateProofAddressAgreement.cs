@@ -62,10 +62,9 @@ internal static partial class MySqlGraphPrivateProofAddressAgreement
 
     private static Expression NotNull(
         Expression value
-    ) => !value.Type.IsValueType
-        || Nullable.GetUnderlyingType(value.Type) is not null
-            ? Expression.NotEqual(value, Expression.Constant(null, value.Type))
-            : Expression.Constant(true);
+    ) => !value.Type.IsValueType || Nullable.GetUnderlyingType(value.Type) is not null
+        ? Expression.NotEqual(value, Expression.Constant(null, value.Type))
+        : Expression.Constant(true);
 
     /// <summary>Distinguishes zero, one and at least two; it does not expose an exact public count of two.</summary>
     internal static Expression Multiplicity(

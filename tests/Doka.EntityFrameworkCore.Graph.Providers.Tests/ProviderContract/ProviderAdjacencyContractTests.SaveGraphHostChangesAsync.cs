@@ -31,8 +31,7 @@ public sealed partial class ProviderAdjacencyContractTests
         var generations = host
             .Model
             .GetEntityTypes()
-            .Single(entity =>
-                entity.GetTableName() == "MappedAdjacencyGeneration");
+            .Single(entity => entity.GetTableName() == "MappedAdjacencyGeneration");
 
         var beforeScopes = await host
             .Set<Dictionary<string, object>>(scope.Name)

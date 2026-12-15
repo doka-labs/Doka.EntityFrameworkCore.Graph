@@ -12,15 +12,14 @@ internal sealed partial class MySqlGraphSetTable
     private static string[] CompleteColumns(
         IReadOnlyList<string> selected
     ) => selected
-        .Concat(
-            s_completeColumns.Where(column => !selected.Contains(column)))
+        .Concat(s_completeColumns.Where(column => !selected.Contains(column)))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
 
-    private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
-        "G" + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> GraphColumns()
+        => _graphParts.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture));
 
     internal override IEnumerable<string> GraphValues() => _graphParts.Select((_, index) => $$"""
         @{{_parameterPrefix}}g{{
@@ -29,9 +28,8 @@ internal sealed partial class MySqlGraphSetTable
         """);
 
     private IEnumerable<string> PrefixColumns() => (_installed
-            ? s_installedPrefixColumns
-            : s_transientPrefixColumns)
-        .Concat(GraphColumns());
+        ? s_installedPrefixColumns
+        : s_transientPrefixColumns).Concat(GraphColumns());
 
     private IEnumerable<string> PrefixValues(
         string sequence

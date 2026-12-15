@@ -31,8 +31,9 @@ public sealed class GraphExtendedEdgeVersionTests
 
         await using var host = database.CreateContext();
         await GraphPublicVersionTests.SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<GraphPublicVersionTests.VersionGraph>()
@@ -110,8 +111,9 @@ public sealed class GraphExtendedEdgeVersionTests
 
         await using var host = database.CreateContext();
         await GraphPublicVersionTests.SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<GraphPublicVersionTests.VersionGraph>()

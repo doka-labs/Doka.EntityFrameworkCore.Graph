@@ -85,10 +85,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
 
         var query = parents.Query.Provider.CreateQuery(
             Expression.Call(
-                method.MakeGenericMethod(
-                    parent.Type,
-                    childRow.Type,
-                    pairType),
+                method.MakeGenericMethod(parent.Type, childRow.Type, pairType),
                 parents.Query.Expression,
                 Expression.Quote(collection),
                 Expression.Quote(result)));
@@ -151,17 +148,12 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
 
                     owned = Expression.OrElse(
                         owned,
-                        MySqlGraphProjection.EqualComponents(
-                            key,
-                            feature,
-                            MySqlGraphProjection.Split(key, reverse)));
+                        MySqlGraphProjection.EqualComponents(key, feature, MySqlGraphProjection.Split(key, reverse)));
                 }
 
                 match = Expression.OrElse(
                     match,
-                    Expression.AndAlso(
-                        Expression.Equal(ownerOrdinal, Expression.Constant(index)),
-                        owned));
+                    Expression.AndAlso(Expression.Equal(ownerOrdinal, Expression.Constant(index)), owned));
             }
         }
         else
@@ -180,11 +172,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
         {
             match = Expression.AndAlso(
                 match,
-                GraphRelationalCanonicalIdentity.Equal(
-                    childScope,
-                    feature,
-                    parentScope,
-                    owner));
+                GraphRelationalCanonicalIdentity.Equal(childScope, feature, parentScope, owner));
         }
 
         return match;

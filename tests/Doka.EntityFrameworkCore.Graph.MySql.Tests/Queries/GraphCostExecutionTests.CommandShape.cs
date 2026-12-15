@@ -75,8 +75,9 @@ public sealed partial class GraphCostExecutionTests
         };
 
         await host.Database.ExecuteSqlRawAsync(seed, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         using var observation = database.Probe.Observe();
 
@@ -92,8 +93,9 @@ public sealed partial class GraphCostExecutionTests
         Assert.Equal(hops, result.Path?.Count ?? -1);
         Assert.Equal(
             reads,
-            database.Probe.Commands.Count(command =>
-                command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.Contains(
+                "FROM `CostEdges`",
+                StringComparison.Ordinal)));
 
         AssertOwnership(database, host, transaction);
     }
@@ -123,8 +125,9 @@ public sealed partial class GraphCostExecutionTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         using var observation = database.Probe.Observe();
 
@@ -141,8 +144,7 @@ public sealed partial class GraphCostExecutionTests
         Assert.Equal(0L, result.Path!.Cost);
         var proof = Assert.Single(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal));
+            command => command.Sql.Contains("FROM `CostEdges`", StringComparison.Ordinal));
 
         Assert.Contains("EXISTS", proof.Sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("LongCost", proof.Sql, StringComparison.Ordinal);
@@ -174,8 +176,9 @@ public sealed partial class GraphCostExecutionTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         using var observation = database.Probe.Observe();
 
@@ -192,8 +195,7 @@ public sealed partial class GraphCostExecutionTests
         Assert.Equal(3L, result.Path!.Cost);
         Assert.Equal(
             3,
-            database.Probe.Commands.Count(command =>
-                command.Sql.Contains("SignedLong", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.Contains("SignedLong", StringComparison.Ordinal)));
 
         AssertOwnership(database, host, transaction);
     }

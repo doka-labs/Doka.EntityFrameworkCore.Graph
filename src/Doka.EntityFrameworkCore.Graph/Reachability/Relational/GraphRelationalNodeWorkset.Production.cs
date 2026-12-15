@@ -246,12 +246,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
             """;
 
         return await GraphRelationalWorkspaceCommand
-            .TruthAsync(
-                _session,
-                Execution,
-                sql,
-                parameters,
-                cancellationToken)
+            .TruthAsync(_session, Execution, sql, parameters, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -296,8 +291,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
     ) => string.Join(
         " AND ",
         KeyColumns()
-            .Select(column =>
-                $$"""{{Quote(left)}}.{{Quote(column)}} = {{Quote(right)}}.{{Quote(column)}}"""));
+            .Select(column => $$"""{{Quote(left)}}.{{Quote(column)}} = {{Quote(right)}}.{{Quote(column)}}"""));
 
     /// <inheritdoc />
     internal override async ValueTask<bool> AdvanceAsync(

@@ -139,8 +139,7 @@ public sealed class GraphBindingAcceptanceTests
         Assert.NotSame(firstScope.Binding.Descriptor, secondScope.Binding.Descriptor);
         Assert.Equal(
             "Id",
-            firstScope.Binding.Descriptor.Sources
-                .Single(source => source.Kind == GraphSourceKind.Node)
+            firstScope.Binding.Descriptor.Sources.Single(source => source.Kind == GraphSourceKind.Node)
                 .Key!
                 .Properties
                 .Single()
@@ -149,8 +148,7 @@ public sealed class GraphBindingAcceptanceTests
 
         Assert.Equal(
             "SecondNodeId",
-            secondScope.Binding.Descriptor.Sources
-                .Single(source => source.Kind == GraphSourceKind.Node)
+            secondScope.Binding.Descriptor.Sources.Single(source => source.Kind == GraphSourceKind.Node)
                 .Key!
                 .Properties
                 .Single()

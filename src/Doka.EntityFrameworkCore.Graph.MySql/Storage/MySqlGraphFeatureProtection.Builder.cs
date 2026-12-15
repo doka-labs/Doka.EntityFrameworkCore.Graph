@@ -134,8 +134,7 @@ internal static partial class MySqlGraphFeatureProtection
                 _children.Add(
                     selected[index],
                     selected
-                        .Where(child =>
-                            StringComparer.Ordinal.Equals(child.OwnerPath, selected[index].Path))
+                        .Where(child => StringComparer.Ordinal.Equals(child.OwnerPath, selected[index].Path))
 
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
@@ -228,8 +227,7 @@ internal static partial class MySqlGraphFeatureProtection
                 _children.Add(
                     source,
                     selected
-                        .Where(child =>
-                            StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
+                        .Where(child => StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
 
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression
@@ -252,11 +250,7 @@ internal static partial class MySqlGraphFeatureProtection
                     .ConfigureAwait(false);
 
                 var range = await MySqlGraphPhysicalSource
-                    .AcquireAsync(
-                        Frame,
-                        source.Metadata,
-                        values,
-                        cancellationToken)
+                    .AcquireAsync(Frame, source.Metadata, values, cancellationToken)
                     .ConfigureAwait(false);
 
                 AddRoot(range);
@@ -327,21 +321,11 @@ internal static partial class MySqlGraphFeatureProtection
                             continue;
                         }
 
-                        var alternative = await AlternativeAsync(
-                                child,
-                                role.KeyBinding!,
-                                key,
-                                graph,
-                                cancellationToken)
+                        var alternative = await AlternativeAsync(child, role.KeyBinding!, key, graph, cancellationToken)
                             .ConfigureAwait(false);
 
                         using var childRange = await MySqlGraphPhysicalSource
-                            .AcquireAsync(
-                                Frame,
-                                child.Metadata,
-                                values,
-                                cancellationToken,
-                                alternative)
+                            .AcquireAsync(Frame, child.Metadata, values, cancellationToken, alternative)
                             .ConfigureAwait(false);
 
                         await ChildrenAsync(child, childRange, graph, cancellationToken)
@@ -367,12 +351,7 @@ internal static partial class MySqlGraphFeatureProtection
 
             AddRoot(
                 await MySqlGraphPhysicalSource
-                    .AcquireAsync(
-                        Frame,
-                        source.Metadata,
-                        values,
-                        cancellationToken,
-                        alternative)
+                    .AcquireAsync(Frame, source.Metadata, values, cancellationToken, alternative)
                     .ConfigureAwait(false));
         }
 

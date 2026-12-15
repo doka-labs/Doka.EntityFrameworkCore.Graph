@@ -25,9 +25,7 @@ public sealed partial class ProviderMutationTests
         var query = host
             .Inputs
             .OrderBy(row => row.Id)
-            .Select(row => new NamedEdgeInput<long, long>(
-                row.EdgeId,
-                new EdgeInput<long>(row.Source, row.Target)));
+            .Select(row => new NamedEdgeInput<long, long>(row.EdgeId, new EdgeInput<long>(row.Source, row.Target)));
 
         var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
@@ -179,8 +177,7 @@ public sealed partial class ProviderMutationTests
             .Inputs
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Correlation, "outer-prefix"),
+                update => update.SetProperty(row => row.Correlation, "outer-prefix"),
                 cancellationToken);
 
         var writer = ProviderSeed.Writer(host);

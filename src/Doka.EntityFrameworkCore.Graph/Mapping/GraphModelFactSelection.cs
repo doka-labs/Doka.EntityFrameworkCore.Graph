@@ -126,8 +126,7 @@ internal static partial class GraphModelFactSelection
                         .Sources[0]
                         .EntityType
                         .Model
-                        .FindEntityType(owner.EntityName)!
-                        .GetProperties());
+                        .FindEntityType(owner.EntityName)!.GetProperties());
             }
         }
     }
@@ -166,8 +165,7 @@ internal static partial class GraphModelFactSelection
         {
             var adjacencyModel = descriptor.Sources[0].Metadata.Model;
             properties.UnionWith(
-                adjacency.Tables.SelectMany(table =>
-                    adjacencyModel.FindEntityType(table.EntityName)!.GetProperties()));
+                adjacency.Tables.SelectMany(table => adjacencyModel.FindEntityType(table.EntityName)!.GetProperties()));
 
             properties.UnionWith(
                 adjacency

@@ -99,9 +99,7 @@ internal static partial class GraphConstraintReconciler
                     ?? throw Conflict("Another convention rejected a required adjacency check.");
 
                 ownership.AdjacencyChecks.Add(
-                    new GraphIndexOwnership.OwnedAdjacencyCheck(
-                        check,
-                        plan.Definition.Identity));
+                    new GraphIndexOwnership.OwnedAdjacencyCheck(check, plan.Definition.Identity));
             }
 
             retained.Add(check);

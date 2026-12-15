@@ -15,9 +15,7 @@ public sealed partial class GraphCostReadOwnershipTests
     )
     {
         // Arrange
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)]);
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)]);
 
         var traversal = GraphCostTraversal.ForLong(source);
         var options = new GraphQueryOptions { MaxRetainedSearchStates = limit };

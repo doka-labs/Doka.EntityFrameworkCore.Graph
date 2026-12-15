@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
 {
-    private sealed class IdentityAdapter
-        : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
+    private sealed class IdentityAdapter : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
     {
         private readonly MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> _identity;
 

@@ -62,10 +62,8 @@ internal static class GraphDurationArithmetic
         in GraphDurationContribution right
     ) => (BigInteger)left.Function.ChangeTicks * right.Function.ElapsedTicks
         == (BigInteger)right.Function.ChangeTicks * left.Function.ElapsedTicks
-        && (left.Function.Intercept - left.Function.ChangeTicks * left.OriginShift)
-        * right.Function.ElapsedTicks
-        == (right.Function.Intercept - right.Function.ChangeTicks * right.OriginShift)
-        * left.Function.ElapsedTicks;
+        && (left.Function.Intercept - left.Function.ChangeTicks * left.OriginShift) * right.Function.ElapsedTicks
+        == (right.Function.Intercept - right.Function.ChangeTicks * right.OriginShift) * left.Function.ElapsedTicks;
 
     /// <summary>Normalizes an affine rate once while preserving its exact reference value.</summary>
     internal static GraphDurationFunction Affine(

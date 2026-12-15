@@ -231,8 +231,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             if (_canonical is { } canonical)
             {
                 canonical.ValidateOwner(
-                    owner
-                    ?? throw Invariant("The canonical principal root requires its original operation owner."));
+                    owner ?? throw Invariant("The canonical principal root requires its original operation owner."));
             }
 
             _frame.Validate(_frame.Execution.CancellationToken);

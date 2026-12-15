@@ -31,8 +31,7 @@ public sealed partial class ProviderAdjacencyContractTests
         // Act
         List<NodeReference<long, long>> maintained;
 
-        await using (
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken))
+        await using (await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken))
         {
             maintained = await ProviderSeed
                 .Scope(host)
@@ -42,9 +41,7 @@ public sealed partial class ProviderAdjacencyContractTests
 
         List<NodeReference<long, long>> reference;
 
-        await using (await direct.Database.BeginTransactionAsync(
-            database.Target.ReadIsolation,
-            cancellationToken))
+        await using (await direct.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken))
         {
             reference = await direct
                 .Graph<DirectGraph>()
@@ -68,9 +65,7 @@ public sealed partial class ProviderAdjacencyContractTests
                 .Select(node => node.Key)
                 .Order());
 
-        Assert.DoesNotContain(
-            directProbe.Commands,
-            sql => sql.Contains("ProviderAdjacency", StringComparison.Ordinal));
+        Assert.DoesNotContain(directProbe.Commands, sql => sql.Contains("ProviderAdjacency", StringComparison.Ordinal));
 
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Empty(direct.ChangeTracker.Entries());

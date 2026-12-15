@@ -142,15 +142,13 @@ public sealed class GraphCyclicSelfPairDeltaTests
             recursive
                 ? 1
                 : 0,
-            commands.Count(command =>
-                command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)));
+            commands.Count(command => command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)));
 
         Assert.Equal(
             recursive
                 ? 2
                 : 0,
-            commands.Count(command =>
-                command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal)));
+            commands.Count(command => command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal)));
 
         Assert.Equal(
             reconstruct is null
@@ -194,8 +192,10 @@ public sealed class GraphCyclicSelfPairDeltaTests
         var close = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(22L, new EdgeInput<long>(2L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                22L,
+                new EdgeInput<long>(2L, 1L),
+                callbackCancellationToken),
             cancellationToken);
 
         var open = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
@@ -242,8 +242,10 @@ public sealed class GraphCyclicSelfPairDeltaTests
         var add = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(31L, new EdgeInput<long>(3L, 3L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                31L,
+                new EdgeInput<long>(3L, 3L),
+                callbackCancellationToken),
             cancellationToken);
 
         var remove = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
@@ -286,19 +288,16 @@ public sealed class GraphCyclicSelfPairDeltaTests
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
-        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(
-            host,
-            adjacency,
-            cancellationToken,
-            (41, 1, 2),
-            (42, 2, 1));
+        await GraphCyclicSelfPairDeltaScenario.PrepareAsync(host, adjacency, cancellationToken, (41, 1, 2), (42, 2, 1));
 
         // Act
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(43L, new EdgeInput<long>(1L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                43L,
+                new EdgeInput<long>(1L, 1L),
+                callbackCancellationToken),
             cancellationToken);
 
         // Assert
@@ -383,8 +382,10 @@ public sealed class GraphCyclicSelfPairDeltaTests
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(61L, new EdgeInput<long>(4L, 5L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                61L,
+                new EdgeInput<long>(4L, 5L),
+                callbackCancellationToken),
             cancellationToken);
 
         // Assert
@@ -465,8 +466,10 @@ public sealed class GraphCyclicSelfPairDeltaTests
         var observation = await GraphCyclicSelfPairDeltaScenario.CaptureAsync(
             host,
             reconstruct,
-            async (group, callbackCancellationToken) =>
-                await group.AddNamedEdgeAsync(82L, new EdgeInput<long>(2L, 1L), callbackCancellationToken),
+            async (group, callbackCancellationToken) => await group.AddNamedEdgeAsync(
+                82L,
+                new EdgeInput<long>(2L, 1L),
+                callbackCancellationToken),
             cancellationToken,
             delta => delta
                 .Sources(node => node.Key == 2L)

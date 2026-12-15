@@ -53,8 +53,7 @@ public sealed partial class ProviderStructuralComparisonTests
     )
         where TContext : PairContext
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var cleanup = new PairProbe(database.Target, installed);
         var native = resources.Own(await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken));
@@ -228,9 +227,7 @@ public sealed partial class ProviderStructuralComparisonTests
         {
             Assert.DoesNotContain(
                 observed.CandidateTrace,
-                command => command.Sql.Contains(
-                        "dg_pair_current_",
-                        StringComparison.Ordinal)
+                command => command.Sql.Contains("dg_pair_current_", StringComparison.Ordinal)
                     || command.Sql.Contains("dg_pair_next_", StringComparison.Ordinal));
 
             Assert.Contains(

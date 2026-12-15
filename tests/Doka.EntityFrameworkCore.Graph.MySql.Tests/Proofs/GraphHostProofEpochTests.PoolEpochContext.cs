@@ -7,8 +7,7 @@ public sealed partial class GraphHostProofEpochTests
     {
         public PoolEpochContext(
             DbContextOptions<PoolEpochContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <inheritdoc />
         protected override void OnModelCreating(
@@ -21,8 +20,7 @@ public sealed partial class GraphHostProofEpochTests
     {
         public ModelReadBarrierContext(
             DbContextOptions<ModelReadBarrierContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal Action? BeforeModelRead { get; set; }
 

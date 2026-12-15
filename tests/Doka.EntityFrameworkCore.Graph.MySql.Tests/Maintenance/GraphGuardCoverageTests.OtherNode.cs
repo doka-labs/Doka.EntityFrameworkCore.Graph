@@ -88,8 +88,7 @@ public sealed partial class GraphGuardCoverageTests
             var columns = command
                 .Parameters
                 .Cast<DbParameter>()
-                .FirstOrDefault(parameter =>
-                    parameter.Value is string name && Expected.ContainsKey(name))
+                .FirstOrDefault(parameter => parameter.Value is string name && Expected.ContainsKey(name))
                 ?.Value is string index
                 ? Expected[index]
                 : [];
@@ -99,8 +98,7 @@ public sealed partial class GraphGuardCoverageTests
             Reader = new MaintenanceReader(
                 result,
                 onRow: () => row++,
-                strings: ordinal =>
-                    result
+                strings: ordinal => result
                         .GetName(ordinal)
                         .Equals("COLUMN_NAME", StringComparison.OrdinalIgnoreCase)
                     && (uint)row < (uint)columns.Length

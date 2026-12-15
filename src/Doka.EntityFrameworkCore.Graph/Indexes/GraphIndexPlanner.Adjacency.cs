@@ -63,9 +63,7 @@ internal static partial class GraphIndexPlanner
             Foreign(_generation, _adjacency.ScopeTuple(_generation), _header, _adjacency.ScopeTuple(_header));
             Foreign(
                 _header,
-                Tuple(
-                    _adjacency.ScopeTuple(_header),
-                    Named(_header, "ActiveGeneration", "ActiveShape", "ActiveProof")),
+                Tuple(_adjacency.ScopeTuple(_header), Named(_header, "ActiveGeneration", "ActiveShape", "ActiveProof")),
                 _generation,
                 active);
 

@@ -52,10 +52,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
 
         await session
             .RuntimeFacts
-            .EnsureTransactionalAsync(
-                session,
-                session.Descriptor.Workset.NodeStorageEntities,
-                cancellationToken)
+            .EnsureTransactionalAsync(session, session.Descriptor.Workset.NodeStorageEntities, cancellationToken)
             .ConfigureAwait(false);
 
         var layout = await MySqlGraphWorksetModelPolicy
@@ -141,8 +138,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
             if (_claimed)
             {
                 foreach (var table in new[] { CurrentTable, NextTable, VisitedTable, _owner }.Distinct(
-                    StringComparer
-                        .Ordinal))
+                    StringComparer.Ordinal))
                 {
                     try
                     {

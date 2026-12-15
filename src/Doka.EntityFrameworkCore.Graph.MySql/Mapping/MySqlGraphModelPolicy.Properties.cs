@@ -6,8 +6,7 @@ internal sealed partial class MySqlGraphModelPolicy
     internal static (int? Length, int? Precision, int? Scale) EffectiveDimensions(
         IReadOnlyProperty property,
         RelationalTypeMapping mapping
-    ) => (
-        property.GetMaxLength() ?? mapping.Size,
+    ) => (property.GetMaxLength() ?? mapping.Size,
         property.GetPrecision() ?? mapping.Precision ?? MySqlGraphIdentityFacts.TemporalPrecision(mapping),
         property.GetScale() ?? mapping.Scale);
 
@@ -167,10 +166,8 @@ internal sealed partial class MySqlGraphModelPolicy
             return new GraphNativeCharacterSetFacts(MySqlGraphIdentityFacts.CharacterSet, tableCharacterSet);
         }
 
-        if (MySqlGraphIdentityFacts.TableAnnotation(
-                entity.Model,
-                table,
-                RelationalAnnotationNames.Collation) is not null
+        if (MySqlGraphIdentityFacts.TableAnnotation(entity.Model, table, RelationalAnnotationNames.Collation) is not
+                null
             || MySqlGraphIdentityFacts.TableAnnotation(entity.Model, table, "Doka:MySql:Collation") is not null)
         {
             return null;
@@ -257,8 +254,7 @@ internal sealed partial class MySqlGraphModelPolicy
                 _ when providerType == typeof(long)
                     && mapping.Converter is DateTimeToTicksConverter or DateTimeToBinaryConverter => GraphTimePrecision
                         .Ticks,
-                _ => throw Unsupported(
-                    "An active graph time field has no qualified lossless native precision."),
+                _ => throw Unsupported("An active graph time field has no qualified lossless native precision."),
             };
 
             if (result is not null

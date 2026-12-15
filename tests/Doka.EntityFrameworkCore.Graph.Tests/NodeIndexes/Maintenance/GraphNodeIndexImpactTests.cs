@@ -44,8 +44,8 @@ public sealed class GraphNodeIndexImpactTests
         plan.CaptureEntries();
         var changes = plan
             .Entries
-            .SelectMany(entry => entry.AdjacencyBindings.SelectMany(binding =>
-                GraphNodeIndexImpact.Capture(entry, binding)))
+            .SelectMany(entry
+                => entry.AdjacencyBindings.SelectMany(binding => GraphNodeIndexImpact.Capture(entry, binding)))
             .ToArray();
 
         // Assert
@@ -128,8 +128,8 @@ public sealed class GraphNodeIndexImpactTests
         plan.CaptureEntries();
         var changes = plan
             .Entries
-            .SelectMany(entry => entry.AdjacencyBindings.SelectMany(binding =>
-                GraphNodeIndexImpact.Capture(entry, binding)))
+            .SelectMany(entry
+                => entry.AdjacencyBindings.SelectMany(binding => GraphNodeIndexImpact.Capture(entry, binding)))
             .ToArray();
 
         // Assert
@@ -151,13 +151,12 @@ public sealed class GraphNodeIndexImpactTests
         using var context = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
-            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node
-                .HasKdIndex(
-                    "only",
-                    index => index
-                        .UseStorage(GraphNodeIndexStorage.Process)
-                        .WithVisibility(GraphNodeIndexVisibility.Synchronous)
-                        .Axis(row => row.TenantId))));
+            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node.HasKdIndex(
+                "only",
+                index => index
+                    .UseStorage(GraphNodeIndexStorage.Process)
+                    .WithVisibility(GraphNodeIndexVisibility.Synchronous)
+                    .Axis(row => row.TenantId))));
         });
 
         _ = OfflineModelFixture.Descriptor<BasicGraph>(context);
@@ -213,8 +212,8 @@ public sealed class GraphNodeIndexImpactTests
         node.GraphId = Guid.NewGuid();
         var changes = plan
             .Entries
-            .SelectMany(entry => entry.AdjacencyBindings.SelectMany(binding =>
-                GraphNodeIndexImpact.Capture(entry, binding)))
+            .SelectMany(entry
+                => entry.AdjacencyBindings.SelectMany(binding => GraphNodeIndexImpact.Capture(entry, binding)))
             .ToArray();
 
         // Assert
@@ -258,8 +257,8 @@ public sealed class GraphNodeIndexImpactTests
         plan.CaptureEntries();
         var changes = plan
             .Entries
-            .SelectMany(entry => entry.AdjacencyBindings.SelectMany(binding =>
-                GraphNodeIndexImpact.Capture(entry, binding)))
+            .SelectMany(entry
+                => entry.AdjacencyBindings.SelectMany(binding => GraphNodeIndexImpact.Capture(entry, binding)))
             .ToArray();
 
         // Assert

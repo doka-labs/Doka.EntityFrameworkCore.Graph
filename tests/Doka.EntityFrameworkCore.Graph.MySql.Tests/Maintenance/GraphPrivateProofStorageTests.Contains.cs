@@ -41,8 +41,7 @@ public sealed partial class GraphPrivateProofStorageTests
                 ',',
                 mode
                     .Split(',')
-                    .Where(part =>
-                        part is not "NO_BACKSLASH_ESCAPES"));
+                    .Where(part => part is not "NO_BACKSLASH_ESCAPES"));
 
         // WHY: MySQL bugs #111892 and #112179 reparse CHECK DDL with different escaping rules.
         // Install equivalent Host semantics under the DDL-safe mode, then qualify under the requested mode.

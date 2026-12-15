@@ -4,8 +4,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 {
     private GraphRoleDescriptor DurationWriteRole(
         string name
-    ) => _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationWrite
-            && role.Name == name)
+    ) => _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationWrite && role.Name == name)
         ?? throw Unsupported("The selected duration authority has no scalar write destination.");
 
     /// <summary>Selects the piecewise read role, its section sources and the one graph-owned destination.</summary>

@@ -75,8 +75,7 @@ public sealed partial class ProviderAdjacencyContractTests
         var originalMap = host
             .Model
             .GetEntityTypes()
-            .Single(entity =>
-                entity.GetTableName() == "WideAdjacencyCompactOriginal");
+            .Single(entity => entity.GetTableName() == "WideAdjacencyCompactOriginal");
 
         var nodeReferences = await host
             .Set<Dictionary<string, object>>(nodeMap.Name)

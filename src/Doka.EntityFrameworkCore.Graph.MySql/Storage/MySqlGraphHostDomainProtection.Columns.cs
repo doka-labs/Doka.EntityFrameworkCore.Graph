@@ -26,10 +26,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
         }
 
         var actual = await MySqlGraphNativeColumnFacts
-            .ReadAsync(
-                frame,
-                requirements.Addresses,
-                cancellationToken)
+            .ReadAsync(frame, requirements.Addresses, cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: RequireColumnsAsync checks requirements in stored order and stops at the first invalid coordinate.
@@ -89,8 +86,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
             for (var sourceIndex = 0; sourceIndex < domain.Request.Proof.SourcePaths.Count; sourceIndex++)
             {
-                var source = binding.Descriptor.Sources.Single(source =>
-                    source.Path == domain.Request.Proof.SourcePaths[sourceIndex]);
+                var source = binding.Descriptor.Sources.Single(source
+                    => source.Path == domain.Request.Proof.SourcePaths[sourceIndex]);
 
                 AddSource(binding, source, domain.Ranges[sourceIndex]);
 
@@ -119,8 +116,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 {
                     var selectedProperty = declaration.WriteProperties[property].Metadata;
 
-                    if (MySqlGraphIdentityFacts.ScalarTypeNameBase(selectedProperty.GetRelationalTypeMapping())
-                        is "enum" or "set")
+                    if (MySqlGraphIdentityFacts.ScalarTypeNameBase(selectedProperty.GetRelationalTypeMapping()) is
+                        "enum" or "set")
                     {
                         Add(binding, range, selectedProperty);
                     }
@@ -195,8 +192,8 @@ internal sealed partial class MySqlGraphHostDomainProtection
         {
             var store = range.Table.Store;
             var column = property.GetColumnName(store);
-            var facts = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-                    fact.EntityName == property.DeclaringType.Name
+            var facts = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+                    => fact.EntityName == property.DeclaringType.Name
                     && fact.PropertyName == property.Name
                     && fact.TableName == store.Name
                     && fact.Schema == store.Schema

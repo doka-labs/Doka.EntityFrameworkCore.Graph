@@ -42,11 +42,10 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceValidate,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding, Options: options),
-            static (state, operationCancellationToken) =>
-                state.Executor.ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    state.Binding,
-                    state.Options,
-                    operationCancellationToken),
+            static (state, operationCancellationToken) => state.Executor.ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                state.Binding,
+                state.Options,
+                operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -56,9 +55,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>A non-executable preview with explicit scope, blockers and count accuracy.</returns>
     public Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync(
         CancellationToken cancellationToken
-    ) => PlanRebuildAsync(
-        GraphRebuildMode.WritePaused,
-        cancellationToken);
+    ) => PlanRebuildAsync(GraphRebuildMode.WritePaused, cancellationToken);
 
     /// <summary>Previews the explicitly selected qualified rebuild procedure.</summary>
     /// <param name="mode">The write-paused or online procedure to inspect.</param>
@@ -84,8 +81,8 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenancePlan,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding, Mode: mode),
-            static (state, operationCancellationToken) =>
-                state.Executor.PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            static (state, operationCancellationToken)
+                => state.Executor.PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     state.Mode,
                     operationCancellationToken),
@@ -107,8 +104,10 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceRebuild,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding),
-            static (state, operationCancellationToken) =>
-                state.Executor.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(state.Binding, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                    state.Binding,
+                    operationCancellationToken),
             null,
             cancellationToken);
     }

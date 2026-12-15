@@ -122,8 +122,8 @@ public sealed partial class GraphNodeIndexTelemetryTests
         {
             "read" => await DrainAsync(query, cancellationToken),
             "count" => await query.CountAsync(cancellationToken),
-            "page" => (await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken))
-                .TotalCount.GetValueOrDefault(),
+            "page" => (await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken)).TotalCount
+                .GetValueOrDefault(),
             _ => throw new ArgumentOutOfRangeException(nameof(terminal)),
         };
 
@@ -284,12 +284,11 @@ public sealed partial class GraphNodeIndexTelemetryTests
 
         Assert.DoesNotContain(
             listener.Measurements.SelectMany(item => item.Tags),
-            tag =>
-                tag.Key is "graph.index"
-                    or "graph.index_name"
-                    or "graph.dimension"
-                    or "graph.key"
-                    or "graph.coordinates");
+            tag => tag.Key is "graph.index"
+                or "graph.index_name"
+                or "graph.dimension"
+                or "graph.key"
+                or "graph.coordinates");
     }
 
     private static void AssertReleasedOwnership(

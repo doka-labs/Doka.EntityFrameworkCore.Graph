@@ -13,8 +13,8 @@ internal abstract partial class GraphRelationalMutationExecutor
         where TNodeKey : notnull
         where TEdgeKey : notnull => RunAsync(
         request.Binding,
-        (store, callbackCancellationToken) =>
-            EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, GraphNoData>(
+        (store, callbackCancellationToken)
+            => EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, GraphNoData>(
                 store,
                 request,
                 null,
@@ -175,13 +175,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         await GraphNodeIndexDirectMutation
-            .PublishAsync(
-                store.Binding,
-                store.GraphKey,
-                store.ReadSession,
-                added.Source,
-                null,
-                cancellationToken)
+            .PublishAsync(store.Binding, store.GraphKey, store.ReadSession, added.Source, null, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();

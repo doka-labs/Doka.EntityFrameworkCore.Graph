@@ -235,11 +235,7 @@ internal sealed partial class MySqlGraphNativeProofGuard : IDisposable
             var progress = observation.Progress;
             var version = await storage
                 .Version
-                .CompareCurrentAsync(
-                    _scope,
-                    progress.VersionProperty,
-                    progress.CurrentVersion,
-                    cancellationToken)
+                .CompareCurrentAsync(_scope, progress.VersionProperty, progress.CurrentVersion, cancellationToken)
                 .ConfigureAwait(false);
 
             var incarnation = ReferenceEquals(storage.Version, storage.Incarnation)
@@ -258,18 +254,10 @@ internal sealed partial class MySqlGraphNativeProofGuard : IDisposable
                 || version.Current is not { } currentVersion
                 || incarnation.Current is not { } currentIncarnation
                 || !await MySqlGraphHostProofStore
-                    .SameOwnerAsync(
-                        _scope,
-                        progress.VersionOwner,
-                        currentVersion.Owner,
-                        cancellationToken)
+                    .SameOwnerAsync(_scope, progress.VersionOwner, currentVersion.Owner, cancellationToken)
                     .ConfigureAwait(false)
                 || !await MySqlGraphHostProofStore
-                    .SameOwnerAsync(
-                        _scope,
-                        progress.IncarnationOwner,
-                        currentIncarnation.Owner,
-                        cancellationToken)
+                    .SameOwnerAsync(_scope, progress.IncarnationOwner, currentIncarnation.Owner, cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invariant("A source read lost its originally protected native predecessor or owner.");

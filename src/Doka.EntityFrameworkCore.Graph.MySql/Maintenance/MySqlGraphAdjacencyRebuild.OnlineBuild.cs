@@ -86,23 +86,13 @@ internal static partial class MySqlGraphAdjacencyRebuild
             if (nodes)
             {
                 _ = await MySqlGraphCompactReferences
-                    .ResolveRebuildNodeAsync(
-                        scope,
-                        generation,
-                        page,
-                        page[row],
-                        cancellationToken)
+                    .ResolveRebuildNodeAsync(scope, generation, page, page[row], cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 await MySqlGraphAdjacencyStore
-                    .PutRebuildOriginalAsync(
-                        scope,
-                        generation,
-                        page,
-                        page[row],
-                        cancellationToken)
+                    .PutRebuildOriginalAsync(scope, generation, page, page[row], cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -173,10 +163,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
 
         return Expression.Lambda(
-            Expression.Not(
-                MySqlGraphSourceQuery.Any(
-                    root,
-                    Expression.Lambda(predicate, inner))),
+            Expression.Not(MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, inner))),
             outer);
     }
 }

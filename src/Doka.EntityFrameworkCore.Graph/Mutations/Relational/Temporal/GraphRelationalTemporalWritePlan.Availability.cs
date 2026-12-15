@@ -58,9 +58,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                 ? GraphWindowSet.Empty
                 : GraphWindowSet.Create(
                     [
-                        GraphRelationalFeatureDecoding.DecodeWindow(
-                            values.Values[0],
-                            values.Values[1]),
+                        GraphRelationalFeatureDecoding.DecodeWindow(values.Values[0], values.Values[1]),
                     ],
                     Policy);
 
@@ -103,8 +101,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             {
                 var roles = source
                     .Roles
-                    .Where(role => role.Kind is GraphRoleKind.ValidityStart
-                        or GraphRoleKind.ValidityEnd)
+                    .Where(role => role.Kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityEnd)
                     .ToArray();
 
                 await foreach (var row in GraphTemporalRows

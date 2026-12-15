@@ -38,8 +38,7 @@ internal static partial class MySqlGraphWorksetQuery
             _workset = workset;
             _portion = portion;
             _direction = direction;
-            _rowMetadata = session.Descriptor.Workset.Model
-                .FindEntityType(session.Descriptor.Workset.NodeEntityName)!;
+            _rowMetadata = session.Descriptor.Workset.Model.FindEntityType(session.Descriptor.Workset.NodeEntityName)!;
         }
 
         public void Dispose()
@@ -94,11 +93,7 @@ internal static partial class MySqlGraphWorksetQuery
                 }
 
                 using var candidates = await MySqlGraphRows<MySqlGraphWorksetCandidate>
-                    .ReadAsync(
-                        candidatesQuery,
-                        _session.Execution,
-                        capacity,
-                        cancellationToken)
+                    .ReadAsync(candidatesQuery, _session.Execution, capacity, cancellationToken)
                     .ConfigureAwait(false);
 
                 _session.Validate(cancellationToken);

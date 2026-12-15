@@ -14,8 +14,7 @@ internal static class GraphMutationVersionIdentity
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
-    internal static GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> Bind<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> Bind<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphVersionState state,
         Func<IProperty, object?, object?>? normalizeProvider = null
@@ -153,8 +152,7 @@ internal static class GraphMutationVersionIdentity
 
         var from = Endpoint<TGraphKey, TNodeKey>(binding, state.LogicalIdentity[0], normalizeProvider);
         var to = Endpoint<TGraphKey, TNodeKey>(binding, state.LogicalIdentity[1], normalizeProvider);
-        return GraphValue.Specified(
-            GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, kind));
+        return GraphValue.Specified(GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, kind));
     }
 
     private static GraphSourceDescriptor Source<TGraphKey>(

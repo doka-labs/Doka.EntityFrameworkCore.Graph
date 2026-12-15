@@ -337,14 +337,13 @@ public sealed partial class GraphJourneyAcceptanceTests
         var request = CreateRequest();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await traversal.ExecuteAsync(
-                "Z",
-                "Z",
-                request,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await traversal.ExecuteAsync(
+            "Z",
+            "Z",
+            request,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(

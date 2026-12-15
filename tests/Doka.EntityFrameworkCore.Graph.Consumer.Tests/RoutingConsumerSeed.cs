@@ -65,8 +65,9 @@ internal static class RoutingConsumerSeed
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await Scope(host)
             .Maintenance()

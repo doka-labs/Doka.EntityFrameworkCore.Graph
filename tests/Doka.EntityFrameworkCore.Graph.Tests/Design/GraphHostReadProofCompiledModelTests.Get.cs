@@ -65,8 +65,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                 var property = (RuntimeProperty)carrier.FindProperty("L0")!;
                 property.TypeMapping = property
                     .GetRelationalTypeMapping()
-                    .WithComposedConverter(
-                        new ValueConverter<long, long>(value => value + 1, value => value - 1));
+                    .WithComposedConverter(new ValueConverter<long, long>(value => value + 1, value => value - 1));
             }
             else
             {

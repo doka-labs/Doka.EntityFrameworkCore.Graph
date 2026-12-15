@@ -34,12 +34,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     : await LogicalAsync(
                             store,
                             source.Source,
-                            SourceLocator(
-                                effect.Entry,
-                                source.Source,
-                                source.Aliases,
-                                original: false,
-                                attempt),
+                            SourceLocator(effect.Entry, source.Source, source.Aliases, original: false, attempt),
                             cancellationToken)
                         .ConfigureAwait(false);
 

@@ -187,8 +187,8 @@ public sealed partial class GraphNativeFaultOriginTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(ServiceDescriptor.Scoped<IInterceptors, NativeNullInterceptors>()),
+            configureServices: static services
+                => services.Replace(ServiceDescriptor.Scoped<IInterceptors, NativeNullInterceptors>()),
             observeSingletons: false);
 
         var core = options.Options.FindExtension<CoreOptionsExtension>() ?? new CoreOptionsExtension();

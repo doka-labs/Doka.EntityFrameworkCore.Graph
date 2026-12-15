@@ -8,8 +8,7 @@ internal abstract class PairContext : DbContext
     protected PairContext(
         DbContextOptions options,
         PairProbe probe
-    )
-        : base(options)
+    ) : base(options)
     {
         _probe = probe;
     }

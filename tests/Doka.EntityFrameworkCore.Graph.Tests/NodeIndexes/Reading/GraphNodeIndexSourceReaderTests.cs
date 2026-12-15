@@ -295,8 +295,7 @@ public sealed class GraphNodeIndexSourceReaderTests
     private static PopulationContext Create(
         SqliteConnection connection
     ) => new(
-        new DbContextOptionsBuilder<PopulationContext>()
-            .UseSqlite(connection, provider => provider.UseGraphs())
+        new DbContextOptionsBuilder<PopulationContext>().UseSqlite(connection, provider => provider.UseGraphs())
             .Options);
 
     /// <summary>Defines the existing node identity used by this isolated SQL projection fixture.</summary>
@@ -321,9 +320,7 @@ public sealed class GraphNodeIndexSourceReaderTests
 
             modelBuilder
                 .Entity<PopulationScope>()
-                .HasData(
-                    new PopulationScope { Id = 1 },
-                    new PopulationScope { Id = 2 });
+                .HasData(new PopulationScope { Id = 1 }, new PopulationScope { Id = 2 });
 
             modelBuilder
                 .Entity<Node>()

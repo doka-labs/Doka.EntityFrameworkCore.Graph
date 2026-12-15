@@ -192,9 +192,7 @@ internal static partial class GraphManifestCodeGenerator
                 || _descriptor.NativeFacts?.FixedInstanceKey?.ProviderClrType != converter.ProviderClrType)
             {
                 return Unsupported(
-                    "Constant type '"
-                    + constant.ValueType
-                    + "' is outside the closed compiled profile.");
+                    "Constant type '" + constant.ValueType + "' is outside the closed compiled profile.");
             }
 
             GraphModelValidator.ValidateSelectedMapping(property);

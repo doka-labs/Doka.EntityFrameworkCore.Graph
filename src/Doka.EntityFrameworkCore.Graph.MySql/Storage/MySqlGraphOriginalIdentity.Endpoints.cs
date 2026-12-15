@@ -69,18 +69,17 @@ internal static partial class MySqlGraphOriginalIdentity
                 first,
                 principal,
                 "leftEndpoint",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(first, principal, left, row),
-                        EqualEndpointCore(
-                            descriptor,
-                            principal,
-                            principal.Key!,
-                            row,
-                            secondSource,
-                            second,
-                            right,
-                            join)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(first, principal, left, row),
+                    EqualEndpointCore(
+                        descriptor,
+                        principal,
+                        principal.Key!,
+                        row,
+                        secondSource,
+                        second,
+                        right,
+                        join)));
         }
 
         if (second.BindingKind is GraphEndpointBindingKind.PrincipalJoin)
@@ -92,10 +91,9 @@ internal static partial class MySqlGraphOriginalIdentity
                 second,
                 principal,
                 "rightEndpoint",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(second, principal, right, row),
-                        GraphRelationalCanonicalIdentity.Equal(first, left, principal.Key!, row)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(second, principal, right, row),
+                    GraphRelationalCanonicalIdentity.Equal(first, left, principal.Key!, row)));
         }
 
         return GraphRelationalCanonicalIdentity.Equal(first, left, second, right);
@@ -121,18 +119,17 @@ internal static partial class MySqlGraphOriginalIdentity
                 endpoint,
                 principal,
                 "featurePrincipal",
-                row =>
-                    Expression.AndAlso(
-                        GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
-                        EqualEndpointFeature(
-                            descriptor,
-                            principal,
-                            principal.Key!,
-                            row,
-                            childKey,
-                            feature,
-                            prefix,
-                            join)));
+                row => Expression.AndAlso(
+                    GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
+                    EqualEndpointFeature(
+                        descriptor,
+                        principal,
+                        principal.Key!,
+                        row,
+                        childKey,
+                        feature,
+                        prefix,
+                        join)));
         }
 
         Expression predicate = Expression.Constant(true);
@@ -170,17 +167,11 @@ internal static partial class MySqlGraphOriginalIdentity
             var row = Expression.Parameter(root.ElementType, "ownerValuePrincipal");
             var predicate = Expression.AndAlso(
                 GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
-                MySqlGraphProjection.EqualComponents(
-                    principal.Key!,
-                    row,
-                    typedValue.Split(principal.Key!)));
+                MySqlGraphProjection.EqualComponents(principal.Key!, row, typedValue.Split(principal.Key!)));
 
             return MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, row));
         }
 
-        return MySqlGraphProjection.EqualComponents(
-            endpoint,
-            original,
-            typedValue.Split(endpoint));
+        return MySqlGraphProjection.EqualComponents(endpoint, original, typedValue.Split(endpoint));
     }
 }

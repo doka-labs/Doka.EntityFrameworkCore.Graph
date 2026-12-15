@@ -43,10 +43,7 @@ public sealed partial class GraphHostReadProofIndexTests
         var path = Assert.Single(paths);
         Assert.False(path.IsUnique);
         Assert.Equal([domain], path.Properties);
-        Assert.StartsWith(
-            "DGIX_",
-            path
-                .GetDatabaseName());
+        Assert.StartsWith("DGIX_", path.GetDatabaseName());
 
         Assert.Equal(mode is "shadow", domain.IsShadowProperty());
         Assert.Equal(

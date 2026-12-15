@@ -11,11 +11,7 @@ internal sealed partial class GraphRelationalHostSourceBefore
     )
     {
         var projection = await _store
-            .ProjectHostSourceAsync(
-                Source,
-                (row, roots) =>
-                    ProjectCells(row, roots, fieldCount),
-                cancellationToken)
+            .ProjectHostSourceAsync(Source, (row, roots) => ProjectCells(row, roots, fieldCount), cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: Old principal identities and membership belong to this one native snapshot.
@@ -69,8 +65,8 @@ internal sealed partial class GraphRelationalHostSourceBefore
 
             if (key.Key.BindingKind is GraphEndpointBindingKind.PrincipalJoin)
             {
-                var principal = _store.Binding.Descriptor.Sources.Single(source =>
-                    source.Path == key.Key.PrincipalSourcePath);
+                var principal =
+                    _store.Binding.Descriptor.Sources.Single(source => source.Path == key.Key.PrincipalSourcePath);
 
                 principalRoot = roots(principal);
                 principalRow = Expression.Parameter(principalRoot.ElementType, "oldCanonicalPrincipal");
@@ -123,19 +119,13 @@ internal sealed partial class GraphRelationalHostSourceBefore
             var kind = GraphRelationalOriginalIdentity.Kind(_store.Binding.Descriptor, Source, row);
             var present = Expression.NotEqual(kind, Expression.Constant(null, typeof(EdgeKind?)));
             valid = Expression.AndAlso(valid, present);
-            direction = Expression.Condition(
-                present,
-                Expression.Convert(kind, typeof(long)),
-                Expression.Constant(-1L));
+            direction = Expression.Condition(present, Expression.Convert(kind, typeof(long)), Expression.Constant(-1L));
         }
 
         cells[_kind] = Expression.Convert(direction, typeof(object));
         cells[_handled] = Expression.Convert(Expression.Constant(0L), typeof(object));
         cells[_valid] = Expression.Convert(
-            Expression.Condition(
-                valid,
-                Expression.Constant(1L),
-                Expression.Constant(0L)),
+            Expression.Condition(valid, Expression.Constant(1L), Expression.Constant(0L)),
             typeof(object));
 
         return cells;

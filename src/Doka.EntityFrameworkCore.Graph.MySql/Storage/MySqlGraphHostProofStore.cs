@@ -62,10 +62,7 @@ internal static partial class MySqlGraphHostProofStore
             return new Component(
                 range,
                 role.Properties[0].Metadata,
-                MySqlGraphSourceQuery.Root(
-                    request.Binding.Context,
-                    owner,
-                    request.DomainKey));
+                MySqlGraphSourceQuery.Root(request.Binding.Context, owner, request.DomainKey));
         }
 
         if (component?.PrivateProofs is null)
@@ -168,12 +165,7 @@ internal static partial class MySqlGraphHostProofStore
         AppendOwnerTuple(table, owner.Properties, first, parameters, clauses);
         AppendOwnerTuple(table, owner.Properties, second, parameters, clauses);
         var index = await MySqlGraphNativeIndexQualification
-            .QualifyIndexForScalarAsync(
-                scope,
-                table,
-                owner.Properties,
-                nativeObservation,
-                cancellationToken)
+            .QualifyIndexForScalarAsync(scope, table, owner.Properties, nativeObservation, cancellationToken)
             .ConfigureAwait(false);
 
         return await ReadOwnerMatchAsync(
@@ -218,12 +210,7 @@ internal static partial class MySqlGraphHostProofStore
         try
         {
             var dispatched = await MySqlGraphCommand
-                .ReadProtectionAsync(
-                    scope.Lease,
-                    scope.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadProtectionAsync(scope.Lease, scope.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
@@ -285,8 +272,7 @@ internal static partial class MySqlGraphHostProofStore
             var column = property.GetColumnName(address.Store)
                 ?? throw Invariant("A retained physical owner lost a complete mapped column.");
 
-            var target = targetProperties.SingleOrDefault(candidate =>
-                    candidate.GetColumnName(table.Store) == column)
+            var target = targetProperties.SingleOrDefault(candidate => candidate.GetColumnName(table.Store) == column)
                 ?? throw Invariant("Retained owners have incompatible complete physical coordinate tuples.");
 
             // WHY: Repeating one retained column must not substitute for another PK coordinate.
@@ -359,8 +345,7 @@ internal static partial class MySqlGraphHostProofStore
     ) => binding
             .Context
             .Model
-            .FindEntityType(
-                GraphConstraintReconciler.ProofEntityName(binding.Descriptor.Identity, null))
+            .FindEntityType(GraphConstraintReconciler.ProofEntityName(binding.Descriptor.Identity, null))
             ?.FindProperty("GraphAddress0")
         ?? throw Invariant("A fixed Host domain has no actual private scalar address mapping.");
 

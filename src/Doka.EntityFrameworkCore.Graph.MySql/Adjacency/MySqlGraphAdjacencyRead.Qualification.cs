@@ -55,9 +55,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
             Expression.Quote(Expression.Lambda(Property(headerType, header, "ActiveGeneration"), header)),
             Expression.Quote(
                 Expression.Lambda(
-                    Expression.Convert(
-                        Property(generationType, row, "Generation"),
-                        typeof(ulong?)),
+                    Expression.Convert(Property(generationType, row, "Generation"), typeof(ulong?)),
                     row)),
             Expression.Quote(Expression.Lambda(projection, header, row)));
 
@@ -116,8 +114,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
 
         var expected = Enumerable
             .Range(0, _scope.Length)
-            .Select(index => metadata.FindProperty("ScopeSlot")
-                is not null
+            .Select(index => metadata.FindProperty("ScopeSlot") is not null
                 ? "ScopeSlot"
                 : "S" + index.ToString(CultureInfo.InvariantCulture))
             .Append("Generation")

@@ -16,11 +16,10 @@ public sealed partial class GraphTemporalAdmissionMaskTests
             ? MySqlServerVersion.MariaDb(new Version(12, 3, 3))
             : MySqlServerVersion.MySql(new Version(8, 4, 0));
 
-        var options = new DbContextOptionsBuilder<NativeContext>()
-            .UseMySql(
-                "Server=localhost;Database=graph_admission_translation;User ID=unused",
-                version,
-                provider => provider.UseGraphs());
+        var options = new DbContextOptionsBuilder<NativeContext>().UseMySql(
+            "Server=localhost;Database=graph_admission_translation;User ID=unused",
+            version,
+            provider => provider.UseGraphs());
 
         using var services = NativeServiceProviderOwner.Build(options.Options);
         options.UseInternalServiceProvider(services);
@@ -35,28 +34,17 @@ public sealed partial class GraphTemporalAdmissionMaskTests
             mariaDb
                 ? 2
                 : 1,
-            Regex.Count(
-                sql,
-                "FROM `graph_pair_admission`",
-                RegexOptions.CultureInvariant));
+            Regex.Count(sql, "FROM `graph_pair_admission`", RegexOptions.CultureInvariant));
 
         Assert.Equal(
             mariaDb
                 ? 0
                 : 2,
-            Regex.Count(
-                sql,
-                "MAX\\(",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+            Regex.Count(sql, "MAX\\(", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
 
         if (mariaDb)
         {
-            Assert.Equal(
-                2,
-                Regex.Count(
-                    sql,
-                    "EXISTS\\s*\\(",
-                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+            Assert.Equal(2, Regex.Count(sql, "EXISTS\\s*\\(", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
         }
 
         Assert.Equal(

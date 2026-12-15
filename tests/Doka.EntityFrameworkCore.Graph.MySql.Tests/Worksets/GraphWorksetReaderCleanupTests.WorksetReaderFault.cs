@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphWorksetReaderCleanupTests
 {
     /// <summary>Arms only after setup and wraps the real reader produced by the selected productive command.</summary>
-    private sealed class WorksetReaderFault
-        : DbCommandInterceptor
+    private sealed class WorksetReaderFault : DbCommandInterceptor
     {
         private readonly Exception _cleanup;
         private readonly bool _empty;

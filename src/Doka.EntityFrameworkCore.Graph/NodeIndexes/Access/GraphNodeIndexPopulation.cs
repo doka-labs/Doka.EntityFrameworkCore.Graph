@@ -150,10 +150,7 @@ internal sealed class GraphNodeIndexPopulation<TGraphKey, TNodeKey> : IDisposabl
                 ? default!
                 : GraphRelationalProjection.Compose<TSortKey>(key, row.SortValues);
 
-            result.Set(
-                new NodeReference<TGraphKey, TNodeKey>(binding.Graph, row.Key),
-                sortKey,
-                cancellationToken);
+            result.Set(new NodeReference<TGraphKey, TNodeKey>(binding.Graph, row.Key), sortKey, cancellationToken);
         }
 
         return result;

@@ -291,10 +291,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 ?? throw Invariant("A Host graph coordinate lost its native mapping.");
 
             var facts = await ReadSession
-                .QualifyWorkspaceCoordinateAsync(
-                    Binding.Descriptor,
-                    component,
-                    cancellationToken)
+                .QualifyWorkspaceCoordinateAsync(Binding.Descriptor, component, cancellationToken)
                 .ConfigureAwait(false);
 
             var leftName = "left" + index.ToString(CultureInfo.InvariantCulture);

@@ -172,9 +172,8 @@ public sealed partial class CalendarWindowCompositionTests
             window);
 
         // Act
-        var failure = Record.Exception(() => CalendarTestFixtures.Compose(
-            rule,
-            CalendarTestFixtures.Local(2026, 3, 29)));
+        var failure =
+            Record.Exception(() => CalendarTestFixtures.Compose(rule, CalendarTestFixtures.Local(2026, 3, 29)));
 
         // Assert
         Assert.Equal(
@@ -212,15 +211,11 @@ public sealed partial class CalendarWindowCompositionTests
         Assert.NotEmpty(caseId);
         Assert.Equal(count, result.Length);
         Assert.Equal(
-            CalendarTestFixtures.Range(
-                midnight.AddMinutes(firstStart),
-                midnight.AddMinutes(firstStart + 20)),
+            CalendarTestFixtures.Range(midnight.AddMinutes(firstStart), midnight.AddMinutes(firstStart + 20)),
             result[0]);
 
         Assert.Equal(
-            CalendarTestFixtures.Range(
-                midnight.AddMinutes(lastStart),
-                midnight.AddMinutes(lastStart + 20)),
+            CalendarTestFixtures.Range(midnight.AddMinutes(lastStart), midnight.AddMinutes(lastStart + 20)),
             result[^1]);
     }
 }

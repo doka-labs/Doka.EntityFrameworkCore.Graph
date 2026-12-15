@@ -144,8 +144,8 @@ internal sealed class GraphQueryPlan<TResult>
         expressions);
 
     internal GraphQueryPlan<T> Compose<T>(
-        Func<GraphQueryRelation<TResult>, GraphQueryReadContext, CancellationToken,
-            ValueTask<GraphQueryRelation<T>>> transform,
+        Func<GraphQueryRelation<TResult>, GraphQueryReadContext, CancellationToken, ValueTask<GraphQueryRelation<T>>>
+            transform,
         Func<GraphQueryRelation<TResult>, GraphQueryRelation<T>> describeTransform,
         params LambdaExpression[] expressions
     )

@@ -70,17 +70,15 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
     /// <summary>Gets the optional lifecycle observation; it supplies no protected Host-domain proof.</summary>
     internal MySqlGraphHostProofAuthority.FrameRegistration? NativeFrame { get; private set; }
 
-    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows => _lifecycleRetirements
-            ?.Rows
-        ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
+    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows
+        => _lifecycleRetirements?.Rows ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
 
     /// <summary>Gets this unit's private marker name, including for explicit missing-marker diagnostics.</summary>
     internal string MarkerName { get; }
 
-    ValueTask<MySqlGraphMutationWitness?> IGraphRelationalMutationScope<MySqlGraphMutationWitness>
-        .CaptureWitnessAsync(
-            CancellationToken cleanupCancellationToken
-        ) => MySqlGraphMutationWitness.CaptureAsync(this, cleanupCancellationToken);
+    ValueTask<MySqlGraphMutationWitness?> IGraphRelationalMutationScope<MySqlGraphMutationWitness>.CaptureWitnessAsync(
+        CancellationToken cleanupCancellationToken
+    ) => MySqlGraphMutationWitness.CaptureAsync(this, cleanupCancellationToken);
 
     /// <summary>
     /// Finishes an abandoned marker conservatively and releases the original shared gates exactly once.

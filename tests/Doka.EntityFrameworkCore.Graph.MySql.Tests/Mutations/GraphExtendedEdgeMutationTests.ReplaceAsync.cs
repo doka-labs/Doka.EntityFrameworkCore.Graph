@@ -70,8 +70,6 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "UPDATE `ExtendedEdges`",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("UPDATE `ExtendedEdges`", StringComparison.Ordinal));
     }
 }

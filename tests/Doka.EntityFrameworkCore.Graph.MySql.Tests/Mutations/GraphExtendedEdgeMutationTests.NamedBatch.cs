@@ -86,8 +86,9 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Equal(2, receipt.Added);
         Assert.Equal(
             2,
-            database.Probe.Commands.Count(command =>
-                command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.StartsWith(
+                "INSERT INTO `ExtendedEdges`",
+                StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -128,8 +129,9 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Equal(2, removed.Removed);
         Assert.Equal(
             2,
-            database.Probe.Commands.Count(command =>
-                command.Sql.StartsWith("DELETE FROM `ExtendedEdges`", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.StartsWith(
+                "DELETE FROM `ExtendedEdges`",
+                StringComparison.Ordinal)));
     }
 
     [Theory]

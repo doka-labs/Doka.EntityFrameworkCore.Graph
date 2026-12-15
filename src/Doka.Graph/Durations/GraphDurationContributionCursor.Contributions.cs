@@ -101,11 +101,7 @@ internal sealed partial class GraphDurationContributionCursor
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    _execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.DurationWorkingRow));
+                GraphReadCleanup.Release(_execution, 1, primary, GraphRetainedRole.DurationWorkingRow));
         }
         finally
         {

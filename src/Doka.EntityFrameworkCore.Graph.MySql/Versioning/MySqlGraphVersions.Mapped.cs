@@ -26,10 +26,7 @@ internal static partial class MySqlGraphVersions
         {
             GraphVersionRole.Edge when protection.Originals.Count == 1 => protection.Originals[0],
             GraphVersionRole.Node when key is GraphSourceKey node => await protection
-                .LifecycleNodeAsync(
-                    node,
-                    before: true,
-                    cancellationToken)
+                .LifecycleNodeAsync(node, before: true, cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Instance => await protection
                 .VersionInstanceAsync(cancellationToken)
@@ -141,8 +138,8 @@ internal static partial class MySqlGraphVersions
         CancellationToken cancellationToken
     )
     {
-        var facts = protection.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-            fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
+        var facts = protection.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+            => fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
 
         var scalar = right ?? left;
         var mapping = scalar is null

@@ -52,12 +52,11 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         var probe = new OnlineProbe { Failure = failure };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
-                new OnlineRows(probe),
-                Observation(GraphOnlineRebuildStage.Built),
-                GraphRebuildPhaseKind.Activate,
-                CancellationToken.None));
+        var error = await Record.ExceptionAsync(async () => await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
+            new OnlineRows(probe),
+            Observation(GraphOnlineRebuildStage.Built),
+            GraphRebuildPhaseKind.Activate,
+            CancellationToken.None));
 
         // Assert
         Assert.Same(failure, error);
@@ -71,8 +70,8 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         var probe = new OnlineProbe();
 
         // Act
-        var capturedException = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
+        var capturedException = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
                 new OnlineRows(probe),
                 Observation(GraphOnlineRebuildStage.Built) with { MatchesOperation = false },
                 GraphRebuildPhaseKind.Activate,

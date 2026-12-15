@@ -106,14 +106,15 @@ internal sealed partial class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, 
 
     /// <summary>Explicitly permits an admissible nonnegative candidate without an unproved optimum claim.</summary>
     internal async ValueTask<GraphCostPathExploration<
-        GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>,
-        GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>>> ExploreMinimumCostAsync(
-        TNodeKey start,
-        TNodeKey target,
-        GraphTraversalDirection direction,
-        GraphQueryOptions? options,
-        CancellationToken cancellationToken
-    )
+            GraphCostPath<TGraphKey, TNodeKey, TEdgeKey, TCost>,
+            GraphCostPathResult<TGraphKey, TNodeKey, TEdgeKey, TCost>>>
+        ExploreMinimumCostAsync(
+            TNodeKey start,
+            TNodeKey target,
+            GraphTraversalDirection direction,
+            GraphQueryOptions? options,
+            CancellationToken cancellationToken
+        )
     {
         var result = await RunAsync(
                 start,

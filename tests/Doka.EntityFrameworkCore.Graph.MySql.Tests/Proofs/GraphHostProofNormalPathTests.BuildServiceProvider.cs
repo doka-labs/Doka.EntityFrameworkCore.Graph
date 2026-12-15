@@ -17,8 +17,8 @@ public sealed partial class GraphHostProofNormalPathTests
 
         if (factory)
         {
-            registrations.AddScoped<IRelationalCommandDiagnosticsLogger>(provider =>
-                new ProbeOriginal(provider.GetRequiredService<ConstructionProbe>()));
+            registrations.AddScoped<IRelationalCommandDiagnosticsLogger>(provider
+                => new ProbeOriginal(provider.GetRequiredService<ConstructionProbe>()));
         }
         else
         {
@@ -55,8 +55,7 @@ public sealed partial class GraphHostProofNormalPathTests
             before = construction.Constructors;
             returned = wrapper.ShouldLogCommandExecute(DateTimeOffset.UtcNow);
             original = GraphHostProofServiceRegistration.Original<IRelationalCommandDiagnosticsLogger>(
-                    scope.ServiceProvider)
-                as ProbeOriginal;
+                scope.ServiceProvider) as ProbeOriginal;
         }
 
         // Assert

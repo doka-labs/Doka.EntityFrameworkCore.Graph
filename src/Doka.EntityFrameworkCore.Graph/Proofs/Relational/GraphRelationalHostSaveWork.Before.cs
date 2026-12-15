@@ -117,8 +117,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 .ConfigureAwait(false))
             {
                 view.ExistingInstance = instance is not null
-                    || store.Binding.Descriptor.Sources
-                        .All(source => source.Kind is not GraphSourceKind.Instance);
+                    || store.Binding.Descriptor.Sources.All(source => source.Kind is not GraphSourceKind.Instance);
             }
 
             await ReadBeforeSetsAsync(view, cancellationToken)
@@ -321,12 +320,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 source.Before = await LogicalAsync(
                         store,
                         source.Source,
-                        SourceLocator(
-                            entry,
-                            source.Source,
-                            source.Aliases,
-                            original: true,
-                            null),
+                        SourceLocator(entry, source.Source, source.Aliases, original: true, null),
                         cancellationToken)
                     .ConfigureAwait(false);
             }

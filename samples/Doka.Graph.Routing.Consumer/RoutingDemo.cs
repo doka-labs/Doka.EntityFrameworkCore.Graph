@@ -24,8 +24,10 @@ public static class RoutingDemo
     {
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var options = new DbContextOptionsBuilder<RoutingGraphContext>()
-            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+        var options = new DbContextOptionsBuilder<RoutingGraphContext>().UseMySql(
+                connectionString,
+                version,
+                provider => provider.UseGraphs())
             .Options;
 
         var ready = new DateTime(

@@ -18,11 +18,7 @@ internal static partial class MySqlGraphCompactReferences
     {
         var bound = BindOriginal(protection, generation, source, root, row);
         await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                protection.Frame,
-                bound.Table,
-                bound.Qualification,
-                cancellationToken)
+            .QualifyIndexAsync(protection.Frame, bound.Table, bound.Qualification, cancellationToken)
             .ConfigureAwait(false);
 
         return (bound.Table, bound.Identity, bound.Witness);
@@ -38,8 +34,9 @@ internal static partial class MySqlGraphCompactReferences
     )
     {
         var table = protection.Table(GraphAdjacencyTableRole.CompactOriginal);
-        var descriptor = protection.Descriptor.Adjacency!.Originals.SingleOrDefault(original =>
-                original.SourcePaths.Contains(source.Path))
+        var descriptor =
+            protection.Descriptor.Adjacency!.Originals.SingleOrDefault(original
+                => original.SourcePaths.Contains(source.Path))
             ?? throw Invalid("The actual original source is absent from the selected compact decoder.");
 
         var identity = Scope(protection, table, generation);
@@ -139,11 +136,7 @@ internal static partial class MySqlGraphCompactReferences
     {
         var bound = BindNode(protection, generation, source, root, row);
         await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                protection.Frame,
-                bound.Table,
-                bound.Qualification,
-                cancellationToken)
+            .QualifyIndexAsync(protection.Frame, bound.Table, bound.Qualification, cancellationToken)
             .ConfigureAwait(false);
 
         return (bound.Table, bound.Identity, bound.Witness);

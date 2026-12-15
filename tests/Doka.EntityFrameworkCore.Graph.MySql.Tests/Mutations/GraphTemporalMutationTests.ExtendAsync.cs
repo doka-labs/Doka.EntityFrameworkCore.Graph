@@ -35,9 +35,7 @@ public sealed partial class GraphTemporalMutationTests
         var unchanged = await edge
             .IfVersion(before)
             .Availability
-            .ExtendAsync(
-                GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
-                cancellationToken);
+            .ExtendAsync(GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]), cancellationToken);
 
         var noopVersion = await edge.ReadVersionAsync(cancellationToken);
         var changed = await edge

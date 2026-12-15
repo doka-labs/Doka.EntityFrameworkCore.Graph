@@ -161,11 +161,7 @@ internal sealed partial class MySqlGraphObservedRelation
              WHERE 1 = 0
             """;
 
-        return MySqlGraphSourceQuery.SqlRoot(
-            Binding.Context,
-            carrier,
-            MySqlGraphSourceQuery.SqlRootLiteral(empty),
-            []);
+        return MySqlGraphSourceQuery.SqlRoot(Binding.Context, carrier, MySqlGraphSourceQuery.SqlRootLiteral(empty), []);
     }
 
     private string CarrierColumns(

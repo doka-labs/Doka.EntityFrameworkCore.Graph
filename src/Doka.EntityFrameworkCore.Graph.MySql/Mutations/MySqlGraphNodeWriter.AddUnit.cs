@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphNodeWriter
 {
-    private sealed class AddUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphNodeAddReceipt<TGraphKey, TNodeKey>>
+    private sealed class
+        AddUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphLifecycleUnit<TGraphKey,
+        GraphNodeAddReceipt<TGraphKey, TNodeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -60,19 +61,11 @@ internal static partial class MySqlGraphNodeWriter
                     ?? throw Invalid("The Host addition callback did not establish the addressed node.");
 
                 await MySqlGraphAdjacencyStore
-                    .PutLifecycleNodeAsync(
-                        protection,
-                        current,
-                        cancellationToken,
-                        inserted: before is null)
+                    .PutLifecycleNodeAsync(protection, current, cancellationToken, inserted: before is null)
                     .ConfigureAwait(false);
 
                 await MySqlGraphVersions
-                    .RefreshPrivateAsync(
-                        protection,
-                        current,
-                        before is null,
-                        cancellationToken)
+                    .RefreshPrivateAsync(protection, current, before is null, cancellationToken)
                     .ConfigureAwait(false);
 
                 await VerifyLifecycleProofsAsync(false, cancellationToken)
@@ -197,11 +190,7 @@ internal static partial class MySqlGraphNodeWriter
                 .ConfigureAwait(false);
 
             await MySqlGraphAdjacencyStore
-                .PutLifecycleNodeAsync(
-                    protection,
-                    inserted,
-                    cancellationToken,
-                    inserted: true)
+                .PutLifecycleNodeAsync(protection, inserted, cancellationToken, inserted: true)
                 .ConfigureAwait(false);
 
             await VerifyLifecycleProofsAsync(true, cancellationToken)

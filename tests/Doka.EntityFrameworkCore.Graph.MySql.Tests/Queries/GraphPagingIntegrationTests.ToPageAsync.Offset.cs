@@ -316,24 +316,18 @@ public sealed partial class GraphPagingIntegrationTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "host-page-tag",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("host-page-tag", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "__doka_graph_long_offset_1",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("__doka_graph_long_offset_1", StringComparison.Ordinal)
                 || command.Sql.Contains("doka-graph-long-offset-1", StringComparison.Ordinal));
 
         if (replacement != 0)
         {
             Assert.Contains(
                 database.Probe.Commands,
-                command => command.Sql.Contains(
-                    "host-factory-witness",
-                    StringComparison.Ordinal));
+                command => command.Sql.Contains("host-factory-witness", StringComparison.Ordinal));
         }
 
         Assert.Equal(0, database.Probe.OpenReaders);

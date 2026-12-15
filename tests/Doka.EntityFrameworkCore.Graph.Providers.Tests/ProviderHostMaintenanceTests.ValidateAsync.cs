@@ -37,8 +37,9 @@ public sealed partial class ProviderHostMaintenanceTests
             .ToListAsync(cancellationToken);
 
         // Act
-        var report =
-            await maintenance.ValidateAsync(new GraphValidationOptions { MaximumFindings = 0 }, cancellationToken);
+        var report = await maintenance.ValidateAsync(
+            new GraphValidationOptions { MaximumFindings = 0 },
+            cancellationToken);
 
         var plan = await maintenance.PlanRebuildAsync(GraphRebuildMode.WritePaused, cancellationToken);
         var afterPreview = await host

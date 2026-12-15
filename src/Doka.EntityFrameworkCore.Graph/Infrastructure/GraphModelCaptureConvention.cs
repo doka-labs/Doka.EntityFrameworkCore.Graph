@@ -37,8 +37,8 @@ internal sealed class GraphModelCaptureConvention : IModelFinalizingConvention
         var source = (IModel)model;
         var fingerprint = GraphManifest.Fingerprint(source, descriptors);
         var nativeFingerprints = descriptors
-            .SelectMany(descriptor => _policies.Select(policy =>
-                new GraphPendingProviderFingerprint(policy, descriptor, policy.Fingerprint(descriptor))))
+            .SelectMany(descriptor => _policies.Select(policy
+                => new GraphPendingProviderFingerprint(policy, descriptor, policy.Fingerprint(descriptor))))
             .ToArray();
 
         // WHY: EF forbids runtime annotations on a mutable model. A finalized convention

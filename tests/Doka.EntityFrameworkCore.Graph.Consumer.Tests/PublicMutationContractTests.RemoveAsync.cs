@@ -16,23 +16,18 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         await writer
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(
-                new EdgeInput<long>(1, 2),
-                new ContractData("remove", 11),
-                cancellationToken);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("remove", 11), cancellationToken);
 
         var retained = await writer
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(
-                new EdgeInput<long>(1, 2),
-                new ContractData("retain", 22),
-                cancellationToken);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("retain", 22), cancellationToken);
 
         var selection = writer
             .EdgesWhere(edge => edge.Source == 1)
@@ -69,8 +64,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), cancellationToken);

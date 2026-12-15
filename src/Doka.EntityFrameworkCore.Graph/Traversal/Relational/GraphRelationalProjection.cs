@@ -14,15 +14,16 @@ internal static partial class GraphRelationalProjection
     // WHY: Name-based Expression.Call scans EF's overloads per column. Cache only the method,
     // never an expression that could retain a row, query provider or context.
     private static readonly MethodInfo s_propertyMethod =
-        ((MethodCallExpression)((Expression<Func<object, int>>)(row => EF.Property<int>(row, "Key"))).Body)
-        .Method.GetGenericMethodDefinition();
+        ((MethodCallExpression)((Expression<Func<object, int>>)(row => EF.Property<int>(row, "Key"))).Body).Method
+        .GetGenericMethodDefinition();
 
-    private static readonly MethodInfo s_captureMethod = typeof(GraphRelationalProjection)
-        .GetMethod(nameof(Capture), BindingFlags.Static | BindingFlags.NonPublic)!;
+    private static readonly MethodInfo s_captureMethod = typeof(GraphRelationalProjection).GetMethod(
+        nameof(Capture),
+        BindingFlags.Static | BindingFlags.NonPublic)!;
 
     private static readonly MethodInfo s_parameterMarker =
-        ((MethodCallExpression)((Expression<Func<int, int>>)(value => EF.Parameter(value))).Body)
-        .Method.GetGenericMethodDefinition();
+        ((MethodCallExpression)((Expression<Func<int, int>>)(value => EF.Parameter(value))).Body).Method
+        .GetGenericMethodDefinition();
 
     /// <summary>Binds one operation-local value through the same captured-member shape as ordinary EF LINQ.</summary>
     internal static Expression Parameter(

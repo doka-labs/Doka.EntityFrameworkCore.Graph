@@ -1,8 +1,10 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Binds temporal facts to the actual structural session without replacing Core search semantics.</summary>
-internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class
+    GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> : IGraphRelationalJourneyReadSource<TGraphKey,
+    TNodeKey,
+    TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -20,8 +22,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     internal GraphRelationalJourneyReadSource(
         GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphRelationalReadPlatform platform
-    )
-        : this(request, new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request.Read, platform)) { }
+    ) : this(request, new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request.Read, platform)) { }
 
     internal GraphRelationalJourneyReadSource(
         GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -43,15 +44,16 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
     public IEqualityComparer<TNodeKey> NodeComparer => _source.NodeComparer;
     public IEqualityComparer<TEdgeKey> EdgeComparer => _source.EdgeComparer;
 
-    public bool IsTimeTranslationInvariant => _request.Read.Binding.Descriptor.Sources.All(source =>
-        source.Kind is not (GraphSourceKind.Window or GraphSourceKind.Recurrence)
-        && source.Roles.All(role => !(role.Kind is GraphRoleKind.ValidityStart
-                or GraphRoleKind.ValidityEnd
-                or GraphRoleKind.ValidityPresence
-                or GraphRoleKind.RecurrenceRead
-            || (role.Kind is GraphRoleKind.DurationRead
-                && (role.Flags & GraphRoleFlags.Multiple) != 0
-                && StringComparer.Ordinal.Equals(role.Name, _request.DurationName)))));
+    public bool IsTimeTranslationInvariant => _request.Read.Binding.Descriptor.Sources.All(source
+        => source.Kind is not (GraphSourceKind.Window or GraphSourceKind.Recurrence)
+        && source.Roles.All(role
+            => !(role.Kind is GraphRoleKind.ValidityStart
+                    or GraphRoleKind.ValidityEnd
+                    or GraphRoleKind.ValidityPresence
+                    or GraphRoleKind.RecurrenceRead
+                || (role.Kind is GraphRoleKind.DurationRead
+                    && (role.Flags & GraphRoleFlags.Multiple) != 0
+                    && StringComparer.Ordinal.Equals(role.Name, _request.DurationName)))));
 
     public ValueTask<GraphNodeInspection<TNodeKey>> InspectNodeAsync(
         TNodeKey key,
@@ -146,12 +148,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
         }
 
         var cursor = await _source
-            .OpenFeatureEdgesAsync(
-                canonicalNode,
-                direction,
-                Roles,
-                execution,
-                cancellationToken)
+            .OpenFeatureEdgesAsync(canonicalNode, direction, Roles, execution, cancellationToken)
             .ConfigureAwait(false);
 
         return new Cursor(this, cursor, canonicalNode, direction, execution);
@@ -232,8 +229,8 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
         roles = source
             .Roles
-            .Where(role =>
-                role.Kind is GraphRoleKind.MinimumTransfer
+            .Where(role
+                => role.Kind is GraphRoleKind.MinimumTransfer
                     or GraphRoleKind.MaximumWait
                     or GraphRoleKind.JourneyAvailabilityRule
                     or GraphRoleKind.ValidityStart

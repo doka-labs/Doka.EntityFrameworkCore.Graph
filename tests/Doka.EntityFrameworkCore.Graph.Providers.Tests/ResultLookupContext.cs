@@ -8,8 +8,7 @@ internal class ResultLookupContext<TKey> : DbContext
     public ResultLookupContext(
         DbContextOptions options,
         ResultLookupProbe probe
-    )
-        : base(options)
+    ) : base(options)
     {
         _probe = probe;
     }

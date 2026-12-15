@@ -41,19 +41,10 @@ internal static partial class GraphRelationalVersions
         using var owner = role switch
         {
             GraphVersionRole.Edge when ownerKey is not null => await GraphRelationalMutationRows
-                .FindAsync(
-                    store,
-                    store.GraphKey,
-                    GraphSourceKind.Edge,
-                    ownerKey,
-                    cancellationToken)
+                .FindAsync(store, store.GraphKey, GraphSourceKind.Edge, ownerKey, cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Node when ownerKey is not null => await GraphRelationalMutationRows
-                .FindNodeAsync(
-                    store,
-                    store.GraphKey,
-                    ownerKey,
-                    cancellationToken)
+                .FindNodeAsync(store, store.GraphKey, ownerKey, cancellationToken)
                 .ConfigureAwait(false),
             _ => null,
         };
@@ -145,8 +136,8 @@ internal static partial class GraphRelationalVersions
     ) => store.Binding.Descriptor.PrivateInstanceProofs is not null
         || store.Binding.Descriptor.Sources.Any(source => source.PrivateProofs is not null
             || (source.Kind is GraphSourceKind.Instance
-                && source.Roles.Any(sourceRole =>
-                    sourceRole.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)));
+                && source.Roles.Any(sourceRole
+                    => sourceRole.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)));
 
     private static void RequireAddressed(
         GraphRelationalMutationStore store,

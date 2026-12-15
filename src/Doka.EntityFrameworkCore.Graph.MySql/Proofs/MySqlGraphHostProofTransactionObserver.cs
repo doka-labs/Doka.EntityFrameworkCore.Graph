@@ -8,8 +8,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// Async EF callbacks below only publish synchronous lifecycle receipts or retire stale authority.
 /// Their required vendor token cannot suppress those observations after a Host lifecycle event.
 /// </remarks>
-internal sealed partial class MySqlGraphHostProofTransactionObserver
-    : DbTransactionInterceptor, IResettableService
+internal sealed partial class MySqlGraphHostProofTransactionObserver : DbTransactionInterceptor, IResettableService
 {
     private readonly IServiceProvider _services;
     private PendingCompletion? _completion;

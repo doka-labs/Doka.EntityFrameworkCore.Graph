@@ -23,11 +23,7 @@ public sealed partial class GraphAdjacencySchemaTests
             cancellationToken);
 
         var facts = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(
-            binding,
-            execution,
-            facts,
-            cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
 
         using var protection = await MySqlGraphWriteProtection.BootstrapAsync(
             frame,

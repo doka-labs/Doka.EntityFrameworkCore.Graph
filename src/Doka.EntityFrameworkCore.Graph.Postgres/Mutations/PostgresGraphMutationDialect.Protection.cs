@@ -97,11 +97,7 @@ internal sealed partial class PostgresGraphMutationDialect
             }
 
             var table = Table(lease, source.Metadata);
-            var command = GraphRelationalMutationProtection.LocatorCommand(
-                lease,
-                source,
-                graphKey,
-                domains);
+            var command = GraphRelationalMutationProtection.LocatorCommand(lease, source, graphKey, domains);
 
             await using var commandDisposal = command.ConfigureAwait(false);
 

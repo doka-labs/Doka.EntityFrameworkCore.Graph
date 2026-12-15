@@ -51,8 +51,7 @@ internal readonly struct MySqlGraphReadScope : IAsyncDisposable
         if (requireConsistentView
             && (transaction is null
                 || transaction.GetDbTransaction()
-                        .IsolationLevel is not
-                    (IsolationLevel.RepeatableRead or IsolationLevel.Serializable)))
+                    .IsolationLevel is not (IsolationLevel.RepeatableRead or IsolationLevel.Serializable)))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.IncompatibleReadView,
@@ -60,11 +59,7 @@ internal readonly struct MySqlGraphReadScope : IAsyncDisposable
         }
 
         var lease = await MySqlGraphSessionLease
-            .OpenAsync(
-                binding.Rental,
-                execution,
-                transaction,
-                cancellationToken)
+            .OpenAsync(binding.Rental, execution, transaction, cancellationToken)
             .ConfigureAwait(false);
 
         return new MySqlGraphReadScope(lease);

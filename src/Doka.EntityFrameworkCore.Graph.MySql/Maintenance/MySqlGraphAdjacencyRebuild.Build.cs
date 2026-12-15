@@ -35,10 +35,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
 
         using var inspection = await MySqlGraphAdjacencyValidation
-            .ValidateRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                acquisition,
-                cancellationToken)
+            .ValidateRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, acquisition, cancellationToken)
             .ConfigureAwait(false);
 
         inspection.RequireCandidate(acquisition);
@@ -104,12 +101,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 for (var row = 0; row < page.Count; row++)
                 {
                     await MySqlGraphCompactReferences
-                        .ResolveRebuildNodeAsync(
-                            scope,
-                            generation,
-                            page,
-                            page[row],
-                            cancellationToken)
+                        .ResolveRebuildNodeAsync(scope, generation, page, page[row], cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -159,12 +151,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 for (var row = 0; row < page.Count; row++)
                 {
                     await MySqlGraphAdjacencyStore
-                        .PutRebuildOriginalAsync(
-                            scope,
-                            generation,
-                            page,
-                            page[row],
-                            cancellationToken)
+                        .PutRebuildOriginalAsync(scope, generation, page, page[row], cancellationToken)
                         .ConfigureAwait(false);
                 }
             }

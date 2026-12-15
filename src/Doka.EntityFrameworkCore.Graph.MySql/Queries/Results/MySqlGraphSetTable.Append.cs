@@ -59,6 +59,7 @@ internal sealed partial class MySqlGraphSetTable
                     role.Count = checked(role.Count + affected);
                 },
                 cancellationToken,
+
                 // WHY: Avoid copying and parsing the entire multi-row VALUES list again as a stored block.
                 compactCommand: rows.Count == 1)
             .ConfigureAwait(false);
@@ -231,11 +232,7 @@ internal sealed partial class MySqlGraphSetTable
                     : DefaultValue(property);
 
                 parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        property.GetRelationalTypeMapping(),
-                        value,
-                        property.IsNullable));
+                    new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
             }
 
             values.Append(')');

@@ -57,11 +57,7 @@ internal sealed partial class MySqlGraphNodeIndexReadSession : GraphRelationalCo
     )
     {
         var session = await MySqlGraphSession
-            .OpenAsync(
-                binding,
-                execution,
-                requireConsistentView: true,
-                cancellationToken)
+            .OpenAsync(binding, execution, requireConsistentView: true, cancellationToken)
             .ConfigureAwait(false);
 
         return new MySqlGraphNodeIndexReadSession(session, null);

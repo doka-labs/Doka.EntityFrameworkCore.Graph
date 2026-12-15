@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static partial class GraphRelationalAdjacencyState
 {
     /// <summary>Supplies relational deletion without duplicating generation-fence or dependency policy.</summary>
-    private readonly struct RelationalRetirementRows
-        : IGraphAdjacencyRetirementRows
+    private readonly struct RelationalRetirementRows : IGraphAdjacencyRetirementRows
     {
         private readonly GraphRelationalMutationStore _store;
         private readonly ulong? _generation;
@@ -72,8 +71,7 @@ internal static partial class GraphRelationalAdjacencyState
                         : null,
                     cancellationToken,
                     scan: _generation is null
-                    && role is not
-                        (GraphAdjacencyTableRole.Generation or GraphAdjacencyTableRole.Scope))
+                    && role is not (GraphAdjacencyTableRole.Generation or GraphAdjacencyTableRole.Scope))
                 .ConfigureAwait(false);
 
             return new GraphAdjacencyDeleteEvidence(removed, GraphAdjacencyEffectProof.ExhaustedProtectedRows);

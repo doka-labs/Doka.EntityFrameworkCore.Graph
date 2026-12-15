@@ -39,8 +39,8 @@ public sealed partial class GraphHostDomainProtectionTests
         const string blockedInsert = "INSERT INTO `HostProofBarriers` (`Id`,`DomainId`) VALUES (701,7)";
 
         // Act
-        var blocked = await Record.ExceptionAsync(async () =>
-            await ExecuteAsync(writer, blockedInsert, cancellationToken));
+        var blocked =
+            await Record.ExceptionAsync(async () => await ExecuteAsync(writer, blockedInsert, cancellationToken));
 
         var independent = await ExecuteAsync(
             writer,

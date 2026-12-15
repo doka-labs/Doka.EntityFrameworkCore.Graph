@@ -43,8 +43,7 @@ internal readonly struct MySqlGraphNativeMetadataReader
 
     internal DbContext Context => _session?.Context ?? RequiredLease.Context;
 
-    internal MySqlConnection NativeConnection => _session?.ReadScope.NativeConnection
-        ?? RequiredLease.NativeConnection;
+    internal MySqlConnection NativeConnection => _session?.ReadScope.NativeConnection ?? RequiredLease.NativeConnection;
 
     internal GraphExecutionScope Execution { get; }
 

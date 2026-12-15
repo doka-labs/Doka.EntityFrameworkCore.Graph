@@ -39,10 +39,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         {
             BeginTargetRead(representable);
             _targetCursor = await _edge.Target.Availability!
-                .OpenAsync(
-                    _targetCoverage.Requested,
-                    Execution,
-                    cancellationToken)
+                .OpenAsync(_targetCoverage.Requested, Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             RecordCoverage(_targetCursor.Coverage, ref _targetCoverage, false);

@@ -77,10 +77,7 @@ public sealed partial class GraphHostProofNormalPathTests
             options.AddInterceptors(secondHost);
         }
 
-        options.UseMySql(
-            ConnectionString(database),
-            database.Target.NativeVersion,
-            provider => provider.UseGraphs());
+        options.UseMySql(ConnectionString(database), database.Target.NativeVersion, provider => provider.UseGraphs());
 
         if (noHostCommands)
         {
@@ -125,10 +122,9 @@ public sealed partial class GraphHostProofNormalPathTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.PrivateInstanceProofs(proof =>
-            proof
-                .Version()
-                .ToTable("NormalPathInstanceProofs")));
+        model.HasGraph<NativeDirectedGraph>(graph => graph.PrivateInstanceProofs(proof => proof
+            .Version()
+            .ToTable("NormalPathInstanceProofs")));
     }
 
     private sealed class ConstructionProbe
@@ -141,8 +137,7 @@ public sealed partial class GraphHostProofNormalPathTests
     {
         public ModelRouteContext(
             DbContextOptions<ModelRouteContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal int ModelCommands { get; private set; }
         internal int CommandResult { get; private set; }
@@ -178,8 +173,7 @@ public sealed partial class GraphHostProofNormalPathTests
         /// <param name="options">The pool's fixed native provider options.</param>
         public PooledRouteContext(
             DbContextOptions<PooledRouteContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <inheritdoc />
         protected override void OnModelCreating(

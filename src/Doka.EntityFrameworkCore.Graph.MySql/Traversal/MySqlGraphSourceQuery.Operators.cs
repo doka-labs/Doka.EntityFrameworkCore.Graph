@@ -77,8 +77,7 @@ internal static partial class MySqlGraphSourceQuery
                 Expression.Call(
                     (index == 0
                         ? s_orderByMethod
-                        : s_thenByMethod)
-                    .MakeGenericMethod(source.ElementType, property.Type),
+                        : s_thenByMethod).MakeGenericMethod(source.ElementType, property.Type),
                     source.Expression,
                     Expression.Quote(selector)));
         }
@@ -142,9 +141,7 @@ internal static partial class MySqlGraphSourceQuery
 
         for (var component = 0; component < properties.Count; component++)
         {
-            match = Expression.AndAlso(
-                match,
-                LocatorEquals(row, properties[component], candidate.Locator[component]));
+            match = Expression.AndAlso(match, LocatorEquals(row, properties[component], candidate.Locator[component]));
         }
 
         return match;

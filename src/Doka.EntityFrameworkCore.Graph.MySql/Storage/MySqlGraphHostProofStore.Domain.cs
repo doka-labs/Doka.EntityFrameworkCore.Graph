@@ -139,8 +139,8 @@ internal static partial class MySqlGraphHostProofStore
             }
 
             var property = FixedDomainProperty(Binding);
-            var fact = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(candidate =>
-                    candidate.EntityName == property.DeclaringType.Name && candidate.PropertyName == property.Name)
+            var fact = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(candidate
+                    => candidate.EntityName == property.DeclaringType.Name && candidate.PropertyName == property.Name)
                 ?? throw Invariant("A fixed graph operand has no captured native address declaration.");
 
             return await MySqlGraphNativeLiteralEquality
@@ -166,12 +166,7 @@ internal static partial class MySqlGraphHostProofStore
             }
 
             return await MySqlGraphFeatureProtection
-                .AcquireAsync(
-                    frame,
-                    Binding,
-                    _domainKey,
-                    _featureSources,
-                    cancellationToken)
+                .AcquireAsync(frame, Binding, _domainKey, _featureSources, cancellationToken)
                 .ConfigureAwait(false);
         }
 

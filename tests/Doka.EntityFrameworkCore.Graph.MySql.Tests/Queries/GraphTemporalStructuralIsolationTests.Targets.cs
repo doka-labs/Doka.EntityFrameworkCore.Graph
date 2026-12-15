@@ -43,9 +43,7 @@ public sealed partial class GraphTemporalStructuralIsolationTests
         await SeedAsync(database, calendar, cancellationToken);
         var context = resources.Own(database.CreateContext());
         var transaction = resources.Own(
-            await context.Database.BeginTransactionAsync(
-                IsolationLevel.RepeatableRead,
-                cancellationToken));
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken));
 
         var ordinary = context
             .Graph<TemporalGraph>()
@@ -106,8 +104,7 @@ public sealed partial class GraphTemporalStructuralIsolationTests
         Assert.Contains(arranged.Descriptor.Sources, source => source.Kind is GraphSourceKind.DurationSection);
         Assert.Contains(
             arranged.Descriptor.Sources,
-            source => source.Metadata.ClrType == typeof(PeriodicRow)
-                && source.Kind is GraphSourceKind.Recurrence);
+            source => source.Metadata.ClrType == typeof(PeriodicRow) && source.Kind is GraphSourceKind.Recurrence);
 
         Assert.Contains(
             arranged.Descriptor.Sources,
@@ -141,9 +138,7 @@ public sealed partial class GraphTemporalStructuralIsolationTests
         {
             Assert.DoesNotContain(
                 commands,
-                command => command.Sql.Contains(
-                    $$"""`{{table}}`""",
-                    StringComparison.Ordinal));
+                command => command.Sql.Contains($$"""`{{table}}`""", StringComparison.Ordinal));
         }
 
         var qualifications = commands

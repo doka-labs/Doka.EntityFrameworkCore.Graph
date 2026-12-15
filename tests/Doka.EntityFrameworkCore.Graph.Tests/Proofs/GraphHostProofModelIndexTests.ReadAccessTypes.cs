@@ -24,8 +24,8 @@ public sealed partial class GraphHostProofModelIndexTests
         Assert.Throws<NotSupportedException>(() => ((IList<Type>)types)[0] = typeof(ForeignGraph));
         Assert.Throws<NotSupportedException>(() => ((IList<GraphModelDescriptor>)index.Definitions).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<GraphHostProofEntitySelection>)index.Entities).Clear());
-        Assert.Throws<NotSupportedException>(() =>
-            ((IList<GraphHostProofPropertySelection>)node.GeneratedOutputs).Clear());
+        Assert.Throws<NotSupportedException>(()
+            => ((IList<GraphHostProofPropertySelection>)node.GeneratedOutputs).Clear());
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

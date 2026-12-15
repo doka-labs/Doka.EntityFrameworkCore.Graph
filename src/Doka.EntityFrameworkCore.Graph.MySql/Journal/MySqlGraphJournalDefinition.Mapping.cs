@@ -115,10 +115,7 @@ public sealed partial class MySqlGraphJournalDefinition
             return null;
         }
 
-        var definition = model.GetOrAddRuntimeAnnotationValue(
-            AnnotationName,
-            static text => Parse(text),
-            value);
+        var definition = model.GetOrAddRuntimeAnnotationValue(AnnotationName, static text => Parse(text), value);
 
         if (Find(context) is { } manual
             && manual.Serialize() != value)

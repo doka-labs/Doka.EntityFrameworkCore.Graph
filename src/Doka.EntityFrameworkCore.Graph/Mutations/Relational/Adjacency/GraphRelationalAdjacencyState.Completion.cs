@@ -120,13 +120,7 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             await foreach (var row in store
-                .ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    null,
-                    cancellationToken,
-                    maximumRows: 1)
+                .ReadRowsAsync(source, null, null, null, cancellationToken, maximumRows: 1)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -234,10 +228,7 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         await GraphAdjacencyMaintenance
-            .RetireAsync(
-                new RelationalRetirementRows(store),
-                GraphAdjacencyRetirementScope.Instance,
-                cancellationToken)
+            .RetireAsync(new RelationalRetirementRows(store), GraphAdjacencyRetirementScope.Instance, cancellationToken)
             .ConfigureAwait(false);
     }
 }

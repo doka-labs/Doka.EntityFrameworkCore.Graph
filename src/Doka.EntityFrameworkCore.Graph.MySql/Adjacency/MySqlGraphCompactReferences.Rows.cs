@@ -114,13 +114,7 @@ internal static partial class MySqlGraphCompactReferences
             {
                 _ = await _address
                     .Table
-                    .InsertRebuildOriginalAsync(
-                        _scope,
-                        _generation,
-                        _page,
-                        _row,
-                        _address.Identity,
-                        cancellationToken)
+                    .InsertRebuildOriginalAsync(_scope, _generation, _page, _row, _address.Identity, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (MySqlException failure) when (failure.Number == 1062)
@@ -155,8 +149,7 @@ internal static partial class MySqlGraphCompactReferences
     }
 
     /// <summary>Reads the exact protected native witness without copying or converting its row.</summary>
-    private readonly struct CompactWitness
-        : IGraphAdjacencyWitnessValues
+    private readonly struct CompactWitness : IGraphAdjacencyWitnessValues
     {
         private readonly MySqlGraphWriterSourceQuery.BoundRoot _root;
         private readonly object?[] _row;

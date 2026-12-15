@@ -29,8 +29,8 @@ internal abstract partial class GraphRelationalModelPolicy
                 || !StringComparer.OrdinalIgnoreCase.Equals(left.StoreTypeNameBase, right.StoreTypeNameBase)
                 || (left.Converter?.ProviderClrType ?? left.ClrType)
                 != (right.Converter?.ProviderClrType ?? right.ClrType)
-                || leftFacts.Any(first => rightFacts.Any(second =>
-                    (first.Collation is not null
+                || leftFacts.Any(first => rightFacts.Any(second
+                    => (first.Collation is not null
                         && second.Collation is not null
                         && !StringComparer.Ordinal.Equals(first.Collation, second.Collation))
                     || (first.CharacterSet is not null
@@ -119,8 +119,7 @@ internal abstract partial class GraphRelationalModelPolicy
                     && right.Property is { } b
                     && Collations(a)
                         .Any(collation => Collations(b)
-                            .Any(other =>
-                                collation is not null
+                            .Any(other => collation is not null
                                 && other is not null
                                 && !StringComparer.Ordinal.Equals(collation, other)))))
             {
@@ -150,8 +149,8 @@ internal abstract partial class GraphRelationalModelPolicy
                 || (left.Converter?.ProviderClrType ?? left.ClrType)
                 != (right.Converter?.ProviderClrType ?? right.ClrType)
                 || !ConvertersMatch(left.Converter, right.Converter)
-                || leftCollations.Any(collation => rightCollations.Any(other =>
-                    collation is not null && other is not null && !StringComparer.Ordinal.Equals(collation, other))))
+                || leftCollations.Any(collation => rightCollations.Any(other
+                    => collation is not null && other is not null && !StringComparer.Ordinal.Equals(collation, other))))
             {
                 throw Unsupported(
                     "Canonical graph identity components have incompatible native conversions or equality.");

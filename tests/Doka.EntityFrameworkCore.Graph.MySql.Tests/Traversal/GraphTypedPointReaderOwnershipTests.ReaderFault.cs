@@ -74,9 +74,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
                     if (!parameter
                         .ParameterName
                         .TrimStart('@')
-                        .StartsWith(
-                            "doka_point_0_",
-                            StringComparison.Ordinal))
+                        .StartsWith("doka_point_0_", StringComparison.Ordinal))
                     {
                         continue;
                     }

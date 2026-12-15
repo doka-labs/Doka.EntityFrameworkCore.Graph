@@ -33,8 +33,7 @@ public sealed class GraphOnlineRebuildModelTests
         var descriptor = GraphModelMapping.Get(design, typeof(BasicGraph));
         var runtime = GraphModelMapping.Get(context.Model, typeof(BasicGraph));
         var header = design.FindEntityType(
-            descriptor.Adjacency!.Tables
-                .Single(table => table.Role is GraphAdjacencyTableRole.Scope)
+            descriptor.Adjacency!.Tables.Single(table => table.Role is GraphAdjacencyTableRole.Scope)
                 .EntityName)!;
 
         var token = header.FindProperty("OnlineToken");
@@ -52,8 +51,7 @@ public sealed class GraphOnlineRebuildModelTests
             online,
             header
                 .GetCheckConstraints()
-                .Any(check =>
-                    check.Sql.Contains("OnlinePhase", StringComparison.Ordinal)));
+                .Any(check => check.Sql.Contains("OnlinePhase", StringComparison.Ordinal)));
 
         if (token is not null)
         {
@@ -115,8 +113,7 @@ public sealed class GraphOnlineRebuildModelTests
         Assert.True(after.Adjacency!.Declaration.OnlineRebuild);
         Assert.Equal(before.StorageShape, after.StorageShape);
         var header = restored.Model.FindEntityType(
-            after.Adjacency.Tables
-                .Single(table => table.Role is GraphAdjacencyTableRole.Scope)
+            after.Adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.Scope)
                 .EntityName)!;
 
         Assert.Equal("binary(32)", header.FindProperty("OnlineToken")!.GetColumnType());

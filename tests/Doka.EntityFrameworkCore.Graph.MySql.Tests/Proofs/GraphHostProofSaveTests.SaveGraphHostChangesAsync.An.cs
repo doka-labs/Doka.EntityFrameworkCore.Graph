@@ -57,9 +57,7 @@ public sealed partial class GraphHostProofSaveTests
         context.Add(new GraphHostSaveTestModel.Sentinel { Id = 9 });
 
         // Act
-        var result = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var result = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var rows = await GraphHostSaveTestModel.ScalarAsync(
             context,
@@ -313,8 +311,9 @@ public sealed partial class GraphHostProofSaveTests
         context.Remove(rule);
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
         var localCancellationToken = new CancellationToken(canceled: true);
-        var primary =
-            new OperationCanceledException("The Host callback failed after its actual save.", localCancellationToken);
+        var primary = new OperationCanceledException(
+            "The Host callback failed after its actual save.",
+            localCancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(

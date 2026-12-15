@@ -122,8 +122,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
             if (Coordinate(property.Name) is { } coordinate)
             {
                 var installed = Installed
-                    ? descriptor.Model.FindEntityType(descriptor.VisitedEntityName)!
-                        .FindProperty(property.Name)
+                    ? descriptor.Model.FindEntityType(descriptor.VisitedEntityName)!.FindProperty(property.Name)
                     : null;
 
                 _facts.Add(
@@ -179,11 +178,11 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
                 .ConfigureAwait(false);
     }
 
-    private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
-        "G" + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> GraphColumns()
+        => _graphParts.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture));
 
-    private IEnumerable<string> KeyColumns() => _key.Components.Select((_, index) =>
-        "K" + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> KeyColumns()
+        => _key.Components.Select((_, index) => "K" + index.ToString(CultureInfo.InvariantCulture));
 
     private string[] Columns() => ["OperationId", "Sequence", .. GraphColumns(), .. KeyColumns()];
 

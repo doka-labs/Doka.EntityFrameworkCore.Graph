@@ -6,8 +6,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TEdgeKey">The edge key.</typeparam>
 /// <typeparam name="TCorrelation">The caller correlation.</typeparam>
 [PublicAPI]
-public sealed class GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
-    : GraphBulkMutation<GraphCreateBatchReceipt>
+public sealed class
+    GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation> : GraphBulkMutation<GraphCreateBatchReceipt>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -21,8 +21,8 @@ public sealed class GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TC
     internal GraphCreatedEdgesOperation(
         Func<CancellationToken, Task<GraphCreateBatchReceipt>> execute,
         Func<GraphSupport> inspect,
-        Func<Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-            CancellationToken, Task>, CancellationToken, Task<GraphCreateBatchReceipt>> references,
+        Func<Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken,
+            Task>, CancellationToken, Task<GraphCreateBatchReceipt>> references,
         Func<GraphSupport> inspectReferences
     ) : base(execute, inspect)
     {
@@ -39,8 +39,8 @@ public sealed class GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TC
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The exact number of created originals.</returns>
     public Task<GraphCreateBatchReceipt> ExecuteWithReferencesAsync(
-        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-            CancellationToken, Task> consume,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>
+            consume,
         CancellationToken cancellationToken
     )
     {

@@ -185,15 +185,12 @@ public sealed partial class GraphHostProofNormalPathTests
             cancellationToken: cancellationToken);
 
         var options = new DbContextOptionsBuilder<NativeContext>();
-        options.UseMySql(
-            ConnectionString(database),
-            database.Target.NativeVersion,
-            native => native.UseGraphs());
+        options.UseMySql(ConnectionString(database), database.Target.NativeVersion, native => native.UseGraphs());
 
         IServiceCollection registrations = new ServiceCollection();
         registrations.AddSingleton<IModelCacheKeyFactory, NativeModelCacheKeyFactory>();
-        ((IDbContextOptionsExtension)options.Options.FindExtension<GraphOptionsExtension>()!)
-            .ApplyServices(registrations);
+        ((IDbContextOptionsExtension)options.Options.FindExtension<GraphOptionsExtension>()!).ApplyServices(
+            registrations);
 
         await using var provider = registrations.BuildServiceProvider(
             new ServiceProviderOptions { ValidateScopes = true });

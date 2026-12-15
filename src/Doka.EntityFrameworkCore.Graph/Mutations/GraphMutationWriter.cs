@@ -110,8 +110,8 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
                 : new GraphSupport(
                     GraphSupportStatus.Unsupported,
                     [new GraphSupportRequirement("MutationExecutorRequired")]),
-            GraphMutationOperation.CreateEdge => GraphMutationExecutor
-                .InspectGenerated<TGraphKey, TNodeKey, TEdgeKey>(Binding),
+            GraphMutationOperation.CreateEdge => GraphMutationExecutor.InspectGenerated<TGraphKey, TNodeKey, TEdgeKey>(
+                Binding),
             GraphMutationOperation.EnsureNode => Binding.FindExecutor() is IGraphLifecycleExecutor lifecycle
                 ? lifecycle.InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(
                     Binding,

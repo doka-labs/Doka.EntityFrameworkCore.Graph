@@ -52,12 +52,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
             List<MySqlGraphNativeProtectionRead.Comparison> comparisons = [];
             var types = AddIntrinsic(comparisons);
-            _before = await ReadAsync(
-                    Address(null, original: true),
-                    _projection,
-                    comparisons,
-                    types,
-                    cancellationToken)
+            _before = await ReadAsync(Address(null, original: true), _projection, comparisons, types, cancellationToken)
                 .ConfigureAwait(false);
         }
 

@@ -78,9 +78,7 @@ internal static partial class MySqlGraphWriterSourceQuery
         // adds only seek position; current physical parents cannot replace historical membership.
         var selected = MySqlGraphSourceQuery.Where(
             root,
-            Expression.Lambda(
-                MySqlGraphSourceQuery.Any(addresses, Expression.Lambda(equal, inner)),
-                outer));
+            Expression.Lambda(MySqlGraphSourceQuery.Any(addresses, Expression.Lambda(equal, inner)), outer));
 
         return MySqlGraphSourceQuery.Ordered(selected, locator);
     }

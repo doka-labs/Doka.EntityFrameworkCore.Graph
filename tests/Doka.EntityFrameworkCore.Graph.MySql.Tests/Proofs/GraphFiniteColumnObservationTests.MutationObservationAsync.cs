@@ -56,9 +56,7 @@ public sealed partial class GraphFiniteColumnObservationTests
             Assert.Null(observed.Failure);
             Assert.Equal(
                 owned.Labels,
-                Assert.Single(
-                        Assert.IsType<MySqlGraphNativeColumnFacts.Column[]>(
-                            observed.Columns))
+                Assert.Single(Assert.IsType<MySqlGraphNativeColumnFacts.Column[]>(observed.Columns))
                     .FiniteMembers);
         }
 

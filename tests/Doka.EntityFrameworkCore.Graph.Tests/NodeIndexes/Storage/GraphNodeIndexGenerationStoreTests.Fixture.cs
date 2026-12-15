@@ -73,8 +73,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                 : new GraphExecutionObservations();
 
             var execution = new GraphExecutionScope(options, null, observations, cancellationToken);
-            var session = await SqliteGraphReadPlatform.Instance
-                .OpenSessionAsync(binding, execution, cancellationToken);
+            var session =
+                await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
             session.BindMutationBoundary(new TestBoundary());
             var index = binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == "spatial");

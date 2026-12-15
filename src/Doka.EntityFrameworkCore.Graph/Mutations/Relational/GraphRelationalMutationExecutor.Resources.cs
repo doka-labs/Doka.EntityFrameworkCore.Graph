@@ -13,8 +13,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         where T : IAsyncDisposable
     {
         var frame = _active
-            ?? throw GraphRelationalMutationRows.Invariant(
-                "A mutation resource has no owning native frame.");
+            ?? throw GraphRelationalMutationRows.Invariant("A mutation resource has no owning native frame.");
 
         var retained = false;
 
@@ -60,17 +59,13 @@ internal abstract partial class GraphRelationalMutationExecutor
         where TEdgeKey : notnull
     {
         var frame = _active
-            ?? throw GraphRelationalMutationRows.Invariant(
-                "A direct edge change has no actual mutation frame.");
+            ?? throw GraphRelationalMutationRows.Invariant("A direct edge change has no actual mutation frame.");
 
         if (frame.Direct is GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey> effects)
         {
             await effects
                 .RecordDirectAsync(
-                    new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
-                        frame.Completed,
-                        kind,
-                        edge),
+                    new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(frame.Completed, kind, edge),
                     cancellationToken)
                 .ConfigureAwait(false);
         }

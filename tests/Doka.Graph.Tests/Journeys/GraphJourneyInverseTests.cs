@@ -89,9 +89,7 @@ public sealed class GraphJourneyInverseTests
             Assert.True(
                 expected[index]
                     .AsSpan()
-                    .SequenceEqual(
-                        CollectionsMarshal
-                            .AsSpan(observed)),
+                    .SequenceEqual(CollectionsMarshal.AsSpan(observed)),
                 $"Inverse mismatch: {cases[index]}; actual={actual[index]}.");
         }
     }

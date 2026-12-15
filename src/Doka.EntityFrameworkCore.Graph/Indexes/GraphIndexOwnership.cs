@@ -69,8 +69,8 @@ internal static partial class GraphIndexOwnership
             .ThenBy(table => table.Name, StringComparer.Ordinal)
             .Select(table => string.Join(
                 "\0",
-                new[] { table.Schema, table.Name }
-                    .Concat(properties.Select(property => property.GetColumnName(table)))));
+                new[] { table.Schema, table.Name }.Concat(
+                    properties.Select(property => property.GetColumnName(table)))));
 
         var identity = string.Join(
             "\0",
@@ -128,8 +128,7 @@ internal static partial class GraphIndexOwnership
         var current = annotations.ToArray();
 
         return current.Length == expected.Count
-            && current.All(annotation =>
-                annotation.GetConfigurationSource() == ConfigurationSource.Convention
+            && current.All(annotation => annotation.GetConfigurationSource() == ConfigurationSource.Convention
                 && expected.Any(saved => StringComparer.Ordinal.Equals(saved.Name, annotation.Name)
                     && saved.Source == annotation.GetConfigurationSource()
                     && EqualValue(saved.Value, annotation.Value)));

@@ -17,8 +17,9 @@ public sealed partial class RoutingJourneyConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var edge = RoutingConsumerSeed
             .Writer(host)
@@ -45,8 +46,8 @@ public sealed partial class RoutingJourneyConsumerTests
                 ]),
                 cancellationToken));
 
-        var cancellation = await Record.ExceptionAsync(() => edge.Availability
-            .ReplaceAsync(GraphWindowSet.Empty, canceled.Token));
+        var cancellation =
+            await Record.ExceptionAsync(() => edge.Availability.ReplaceAsync(GraphWindowSet.Empty, canceled.Token));
 
         var result = await RoutingConsumerSeed
             .Journey(host, durations: RoutingGraph.Profile)

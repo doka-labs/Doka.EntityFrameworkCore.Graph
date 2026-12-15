@@ -34,8 +34,11 @@ public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
         _node.Binding.Descriptor.ProviderName,
         (Executor: _node.Executor(cancellationToken), Request: _node.Request(GraphNodeMutationOperation.Ensure),
             Mapping: _mapping, Values: values),
-        static (state, operationCancellationToken) =>
-            state.Executor.EnsureNodeAsync(state.Request, state.Mapping, state.Values, operationCancellationToken),
+        static (state, operationCancellationToken) => state.Executor.EnsureNodeAsync(
+            state.Request,
+            state.Mapping,
+            state.Values,
+            operationCancellationToken),
         null,
         cancellationToken);
 
@@ -54,11 +57,7 @@ public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
         var reference = _node.InspectReferenceOperand();
         var support = _node
             .Executor(CancellationToken.None)
-            .InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(
-                _node.Binding,
-                operation,
-                _mapping.Name,
-                typeof(TData));
+            .InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(_node.Binding, operation, _mapping.Name, typeof(TData));
 
         return GraphQueryQualification.Combine(support, reference);
     }

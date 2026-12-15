@@ -361,9 +361,7 @@ public sealed partial class GraphLocalEdgeMutationTests
                 .HasGraphKey(row => row.GraphId)
                 .HasSource(row => row.FromId)
                 .HasTarget(row => row.ToId)
-                .HasData(
-                    OptionalData,
-                    data => data.MapOptional(value => value.Tenant, row => row.TenantId)));
+                .HasData(OptionalData, data => data.MapOptional(value => value.Tenant, row => row.TenantId)));
 
             graph.HasHostReadProof<long>(
                 "local-proof",

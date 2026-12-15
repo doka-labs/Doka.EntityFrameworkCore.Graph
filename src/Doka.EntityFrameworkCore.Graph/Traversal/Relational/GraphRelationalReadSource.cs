@@ -4,8 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Adapts one graph read to bounded native EF projections under one qualified Host read view.</summary>
-internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>, IGraphEdgePrefetchSource<TNodeKey>
+internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> :
+    IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>, IGraphEdgePrefetchSource<TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -75,11 +75,11 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
     internal GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> Identity { get; }
     internal IReadOnlyList<GraphSourceDescriptor> EdgeSources { get; }
 
-    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        .NodeSources => Identity.Nodes;
+    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.NodeSources
+        => Identity.Nodes;
 
-    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        .EdgeSources => EdgeSources;
+    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.EdgeSources
+        => EdgeSources;
 
     IGraphFeatureReadSource<TNodeKey> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.Features(
         GraphExecutionScope execution,
@@ -217,10 +217,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         if (!_adjacencyEligibilityKnown)
         {
             _adjacencyEligible = await GraphDerivedReadEligibility
-                .CanUseAsync(
-                    Request.Binding.HostBinding,
-                    session.Execution,
-                    cancellationToken)
+                .CanUseAsync(Request.Binding.HostBinding, session.Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             _adjacencyEligibilityKnown = true;
@@ -232,10 +229,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
         }
 
         return _adjacency ??= await GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey>
-            .OpenAsync(
-                this,
-                session,
-                cancellationToken)
+            .OpenAsync(this, session, cancellationToken)
             .ConfigureAwait(false);
     }
 

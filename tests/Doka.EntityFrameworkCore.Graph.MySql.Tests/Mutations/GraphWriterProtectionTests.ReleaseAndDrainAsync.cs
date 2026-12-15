@@ -34,8 +34,7 @@ public sealed partial class GraphWriterProtectionTests
         await holder.CommitAsync(cancellationToken);
 
         // Act
-        var combined = await Record.ExceptionAsync(() =>
-            ReleaseAndDrainAsync(holder, ended: false, pending, primary));
+        var combined = await Record.ExceptionAsync(() => ReleaseAndDrainAsync(holder, ended: false, pending, primary));
 
         // Assert
         Assert.Equal(
@@ -83,8 +82,7 @@ public sealed partial class GraphWriterProtectionTests
         var original = await Record.ExceptionAsync(async () => await pending);
 
         // Act
-        var cleanup = await Record.ExceptionAsync(() =>
-            ReleaseAndDrainAsync(holder, ended: false, pending, original));
+        var cleanup = await Record.ExceptionAsync(() => ReleaseAndDrainAsync(holder, ended: false, pending, original));
 
         var after = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
 

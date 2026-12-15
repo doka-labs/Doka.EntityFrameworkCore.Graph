@@ -21,10 +21,8 @@ public sealed partial class GraphInvalidModelTests
             conventions: conventions => conventions.Conventions.Add(_ => new MappingFinalizingProbe(model =>
             {
                 ranAfterCapture = model.FindAnnotation("Doka:Graph:Manifest") is not null;
-                ((IMutableModel)model)
-                    .FindEntityType(typeof(BasicNode))!
-                    .FindProperty("Caption")!
-                    .SetColumnName("late_caption");
+                ((IMutableModel)model).FindEntityType(typeof(BasicNode))!.FindProperty("Caption")!.SetColumnName(
+                    "late_caption");
             })));
 
         // Act
@@ -37,8 +35,7 @@ public sealed partial class GraphInvalidModelTests
             OfflineModelFixture
                 .Source<BasicNode>(descriptor)
                 .Metadata
-                .FindProperty("Caption")!
-                .GetColumnName());
+                .FindProperty("Caption")!.GetColumnName());
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -61,8 +58,9 @@ public sealed partial class GraphInvalidModelTests
             MappingDefinitions.DeclareBasic(model);
             if (variant is "node-key")
             {
-                replacementFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
-                    graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
+                replacementFailure = Record.Exception(()
+                    => model.HasGraph<BasicGraph>(graph
+                        => graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
             }
             else if (variant is "kind")
             {
@@ -107,8 +105,9 @@ public sealed partial class GraphInvalidModelTests
             MappingDefinitions.DeclareBasic(model);
 
             // WHY: Both failures must occur on this builder before finalization to verify consecutive recovery.
-            nodeKeyFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
-                graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
+            nodeKeyFailure = Record.Exception(()
+                => model.HasGraph<BasicGraph>(graph
+                    => graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
 
             graphKindFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph => graph.IsUndirected()));
         });
@@ -222,17 +221,10 @@ public sealed partial class GraphInvalidModelTests
         // Assert
         Assert.Equal(
             "LateNodeId",
-            OfflineModelFixture
-                .Source<BasicNode>(descriptor)
-                .Key!
-                .Properties
-                .Single()
+            OfflineModelFixture.Source<BasicNode>(descriptor)
+                .Key!.Properties.Single()
                 .Name);
 
-        Assert.True(
-            context.Model
-                .FindEntityType(typeof(BasicNode))!
-                .FindProperty("LateNodeId")!
-                .IsShadowProperty());
+        Assert.True(context.Model.FindEntityType(typeof(BasicNode))!.FindProperty("LateNodeId")!.IsShadowProperty());
     }
 }

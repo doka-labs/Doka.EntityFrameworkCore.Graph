@@ -170,10 +170,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                             var addresses = await envelope
                                 .Protection
-                                .CaptureHostInstanceAddressesAsync(
-                                    instance,
-                                    source,
-                                    cancellationToken)
+                                .CaptureHostInstanceAddressesAsync(instance, source, cancellationToken)
                                 .ConfigureAwait(false);
 
                             for (var addressIndex = 0; addressIndex < addresses.Count; addressIndex++)
@@ -206,8 +203,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 _nodeBirths.Add(new NodeBirth(entry, selected, envelope, absence, null));
                             }
                         }
-                        else if (binding.Descriptor.Adjacency?.Tables.Any(table =>
-                            table.Role is GraphAdjacencyTableRole.CompactNode) is true)
+                        else if (binding.Descriptor.Adjacency?.Tables.Any(table
+                            => table.Role is GraphAdjacencyTableRole.CompactNode) is true)
                         {
                             var baselineKey = (envelope, selected.Source);
 
@@ -216,9 +213,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 baseline = await envelope
                                     .Protection
                                     .Lifecycle
-                                    .ObserveSourceBaselineAsync(
-                                        selected.Source,
-                                        cancellationToken)
+                                    .ObserveSourceBaselineAsync(selected.Source, cancellationToken)
                                     .ConfigureAwait(false);
 
                                 Retain(1);
@@ -251,9 +246,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                             var affected = await envelope
                                 .Protection
-                                .CaptureHostIncidentAddressesAsync(
-                                    node,
-                                    cancellationToken)
+                                .CaptureHostIncidentAddressesAsync(node, cancellationToken)
                                 .ConfigureAwait(false);
 
                             for (var index = 0; index < affected.Count; index++)

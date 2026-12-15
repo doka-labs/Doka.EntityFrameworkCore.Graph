@@ -34,10 +34,7 @@ internal static partial class MySqlGraphAdjacencyStore
         {
             _ = birth is not null
                 ? await MySqlGraphCompactReferences
-                    .ResolveLifecycleNodeAsync(
-                        birth,
-                        protection.GenerationState.Generations[index],
-                        cancellationToken)
+                    .ResolveLifecycleNodeAsync(birth, protection.GenerationState.Generations[index], cancellationToken)
                     .ConfigureAwait(false)
                 : await MySqlGraphCompactReferences
                     .ResolveNodeAsync(
@@ -82,11 +79,7 @@ internal static partial class MySqlGraphAdjacencyStore
         {
             var generation = protection.GenerationState.Generations[index];
             var reference = await MySqlGraphCompactReferences
-                .FindBeforeNodeAsync(
-                    protection,
-                    generation,
-                    node,
-                    cancellationToken)
+                .FindBeforeNodeAsync(protection, generation, node, cancellationToken)
                 .ConfigureAwait(false);
 
             if (reference is null

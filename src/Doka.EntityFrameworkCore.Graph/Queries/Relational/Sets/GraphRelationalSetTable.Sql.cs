@@ -9,8 +9,7 @@ internal sealed partial class GraphRelationalSetTable
     private static string[] CompleteColumns(
         IReadOnlyList<string> columns
     ) => columns
-        .Concat(
-            s_resultColumns.Where(column => !columns.Contains(column)))
+        .Concat(s_resultColumns.Where(column => !columns.Contains(column)))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
@@ -39,16 +38,15 @@ internal sealed partial class GraphRelationalSetTable
         return key!.Components[index];
     }
 
-    private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
-        "G" + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> GraphColumns()
+        => _graphParts.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture));
 
-    internal override IEnumerable<string> GraphValues() => _graphParts.Select((_, index) =>
-        $$"""@{{_parameterPrefix}}g{{index.ToString(CultureInfo.InvariantCulture)}}""");
+    internal override IEnumerable<string> GraphValues() => _graphParts.Select((_, index)
+        => $$"""@{{_parameterPrefix}}g{{index.ToString(CultureInfo.InvariantCulture)}}""");
 
     private IEnumerable<string> PrefixColumns() => (Installed
-            ? s_installedPrefixColumns
-            : s_temporaryPrefixColumns)
-        .Concat(GraphColumns());
+        ? s_installedPrefixColumns
+        : s_temporaryPrefixColumns).Concat(GraphColumns());
 
     private IEnumerable<string> PrefixValues(
         string sequence

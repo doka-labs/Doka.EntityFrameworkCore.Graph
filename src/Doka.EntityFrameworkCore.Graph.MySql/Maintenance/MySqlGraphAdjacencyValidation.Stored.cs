@@ -96,10 +96,7 @@ internal static partial class MySqlGraphAdjacencyValidation
     )
     {
         var parameter = Expression.Parameter(root.ElementType, "stored");
-        var present = membership.Present(
-            role,
-            table,
-            property => MySqlGraphProjection.Property(parameter, property));
+        var present = membership.Present(role, table, property => MySqlGraphProjection.Property(parameter, property));
 
         Expression positive = Expression.Constant(true);
 
@@ -118,9 +115,7 @@ internal static partial class MySqlGraphAdjacencyValidation
         // compare against real mapped columns, never a CLR-folded constant-to-parameter test.
         return MySqlGraphSourceQuery.Select<bool[]>(
             root,
-            Expression.Lambda(
-                Expression.NewArrayInit(typeof(bool), present, positive),
-                parameter));
+            Expression.Lambda(Expression.NewArrayInit(typeof(bool), present, positive), parameter));
     }
 
     private static void ReportFlags<TGraphKey, TNodeKey, TEdgeKey>(

@@ -40,8 +40,9 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
     {
         get
         {
-            var targets = (Environment.GetEnvironmentVariable("DOKA_GRAPH_BENCHMARK_PROVIDER") ?? "mariadb123")
-                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var targets = (Environment.GetEnvironmentVariable("DOKA_GRAPH_BENCHMARK_PROVIDER") ?? "mariadb123").Split(
+                ',',
+                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
             if (targets.Length == 0)
             {
@@ -253,12 +254,7 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
 
     private void Configure(
         DbContextOptionsBuilder options
-    ) => ConfigureOptions(
-        options,
-        _engine,
-        _connection,
-        _sqlite,
-        GraphTestExecutionPolicy.CommandTimeoutSeconds);
+    ) => ConfigureOptions(options, _engine, _connection, _sqlite, GraphTestExecutionPolicy.CommandTimeoutSeconds);
 
     /// <summary>Configures native options without passing zero to Doka's positive-only builder.</summary>
     internal static void ConfigureOptions(

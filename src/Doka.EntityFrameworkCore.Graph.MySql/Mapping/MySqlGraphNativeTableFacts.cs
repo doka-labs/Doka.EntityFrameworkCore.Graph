@@ -186,8 +186,7 @@ internal static partial class MySqlGraphNativeTableFacts
         var mapped = relational.FindTable(table.Name, table.Schema);
 
         if (mapped is null
-            && (table.Schema is null
-                || StringComparer.Ordinal.Equals(table.Schema, facts.Database)))
+            && (table.Schema is null || StringComparer.Ordinal.Equals(table.Schema, facts.Database)))
         {
             mapped = relational.FindTable(table.Name, null);
         }

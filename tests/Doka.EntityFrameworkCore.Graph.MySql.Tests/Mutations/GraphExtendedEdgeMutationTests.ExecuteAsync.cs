@@ -119,22 +119,19 @@ public sealed partial class GraphExtendedEdgeMutationTests
 
         Assert.Equal(
             2,
-            database.Probe.Commands.Count(command =>
-                command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.StartsWith(
+                "INSERT INTO `ExtendedEdges`",
+                StringComparison.Ordinal)));
 
         Assert.Equal(1, enumerations);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal)
                 && command.Sql.Contains("bulk", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "DROP TEMPORARY TABLE",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("DROP TEMPORARY TABLE", StringComparison.Ordinal)
                 && command.Sql.Contains("bulk", StringComparison.Ordinal));
 
         Assert.Empty(host.ChangeTracker.Entries());
@@ -257,9 +254,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Equal(0, actual);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "INSERT INTO `ExtendedEdges`",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `ExtendedEdges`", StringComparison.Ordinal));
 
         Assert.NotNull(host.Database.CurrentTransaction);
     }
@@ -356,9 +351,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "INSERT INTO",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
                 && command.Sql.Contains("bulk", StringComparison.Ordinal)
                 && command.Sql.Contains("SELECT", StringComparison.Ordinal));
     }

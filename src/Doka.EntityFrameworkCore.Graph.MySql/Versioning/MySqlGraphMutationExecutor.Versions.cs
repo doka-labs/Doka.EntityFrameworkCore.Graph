@@ -27,8 +27,8 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
             ? binding.Descriptor.PrivateInstanceProofs
             : null;
 
-        var complete = candidates.Any(source =>
-                (source.Roles.Any(value => value.Kind is GraphRoleKind.Version)
+        var complete = candidates.Any(source
+                => (source.Roles.Any(value => value.Kind is GraphRoleKind.Version)
                     || source.PrivateProofs?.Version is true
                     || global?.Version is true)
                 && (source.Roles.Any(value => value.Kind is GraphRoleKind.Incarnation)
@@ -75,15 +75,11 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new VersionUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            role,
-            key,
-            cancellationToken),
+        new VersionUnit<TGraphKey, TNodeKey, TEdgeKey>(binding, role, key, cancellationToken),
         cancellationToken);
 
-    private sealed class VersionUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphVersionState>
+    private sealed class
+        VersionUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphVersionState>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -138,13 +134,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
             else
             {
                 Protection = await MySqlGraphWriteProtection
-                    .HostAsync(
-                        scope,
-                        Binding,
-                        OperationBinding.GraphInstance,
-                        this,
-                        SourceGuard,
-                        cancellationToken)
+                    .HostAsync(scope, Binding, OperationBinding.GraphInstance, this, SourceGuard, cancellationToken)
                     .ConfigureAwait(false);
 
                 row = _role is GraphVersionRole.Node
@@ -160,13 +150,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
             }
 
             await MySqlGraphVersions
-                .RequireAsync(
-                    scope,
-                    Protection,
-                    OperationBinding,
-                    _role,
-                    _key,
-                    cancellationToken)
+                .RequireAsync(scope, Protection, OperationBinding, _role, _key, cancellationToken)
                 .ConfigureAwait(false);
 
             if (row is null

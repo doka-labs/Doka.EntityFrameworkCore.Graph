@@ -43,8 +43,7 @@ public sealed class GraphTestExecutionPolicyTests
         const string variable = "fixture-setting";
 
         // Act
-        var failure = Record.Exception(() =>
-            GraphTestExecutionPolicy.ParseSeconds(text, variable));
+        var failure = Record.Exception(() => GraphTestExecutionPolicy.ParseSeconds(text, variable));
 
         // Assert
         var argument = Assert.IsType<ArgumentException>(failure);
@@ -66,10 +65,7 @@ public sealed class GraphTestExecutionPolicyTests
         // Assert
         var argument = Assert.IsType<ArgumentException>(failure);
         Assert.Equal("value", argument.ParamName);
-        Assert.Contains(
-            GraphTestExecutionPolicy.WatchdogTimeoutVariable,
-            argument.Message,
-            StringComparison.Ordinal);
+        Assert.Contains(GraphTestExecutionPolicy.WatchdogTimeoutVariable, argument.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Zero keeps manual cancellation available and propagates cancellation from the real caller.</summary>

@@ -99,23 +99,15 @@ internal static partial class GraphIndexPlanner
         }
 
         /// <summary>Matches dependent and principal graph coordinates without inventing physical columns.</summary>
-        private (
-            IReadOnlyList<IConventionProperty> Dependent,
-            IReadOnlyList<IConventionProperty> Principal,
-            bool Complete
-            )
-            PhysicalScope(
+        private ( IReadOnlyList<IConventionProperty> Dependent, IReadOnlyList<IConventionProperty> Principal, bool
+            Complete ) PhysicalScope(
                 GraphBoundSource dependent,
                 GraphBoundSource principal
             ) => PhysicalComponents(dependent.GraphKey?.Components ?? [], principal.GraphKey?.Components ?? []);
 
         /// <summary>Captures congruent mapped pairs and records missing canonical-coordinate integrity.</summary>
-        private (
-            IReadOnlyList<IConventionProperty> Dependent,
-            IReadOnlyList<IConventionProperty> Principal,
-            bool Complete
-            )
-            PhysicalComponents(
+        private ( IReadOnlyList<IConventionProperty> Dependent, IReadOnlyList<IConventionProperty> Principal, bool
+            Complete ) PhysicalComponents(
                 IReadOnlyList<GraphBoundKeyComponent> left,
                 IReadOnlyList<GraphBoundKeyComponent> right
             )
@@ -209,8 +201,7 @@ internal static partial class GraphIndexPlanner
             }
 
             if (dependentProperties
-                .Where((property, index) =>
-                    (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
+                .Where((property, index) => (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
                     != (Nullable.GetUnderlyingType(principalProperties[index].ClrType)
                         ?? principalProperties[index].ClrType))
                 .Any())
@@ -246,11 +237,7 @@ internal static partial class GraphIndexPlanner
             if (_keys.All(key => !(key.EntityType == principal.EntityType
                 && key.Properties.SequenceEqual(principalProperties))))
             {
-                _keys.Add(
-                    new GraphPrincipalKeyRequirement(
-                        principal.EntityType,
-                        principalProperties,
-                        createPrincipal));
+                _keys.Add(new GraphPrincipalKeyRequirement(principal.EntityType, principalProperties, createPrincipal));
             }
 
             if (_foreignKeys.All(key => !(key.EntityType == dependent.EntityType

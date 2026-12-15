@@ -90,8 +90,8 @@ public sealed class GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.EdgeTemporal,
             edge.Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

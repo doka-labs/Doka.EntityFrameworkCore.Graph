@@ -5,13 +5,13 @@ namespace Doka.EntityFrameworkCore.Graph;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal static partial class GraphRelationalMaintenance
 {
-    internal static async ValueTask<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PreviewAsync
-        <TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphMutationBinding<TGraphKey> binding,
-            GraphRebuildMode mode,
-            CancellationToken cancellationToken
-        )
+    internal static async ValueTask<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PreviewAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphRebuildMode mode,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -28,8 +28,7 @@ internal static partial class GraphRelationalMaintenance
 
         var nodes = await CountSourcesAsync(
                 store,
-                source =>
-                    source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode,
+                source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -55,10 +54,7 @@ internal static partial class GraphRelationalMaintenance
                 var source = GraphRelationalAdjacencyState.Table(store, role.Role);
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(
-                        source,
-                        GraphRelationalAdjacencyState.Scope(store, source),
-                        cancellationToken)
+                    .ReadScanRowsAsync(source, GraphRelationalAdjacencyState.Scope(store, source), cancellationToken)
 
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -80,11 +76,7 @@ internal static partial class GraphRelationalMaintenance
         {
             var header = GraphRelationalAdjacencyState.Table(store, GraphAdjacencyTableRole.Scope);
             using var owner = await GraphRelationalAdjacencyState
-                .FindAsync(
-                    store,
-                    header,
-                    GraphRelationalAdjacencyState.Scope(store, header),
-                    cancellationToken)
+                .FindAsync(store, header, GraphRelationalAdjacencyState.Scope(store, header), cancellationToken)
                 .ConfigureAwait(false);
 
             if (IsOnlinePending(owner, header))
@@ -115,11 +107,10 @@ internal static partial class GraphRelationalMaintenance
         try
         {
             pending |= GraphRelationalAdjacencyState.ObserveOnline(owner, null)
-                    .Recovery is not
-                GraphRecoveryRequirement.NotRequired;
+                .Recovery is not GraphRecoveryRequirement.NotRequired;
         }
-        catch (GraphMutationRejectedException failure) when (failure.Reason is
-            GraphMutationRejectionReason.StateInvariantViolation)
+        catch (GraphMutationRejectedException failure) when (failure.Reason is GraphMutationRejectionReason
+            .StateInvariantViolation)
         {
             pending = true;
         }

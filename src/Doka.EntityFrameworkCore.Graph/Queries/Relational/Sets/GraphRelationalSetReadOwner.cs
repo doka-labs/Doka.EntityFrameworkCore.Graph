@@ -9,8 +9,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 // keeps original and cleanup failures in order; a synchronous Dispose would have to block on that work, so the type
 // offers only DisposeAsync.
 /// <summary>Shares one actual native read owner across every graph/result participant of one terminal.</summary>
-internal sealed class GraphRelationalSetReadOwner
-    : IAsyncDisposable, IGraphQueryReadParticipant
+internal sealed class GraphRelationalSetReadOwner : IAsyncDisposable, IGraphQueryReadParticipant
 {
     private readonly GraphRelationalReadPlatform _platform;
     private readonly List<IReadOnlySet<Expression>> _roots;

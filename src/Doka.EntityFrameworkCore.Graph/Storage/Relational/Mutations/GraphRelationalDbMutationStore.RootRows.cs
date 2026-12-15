@@ -56,11 +56,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 capacity = RetainedCapacity(capacity, properties.Count);
 
                 using var page = await GraphRelationalRows<object?[]>
-                    .ReadAsync(
-                        query,
-                        Execution,
-                        capacity,
-                        cancellationToken)
+                    .ReadAsync(query, Execution, capacity, cancellationToken)
                     .ConfigureAwait(false);
 
                 Validate(cancellationToken);
@@ -193,8 +189,9 @@ internal sealed partial class GraphRelationalDbMutationStore
         IReadOnlyList<IProperty> properties
     ) => Expression.NewArrayInit(
         typeof(object),
-        properties.Select(property =>
-            Expression.Convert(GraphRelationalProjection.Property(row, property), typeof(object))));
+        properties.Select(property => Expression.Convert(
+            GraphRelationalProjection.Property(row, property),
+            typeof(object))));
 
     // WHY: Snapshot values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
     // object.
@@ -226,9 +223,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         for (var component = 0; component < table.Locator.Count; component++)
         {
             var propertyIndex = IndexOf(properties, table.Locator[component]);
-            after[component] = GraphRelationalProjection.Snapshot(
-                table.Locator[component],
-                last[propertyIndex]);
+            after[component] = GraphRelationalProjection.Snapshot(table.Locator[component], last[propertyIndex]);
         }
 
         return after;

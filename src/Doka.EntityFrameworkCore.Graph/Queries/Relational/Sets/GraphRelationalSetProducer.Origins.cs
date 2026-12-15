@@ -38,12 +38,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             // Separate frontier and visited roles avoid reopening the same MySQL temporary table.
             var copied = await before
                 .Tables
-                .AppendSelectAsync(
-                    before.Next,
-                    keys,
-                    Tables.RelationSql(CurrentAddress),
-                    cancellationToken,
-                    Tables)
+                .AppendSelectAsync(before.Next, keys, Tables.RelationSql(CurrentAddress), cancellationToken, Tables)
                 .ConfigureAwait(false);
 
             if (copied != count)
@@ -55,12 +50,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
             total = checked(total + count);
             var fresh = await Tables
-                .AppendSelectAsync(
-                    Next,
-                    keys,
-                    Predecessors(before),
-                    cancellationToken,
-                    before.Tables)
+                .AppendSelectAsync(Next, keys, Predecessors(before), cancellationToken, before.Tables)
                 .ConfigureAwait(false);
 
             await Tables
@@ -144,8 +134,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         var selected = string.Join(
             ", ",
-            origins.Select((column, i) =>
-                $$"""{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
+            origins.Select((column, i) => $$"""{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
 
         return $$"""
             SELECT DISTINCT {{selected}} FROM (
@@ -175,8 +164,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var selected = string.Join(
             ", ",
             Columns("O")
-                .Select((column, i) =>
-                    $$"""dg_edge.{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
+                .Select((column, i) => $$"""dg_edge.{{Tables.Quote(column)}} AS {{Tables.Quote(keys[i])}}"""));
 
         var unseen = OriginMatch(Columns("O"), keys, "dg_seen");
 

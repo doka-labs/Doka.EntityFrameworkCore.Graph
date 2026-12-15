@@ -59,11 +59,7 @@ internal sealed partial class GraphRelationalIdentityResolution<TGraphKey, TNode
             {
                 var query = NodeQuery(source, key);
                 using var rows = await GraphRelationalRows<GraphRelationalNodeRow<TNodeKey>>
-                    .ReadAsync(
-                        query,
-                        session.Execution,
-                        2,
-                        cancellationToken)
+                    .ReadAsync(query, session.Execution, 2, cancellationToken)
                     .ConfigureAwait(false);
 
                 session.Validate(session.Execution, cancellationToken);
@@ -266,17 +262,11 @@ internal sealed partial class GraphRelationalIdentityResolution<TGraphKey, TNode
             exists = Expression.OrElse(exists, present);
             admitted = Expression.OrElse(
                 admitted,
-                GraphRelationalSourceQuery.Any(
-                    root,
-                    Expression.Lambda(NodeAdmission(source, node), node)));
+                GraphRelationalSourceQuery.Any(root, Expression.Lambda(NodeAdmission(source, node), node)));
 
             claims = Expression.Add(
                 claims,
-                Expression.Call(
-                    typeof(Queryable),
-                    nameof(Queryable.Count),
-                    [root.ElementType],
-                    root.Expression));
+                Expression.Call(typeof(Queryable), nameof(Queryable.Count), [root.ElementType], root.Expression));
         }
 
         if (_nodes.Length > 1)

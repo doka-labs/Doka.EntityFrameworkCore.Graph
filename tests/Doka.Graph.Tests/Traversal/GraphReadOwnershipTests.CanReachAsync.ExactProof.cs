@@ -6,10 +6,11 @@ public sealed partial class GraphReadOwnershipTests
     public async Task CanReachAsync_ExactProof_CanFinishAtBothCardinalLimitsWithoutAnEofAllocation()
     {
         // Arrange
-        var source = new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, new[] { new TestEdge<int>(1, 0, 1) })
-        {
-            BatchSize = 1,
-        };
+        var source =
+            new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, new[] { new TestEdge<int>(1, 0, 1) })
+            {
+                BatchSize = 1,
+            };
 
         var traversal = new GraphTraversal<string, int, int>(source);
         var options = new GraphQueryOptions
@@ -38,10 +39,11 @@ public sealed partial class GraphReadOwnershipTests
     public async Task CanReachAsync_BooleanSearch_NeedsNoPredecessorArena()
     {
         // Arrange
-        var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
-        {
-            BatchSize = 1,
-        };
+        var source =
+            new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
+            {
+                BatchSize = 1,
+            };
 
         var traversal = new GraphTraversal<string, int, int>(source);
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 7 };
@@ -105,13 +107,12 @@ public sealed partial class GraphReadOwnershipTests
         var traversal = new GraphTraversal<string, int, int>(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                1,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            1,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var aggregate = Assert.IsType<AggregateException>(failure);
@@ -137,13 +138,12 @@ public sealed partial class GraphReadOwnershipTests
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 100 };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                1,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            1,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(original, failure);
@@ -341,13 +341,12 @@ public sealed partial class GraphReadOwnershipTests
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                1,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            1,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(

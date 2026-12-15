@@ -20,8 +20,7 @@ internal sealed partial class MySqlGraphDirectQuery
             var modelAlias = helper.DelimitIdentifier("model");
             var sql = new StringBuilder();
 
-            if (mariaDb
-                && HasUnsignedAboveSignedRange(command.Parameters))
+            if (mariaDb && HasUnsignedAboveSignedRange(command.Parameters))
             {
                 // WHY: MariaDB 10.11.19, 11.4.13, 11.8.9 and 12.3.3 return no row for a key above 2^63 when an EXISTS
                 // over derived tables nests a filtered derived table, a shape owner-membership reads produce:
@@ -123,10 +122,8 @@ internal sealed partial class MySqlGraphDirectQuery
                     origin.Kind switch
                     {
                         Carrier.Int64 => IntegralWireSql(column, unsigned: false),
-                        Carrier.Native when origin.WireType == typeof(long) =>
-                            IntegralWireSql(column, unsigned: false),
-                        Carrier.Native when origin.WireType == typeof(ulong) =>
-                            IntegralWireSql(column, unsigned: true),
+                        Carrier.Native when origin.WireType == typeof(long) => IntegralWireSql(column, unsigned: false),
+                        Carrier.Native when origin.WireType == typeof(ulong) => IntegralWireSql(column, unsigned: true),
                         Carrier.Text => $$"""CONCAT({{column}}, '')""",
                         _ => column,
                     })

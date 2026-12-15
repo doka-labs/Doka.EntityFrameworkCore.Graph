@@ -37,8 +37,8 @@ internal static partial class MySqlGraphFeatureProtection
             {
                 var property = column.Metadata;
                 var mapping = property.GetRelationalTypeMapping();
-                var collation = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-                        fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name)
+                var collation = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+                        => fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name)
                     ?.Collation;
 
                 var selected = value(property);
@@ -173,10 +173,7 @@ internal static partial class MySqlGraphFeatureProtection
                                 parentRole.KeyBinding!.CanonicalType,
                                 MySqlGraphProjection.Compose(
                                     parentRole.KeyBinding!,
-                                    ReadParts(
-                                        parentRole.KeyBinding!,
-                                        page,
-                                        row)));
+                                    ReadParts(parentRole.KeyBinding!, page, row)));
 
                             await ResolveAsync(parent, next, operationCancellationToken)
                                 .ConfigureAwait(false);

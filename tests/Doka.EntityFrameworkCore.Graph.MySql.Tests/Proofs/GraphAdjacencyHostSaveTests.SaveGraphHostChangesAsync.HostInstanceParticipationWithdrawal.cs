@@ -130,12 +130,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
         context.Add(instance);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
-        var before =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
+        var before = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `HostAdj_Scope`",
+            cancellationToken);
 
         await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
@@ -173,8 +173,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _fixture,
+            target,
+            "native",
+            false,
+            cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -189,17 +193,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
 
         var node = await context
             .Set<MaintenanceFixture.Node>()
-            .SingleAsync(
-                row => row.GraphId == 7
-                    && row.Id == "first",
-                cancellationToken);
+            .SingleAsync(row => row.GraphId == 7 && row.Id == "first", cancellationToken);
 
         node.Payload = "updated";
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,
@@ -268,11 +267,15 @@ public sealed partial class GraphAdjacencyHostSaveTests
             },
             cancellationToken));
 
-        var owners =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", cancellationToken);
+        var owners = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `NativeGraphs`",
+            cancellationToken);
 
-        var headers =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
+        var headers = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `HostAdj_Scope`",
+            cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
@@ -336,11 +339,15 @@ public sealed partial class GraphAdjacencyHostSaveTests
             },
             cancellationToken));
 
-        var owners =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", cancellationToken);
+        var owners = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `NativeGraphs`",
+            cancellationToken);
 
-        var headers =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
+        var headers = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `HostAdj_Scope`",
+            cancellationToken);
 
         // Assert
         Assert.Same(injected, failure);

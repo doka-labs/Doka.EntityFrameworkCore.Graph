@@ -187,15 +187,12 @@ public sealed partial class GraphSetCandidateComparisonTests
         List<Expression> cells =
         [
             GraphQueryExpression.Replace(relation.Selector.Body, relation.Selector.Parameters[0], row),
-            .. relation.RawOrder.Select(term =>
-                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
+            .. relation.RawOrder.Select(term
+                => GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
         ];
 
         var projection = Expression.Lambda(
-            Expression.NewArrayInit(
-                typeof(object),
-                cells.Select(cell =>
-                    Expression.Convert(cell, typeof(object)))),
+            Expression.NewArrayInit(typeof(object), cells.Select(cell => Expression.Convert(cell, typeof(object)))),
             row);
 
         using var capture = new GraphRelationalInputProjectionCapture(platform.Context);

@@ -172,8 +172,9 @@ public sealed partial class GraphNodeIndexTelemetryTests
             CancellationToken cancellationToken
         )
         {
-            var options = new DbContextOptionsBuilder<IndexContext>()
-                .UseSqlite("Data Source=:memory:", provider => provider.UseGraphs())
+            var options = new DbContextOptionsBuilder<IndexContext>().UseSqlite(
+                    "Data Source=:memory:",
+                    provider => provider.UseGraphs())
                 .Options;
 
             var context = new IndexContext(options);

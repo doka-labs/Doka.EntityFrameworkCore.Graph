@@ -139,24 +139,17 @@ public sealed partial class GraphTemporaryWorksetTests
         Assert.True(hostStillOwnsTransaction);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "DROP TEMPORARY TABLE ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("DROP TEMPORARY TABLE ", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"\b(TRUNCATE|ALTER|COMMIT)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"\b(TRUNCATE|ALTER|COMMIT)\b", RegexOptions.IgnoreCase));
     }
 
     [Theory]
@@ -193,8 +186,8 @@ public sealed partial class GraphTemporaryWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
 
         var graphCommands = database.Probe.Commands;
         object? marker = null;
@@ -224,9 +217,7 @@ public sealed partial class GraphTemporaryWorksetTests
         Assert.Equal(777, Convert.ToInt32(marker, CultureInfo.InvariantCulture));
         Assert.DoesNotContain(
             graphCommands,
-            command => command.Sql.StartsWith(
-                    "DROP TEMPORARY TABLE ",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("DROP TEMPORARY TABLE ", StringComparison.Ordinal)
                 && command.Sql.Contains(interceptor.Table!, StringComparison.Ordinal));
 
         Assert.Equal(0, execution.RetainedRecords);
@@ -269,13 +260,15 @@ public sealed partial class GraphTemporaryWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, GraphInstanceKey.Of(7L), cancellationToken));
 
         var failedCommands = database.Probe.Commands;
         var table = interceptor.Table;
-        var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
+        var gone = await Record.ExceptionAsync(async () => await ScalarAsync(
+            context,
+            $$"""SELECT COUNT(*) FROM {{table}}""",
+            cancellationToken));
 
         var next = await MySqlGraphTemporaryWorkset<long>.CreateAsync(
             session,
@@ -317,9 +310,7 @@ public sealed partial class GraphTemporaryWorksetTests
         Assert.Single(failedCommands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
         Assert.Single(
             failedCommands,
-            command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal));
 
         Assert.Equal(table, nextNative.VisitedTable);
         Assert.Equal(0, Convert.ToInt32(reusedRows, CultureInfo.InvariantCulture));

@@ -85,9 +85,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
             _transaction = await _host.Database.BeginTransactionAsync(Database.Isolation, cancellationToken);
             var row = await _host
                 .Set<MaintenanceNode>()
-                .SingleAsync(
-                    node => node.Id == Nodes / 2 + 1,
-                    cancellationToken);
+                .SingleAsync(node => node.Id == Nodes / 2 + 1, cancellationToken);
 
             if (!IsReference)
             {
@@ -148,9 +146,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks : NativeBenchmarkCase
         var host = _host ?? throw new InvalidOperationException("The measured native iteration has not initialized.");
         var saved = IsReference
             ? await host.SaveChangesAsync(cancellationToken)
-            : await host.SaveGraphHostChangesAsync(
-                host.SaveChangesAsync,
-                cancellationToken);
+            : await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
 
         _saved = true;
 

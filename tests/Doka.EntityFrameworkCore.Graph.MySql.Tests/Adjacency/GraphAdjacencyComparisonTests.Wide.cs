@@ -175,17 +175,11 @@ public sealed partial class GraphAdjacencyComparisonTests
 
     private static NativeCode WideNodeKey(
         int index
-    ) => new(
-        "node-r\u00e9sum\u00e9-"
-        + new string('x', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture));
+    ) => new("node-r\u00e9sum\u00e9-" + new string('x', 112) + index.ToString("D4", CultureInfo.InvariantCulture));
 
     private static NativeCode WideOriginalKey(
         int index
-    ) => new(
-        "edge-r\u00e9sum\u00e9-"
-        + new string('y', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture));
+    ) => new("edge-r\u00e9sum\u00e9-" + new string('y', 112) + index.ToString("D4", CultureInfo.InvariantCulture));
 
     private sealed record WideReadResult(
         bool Reachable,

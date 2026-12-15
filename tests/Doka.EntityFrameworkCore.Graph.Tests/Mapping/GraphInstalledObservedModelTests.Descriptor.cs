@@ -60,8 +60,7 @@ public sealed partial class GraphInstalledObservedModelTests
                 case "codec":
                     canonical.TypeMapping = canonical
                         .GetRelationalTypeMapping()
-                        .WithComposedConverter(
-                            new ValueConverter<int, int>(value => value + 1, value => value - 1));
+                        .WithComposedConverter(new ValueConverter<int, int>(value => value + 1, value => value - 1));
 
                     break;
                 case "source-unique":
@@ -69,8 +68,7 @@ public sealed partial class GraphInstalledObservedModelTests
                         expected
                             .SourceIndex
                             .Properties
-                            .Select(field =>
-                                rows.FindProperty(field.Name)!)
+                            .Select(field => rows.FindProperty(field.Name)!)
                             .ToArray());
 
                     break;

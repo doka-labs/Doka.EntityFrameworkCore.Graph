@@ -2,8 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
-    private sealed class BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-        : Unit<TGraphKey, MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>>
+    private sealed class BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> : Unit<TGraphKey,
+        MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -37,13 +37,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             _inspection = await MySqlGraphWriteProtection
-                .InspectAsync(
-                    scope,
-                    Binding,
-                    OperationBinding.Graph.Key,
-                    [],
-                    SourceGuard,
-                    cancellationToken)
+                .InspectAsync(scope, Binding, OperationBinding.Graph.Key, [], SourceGuard, cancellationToken)
                 .ConfigureAwait(false);
 
             Protection = _inspection.Protection;

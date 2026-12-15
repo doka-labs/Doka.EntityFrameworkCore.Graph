@@ -29,11 +29,12 @@ public sealed class PostgresGraphWorksetModelPolicyTests
         // Act
         var first = ((IConventionSetPlugin)plugin).ModifyConventions(conventions);
         var second = ((IConventionSetPlugin)plugin).ModifyConventions(conventions);
-        var timestamp = conventions.ModelFinalizingConventions.FindIndex(convention =>
-            convention is PostgresGraphTimestampModelConvention);
+        var timestamp =
+            conventions.ModelFinalizingConventions.FindIndex(convention
+                => convention is PostgresGraphTimestampModelConvention);
 
-        var capture = conventions.ModelFinalizingConventions.FindIndex(convention =>
-            convention is GraphModelCaptureConvention);
+        var capture =
+            conventions.ModelFinalizingConventions.FindIndex(convention => convention is GraphModelCaptureConvention);
 
         // Assert
         Assert.Same(conventions, first);

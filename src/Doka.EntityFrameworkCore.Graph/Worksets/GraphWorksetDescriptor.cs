@@ -35,9 +35,9 @@ internal sealed partial class GraphWorksetDescriptor
 
     internal IEnumerable<IEntityType> InstalledResultEntities => !IsInstalled
         ? []
-        : ResultRoles
-            .Select(role => Model.FindEntityType(ResultStorageEntityName(role))
-                ?? throw Invalid("An explicitly installed operation-result role is absent."));
+        : ResultRoles.Select(role
+            => Model.FindEntityType(ResultStorageEntityName(role))
+            ?? throw Invalid("An explicitly installed operation-result role is absent."));
 
     internal string OwnerEntityName => Prefix + ":Owner";
     internal string VisitedEntityName => Prefix + ":Visited";
@@ -71,8 +71,7 @@ internal sealed partial class GraphWorksetDescriptor
             }
 
             var sources = GraphInstalledObservedLayout.Sources(
-                _definition
-                ?? throw Invalid("Installed observed inventory requires its actual definition."));
+                _definition ?? throw Invalid("Installed observed inventory requires its actual definition."));
 
             return sources.Count == 0
                 ? []
@@ -91,8 +90,7 @@ internal sealed partial class GraphWorksetDescriptor
     /// <summary>Gets owned parameter carriers whose live mappings participate in stored binding integrity.</summary>
     internal IEnumerable<IEntityType> LiteralCarriers => Model
         .GetEntityTypes()
-        .Where(entity =>
-            entity.Name.StartsWith(Prefix + ":Literal:", StringComparison.Ordinal)
+        .Where(entity => entity.Name.StartsWith(Prefix + ":Literal:", StringComparison.Ordinal)
             && entity.FindAnnotation(AnnotationName)
                 ?.Value is true);
 
@@ -119,6 +117,5 @@ internal sealed partial class GraphWorksetDescriptor
 
     internal static string Name(
         string identity
-    ) => "Doka.Graph.Workset."
-        + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+    ) => "Doka.Graph.Workset." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
 }

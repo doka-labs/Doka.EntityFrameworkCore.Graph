@@ -6,8 +6,7 @@ namespace Doka.Graph;
 public sealed class GraphCostRangeException : GraphException
 {
     /// <summary>Creates the classified exact-result failure without embedding numeric data in its message.</summary>
-    internal GraphCostRangeException()
-        : base(
-            GraphErrorCode.ResultNotRepresentable,
-            "The exact graph cost cannot be represented by its declared result type.") { }
+    internal GraphCostRangeException() : base(
+        GraphErrorCode.ResultNotRepresentable,
+        "The exact graph cost cannot be represented by its declared result type.") { }
 }

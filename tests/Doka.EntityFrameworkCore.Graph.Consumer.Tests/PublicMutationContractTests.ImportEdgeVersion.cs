@@ -16,8 +16,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         var reference = await writer
@@ -25,10 +26,9 @@ public sealed partial class PublicMutationContractTests
             .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), cancellationToken);
 
         var exported = (await writer
-                .Edge(reference)
-                .WithData(PublicContractContext.EdgeData)
-                .ReadVersionAsync(cancellationToken))
-            .Export();
+            .Edge(reference)
+            .WithData(PublicContractContext.EdgeData)
+            .ReadVersionAsync(cancellationToken)).Export();
 
         // Act
         var imported = Record.Exception(() => writer.ImportEdgeVersion(exported));

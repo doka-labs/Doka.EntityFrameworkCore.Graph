@@ -39,8 +39,7 @@ public sealed partial class GraphRegistrationAcceptanceTests
         services.Add(new ServiceDescriptor(typeof(IConventionSetPlugin), extension.NativeConventionType!, lifetime));
 
         // Act
-        var capturedError = Record.Exception(() =>
-            ((IDbContextOptionsExtension)extension).ApplyServices(services));
+        var capturedError = Record.Exception(() => ((IDbContextOptionsExtension)extension).ApplyServices(services));
 
         // Assert
         var error = Assert.IsType<InvalidOperationException>(capturedError);

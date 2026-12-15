@@ -33,20 +33,10 @@ public sealed partial class GraphCostOracleTests
         var result = (strategy & GraphCostSearchStrategy.CompactArithmetic) != 0
             ? await GraphCostTraversal
                 .ForCompactLong(source, strategy: strategy)
-                .MinimumCostAsync(
-                    start,
-                    target,
-                    direction,
-                    options,
-                    TestContext.Current.CancellationToken)
+                .MinimumCostAsync(start, target, direction, options, TestContext.Current.CancellationToken)
             : await GraphCostTraversal
                 .ForLong(source, strategy: strategy)
-                .MinimumCostAsync(
-                    start,
-                    target,
-                    direction,
-                    options,
-                    TestContext.Current.CancellationToken);
+                .MinimumCostAsync(start, target, direction, options, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(
@@ -88,8 +78,7 @@ public sealed partial class GraphCostOracleTests
             ? await GraphCostTraversal
                 .ForCompactLong(
                     source,
-                    strategy: GraphCostSearchStrategy.IndexedFrontier
-                    | GraphCostSearchStrategy.CompactArithmetic)
+                    strategy: GraphCostSearchStrategy.IndexedFrontier | GraphCostSearchStrategy.CompactArithmetic)
                 .MinimumCostAsync(
                     0,
                     2,

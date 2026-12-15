@@ -42,20 +42,19 @@ public sealed partial class GraphCompactReferenceTests
             row,
             cancellationToken);
 
-        var map = binding.Descriptor.Adjacency!.Tables.Single(table =>
-            table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var map = binding.Descriptor.Adjacency!.Tables.Single(table
+            => table.Role is GraphAdjacencyTableRole.CompactOriginal);
 
         var index = source.Key!.Components.Single(component => component.Path[^1] is nameof(OriginalKey.Name))
             .Index;
 
-        var property = host.Model.FindEntityType(map.EntityName)!
-            .FindProperty("L" + index.ToString(CultureInfo.InvariantCulture))!;
+        var property =
+            host.Model.FindEntityType(map.EntityName)!.FindProperty(
+                "L" + index.ToString(CultureInfo.InvariantCulture))!;
 
         var column = host
             .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(
-                property.GetColumnName(
-                    StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
+            .DelimitIdentifier(property.GetColumnName(StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
 
         await ExecuteAsync(
             host,

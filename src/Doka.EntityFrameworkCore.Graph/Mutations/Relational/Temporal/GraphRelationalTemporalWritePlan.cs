@@ -243,8 +243,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
 
     private static bool IsChild(
         GraphSourceDescriptor source
-    ) => source.Kind is not
-        (GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge);
+    ) => source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge);
 
     private async ValueTask<GraphRelationalMutationRow?> ReloadChildAsync(
         GraphRelationalMutationRow before,
@@ -261,12 +260,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         try
         {
             await foreach (var row in _store
-                .ReadRowsAsync(
-                    before.Source,
-                    null,
-                    null,
-                    predicates,
-                    cancellationToken)
+                .ReadRowsAsync(before.Source, null, null, predicates, cancellationToken)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

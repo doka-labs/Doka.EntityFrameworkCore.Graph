@@ -14,11 +14,14 @@ public sealed partial class GraphWriterSourceShapeTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
-        var profile =
-            await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, cancellationToken);
+        var profile = await WriterReadBasisFixture.OpenOwnedSessionAsync(
+            host,
+            WriterSnapshotProfile.Off,
+            cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         await using var waiter = fixture.CreateContext(tenant: 2);

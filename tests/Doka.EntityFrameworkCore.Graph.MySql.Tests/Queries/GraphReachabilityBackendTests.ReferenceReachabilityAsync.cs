@@ -43,8 +43,8 @@ public sealed partial class GraphReachabilityBackendTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var referenceError = await Record.ExceptionAsync(async () =>
-            await executor.ReferenceReachabilityAsync(request, cancellationToken));
+        var referenceError = await Record.ExceptionAsync(async ()
+            => await executor.ReferenceReachabilityAsync(request, cancellationToken));
 
         var selectedError = await Record.ExceptionAsync(async () => await scope
             .ReachabilityBetween(1, destination)

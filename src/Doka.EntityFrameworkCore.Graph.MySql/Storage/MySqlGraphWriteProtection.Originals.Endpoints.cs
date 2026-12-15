@@ -174,11 +174,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 var table = SourceWitnesses.ModelTable(source.Metadata);
 
                 var guard = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        values.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(
@@ -246,8 +242,9 @@ internal sealed partial class MySqlGraphWriteProtection
 
         for (var index = 0; index < endpoint.DependentForeignKey.Count; index++)
         {
-            values[endpoint.PrincipalKey[index].Metadata] =
-                root.Value(row, endpoint.DependentForeignKey[index].Metadata);
+            values[endpoint.PrincipalKey[index].Metadata] = root.Value(
+                row,
+                endpoint.DependentForeignKey[index].Metadata);
         }
 
         return true;
@@ -344,8 +341,7 @@ internal sealed partial class MySqlGraphWriteProtection
             || endpoint.CanonicalPaths.Count != identity.CanonicalPaths.Count
             || endpoint
                 .CanonicalPaths
-                .Where((path, index) =>
-                    !path.SequenceEqual(identity.CanonicalPaths[index]))
+                .Where((path, index) => !path.SequenceEqual(identity.CanonicalPaths[index]))
                 .Any())
         {
             throw Invariant("An endpoint differs from its protected principal's complete canonical coordinate shape.");

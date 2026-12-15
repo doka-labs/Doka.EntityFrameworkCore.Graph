@@ -30,8 +30,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics : GraphRelat
     /// <inheritdoc />
     public override bool ShouldLogCommandExecute(
         DateTimeOffset now
-    ) => _loan is not null
-        || Original.ShouldLogCommandExecute(now);
+    ) => _loan is not null || Original.ShouldLogCommandExecute(now);
 
     /// <summary>Lends this selected save's genuine native frame; ordinary commands have no observer state.</summary>
     internal Loan Observe(
@@ -107,11 +106,7 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics : GraphRelat
                 throw Invalid("The completed Host save belongs to another actual protected frame.");
             }
 
-            store.ValidateHostFrame(
-                store.Binding.Context,
-                _execution,
-                _lease.Connection,
-                _execution.CancellationToken);
+            store.ValidateHostFrame(store.Binding.Context, _execution, _lease.Connection, _execution.CancellationToken);
         }
 
         internal static Receipt FromCompleted(

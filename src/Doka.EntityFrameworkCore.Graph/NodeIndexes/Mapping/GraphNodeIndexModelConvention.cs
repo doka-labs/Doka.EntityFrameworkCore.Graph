@@ -313,8 +313,7 @@ internal static class GraphNodeIndexModelConvention
     )
     {
         var property = row.FindProperty(name)
-            ?? row.AddIndexerProperty(name, type)
-            ?? throw Invalid("Another convention rejected a node-index field.");
+            ?? row.AddIndexerProperty(name, type) ?? throw Invalid("Another convention rejected a node-index field.");
 
         if (property.ClrType != type)
         {
@@ -331,8 +330,7 @@ internal static class GraphNodeIndexModelConvention
         IConventionEntityType row,
         IEnumerable<string> names
     ) => names
-        .Select(name => row.FindProperty(name)
-            ?? throw Invalid("A node-index ownership component is missing."))
+        .Select(name => row.FindProperty(name) ?? throw Invalid("A node-index ownership component is missing."))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
@@ -371,8 +369,7 @@ internal static class GraphNodeIndexModelConvention
     {
         var properties = Properties(row, names);
         var index = row.FindIndex(properties)
-            ?? row.AddIndex(properties)
-            ?? throw Invalid("Another convention rejected a node-index access path.");
+            ?? row.AddIndex(properties) ?? throw Invalid("Another convention rejected a node-index access path.");
 
         index.SetIsUnique(false);
     }

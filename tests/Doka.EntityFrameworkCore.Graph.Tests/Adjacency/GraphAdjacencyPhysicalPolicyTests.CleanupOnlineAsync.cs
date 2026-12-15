@@ -13,8 +13,8 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         List<GraphAdjacencyTableRole> calls = [];
 
         // Act
-        var capturedException = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.CleanupOnlineAsync(
+        var capturedException = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.CleanupOnlineAsync(
                 new CleanupRows(calls, removed),
                 CancellationToken.None));
 

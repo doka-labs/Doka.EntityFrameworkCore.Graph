@@ -26,8 +26,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
     )
     {
         if (role.Length is 0 or > 16
-            || role.Any(character => !char.IsAsciiLetterOrDigit(character)
-                && character != '_'))
+            || role.Any(character => !char.IsAsciiLetterOrDigit(character) && character != '_'))
         {
             throw new InvalidOperationException("A temporary workspace requires a finite internal ASCII role.");
         }
@@ -128,10 +127,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
             try
             {
                 await _context
-                    .ExecuteCleanupAsync(
-                        _created[index].DropSql,
-                        null,
-                        cleanupCancellationToken)
+                    .ExecuteCleanupAsync(_created[index].DropSql, null, cleanupCancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception failure)

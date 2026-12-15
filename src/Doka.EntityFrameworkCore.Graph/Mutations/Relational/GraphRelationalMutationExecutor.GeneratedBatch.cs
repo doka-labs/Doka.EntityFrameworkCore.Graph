@@ -10,11 +10,12 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphMutationBinding<TGraphKey> binding,
         GraphRelationalMutationStore store
     )
-        where TGraphKey : notnull => binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
-            is GraphGeneratedCaptureStrategy.BundledReadback
-        && store.SupportsBundledGeneratedReadback
-        && GraphGeneratedBatchQualification.IsLocal(binding.HostBinding, binding.VersionPreconditions.Count)
-        && _active?.Direct is null;
+        where TGraphKey : notnull
+        => binding.Options.Algorithms?.MutationComparison?.GeneratedCapture is GraphGeneratedCaptureStrategy
+                .BundledReadback
+            && store.SupportsBundledGeneratedReadback
+            && GraphGeneratedBatchQualification.IsLocal(binding.HostBinding, binding.VersionPreconditions.Count)
+            && _active?.Direct is null;
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
@@ -120,23 +121,13 @@ internal abstract partial class GraphRelationalMutationExecutor
                 if (pending.Count == maximum)
                 {
                     count = checked(count
-                        + await FlushBundledAsync(
-                                store,
-                                request.Binding,
-                                outputs,
-                                pending,
-                                cancellationToken)
+                        + await FlushBundledAsync(store, request.Binding, outputs, pending, cancellationToken)
                             .ConfigureAwait(false));
                 }
             }
 
             count = checked(count
-                + await FlushBundledAsync(
-                        store,
-                        request.Binding,
-                        outputs,
-                        pending,
-                        cancellationToken)
+                + await FlushBundledAsync(store, request.Binding, outputs, pending, cancellationToken)
                     .ConfigureAwait(false));
 
             return count;
@@ -202,11 +193,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 }
 
                 var reference = await GraphRelationalMutationRows
-                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                        store,
-                        binding,
-                        original,
-                        cancellationToken)
+                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, original, cancellationToken)
                     .ConfigureAwait(false);
 
                 await store

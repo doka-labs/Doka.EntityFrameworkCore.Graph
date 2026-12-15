@@ -34,44 +34,32 @@ public sealed partial class GraphWorksetConventionParityTests
         var host = model.FindEntityType(typeof(GraphWorksetConventionTests.ConventionNode).FullName!)!;
         var node = model.FindEntityType(workset.NodeEntityName)!;
         var graphConverter = Assert.IsType<ValueConverter>(
-            host
-                .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.GraphId))!
-                .GetTypeMapping()
+            host.FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.GraphId))!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 
         var nodeConverter = Assert.IsType<ValueConverter>(
-            host
-                .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Id))!
-                .GetTypeMapping()
+            host.FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Id))!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 
         var booleanConverter = Assert.IsType<ValueConverter>(
-            host
-                .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Enabled))!
-                .GetTypeMapping()
+            host.FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Enabled))!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 
         var guidConverter = Assert.IsType<ValueConverter>(
-            host
-                .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.HostToken))!
-                .GetTypeMapping()
+            host.FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.HostToken))!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 
         var graphAddressConverter = Assert.IsType<ValueConverter>(
-            node
-                .FindProperty("G0")!
-                .GetTypeMapping()
+            node.FindProperty("G0")!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 
         var nodeAddressConverter = Assert.IsType<ValueConverter>(
-            node
-                .FindProperty("K0")!
-                .GetTypeMapping()
+            node.FindProperty("K0")!.GetTypeMapping()
                 .Converter,
             exactMatch: false);
 

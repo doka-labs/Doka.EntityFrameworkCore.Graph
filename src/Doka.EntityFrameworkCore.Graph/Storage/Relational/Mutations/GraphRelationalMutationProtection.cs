@@ -58,15 +58,11 @@ internal static class GraphRelationalMutationProtection
 
         for (var index = 0; index < locator.Count; index++)
         {
-            values[index] = Expression.Convert(
-                GraphRelationalProjection.Property(row, locator[index]),
-                typeof(object));
+            values[index] = Expression.Convert(GraphRelationalProjection.Property(row, locator[index]), typeof(object));
         }
 
         return GraphRelationalSourceQuery
-            .Select<object[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), values), row))
+            .Select<object[]>(root, Expression.Lambda(Expression.NewArrayInit(typeof(object), values), row))
             .CreateDbCommand();
     }
 }

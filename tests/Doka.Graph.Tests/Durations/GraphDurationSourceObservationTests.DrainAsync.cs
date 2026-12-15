@@ -81,12 +81,11 @@ public sealed partial class GraphDurationSourceObservationTests
         GraphDurationContribution[]? rows = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            rows = (await DrainAsync(
-                source,
-                new GraphTickRange(start, start + 1),
-                execution,
-                cancellationToken: TestContext.Current.CancellationToken)).Rows);
+        var error = await Record.ExceptionAsync(async () => rows = (await DrainAsync(
+            source,
+            new GraphTickRange(start, start + 1),
+            execution,
+            cancellationToken: TestContext.Current.CancellationToken)).Rows);
 
         var final = observations.Capture();
 

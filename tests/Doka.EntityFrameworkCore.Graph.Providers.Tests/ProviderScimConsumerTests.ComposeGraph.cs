@@ -12,8 +12,9 @@ public sealed partial class ProviderScimConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken, includeIndependentSubjects: true);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var pairs = host
             .Graph<ScimMembershipGraph>()

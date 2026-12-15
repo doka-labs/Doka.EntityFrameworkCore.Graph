@@ -73,8 +73,7 @@ internal sealed class JourneyLiteralDurations : IGraphDurationContributionSource
 
                     if (!contribution.Domain.Overlaps(_demand))
                     {
-                        _omittedFuture |= contribution.Domain.EndExclusive is not { } end
-                            || end > _demand.EndExclusive;
+                        _omittedFuture |= contribution.Domain.EndExclusive is not { } end || end > _demand.EndExclusive;
 
                         continue;
                     }

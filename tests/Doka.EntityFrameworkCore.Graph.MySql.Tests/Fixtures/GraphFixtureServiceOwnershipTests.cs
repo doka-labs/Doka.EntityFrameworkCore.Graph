@@ -130,8 +130,8 @@ public sealed class GraphFixtureServiceOwnershipTests
             options,
             false,
             true,
-            configureServices: static services =>
-                services.Replace(ServiceDescriptor.Singleton<IModelCacheKeyFactory, AlternateCacheKeyFactory>()));
+            configureServices: static services
+                => services.Replace(ServiceDescriptor.Singleton<IModelCacheKeyFactory, AlternateCacheKeyFactory>()));
 
         var configuredInterceptors = options.Options.FindExtension<CoreOptionsExtension>()!.Interceptors!.ToArray();
         var observer = new ScopedObserver();

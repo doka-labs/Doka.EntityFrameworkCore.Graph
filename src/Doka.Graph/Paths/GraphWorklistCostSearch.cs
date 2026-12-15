@@ -211,9 +211,7 @@ internal static class GraphWorklistCostSearch
         where TExact : struct
         where TArithmetic : struct, IGraphCostArithmetic<TCost, TExact>
     {
-        var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
-            in projection,
-            false);
+        var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(in projection, false);
 
         if (state.ClosesNegativeCycle(parent, projection.Structural.Neighbor, cost))
         {

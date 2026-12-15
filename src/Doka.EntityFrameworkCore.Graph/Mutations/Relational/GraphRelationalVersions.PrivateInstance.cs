@@ -28,8 +28,7 @@ internal static partial class GraphRelationalVersions
                     .ConfigureAwait(false);
 
                 if (current is not null
-                    || store.Binding.Descriptor.Sources.All(source =>
-                        source.Kind is not GraphSourceKind.Instance))
+                    || store.Binding.Descriptor.Sources.All(source => source.Kind is not GraphSourceKind.Instance))
                 {
                     throw Invalid("An ordinary mutation cannot initialize a missing private instance proof.");
                 }
@@ -173,8 +172,7 @@ internal static partial class GraphRelationalVersions
                 case GraphPrivateProofSchema.EndpointOrigin endpoint:
                     var canonical = await store
                         .ReadKeyAsync(
-                            owner
-                            ?? throw Invalid("A private endpoint coordinate has no protected owner."),
+                            owner ?? throw Invalid("A private endpoint coordinate has no protected owner."),
                             endpoint.Key,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -215,13 +213,7 @@ internal static partial class GraphRelationalVersions
             }
 
             await foreach (var row in store
-                .ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    null,
-                    cancellationToken,
-                    maximumRows: 1)
+                .ReadRowsAsync(source, null, null, null, cancellationToken, maximumRows: 1)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

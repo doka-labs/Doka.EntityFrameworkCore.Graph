@@ -24,8 +24,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 relation.Tables.CapturingForWrite = true;
                 var roots = new Dictionary<GraphSourceDescriptor, IQueryable>();
 
-                foreach (var mapped in request.Binding.Descriptor.Sources.Where(mapped => mapped.Kind is
-                        GraphSourceKind.Instance
+                foreach (var mapped in request.Binding.Descriptor.Sources.Where(mapped
+                    => mapped.Kind is GraphSourceKind.Instance
                         or GraphSourceKind.Node
                         or GraphSourceKind.HostNode
                         or GraphSourceKind.Edge
@@ -127,10 +127,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             _session.Execution);
 
         using var address = position is null
-            ? MySqlGraphAddressQuery.Bind(
-                _session,
-                source,
-                _currentRoots.FirstOrDefault(root => root.IsSource(source)))
+            ? MySqlGraphAddressQuery.Bind(_session, source, _currentRoots.FirstOrDefault(root => root.IsSource(source)))
             : null;
 
         var row = projection.Parameters[0];
@@ -182,11 +179,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             }
 
             using var rows = await MySqlGraphRows<object?[]>
-                .ReadAsync(
-                    page,
-                    _session.Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(page, _session.Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             _session.Validate(cancellationToken);
@@ -276,22 +269,17 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             : (Expression)row;
 
         var sequence = joined
-            ? MySqlGraphProjection.Property(
-                Expression.Property(row, "Current"),
-                RowMetadata.FindProperty("Sequence")!)
+            ? MySqlGraphProjection.Property(Expression.Property(row, "Current"), RowMetadata.FindProperty("Sequence")!)
             : Expression.Constant(0L);
 
         var nativePosition = new[] { sequence }
             .Concat(
-                locator.Select(property =>
-                    MySqlGraphBinaryProjection.Wrap(
-                        MySqlGraphProjection.Property(sourceRow, property),
-                        property.GetRelationalTypeMapping())))
+                locator.Select(property => MySqlGraphBinaryProjection.Wrap(
+                    MySqlGraphProjection.Property(sourceRow, property),
+                    property.GetRelationalTypeMapping())))
             .Select(value => Expression.Convert(value, typeof(object)));
 
-        return Expression.Lambda(
-            Expression.NewArrayInit(typeof(object), payload.Concat(nativePosition)),
-            row);
+        return Expression.Lambda(Expression.NewArrayInit(typeof(object), payload.Concat(nativePosition)), row);
     }
 
     /// <summary>Bounds the next batch by the remaining transition and retained-record budgets.</summary>
@@ -349,8 +337,9 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         if (position is null
             && address is null)
         {
-            var supportsLongOffset = _session.Context.GetService<IQueryCompilationContextFactory>()
-                is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
+            var supportsLongOffset =
+                _session.Context.GetService<IQueryCompilationContextFactory>() is
+                    MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 
             page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(page, offset, supportsLongOffset);
         }

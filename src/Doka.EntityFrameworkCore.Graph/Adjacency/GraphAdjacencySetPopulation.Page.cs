@@ -65,8 +65,7 @@ internal sealed partial class GraphAdjacencySetPopulation
     )
     {
         var metadata = Metadata(role);
-        var keys = metadata.FindPrimaryKey()!.Properties
-            .Select(property => Column(metadata, property, "dg_stored"));
+        var keys = metadata.FindPrimaryKey()!.Properties.Select(property => Column(metadata, property, "dg_stored"));
 
         // WHY: The native primary key fixes one expected row per selected original. Matching all columns
         // rejects an AFTER trigger that kept the locator but changed the orientation or a witness.

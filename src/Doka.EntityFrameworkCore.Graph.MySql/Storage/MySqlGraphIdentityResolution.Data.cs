@@ -111,9 +111,7 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
 
                     related = Expression.AndAlso(related, MySqlGraphProjection.Apply(predicate.Predicate, target));
                     condition = MySqlGraphSourceQuery.Any(
-                        MySqlGraphSourceQuery.Root(
-                            _context,
-                            navigation.TargetEntityType),
+                        MySqlGraphSourceQuery.Root(_context, navigation.TargetEntityType),
                         Expression.Lambda(related, target));
                 }
                 else
@@ -158,8 +156,7 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
 
             if (path.Count > 0)
             {
-                result[prefix + "." + string.Join(".", path)] =
-                    MySqlGraphProjection.Component(key, index, row);
+                result[prefix + "." + string.Join(".", path)] = MySqlGraphProjection.Component(key, index, row);
             }
         }
 

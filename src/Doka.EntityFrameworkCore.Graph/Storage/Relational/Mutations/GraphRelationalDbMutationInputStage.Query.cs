@@ -204,8 +204,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         Validate(cancellationToken);
 
         if ((uint)columnOrdinal >= (uint)_columns.Count
-            || _columns[columnOrdinal].Mapping.ClrType
-            != typeof(TCorrelation)
+            || _columns[columnOrdinal].Mapping.ClrType != typeof(TCorrelation)
             || _reading)
         {
             throw Invalid("A correlation relation requires its exact requested typed staging column.");

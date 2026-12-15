@@ -3,8 +3,8 @@ namespace Doka.Graph;
 /// <summary>
 /// Owns bounded weighted rows using the same reservation and lifetime authority as structural batches.
 /// </summary>
-internal sealed class GraphCostEdgeBatch<TNodeKey, TEdgeKey, TCost>
-    : GraphProjectionBatch<GraphCostArc<TNodeKey, TEdgeKey, TCost>>
+internal sealed class
+    GraphCostEdgeBatch<TNodeKey, TEdgeKey, TCost> : GraphProjectionBatch<GraphCostArc<TNodeKey, TEdgeKey, TCost>>
     where TNodeKey : notnull
     where TEdgeKey : notnull
     where TCost : struct

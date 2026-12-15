@@ -7,8 +7,7 @@ internal sealed record MariaDbTarget(
     string Image
 )
 {
-    private static readonly ReadOnlyDictionary<string, MariaDbTarget> s_catalog =
-        ReadCatalog();
+    private static readonly ReadOnlyDictionary<string, MariaDbTarget> s_catalog = ReadCatalog();
 
     internal Version ServerVersion => System.Version.Parse(Version);
     internal bool IsMariaDb => Alias.StartsWith("mariadb", StringComparison.Ordinal);

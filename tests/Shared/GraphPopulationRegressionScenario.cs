@@ -142,9 +142,7 @@ internal static class GraphPopulationRegressionScenario
             .GetEntityTypes()
             .Single(entity => entity.GetTableName() == "ScaleAdjMultiArc");
 
-        var store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()!,
-            metadata.GetSchema());
+        var store = StoreObjectIdentifier.Table(metadata.GetTableName()!, metadata.GetSchema());
 
         var sql = host.GetService<ISqlGenerationHelper>();
         var address = sql.DelimitIdentifier(store.Name, store.Schema);
@@ -214,9 +212,7 @@ internal static class GraphPopulationRegressionScenario
             .GetEntityTypes()
             .Single(entity => entity.GetTableName() == "ScaleAdjScope");
 
-        var store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()!,
-            metadata.GetSchema());
+        var store = StoreObjectIdentifier.Table(metadata.GetTableName()!, metadata.GetSchema());
 
         var sql = host.GetService<ISqlGenerationHelper>();
         await using var command = host

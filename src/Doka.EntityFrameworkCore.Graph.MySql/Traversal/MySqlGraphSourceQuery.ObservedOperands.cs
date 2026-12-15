@@ -49,8 +49,8 @@ internal static partial class MySqlGraphSourceQuery
                     .Source
                     .Metadata
                     .GetProperties()
-                    .SingleOrDefault(candidate =>
-                        SameMember(candidate.PropertyInfo, node.Member)
+                    .SingleOrDefault(candidate
+                        => SameMember(candidate.PropertyInfo, node.Member)
                         || SameMember(candidate.FieldInfo, node.Member));
 
                 return property is null

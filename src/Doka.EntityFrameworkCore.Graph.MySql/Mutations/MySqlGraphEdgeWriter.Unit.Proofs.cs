@@ -81,8 +81,8 @@ internal static partial class MySqlGraphEdgeWriter
             CancellationToken cancellationToken
         )
         {
-            var instance = OperationBinding.VersionPreconditions
-                .FirstOrDefault(state => state.Role is GraphVersionRole.Instance);
+            var instance =
+                OperationBinding.VersionPreconditions.FirstOrDefault(state => state.Role is GraphVersionRole.Instance);
 
             if (instance is null)
             {
@@ -186,10 +186,7 @@ internal static partial class MySqlGraphEdgeWriter
 
                     if (!await requested
                             .Version
-                            .ContainsOwnerAsync(
-                                protection.Frame,
-                                observation.Progress.VersionOwner,
-                                cancellationToken)
+                            .ContainsOwnerAsync(protection.Frame, observation.Progress.VersionOwner, cancellationToken)
                             .ConfigureAwait(false)
                         || !await requested
                             .Incarnation

@@ -273,8 +273,7 @@ internal sealed partial class GraphHostProofModelIndex
             Array.AsReadOnly(
                 Definitions
                     .OrderBy(
-                        definition =>
-                            GraphCompiledModelBindings.TypeToken(definition.AccessType),
+                        definition => GraphCompiledModelBindings.TypeToken(definition.AccessType),
                         StringComparer.Ordinal)
 
                     // WHY: Keep this eager materialization explicit instead of using a spread.

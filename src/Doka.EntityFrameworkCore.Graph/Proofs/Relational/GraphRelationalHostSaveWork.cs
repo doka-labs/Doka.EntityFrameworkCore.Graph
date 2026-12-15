@@ -38,9 +38,8 @@ internal sealed partial class GraphRelationalHostSaveWork : IAsyncDisposable, IG
         _transition = new GraphHostAdjacencyTransition();
         _views = [];
         _effects = [];
-        _domains =
-            new Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphHostMutationPlan.DomainSnapshot>>(
-                ReferenceEqualityComparer.Instance);
+        _domains = new Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphHostMutationPlan.DomainSnapshot>>(
+            ReferenceEqualityComparer.Instance);
     }
 
     public async ValueTask DisposeAsync()

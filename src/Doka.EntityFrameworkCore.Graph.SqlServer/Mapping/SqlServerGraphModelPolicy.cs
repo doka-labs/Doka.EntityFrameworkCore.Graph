@@ -2,14 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Qualifies SQL Server model facts without changing primary-provider graph contracts.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed class SqlServerGraphModelPolicy
-    : GraphRelationalModelPolicy
+internal sealed class SqlServerGraphModelPolicy : GraphRelationalModelPolicy
 {
     public SqlServerGraphModelPolicy(
         IRelationalTypeMappingSource mappings,
         ISqlGenerationHelper sql
-    )
-        : base(mappings, sql) { }
+    ) : base(mappings, sql) { }
 
     /// <inheritdoc />
     protected override GraphRelationalWorkspaceDialect WorkspaceDialect => SqlServerGraphWorkspaceDialect.Instance;
@@ -42,11 +40,9 @@ internal sealed class SqlServerGraphModelPolicy
     {
         var literal = base.SqlLiteral(mapping, value);
 
-        return value is string text
-            && text.Any(character => character > '\u007F')
-            && literal.StartsWith('\'')
-                ? "N" + literal
-                : literal;
+        return value is string text && text.Any(character => character > '\u007F') && literal.StartsWith('\'')
+            ? "N" + literal
+            : literal;
     }
 
     /// <inheritdoc />
@@ -63,8 +59,7 @@ internal sealed class SqlServerGraphModelPolicy
             || !StringComparer.OrdinalIgnoreCase.Equals(mapping.StoreTypeNameBase, "datetime2"))
         {
             throw Unsupported(
-                "Graph instants require SQL Server datetime2 precision six/seven "
-                + "or an exact ticks codec.");
+                "Graph instants require SQL Server datetime2 precision six/seven " + "or an exact ticks codec.");
         }
 
         return mapping.Precision switch
@@ -84,8 +79,10 @@ internal sealed class SqlServerGraphModelPolicy
 
         return storeBase switch
         {
-            "varchar" or "nvarchar" or "varbinary" =>
-                GraphRelationalMappingFamily.JoinSized(mappings, storeBase, $$"""{{storeBase}}(max)"""),
+            "varchar" or "nvarchar" or "varbinary" => GraphRelationalMappingFamily.JoinSized(
+                mappings,
+                storeBase,
+                $$"""{{storeBase}}(max)"""),
             "decimal" or "numeric" => GraphRelationalMappingFamily.JoinDecimal(mappings, storeBase, 38),
             _ => GraphRelationalMappingFamily.RequireIdenticalStoreTypes(mappings),
         };

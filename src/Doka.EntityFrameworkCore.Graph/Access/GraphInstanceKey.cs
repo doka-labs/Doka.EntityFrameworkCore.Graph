@@ -26,9 +26,7 @@ internal abstract class GraphInstanceKey : GraphKeyValue
         RequireType(graphKeyType, value);
 
         return s_factories
-            .GetValue(
-                graphKeyType,
-                static type => CreateFactory<GraphInstanceKey>(typeof(GraphInstanceKey<>), type))
+            .GetValue(graphKeyType, static type => CreateFactory<GraphInstanceKey>(typeof(GraphInstanceKey<>), type))
             .Invoke(value);
     }
 

@@ -24,17 +24,15 @@ internal static partial class MySqlGraphNodeWriter
                 GraphEdgeMutationOperation.Ensure,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect(
-                binding,
-                requireOriginalSource: false));
+            MySqlGraphEdgeWriter.Inspect(binding, requireOriginalSource: false));
 
         if (dataName is not null
             && (operation is not GraphNodeMutationOperation.Ensure
-                || binding.Descriptor.Sources.All(source => !(source.Kind is GraphSourceKind.Node
-                        or GraphSourceKind.HostNode
-                    && source.Roles.Any(role => role.Kind is GraphRoleKind.DataAssignment
-                        && role.Name == dataName
-                        && role.ValueType == dataType)))))
+                || binding.Descriptor.Sources.All(source
+                    => !(source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
+                        && source.Roles.Any(role => role.Kind is GraphRoleKind.DataAssignment
+                            && role.Name == dataName
+                            && role.ValueType == dataType)))))
         {
             return GraphQueryQualification.Combine(
                 support,
@@ -43,8 +41,8 @@ internal static partial class MySqlGraphNodeWriter
                     [new GraphSupportRequirement("MappedNodeDataRequired")]));
         }
 
-        if (binding.Descriptor.Sources.All(source =>
-            source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
+        if (binding.Descriptor.Sources.All(source
+            => source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
         {
             return GraphQueryQualification.Combine(
                 support,
@@ -66,17 +64,10 @@ internal static partial class MySqlGraphNodeWriter
         where TEdgeKey : notnull
     {
         GraphQueryQualification.EnsureExecutable(
-            Inspect<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                request.Operation,
-                input?.Name,
-                input?.DataType));
+            Inspect<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, request.Operation, input?.Name, input?.DataType));
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                input,
-                cancellationToken),
+            new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(request, input, cancellationToken),
             cancellationToken);
     }
 
@@ -89,16 +80,10 @@ internal static partial class MySqlGraphNodeWriter
         where TEdgeKey : notnull
     {
         GraphQueryQualification.EnsureExecutable(
-            Inspect<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                request.Operation,
-                null,
-                null));
+            Inspect<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, request.Operation, null, null));
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                cancellationToken),
+            new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(request, cancellationToken),
             cancellationToken);
     }
 }

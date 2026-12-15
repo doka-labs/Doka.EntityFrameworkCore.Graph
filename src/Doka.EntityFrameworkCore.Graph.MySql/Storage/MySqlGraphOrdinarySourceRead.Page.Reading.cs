@@ -89,8 +89,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
                     query.RequireDependency();
                     query.RequireSourceColumns();
                     var native = dispatched.NativeReader
-                        ?? throw Unqualified(
-                            "The ordinary source requires its genuine original native reader.");
+                        ?? throw Unqualified("The ordinary source requires its genuine original native reader.");
 
                     original = native;
                     ValidateLayout(query, native);

@@ -99,8 +99,7 @@ internal sealed partial class GraphRelationalHostSourceBefore : IAsyncDisposable
         fields.Add(new GraphRelationalMutationInputColumn("valid", integer, null, null));
         var locator = GraphRelationalSourceQuery
             .Locator(source)
-            .Select(property =>
-                (ColumnOrdinal: Position(properties, property), Property: property))
+            .Select(property => (ColumnOrdinal: Position(properties, property), Property: property))
             .ToArray();
 
         var stage = await store
@@ -184,9 +183,7 @@ internal sealed partial class GraphRelationalHostSourceBefore : IAsyncDisposable
                 cells[component] = fields.Count;
                 fields.Add(
                     new GraphRelationalMutationInputColumn(
-                        "key"
-                        + fields.Count
-                            .ToString(CultureInfo.InvariantCulture),
+                        "key" + fields.Count.ToString(CultureInfo.InvariantCulture),
                         part.NativeMapping
                         ?? throw Invalid("A captured canonical coordinate lost its declared native mapping."),
                         null,

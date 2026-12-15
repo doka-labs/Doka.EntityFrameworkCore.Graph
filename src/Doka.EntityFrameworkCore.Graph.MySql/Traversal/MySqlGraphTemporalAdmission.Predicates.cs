@@ -21,8 +21,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         var root = _tables.Root(
             edge
                 ? _edges
-                : _nodes
-                ?? throw new InvalidOperationException("Restricted nodes have no admission table."));
+                : _nodes ?? throw new InvalidOperationException("Restricted nodes have no admission table."));
 
         var admitted = Expression.Parameter(root.ElementType, "temporallyAdmitted");
         Expression predicate;
@@ -50,9 +49,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                 MySqlGraphProjection.Equal(kind, Field(admitted, "Kind")),
                 Expression.OrElse(
                     forward,
-                    Expression.AndAlso(
-                        Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected)),
-                        reverse)));
+                    Expression.AndAlso(Expression.Equal(kind, Expression.Constant(EdgeKind.Undirected)), reverse)));
         }
 
         return MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, admitted));
@@ -95,11 +92,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         Expression Business(
             GraphKeyDescriptor endpoint,
             bool restricted
-        ) => _source.Identity.Endpoint(
-                endpoint,
-                row,
-                false,
-                source => _restricted.Contains(source) == restricted)
+        ) => _source.Identity.Endpoint(endpoint, row, false, source => _restricted.Contains(source) == restricted)
             .Admitted;
     }
 
@@ -120,11 +113,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
                 equal,
                 MySqlGraphProjection.Equal(
                     MySqlGraphProjection.Component(component, row),
-                    Field(
-                        admitted,
-                        prefix
-                        + index
-                            .ToString(CultureInfo.InvariantCulture))));
+                    Field(admitted, prefix + index.ToString(CultureInfo.InvariantCulture))));
         }
 
         return equal;
@@ -160,8 +149,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         string prefix
     ) => key
         .Components
-        .Select((_, index) =>
-            prefix + index.ToString(CultureInfo.InvariantCulture))
+        .Select((_, index) => prefix + index.ToString(CultureInfo.InvariantCulture))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression

@@ -48,8 +48,7 @@ internal sealed class GraphHostReadDomainBinding
     internal IReadOnlyList<GraphSourceDescriptor> SourceScope { get; }
 
     /// <summary>Requires native parent-domain resolution when this variable source has no own scope column.</summary>
-    internal bool RequiresOwnerResolution => Source is { GraphKey: null }
-        && Definition.FixedInstanceKey is null;
+    internal bool RequiresOwnerResolution => Source is { GraphKey: null } && Definition.FixedInstanceKey is null;
 
     /// <summary>Gets only this binding's consumed write slots, projected to the actual entry's aliases.</summary>
     internal IReadOnlyList<IProperty> SelectedWriteProperties { get; }

@@ -195,8 +195,7 @@ public sealed partial class GraphHostProofModelIndexTests
 
         Assert.Contains(
             descriptor.NativeFacts!.Properties,
-            property => property.EntityName == nodeType.Name
-                && property.PropertyName == nameof(ProofNode.StorageId));
+            property => property.EntityName == nodeType.Name && property.PropertyName == nameof(ProofNode.StorageId));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -234,8 +233,7 @@ public sealed partial class GraphHostProofModelIndexTests
                 Assert.Contains(property, selected);
                 Assert.Contains(
                     definition.NativeFacts!.Properties,
-                    fact => fact.EntityName == property.DeclaringType.Name
-                        && fact.PropertyName == property.Name);
+                    fact => fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
             });
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -307,8 +305,7 @@ public sealed partial class GraphHostProofModelIndexTests
             model
                 .Entity<ProofNode>()
                 .Property(row => row.StorageId)
-                .HasConversion(
-                    new ValueConverter<long, long>(value => value + probe.Context.TenantId, value => value));
+                .HasConversion(new ValueConverter<long, long>(value => value + probe.Context.TenantId, value => value));
         });
 
         // Act

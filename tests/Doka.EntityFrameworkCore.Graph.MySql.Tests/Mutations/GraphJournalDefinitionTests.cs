@@ -43,9 +43,8 @@ public sealed class GraphJournalDefinitionTests
         Assert.StartsWith("BEGIN NOT ATOMIC", definition.InstallSql[0]);
         Assert.Equal(
             definition.InstallSql,
-            builder.Operations.Select(operation =>
-                Assert.IsType<SqlOperation>(operation)
-                    .Sql));
+            builder.Operations.Select(operation => Assert.IsType<SqlOperation>(operation)
+                .Sql));
     }
 
     [Fact]

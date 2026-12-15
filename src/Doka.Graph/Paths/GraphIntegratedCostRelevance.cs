@@ -1,8 +1,8 @@
 namespace Doka.Graph;
 
 /// <summary>Proves target relevance only for encountered nodes, without a compulsory whole-graph prepass.</summary>
-internal sealed class GraphIntegratedCostRelevance<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphCostRelevance<TNodeKey>, IDisposable
+internal sealed class GraphIntegratedCostRelevance<TGraphKey, TNodeKey, TEdgeKey> : IGraphCostRelevance<TNodeKey>,
+    IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

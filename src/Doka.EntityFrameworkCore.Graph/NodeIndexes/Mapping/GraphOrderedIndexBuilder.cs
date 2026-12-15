@@ -4,8 +4,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TEntity">The existing mapped node source.</typeparam>
 /// <typeparam name="TSortKey">The complete typed sort-key value.</typeparam>
 [PublicAPI]
-public sealed class GraphOrderedIndexBuilder<TEntity, TSortKey>
-    : GraphNodeIndexBuilder<GraphOrderedIndexBuilder<TEntity, TSortKey>, TEntity>
+public sealed class
+    GraphOrderedIndexBuilder<TEntity, TSortKey> : GraphNodeIndexBuilder<GraphOrderedIndexBuilder<TEntity, TSortKey>,
+    TEntity>
     where TEntity : class
 {
     internal GraphOrderedIndexBuilder(

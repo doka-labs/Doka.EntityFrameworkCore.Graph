@@ -137,8 +137,7 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
         root.ValidateOwner(Frame, source, GraphKey, this);
 
-        var address = _hostOriginalAddresses?.GetValueOrDefault(row)
-            ?? _originalAddresses?.GetValueOrDefault(source);
+        var address = _hostOriginalAddresses?.GetValueOrDefault(row) ?? _originalAddresses?.GetValueOrDefault(source);
 
         if (address is null)
         {
@@ -177,12 +176,7 @@ internal sealed partial class MySqlGraphWriteProtection
         try
         {
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    Frame.Lease,
-                    Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(Frame.Lease, Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!await reader

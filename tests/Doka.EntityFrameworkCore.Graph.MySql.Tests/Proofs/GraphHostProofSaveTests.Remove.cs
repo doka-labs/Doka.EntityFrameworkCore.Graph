@@ -33,9 +33,7 @@ public sealed partial class GraphHostProofSaveTests
         // Act
         context.Remove(rule);
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
-        var first = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var first = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         context.Add(
             new NativeAccessRule
@@ -46,9 +44,7 @@ public sealed partial class GraphHostProofSaveTests
             });
 
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
-        var second = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var second = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var participates = await context
             .Graph<GraphHostSaveTestModel.Graph>()

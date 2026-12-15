@@ -11,19 +11,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
-            Binding,
-            source,
-            null,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
-                GraphValue.Specified(row.Input.Key),
-                row.Input.Structure,
-                row.Data,
-                0),
-            Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
+                Binding,
+                source,
+                null,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
+                    GraphValue.Specified(row.Input.Key),
+                    row.Input.Structure,
+                    row.Data,
+                    0),
+                Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -37,19 +38,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
-            Binding,
-            null,
-            source,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
-                GraphValue.Specified(row.Input.Key),
-                row.Input.Structure,
-                row.Data,
-                0),
-            Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
+                Binding,
+                null,
+                source,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
+                    GraphValue.Specified(row.Input.Key),
+                    row.Input.Structure,
+                    row.Data,
+                    0),
+                Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -63,19 +65,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
-            Binding,
-            null,
-            null,
-            source,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
-                GraphValue.Specified(row.Input.Key),
-                row.Input.Structure,
-                row.Data,
-                0),
-            Mapping,
-            true);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                GraphDataInput<NamedEdgeInput<TNodeKey, TEdgeKey>, TData>, TData, int>(
+                Binding,
+                null,
+                null,
+                source,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(
+                    GraphValue.Specified(row.Input.Key),
+                    row.Input.Structure,
+                    row.Data,
+                    0),
+                Mapping,
+                true);
 
         return GraphBulkOperations.Named(request);
     }
@@ -89,15 +92,15 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
-            Binding,
-            source,
-            null,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                Binding,
+                source,
+                null,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Create(request);
     }
@@ -111,15 +114,15 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
-            Binding,
-            null,
-            source,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                Binding,
+                null,
+                source,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Create(request);
     }
@@ -133,15 +136,15 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
-            Binding,
-            null,
-            null,
-            source,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, GraphDataInput<EdgeInput<TNodeKey>, TData>, TData, int>(
+                Binding,
+                null,
+                null,
+                source,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, int>(default, row.Input, row.Data, 0),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Create(request);
     }
@@ -157,19 +160,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
-            Binding,
-            source,
-            null,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
-                default,
-                row.Input.Input,
-                row.Input.Data,
-                row.Correlation),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
+                Binding,
+                source,
+                null,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
+                    default,
+                    row.Input.Input,
+                    row.Input.Data,
+                    row.Correlation),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Created(request);
     }
@@ -185,19 +189,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
-            Binding,
-            null,
-            source,
-            null,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
-                default,
-                row.Input.Input,
-                row.Input.Data,
-                row.Correlation),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
+                Binding,
+                null,
+                source,
+                null,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
+                    default,
+                    row.Input.Input,
+                    row.Input.Data,
+                    row.Correlation),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Created(request);
     }
@@ -214,19 +219,20 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     {
         ArgumentNullException.ThrowIfNull(source);
         _writer.RequireNamed();
-        var request = new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
-            CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
-            Binding,
-            null,
-            null,
-            source,
-            row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
-                default,
-                row.Input.Input,
-                row.Input.Data,
-                row.Correlation),
-            Mapping,
-            false);
+        var request =
+            new GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey,
+                CorrelatedEdgeInput<GraphDataInput<EdgeInput<TNodeKey>, TData>, TCorrelation>, TData, TCorrelation>(
+                Binding,
+                null,
+                null,
+                source,
+                row => new GraphBulkInput<TNodeKey, TEdgeKey, TData, TCorrelation>(
+                    default,
+                    row.Input.Input,
+                    row.Input.Data,
+                    row.Correlation),
+                Mapping,
+                false);
 
         return GraphBulkOperations.Created(request);
     }

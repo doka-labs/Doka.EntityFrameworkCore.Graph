@@ -20,11 +20,11 @@ internal sealed partial class MySqlGraphWriteProtection
 
         private MySqlGraphMutationScope Frame => _owner.Frame;
 
-        private Dictionary<IEntityType, MySqlGraphMutationTable> Tables => _tables
-            ??= new Dictionary<IEntityType, MySqlGraphMutationTable>(ReferenceEqualityComparer.Instance);
+        private Dictionary<IEntityType, MySqlGraphMutationTable> Tables => _tables ??=
+            new Dictionary<IEntityType, MySqlGraphMutationTable>(ReferenceEqualityComparer.Instance);
 
-        private Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>> Selections => _requiredColumns
-            ??= new Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>>(ReferenceEqualityComparer.Instance);
+        private Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>> Selections => _requiredColumns ??=
+            new Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>>(ReferenceEqualityComparer.Instance);
 
         /// <summary>Retains only the declared source's guard selected before native acquisition.</summary>
         internal void RetainGuardedRead(

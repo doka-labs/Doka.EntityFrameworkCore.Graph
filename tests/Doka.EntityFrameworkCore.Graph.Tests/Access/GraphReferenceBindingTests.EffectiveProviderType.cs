@@ -18,10 +18,7 @@ public sealed partial class GraphReferenceBindingTests
             .Metadata;
 
         property.SetProviderValueComparer(
-            new ValueComparer<int>(
-                (left, right) => left == right,
-                value => value.GetHashCode(),
-                value => value));
+            new ValueComparer<int>((left, right) => left == right, value => value.GetHashCode(), value => value));
 
         // Act
         var provider = GraphKeyComparisonDescriptor.EffectiveProviderType(property);

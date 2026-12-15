@@ -42,9 +42,7 @@ public sealed partial class GraphSetLookupTests
         var creates = database
             .Probe
             .Commands
-            .Where(command => command.Sql.StartsWith(
-                    "CREATE TEMPORARY TABLE",
-                    StringComparison.Ordinal)
+            .Where(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal)
                 && command.Sql.Contains("`Direct`", StringComparison.Ordinal))
             .Select(command => command.Sql)
             .ToArray();
@@ -77,10 +75,7 @@ public sealed partial class GraphSetLookupTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                Configure(model, "composite", true);
-            },
+            model => { Configure(model, "composite", true); },
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -134,16 +129,12 @@ public sealed partial class GraphSetLookupTests
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "INSERT INTO",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal)
                 && command.Sql.Contains("LookupResult", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);

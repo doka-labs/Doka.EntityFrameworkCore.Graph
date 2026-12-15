@@ -25,8 +25,7 @@ public sealed partial class GraphAdjacencySchemaTests
             .Adjacency!;
 
         var map = design.FindEntityType(
-            adjacency.Tables.Single(table =>
-                    table.Role is GraphAdjacencyTableRole.CompactOriginal)
+            adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.CompactOriginal)
                 .EntityName)!;
 
         var technical = new[] { "S0", "S1", "Generation", "Original" };
@@ -58,27 +57,24 @@ public sealed partial class GraphAdjacencySchemaTests
 
             Assert.DoesNotContain(
                 map.GetKeys(),
-                key =>
-                    key.Properties.Any(property => witness.Contains(property.Name)));
+                key => key.Properties.Any(property => witness.Contains(property.Name)));
         }
 
         Assert.Contains(
             map.GetKeys(),
-            key =>
-                key
-                    .Properties
-                    .Select(property => property.Name)
-                    .SequenceEqual(technical));
+            key => key
+                .Properties
+                .Select(property => property.Name)
+                .SequenceEqual(technical));
 
         Assert.All(technical, name => Assert.False(map.FindProperty(name)!.IsNullable));
         Assert.Contains(
             map.GetReferencingForeignKeys(),
-            key =>
-                key
-                    .PrincipalKey
-                    .Properties
-                    .Select(property => property.Name)
-                    .SequenceEqual(technical));
+            key => key
+                .PrincipalKey
+                .Properties
+                .Select(property => property.Name)
+                .SequenceEqual(technical));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

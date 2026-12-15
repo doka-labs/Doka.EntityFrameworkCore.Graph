@@ -92,11 +92,10 @@ public sealed partial class GraphFiniteColumnObservationTests
         using var observation = owned.Database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphNativeColumnFacts.ReadAsync(
-                session,
-                [new MySqlGraphNativeColumnFacts.Address(null, "FiniteValues", "Value")],
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphNativeColumnFacts.ReadAsync(
+            session,
+            [new MySqlGraphNativeColumnFacts.Address(null, "FiniteValues", "Value")],
+            cancellationToken));
 
         var commands = owned.Database.Probe.Commands.ToArray();
 
@@ -187,9 +186,7 @@ public sealed partial class GraphFiniteColumnObservationTests
         Assert.Single(commands, command => IsFiniteObservation(command.Sql));
         Assert.Single(
             commands,
-            command => command.Sql.StartsWith(
-                    "SELECT SQL_NO_CACHE 1 FROM ",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("SELECT SQL_NO_CACHE 1 FROM ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("SELECT 1 FROM `FiniteValues` LIMIT 0", StringComparison.Ordinal));
 
         Assert.Equal(0, owned.Database.Probe.OpenReaders);

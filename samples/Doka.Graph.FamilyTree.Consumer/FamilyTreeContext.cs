@@ -7,8 +7,7 @@ public sealed class FamilyTreeContext : DbContext
     /// <param name="options">The Host's configured EF provider and Graph adapter options.</param>
     public FamilyTreeContext(
         DbContextOptions<FamilyTreeContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     /// <summary>Gets the authoritative family instances.</summary>
     public DbSet<Family> Families => Set<Family>();

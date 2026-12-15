@@ -75,10 +75,7 @@ public sealed class ProviderRegistrationTests
 
         // Assert
         Assert.Same(expected, failure);
-        Assert.DoesNotContain(
-            options.Options.Extensions,
-            extension =>
-                extension.Info.LogFragment == "using Graphs ");
+        Assert.DoesNotContain(options.Options.Extensions, extension => extension.Info.LogFragment == "using Graphs ");
     }
 
     /// <summary>Preserves the service profile across overlays and leaves failed callbacks unpublished.</summary>
@@ -223,8 +220,7 @@ public sealed class ProviderRegistrationTests
 
         var query = ProviderSeed
             .Scope(restricted)
-            .WithQueryOptions(
-                new GraphQueryOptions { MaxExaminedTransitions = 1_000 })
+            .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1_000 })
             .PathsBetween(1, 4);
 
         // Act
@@ -285,28 +281,25 @@ public sealed class ProviderRegistrationTests
             case "postgres":
                 options.UseNpgsql(
                     "Host=127.0.0.1;Database=offline;Username=offline",
-                    native =>
-                        configure(callback => callback is null
-                            ? native.UseGraphs()
-                            : native.UseGraphs(callback)));
+                    native => configure(callback => callback is null
+                        ? native.UseGraphs()
+                        : native.UseGraphs(callback)));
 
                 break;
             case "sqlite":
                 options.UseSqlite(
                     "Data Source=:memory:",
-                    native =>
-                        configure(callback => callback is null
-                            ? native.UseGraphs()
-                            : native.UseGraphs(callback)));
+                    native => configure(callback => callback is null
+                        ? native.UseGraphs()
+                        : native.UseGraphs(callback)));
 
                 break;
             case "sqlserver":
                 options.UseSqlServer(
                     "Server=127.0.0.1;Database=offline;Integrated Security=true",
-                    native =>
-                        configure(callback => callback is null
-                            ? native.UseGraphs()
-                            : native.UseGraphs(callback)));
+                    native => configure(callback => callback is null
+                        ? native.UseGraphs()
+                        : native.UseGraphs(callback)));
 
                 break;
             default:

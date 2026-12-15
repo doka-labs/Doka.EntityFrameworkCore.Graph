@@ -59,12 +59,7 @@ internal sealed partial class MySqlGraphWriteProtection
             if (witness.Columns is null)
             {
                 var columns = await MySqlGraphPhysicalReadBasis
-                        .ReadSourceColumnsAsync(
-                            Frame,
-                            _owner._binding,
-                            source,
-                            witness.Locator,
-                            cancellationToken)
+                        .ReadSourceColumnsAsync(Frame, _owner._binding, source, witness.Locator, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invariant("The source has no acquired native column facts.");
 

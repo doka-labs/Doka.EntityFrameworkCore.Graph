@@ -35,8 +35,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
             reader = dispatched.Reader;
             relation.RequireCurrent();
             var native = dispatched.NativeReader
-                ?? throw Unqualified(
-                    "The point relation requires its genuine original native sequence reader.");
+                ?? throw Unqualified("The point relation requires its genuine original native sequence reader.");
 
             original = native;
 
@@ -46,8 +45,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
 
             if (native.FieldCount != 1
                 || (carrier != typeof(long)
-                    && (carrier != typeof(int)
-                        || !StringComparer.Ordinal.Equals(native.GetDataTypeName(0), "INT")))
+                    && (carrier != typeof(int) || !StringComparer.Ordinal.Equals(native.GetDataTypeName(0), "INT")))
                 || !StringComparer.Ordinal.Equals(native.GetName(0), relation.SequenceName))
             {
                 throw Unqualified("The native point witness differs from its closed sequence layout.");
@@ -315,8 +313,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
 
         return StringComparer.Ordinal.Equals(reader.GetName(ordinal), name)
             && (type == typeof(long)
-                || (type == typeof(int)
-                    && StringComparer.Ordinal.Equals(reader.GetDataTypeName(ordinal), "INT")));
+                || (type == typeof(int) && StringComparer.Ordinal.Equals(reader.GetDataTypeName(ordinal), "INT")));
     }
 
     private static IProperty StageCarrier(
@@ -374,8 +371,8 @@ internal static partial class MySqlGraphOrdinarySourceRead
     private static bool BinaryGuid(
         MySqlGraphDirectQuery.Origin origin
     ) => origin.WireType == typeof(Guid)
-        && MySqlGraphIdentityFacts.ScalarTypeNameBase(origin.Property.GetRelationalTypeMapping())
-            is "binary" or "varbinary"
+        && MySqlGraphIdentityFacts.ScalarTypeNameBase(origin.Property.GetRelationalTypeMapping()) is "binary"
+            or "varbinary"
         && (origin.Property.GetRelationalTypeMapping()
                 .Converter?.ProviderClrType
             ?? origin.Property.GetRelationalTypeMapping()

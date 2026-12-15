@@ -96,13 +96,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .ConfigureAwait(false);
 
             var locator = await MySqlGraphNativeLocator
-                .QualifyAsync(
-                    _scope,
-                    _table,
-                    prefix,
-                    index,
-                    this,
-                    cancellationToken)
+                .QualifyAsync(_scope, _table, prefix, index, this, cancellationToken)
                 .ConfigureAwait(false);
 
             await EstablishCompletionAsync(cancellationToken)
@@ -175,9 +169,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         scope.RequirePendingProtectionRead(this);
 
         if (_consumed
-            || _completion is CompletionState.Completed
-                or CompletionState.LocatorCompleted
-                or CompletionState.Failed)
+            || _completion is CompletionState.Completed or CompletionState.LocatorCompleted or CompletionState.Failed)
         {
             throw Invariant("The actual native protection producer no longer owns pending table observation.");
         }

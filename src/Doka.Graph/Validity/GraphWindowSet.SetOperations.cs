@@ -38,8 +38,7 @@ public sealed partial class GraphWindowSet
             || right < other.Count)
         {
             if (right == other.Count
-                || (left < Count
-                    && CompareStarts(_windows[left].Start, other._windows[right].Start) <= 0))
+                || (left < Count && CompareStarts(_windows[left].Start, other._windows[right].Start) <= 0))
             {
                 AppendCanonical(result, ref count, _windows[left++]);
             }

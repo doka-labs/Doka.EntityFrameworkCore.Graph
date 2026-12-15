@@ -13,8 +13,7 @@ internal abstract partial class MySqlGraphCommandDiagnosticsForwarder
         CommandSource commandSource
     )
     {
-        using var observation = ExecutionObservation?.BeforeCreation(this, connection, null, commandId)
-            ?? default;
+        using var observation = ExecutionObservation?.BeforeCreation(this, connection, null, commandId) ?? default;
 
         BindCreation(commandId, null);
 
@@ -46,8 +45,7 @@ internal abstract partial class MySqlGraphCommandDiagnosticsForwarder
     )
     {
         var observer = ExecutionObservation;
-        using var observation = observer?.BeforeCreation(this, connection, command, commandId)
-            ?? default;
+        using var observation = observer?.BeforeCreation(this, connection, command, commandId) ?? default;
 
         var result = Inner.CommandCreated(
             connection,
@@ -94,8 +92,7 @@ internal abstract partial class MySqlGraphCommandDiagnosticsForwarder
     )
     {
         var observer = ExecutionObservation;
-        using var observation = observer?.BeforeCreation(this, connection, command, commandId)
-            ?? default;
+        using var observation = observer?.BeforeCreation(this, connection, command, commandId) ?? default;
 
         var result = command;
 

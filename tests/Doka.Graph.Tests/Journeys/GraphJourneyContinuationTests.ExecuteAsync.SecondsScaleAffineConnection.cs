@@ -190,22 +190,10 @@ public sealed partial class GraphJourneyContinuationTests
 
         // Act
         var expected = await Engine(reference, GraphJourneyReduction.None)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                direction,
-                s_bounded,
-                TestContext.Current.CancellationToken);
+            .ExecuteAsync("S", "T", request, direction, s_bounded, TestContext.Current.CancellationToken);
 
         var actual = await Engine(reduced)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                direction,
-                s_bounded,
-                TestContext.Current.CancellationToken);
+            .ExecuteAsync("S", "T", request, direction, s_bounded, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(expected.Exists);
@@ -271,19 +259,18 @@ public sealed partial class GraphJourneyContinuationTests
         ]);
 
         // Act
-        var error = await Assert.ThrowsAsync<GraphDurationException>(async () =>
-            await Engine(
-                    source,
-                    targetBound
-                        ? GraphJourneyReduction.R6
-                        : GraphJourneyReduction.R5)
-                .ExecuteAsync(
-                    "S",
-                    "T",
-                    Request(GraphJourneyObjective.EarliestArrival, 5, 10),
-                    options: s_bounded,
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Assert.ThrowsAsync<GraphDurationException>(async () => await Engine(
+                source,
+                targetBound
+                    ? GraphJourneyReduction.R6
+                    : GraphJourneyReduction.R5)
+            .ExecuteAsync(
+                "S",
+                "T",
+                Request(GraphJourneyObjective.EarliestArrival, 5, 10),
+                options: s_bounded,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(reason, error.DurationReason);
@@ -376,19 +363,18 @@ public sealed partial class GraphJourneyContinuationTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await Engine(
-                    source,
-                    targetBound
-                        ? GraphJourneyReduction.R6
-                        : GraphJourneyReduction.R5)
-                .ExecuteAsync(
-                    "S",
-                    "T",
-                    Request(GraphJourneyObjective.EarliestArrival, 5, 10),
-                    options: s_bounded,
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: operation.Token));
+        var error = await Record.ExceptionAsync(async () => await Engine(
+                source,
+                targetBound
+                    ? GraphJourneyReduction.R6
+                    : GraphJourneyReduction.R5)
+            .ExecuteAsync(
+                "S",
+                "T",
+                Request(GraphJourneyObjective.EarliestArrival, 5, 10),
+                options: s_bounded,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: operation.Token));
 
         // Assert
         if (cancel)

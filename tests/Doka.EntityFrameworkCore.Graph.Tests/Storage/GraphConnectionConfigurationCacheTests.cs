@@ -107,8 +107,9 @@ public sealed class GraphConnectionConfigurationCacheTests
         // Arrange
         await using var connection = new SqliteConnection();
         var calls = 0;
-        var cache = new GraphConnectionConfigurationCache<Projection>(text =>
-            new Projection(Interlocked.Increment(ref calls), text.Length));
+        var cache = new GraphConnectionConfigurationCache<Projection>(text => new Projection(
+            Interlocked.Increment(ref calls),
+            text.Length));
 
         var configuration = FreshConfiguration();
         var captures = new Task<Projection>[16];

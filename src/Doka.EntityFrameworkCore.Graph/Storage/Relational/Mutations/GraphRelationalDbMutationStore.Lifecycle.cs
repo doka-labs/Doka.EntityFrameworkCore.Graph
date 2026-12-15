@@ -85,13 +85,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             || (_nativeDomains is null && GraphRelationalNativeGraphDomains.Needs(source)))
         {
             _nativeDomains = await GraphRelationalNativeGraphDomains
-                .OpenAsync(
-                    _session,
-                    Binding.Descriptor,
-                    GraphKey,
-                    ReadPlatform,
-                    cancellationToken,
-                    source)
+                .OpenAsync(_session, Binding.Descriptor, GraphKey, ReadPlatform, cancellationToken, source)
                 .ConfigureAwait(false);
 
             _nativeDomainsInitialized = true;

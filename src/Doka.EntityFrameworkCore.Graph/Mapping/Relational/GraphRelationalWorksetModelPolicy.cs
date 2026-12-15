@@ -33,8 +33,8 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
             return conventionSet;
         }
 
-        var index = conventionSet.ModelFinalizingConventions.FindIndex(candidate =>
-            candidate is GraphModelCaptureConvention);
+        var index = conventionSet.ModelFinalizingConventions.FindIndex(candidate
+            => candidate is GraphModelCaptureConvention);
 
         if (index < 0)
         {
@@ -88,14 +88,12 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
 
                 foreach (var entity in model
                     .GetEntityTypes()
-                    .Where(entity =>
-                        entity.Name.StartsWith(prefix, StringComparison.Ordinal)))
+                    .Where(entity => entity.Name.StartsWith(prefix, StringComparison.Ordinal)))
                 {
                     foreach (var property in entity
                         .GetProperties()
-                        .Where(property =>
-                            property.FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
-                                ?.Value is true))
+                        .Where(property => property.FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
+                            ?.Value is true))
                     {
                         _policy.SealOperationalMapping(property);
                     }
@@ -169,8 +167,7 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
 
                 var facts = _policy
                     .CaptureProperty(source.EntityType, origin)
-                    .Single(fact =>
-                        fact.TableName == table.Name && fact.Schema == table.Schema);
+                    .Single(fact => fact.TableName == table.Name && fact.Schema == table.Schema);
 
                 property.SetCollation(facts.Collation);
             }

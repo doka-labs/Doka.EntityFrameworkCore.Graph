@@ -35,8 +35,7 @@ internal abstract class GraphRelationalSetStorage : IAsyncDisposable
     /// <summary>Projects the bound instance coordinates for full references as well as key-only selections.</summary>
     internal string ScopeColumnsSql() => string.Concat(
         GraphValues()
-            .Select((value, index) =>
-                $", {value} AS {Quote("G" + index.ToString(CultureInfo.InvariantCulture))}"));
+            .Select((value, index) => $", {value} AS {Quote("G" + index.ToString(CultureInfo.InvariantCulture))}"));
 
     internal abstract string RelationSql(
         string address

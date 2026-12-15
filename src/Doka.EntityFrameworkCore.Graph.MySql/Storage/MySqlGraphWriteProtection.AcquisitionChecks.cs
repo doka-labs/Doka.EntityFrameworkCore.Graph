@@ -77,8 +77,8 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             _ = MySqlGraphWriterSourceQuery.InspectShape(_binding, source);
 
-            if (Descriptor.HostReadProofs.Any(proof =>
-                proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
+            if (Descriptor.HostReadProofs.Any(proof
+                => proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
                 || ReferenceEquals(proof.OwnerSource, source)))
             {
                 return _sourceGuard;
@@ -185,10 +185,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         var state = await MySqlGraphRuntimeFacts
-            .ReadTransactionStateAsync(
-                scope.Lease,
-                scope.Execution,
-                cancellationToken)
+            .ReadTransactionStateAsync(scope.Lease, scope.Execution, cancellationToken)
             .ConfigureAwait(false);
 
         ValidateRangeState(scope, binding, state, cancellationToken);
@@ -403,8 +400,9 @@ internal sealed partial class MySqlGraphWriteProtection
             foreach (var endpoint in Endpoints(dependent))
             {
                 if (endpoint.PrincipalSourcePath is null
-                    || _canonicalPrincipals?.Any(read =>
-                        ReferenceEquals(read.Dependent, dependent) && ReferenceEquals(read.Endpoint, endpoint)) is true)
+                    || _canonicalPrincipals?.Any(read
+                        => ReferenceEquals(read.Dependent, dependent)
+                        && ReferenceEquals(read.Endpoint, endpoint)) is true)
                 {
                     continue;
                 }
@@ -422,11 +420,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 catch (Exception primary)
                 {
                     GraphReadCleanup.Throw(
-                        MySqlGraphMutationCleanup.Release(
-                            Frame.Boundary,
-                            Frame.Execution,
-                            1,
-                            primary));
+                        MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, 1, primary));
 
                     throw;
                 }

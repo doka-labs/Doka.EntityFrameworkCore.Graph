@@ -19,8 +19,8 @@ public sealed partial class GraphAddressCarrierModelTests
         var rows = definition
             .Sources
             .Where(source => source.Metadata.FindPrimaryKey() is not null)
-            .Select(source => (Source: source, Carrier: context.Model.FindEntityType(
-                definition.Workset.AddressEntityName(source.Metadata.Name))))
+            .Select(source => (Source: source,
+                Carrier: context.Model.FindEntityType(definition.Workset.AddressEntityName(source.Metadata.Name))))
             .ToArray();
 
         // Assert
@@ -265,10 +265,7 @@ public sealed partial class GraphAddressCarrierModelTests
                 .GetInt32());
 
         Assert.Null(context.Model.FindEntityType(definition.Workset.AddressEntityName(typeof(AddressNode).FullName!)));
-        Assert.DoesNotContain(
-            carrier.GetProperties(),
-            property =>
-                property.Name.StartsWith('P'));
+        Assert.DoesNotContain(carrier.GetProperties(), property => property.Name.StartsWith('P'));
 
         Assert.Equal(37L, source.Metadata.FindProperty(nameof(AddressEdge.StorageId))!.Sentinel);
         Assert.Null(carrier.FindProperty("L0")!.Sentinel);

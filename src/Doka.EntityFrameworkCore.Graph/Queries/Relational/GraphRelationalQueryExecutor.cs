@@ -34,29 +34,29 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
     }
 
     /// <summary>Creates the lazy structural source without opening or reading its native connection.</summary>
-    protected abstract IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        )
+    protected abstract IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateSource<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
     /// <summary>Creates only the explicitly selected cost source in the request's native read view.</summary>
-    protected abstract IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
-        CreateCostSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(
-            GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
-        )
+    protected abstract IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> CreateCostSource<TGraphKey,
+        TNodeKey, TEdgeKey, TCost>(
+        GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
         where TCost : struct;
 
     /// <summary>Creates only the explicitly selected journey source in the request's native read view.</summary>
-    protected abstract IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        CreateJourneySource<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        )
+    protected abstract IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateJourneySource<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
@@ -74,27 +74,48 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
     ) => RunAsync(
         CreateSource(request),
         request,
-        static (source, operation, callbackCancellationToken) =>
-            new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                .CanReachAsync(
+        static (source, operation, callbackCancellationToken)
+            => new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).CanReachAsync(
+                operation.Source,
+                operation.Target,
+                operation.Direction,
+                PairOptions(operation),
+                callbackCancellationToken),
+        cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<GraphReachabilityExploration> ExploreReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, callbackCancellationToken)
+            => new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).ExploreReachabilityAsync(
+                operation.Source,
+                operation.Target,
+                operation.Direction,
+                operation.Binding.Options,
+                callbackCancellationToken),
+        cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>> FindPathCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, callbackCancellationToken)
+            => operation.Operation is GraphStructuralOperation.ShortestPath
+                ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).ShortestPathAsync(
                     operation.Source,
                     operation.Target,
                     operation.Direction,
                     PairOptions(operation),
-                    callbackCancellationToken),
-        cancellationToken);
-
-    /// <inheritdoc />
-    protected override Task<GraphReachabilityExploration>
-        ExploreReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunAsync(
-        CreateSource(request),
-        request,
-        static (source, operation, callbackCancellationToken) =>
-            new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                .ExploreReachabilityAsync(
+                    callbackCancellationToken)
+                : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).FindPathAsync(
                     operation.Source,
                     operation.Target,
                     operation.Direction,
@@ -103,55 +124,27 @@ internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecuto
         cancellationToken);
 
     /// <inheritdoc />
-    protected override Task<GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>>
-        FindPathCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunAsync(
+    protected override Task<GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>> ExplorePathCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
         CreateSource(request),
         request,
-        static (source, operation, callbackCancellationToken) =>
-            operation.Operation is GraphStructuralOperation.ShortestPath
-                ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                    .ShortestPathAsync(
-                        operation.Source,
-                        operation.Target,
-                        operation.Direction,
-                        PairOptions(operation),
-                        callbackCancellationToken)
-                : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                    .FindPathAsync(
-                        operation.Source,
-                        operation.Target,
-                        operation.Direction,
-                        operation.Binding.Options,
-                        callbackCancellationToken),
-        cancellationToken);
-
-    /// <inheritdoc />
-    protected override Task<GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>>
-        ExplorePathCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunAsync(
-        CreateSource(request),
-        request,
-        static (source, operation, callbackCancellationToken) =>
-            operation.Operation is GraphStructuralOperation.ShortestPath
-                ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                    .ExploreShortestPathAsync(
-                        operation.Source,
-                        operation.Target,
-                        operation.Direction,
-                        operation.Binding.Options,
-                        callbackCancellationToken)
-                : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
-                    .ExploreFindPathAsync(
-                        operation.Source,
-                        operation.Target,
-                        operation.Direction,
-                        operation.Binding.Options,
-                        callbackCancellationToken),
+        static (source, operation, callbackCancellationToken)
+            => operation.Operation is GraphStructuralOperation.ShortestPath
+                ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).ExploreShortestPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    callbackCancellationToken)
+                : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source).ExploreFindPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    callbackCancellationToken),
         cancellationToken);
 
     /// <summary>Answers membership without requiring traversal admission or activating feature readers.</summary>

@@ -20,13 +20,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // cannot contribute even when its node disappeared or its last incoming edge changed.
         var projection = before.FirstHops(steps, pairs);
         var count = await Tables
-            .AppendSelectAsync(
-                CurrentAddress,
-                pairs,
-                projection,
-                cancellationToken,
-                before.Tables,
-                steps.Tables)
+            .AppendSelectAsync(CurrentAddress, pairs, projection, cancellationToken, before.Tables, steps.Tables)
             .ConfigureAwait(false);
 
         while (count != 0)
@@ -37,12 +31,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ConfigureAwait(false);
 
             var fresh = await Tables
-                .AppendSelectAsync(
-                    Next,
-                    pairs,
-                    NextHops(steps, pairs),
-                    cancellationToken,
-                    steps.Tables)
+                .AppendSelectAsync(Next, pairs, NextHops(steps, pairs), cancellationToken, steps.Tables)
                 .ConfigureAwait(false);
 
             await Tables
@@ -88,8 +77,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         var known = string.Join(
             " AND ",
-            pairs.Select((name, i) =>
-                Tables.Match($"dg_seen.{Tables.Quote(name)}", projection[i])));
+            pairs.Select((name, i) => Tables.Match($"dg_seen.{Tables.Quote(name)}", projection[i])));
 
         return $$"""
             SELECT DISTINCT {{string.Join(", ", projection)}}

@@ -87,12 +87,9 @@ public sealed class GraphNativeIndexOptionTests
 
     private static GraphNativeIndexFacts HostIndex(
         NativeContext context
-    ) => GraphBinding
-        .Create(context, typeof(OptionGraph))
-        .Descriptor
-        .NativeFacts!
-        .Indexes
-        .Single(index => !index.IsPrincipalKey
+    ) => GraphBinding.Create(context, typeof(OptionGraph))
+        .Descriptor.NativeFacts!.Indexes.Single(index
+            => !index.IsPrincipalKey
             && index.EntityName == typeof(OptionNode).FullName
             && index.Properties.SequenceEqual([nameof(OptionNode.Code)])
             && index.Name.Contains("IX_OptionProbe", StringComparison.Ordinal));

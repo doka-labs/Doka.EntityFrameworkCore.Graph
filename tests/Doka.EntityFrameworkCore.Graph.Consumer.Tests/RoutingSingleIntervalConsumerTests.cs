@@ -26,13 +26,13 @@ public sealed class RoutingSingleIntervalConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         var probe = new IntervalProbe();
         await using var host = database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(
-            new DbContextOptionsBuilder<SingleRoutingContext>(options)
-                .AddInterceptors(probe)
+            new DbContextOptionsBuilder<SingleRoutingContext>(options).AddInterceptors(probe)
                 .Options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<SingleRoutingGraph>()
@@ -91,8 +91,9 @@ public sealed class RoutingSingleIntervalConsumerTests
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // WHY: Simulate an out-of-band write that bypassed the graph mutation validator.
         await host.Links.ExecuteUpdateAsync(
@@ -135,8 +136,9 @@ public sealed class RoutingSingleIntervalConsumerTests
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<SingleRoutingGraph>()
@@ -220,8 +222,9 @@ public sealed class RoutingSingleIntervalConsumerTests
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var edge = host
             .Graph<SingleRoutingGraph>()
@@ -297,8 +300,9 @@ public sealed class RoutingSingleIntervalConsumerTests
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<SingleRoutingGraph>()

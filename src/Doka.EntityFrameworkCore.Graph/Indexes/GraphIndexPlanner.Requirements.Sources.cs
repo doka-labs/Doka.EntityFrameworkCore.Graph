@@ -243,12 +243,7 @@ internal static partial class GraphIndexPlanner
                     : null;
 
                 _proofs.Add(
-                    new GraphPrivateProofRequirement(
-                        null,
-                        instanceStorage,
-                        [],
-                        [],
-                        InstanceGraphFamily: family));
+                    new GraphPrivateProofRequirement(null, instanceStorage, [], [], InstanceGraphFamily: family));
             }
 
             // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.

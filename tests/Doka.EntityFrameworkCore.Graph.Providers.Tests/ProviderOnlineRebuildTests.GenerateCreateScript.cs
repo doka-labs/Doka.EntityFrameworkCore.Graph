@@ -14,8 +14,9 @@ public sealed partial class ProviderOnlineRebuildTests
     {
         // Arrange
         using var context = new OnlineContext(
-            new DbContextOptionsBuilder<OnlineContext>()
-                .UseSqlServer("Server=offline;Database=GraphShape", provider => provider.UseGraphs())
+            new DbContextOptionsBuilder<OnlineContext>().UseSqlServer(
+                    "Server=offline;Database=GraphShape",
+                    provider => provider.UseGraphs())
                 .Options);
 
         // Act

@@ -74,10 +74,7 @@ internal struct UtcPeriodOccurrenceCursor : IDisposable
             var previous = NextIndex;
             NextIndex = Int128.Max(
                 NextIndex,
-                GraphRecurrenceContribution.FloorDivide(
-                    (Int128)endExclusive - end.Ticks,
-                    _rule.PeriodTicks)
-                + 1);
+                GraphRecurrenceContribution.FloorDivide((Int128)endExclusive - end.Ticks, _rule.PeriodTicks) + 1);
 
             ObserveSkipped(previous, NextIndex);
         }

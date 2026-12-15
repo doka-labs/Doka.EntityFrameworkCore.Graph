@@ -120,9 +120,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
             .ConfigureAwait(false);
 
         if (_created
-            && !(_createdInsideMarker
-                && _boundary.MarkerRolledBack
-                && _workspace.CreationRollsBackWithSavepoint))
+            && !(_createdInsideMarker && _boundary.MarkerRolledBack && _workspace.CreationRollsBackWithSavepoint))
         {
             DbCommand? command = null;
 
@@ -130,9 +128,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
             {
                 // WHY: Only a completed native rollback with the matching engine profile proves
                 // this post-marker object disappeared. Ordinary missing-table cleanup remains a fault.
-                command = _lease.CreateCleanupCommand(
-                    _workspace.DropTemporaryTableSql(_table),
-                    CancellationToken.None);
+                command = _lease.CreateCleanupCommand(_workspace.DropTemporaryTableSql(_table), CancellationToken.None);
 
                 _ = await command
                     .ExecuteNonQueryAsync(CancellationToken.None)

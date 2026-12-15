@@ -201,10 +201,7 @@ internal sealed partial class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExa
         }
         finally
         {
-            observations?.ChangeCapacity(
-                GraphObservationStorage.WeightedFrontier,
-                oldCapacity,
-                indexed.EntryCapacity);
+            observations?.ChangeCapacity(GraphObservationStorage.WeightedFrontier, oldCapacity, indexed.EntryCapacity);
 
             observations?.ChangeCapacity(
                 GraphObservationStorage.WeightedFrontierIndex,

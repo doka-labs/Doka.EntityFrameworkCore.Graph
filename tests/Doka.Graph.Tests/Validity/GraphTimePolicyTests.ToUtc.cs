@@ -44,8 +44,8 @@ public sealed partial class GraphTimePolicyTests
     {
         // Arrange
         var policy = new GraphTimePolicy(
-            inputConverter: static _ =>
-                throw new InvalidOperationException("A definite UTC instant must not be reinterpreted."));
+            inputConverter: static _
+                => throw new InvalidOperationException("A definite UTC instant must not be reinterpreted."));
 
         var input = s_originUtc.AddTicks(7);
 

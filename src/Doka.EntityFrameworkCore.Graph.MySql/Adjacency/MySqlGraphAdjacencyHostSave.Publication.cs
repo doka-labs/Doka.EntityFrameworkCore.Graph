@@ -94,12 +94,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                 for (var addressIndex = 0; addressIndex < addresses.Count; addressIndex++)
                 {
-                    await PutCurrentAsync(
-                            envelope,
-                            source,
-                            addresses[addressIndex].Address,
-                            stored,
-                            cancellationToken)
+                    await PutCurrentAsync(envelope, source, addresses[addressIndex].Address, stored, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -111,12 +106,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var index = 0; index < _originals.Count; index++)
         {
             var original = _originals[index];
-            await PutCurrentAsync(
-                    original.Envelope,
-                    original.Row.Source,
-                    original.Address,
-                    stored,
-                    cancellationToken)
+            await PutCurrentAsync(original.Envelope, original.Row.Source, original.Address, stored, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -181,11 +171,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     if (before is not null)
                     {
                         await MySqlGraphEdgeWriter
-                            .PublishHostChangeAsync(
-                                original.Envelope.Protection,
-                                before,
-                                null,
-                                cancellationToken)
+                            .PublishHostChangeAsync(original.Envelope.Protection, before, null, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }

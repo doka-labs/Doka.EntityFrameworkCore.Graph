@@ -5,8 +5,8 @@ internal static partial class MySqlGraphVersions
     // WHY: Address operands carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as
     // object.
     /// <summary>Binds fresh opaque stamps and the insert or update; null SQL when no component must change.</summary>
-    private static (IReadOnlyList<object?> Selected, List<MySqlGraphParameter> Parameters,
-        Dictionary<IProperty, Guid> Stamps, string? Sql) PrivateWrite(
+    private static (IReadOnlyList<object?> Selected, List<MySqlGraphParameter> Parameters, Dictionary<IProperty, Guid>
+        Stamps, string? Sql) PrivateWrite(
             GraphPrivateProofSchema.Binding binding,
             MySqlGraphMutationTable table,
             MySqlGraphPhysicalSource.PointGroup point,
@@ -116,12 +116,7 @@ internal static partial class MySqlGraphVersions
 
         protection.BeforePrivateProofEffect();
         var affected = await MySqlGraphCommand
-            .ExecuteAsync(
-                protection.Frame.Lease,
-                protection.Frame.Execution,
-                sql,
-                parameters,
-                cancellationToken)
+            .ExecuteAsync(protection.Frame.Lease, protection.Frame.Execution, sql, parameters, cancellationToken)
             .ConfigureAwait(false);
 
         if (affected != 1)
@@ -132,9 +127,7 @@ internal static partial class MySqlGraphVersions
         using var scope = protection.BorrowVersionScope();
         using var stored = scope.OpenProofSource(binding);
         using var observed = await stored
-            .ReadGroupsAsync(
-                [new MySqlGraphPhysicalSource.PointGroup(selected)],
-                cancellationToken)
+            .ReadGroupsAsync([new MySqlGraphPhysicalSource.PointGroup(selected)], cancellationToken)
             .ConfigureAwait(false);
 
         if (observed is not { Count: 1 })

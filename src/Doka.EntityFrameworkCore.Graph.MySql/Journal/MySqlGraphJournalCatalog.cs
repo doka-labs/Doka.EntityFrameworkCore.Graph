@@ -131,8 +131,8 @@ internal static class MySqlGraphJournalCatalog
             params string[] names
         )
         {
-            var fields = names.Select((name, index) =>
-                FormattableString.Invariant($"(ORDINAL_POSITION = {index + 1} AND BINARY COLUMN_NAME = '{name}')"));
+            var fields = names.Select((name, index)
+                => FormattableString.Invariant($"(ORDINAL_POSITION = {index + 1} AND BINARY COLUMN_NAME = '{name}')"));
 
             return $"(BINARY TABLE_NAME = '{table}' AND ({string.Join(" OR ", fields)}))";
         }

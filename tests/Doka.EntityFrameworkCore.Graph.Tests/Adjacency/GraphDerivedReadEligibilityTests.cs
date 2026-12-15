@@ -29,8 +29,8 @@ public sealed class GraphDerivedReadEligibilityTests
 
                 if (profile == "static-mapped")
                 {
-                    model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node.WhereSource(row =>
-                        row.Rank > 0)));
+                    model.HasGraph<BasicGraph>(graph
+                        => graph.Nodes<BasicNode>(node => node.WhereSource(row => row.Rank > 0)));
                 }
 
                 model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage.ToTables("InputEligibility")));

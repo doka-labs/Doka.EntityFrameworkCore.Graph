@@ -117,9 +117,7 @@ public sealed partial class GraphSetCompositionTests
         ) => throw new InvalidOperationException("This test does not select Host entities.");
     }
 
-    private readonly record struct OrderCode(
-        string Value
-    );
+    private readonly record struct OrderCode(string Value);
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class NullableOrderRow

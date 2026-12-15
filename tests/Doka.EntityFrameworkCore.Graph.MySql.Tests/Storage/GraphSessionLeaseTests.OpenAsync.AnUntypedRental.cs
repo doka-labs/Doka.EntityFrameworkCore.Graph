@@ -115,15 +115,14 @@ public sealed partial class GraphSessionLeaseTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var readError = await Record.ExceptionAsync(async () =>
-            await MySqlGraphReadScope.OpenAsync(binding, execution, true, cancellationToken));
+        var readError = await Record.ExceptionAsync(async ()
+            => await MySqlGraphReadScope.OpenAsync(binding, execution, true, cancellationToken));
 
-        var nativeError = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(
-                rejectedRental,
-                execution,
-                rejected.Database.CurrentTransaction,
-                cancellationToken));
+        var nativeError = await Record.ExceptionAsync(async () => await MySqlGraphSessionLease.OpenAsync(
+            rejectedRental,
+            execution,
+            rejected.Database.CurrentTransaction,
+            cancellationToken));
 
         var originalError = Record.Exception(held.ValidateOwnership);
 
@@ -264,8 +263,8 @@ public sealed partial class GraphSessionLeaseTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
 
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(
             rental,
@@ -322,8 +321,8 @@ public sealed partial class GraphSessionLeaseTests
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
 
         var afterFailure = context.Database.GetDbConnection()
             .State;
@@ -375,8 +374,8 @@ public sealed partial class GraphSessionLeaseTests
             cancellationToken: cancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
 
         var afterFailure = connection.State;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(

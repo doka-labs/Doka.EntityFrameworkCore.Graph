@@ -92,9 +92,7 @@ internal sealed partial class MySqlGraphQueryExecutor
     {
         request.Binding.Validate();
 
-        if (!ReferenceEquals(
-            source.Provider,
-            request.Binding.Context.GetService<IAsyncQueryProvider>()))
+        if (!ReferenceEquals(source.Provider, request.Binding.Context.GetService<IAsyncQueryProvider>()))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
@@ -121,9 +119,8 @@ internal sealed partial class MySqlGraphQueryExecutor
 
         protected override Expression VisitExtension(
             Expression node
-        ) => _owner.OwnsRoot(node)
-            && node is EntityQueryRootExpression root
-                ? new EntityQueryRootExpression(root.EntityType)
-                : base.VisitExtension(node);
+        ) => _owner.OwnsRoot(node) && node is EntityQueryRootExpression root
+            ? new EntityQueryRootExpression(root.EntityType)
+            : base.VisitExtension(node);
     }
 }

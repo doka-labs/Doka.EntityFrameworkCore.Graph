@@ -82,8 +82,7 @@ public sealed class GraphIntervalClosureTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("WITH RECURSIVE dg_walk", StringComparison.Ordinal)
+            command => command.Sql.Contains("WITH RECURSIVE dg_walk", StringComparison.Ordinal)
                 && command.Sql.Contains("_asof", StringComparison.Ordinal));
     }
 

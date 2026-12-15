@@ -30,9 +30,7 @@ internal sealed class MySqlGraphPagingPostprocessorFactory : IQueryTranslationPo
             IServiceProvider services,
             QueryTranslationPostprocessor inner,
             QueryCompilationContext compilation
-        ) : base(
-            services.GetRequiredService<QueryTranslationPostprocessorDependencies>(),
-            compilation)
+        ) : base(services.GetRequiredService<QueryTranslationPostprocessorDependencies>(), compilation)
         {
             _inner = inner;
             _compilation = compilation;

@@ -55,8 +55,7 @@ internal abstract class GraphNodeIndexSourceIdentity<TNodeKey>
         var request = new GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>(execution, true, [], [], [], []);
 
         return new Typed<TGraphKey, TEdgeKey>(
-            new GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>(
-                request));
+            new GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>(request));
     }
 
     private sealed class Typed<TGraphKey, TEdgeKey> : GraphNodeIndexSourceIdentity<TNodeKey>

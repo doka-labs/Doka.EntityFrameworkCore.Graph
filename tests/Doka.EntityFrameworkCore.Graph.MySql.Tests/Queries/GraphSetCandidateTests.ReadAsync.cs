@@ -19,11 +19,14 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        await using var read =
-            ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+        await using var read = ReadContext(
+            host,
+            new GraphQueryOptions { MaxRetainedSearchStates = 100 },
+            cancellationToken);
 
         var source = host
             .Set<NativeNode>()

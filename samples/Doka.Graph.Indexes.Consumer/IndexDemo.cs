@@ -32,8 +32,10 @@ public static class IndexDemo
     {
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var options = new DbContextOptionsBuilder<IndexCatalogContext>()
-            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+        var options = new DbContextOptionsBuilder<IndexCatalogContext>().UseMySql(
+                connectionString,
+                version,
+                provider => provider.UseGraphs())
             .Options;
 
         await using var host = new IndexCatalogContext(options);

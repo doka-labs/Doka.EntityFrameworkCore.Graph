@@ -50,11 +50,9 @@ public sealed partial class GraphPagingIntegrationTests
         // Act
         var firstSingleton = before.GetService<IModelSource>();
         var secondSingleton = after.GetService<IModelSource>();
-        var firstFactory = before
-            .GetService<IQueryTranslationPostprocessorFactory>();
+        var firstFactory = before.GetService<IQueryTranslationPostprocessorFactory>();
 
-        var secondFactory = after
-            .GetService<IQueryTranslationPostprocessorFactory>();
+        var secondFactory = after.GetService<IQueryTranslationPostprocessorFactory>();
 
         var firstSql = before
             .Set<NativeNode>()

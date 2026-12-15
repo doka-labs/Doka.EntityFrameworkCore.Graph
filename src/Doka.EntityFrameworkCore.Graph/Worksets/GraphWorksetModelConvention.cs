@@ -14,8 +14,8 @@ internal static partial class GraphWorksetModelConvention
         var prefix = GraphWorksetDescriptor.Name(definition.Identity);
         var existing = model
             .GetEntityTypes()
-            .Where(entity =>
-                (entity.Name.StartsWith(prefix + ":", StringComparison.Ordinal)
+            .Where(entity
+                => (entity.Name.StartsWith(prefix + ":", StringComparison.Ordinal)
                     && !entity.Name.StartsWith(prefix + ":Literal:", StringComparison.Ordinal))
                 || definition.Adjacency?.Tables.ContainsValue(entity) is true)
             .SelectMany(entity => entity.GetProperties())
@@ -44,8 +44,8 @@ internal static partial class GraphWorksetModelConvention
 
                     var anchor = existing
                         .Where(property => property.ClrType == component.ClrType)
-                        .Select(property => (Property: property, Mapping: property.FindTypeMapping()
-                            ?? typeMappingSource.FindMapping((IProperty)property)))
+                        .Select(property => (Property: property,
+                            Mapping: property.FindTypeMapping() ?? typeMappingSource.FindMapping((IProperty)property)))
                         .FirstOrDefault(candidate => GraphWorksetDescriptor.MatchesLiteral(
                             candidate.Property,
                             component.ClrType,
@@ -112,8 +112,8 @@ internal static partial class GraphWorksetModelConvention
             QueryOnly(header);
             ApplyAddresses(model, definition, typeMappingSource);
 
-            var node = definition.Sources.FirstOrDefault(source =>
-                source.Declaration.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+            var node = definition.Sources.FirstOrDefault(source
+                => source.Declaration.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
             if (node?.Key is not { } key)
             {

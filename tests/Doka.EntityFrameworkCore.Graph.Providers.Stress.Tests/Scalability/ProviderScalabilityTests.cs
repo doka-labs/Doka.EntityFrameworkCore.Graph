@@ -110,7 +110,8 @@ public sealed partial class ProviderScalabilityTests
             ["Stops"] = sample.Stops ?? throw new InvalidOperationException("PostgreSQL completion metric is absent."),
             ["Failures"] = sample.Failures
                 ?? throw new InvalidOperationException("PostgreSQL failure metric is absent."),
-            ["BytesRead"] = sample.ProtocolBytesRead
+            ["BytesRead"] =
+                sample.ProtocolBytesRead
                 ?? throw new InvalidOperationException("PostgreSQL read-byte metric is absent."),
             ["BytesWritten"] = sample.ProtocolBytesWritten
                 ?? throw new InvalidOperationException("PostgreSQL written-byte metric is absent."),
@@ -140,8 +141,7 @@ public sealed partial class ProviderScalabilityTests
         public ScaleContext(
             DbContextOptions<ScaleContext> options,
             bool adjacency
-        )
-            : base(options)
+        ) : base(options)
         {
             Adjacency = adjacency;
         }

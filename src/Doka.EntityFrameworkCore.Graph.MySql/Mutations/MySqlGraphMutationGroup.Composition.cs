@@ -180,9 +180,7 @@ internal sealed partial class MySqlGraphMutationGroup
                     }
                 }
 
-                group.Execution.Release(
-                    group._children.Count
-                    + (group._consumedVersions?.Count ?? 0));
+                group.Execution.Release(group._children.Count + (group._consumedVersions?.Count ?? 0));
 
                 group._consumedVersions?.Clear();
                 group._children.Clear();
@@ -211,14 +209,14 @@ internal sealed partial class MySqlGraphMutationGroup
             MySqlGraphMutationReconciliation second
         ) => (first, second) switch
         {
-            (MySqlGraphMutationReconciliation.Unverified, _) or (_, MySqlGraphMutationReconciliation.Unverified)
-                => MySqlGraphMutationReconciliation.Unverified,
+            (MySqlGraphMutationReconciliation.Unverified, _) or (_, MySqlGraphMutationReconciliation.Unverified) =>
+                MySqlGraphMutationReconciliation.Unverified,
             (MySqlGraphMutationReconciliation.NativeHostAborted, _)
-                or (_, MySqlGraphMutationReconciliation.NativeHostAborted)
-                => MySqlGraphMutationReconciliation.NativeHostAborted,
+                or (_, MySqlGraphMutationReconciliation.NativeHostAborted) => MySqlGraphMutationReconciliation
+                    .NativeHostAborted,
             (MySqlGraphMutationReconciliation.ProtectedPrefixRestored, _)
-                or (_, MySqlGraphMutationReconciliation.ProtectedPrefixRestored)
-                => MySqlGraphMutationReconciliation.ProtectedPrefixRestored,
+                or (_, MySqlGraphMutationReconciliation.ProtectedPrefixRestored) => MySqlGraphMutationReconciliation
+                    .ProtectedPrefixRestored,
             _ => MySqlGraphMutationReconciliation.NoTouchedState,
         };
     }

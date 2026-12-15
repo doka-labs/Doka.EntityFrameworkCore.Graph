@@ -12,8 +12,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
-            new MappedVersionContext<InstanceGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<InstanceGraph>>(options
+                => new MappedVersionContext<InstanceGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -66,8 +67,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
-            new MappedVersionContext<InstanceGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<InstanceGraph>>(options
+                => new MappedVersionContext<InstanceGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await InstallTriggerAsync(
@@ -146,8 +148,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
-            new MappedVersionContext<OwnerGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<OwnerGraph>>(options
+                => new MappedVersionContext<OwnerGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -195,8 +198,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
-            new MappedVersionContext<OwnerGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<OwnerGraph>>(options
+                => new MappedVersionContext<OwnerGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await InstallTriggerAsync(
@@ -267,8 +271,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
-            new MappedVersionContext<InstanceGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<InstanceGraph>>(options
+                => new MappedVersionContext<InstanceGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await InstallTriggerAsync(
@@ -330,8 +335,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
-            new MappedVersionContext<OwnerGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<OwnerGraph>>(options
+                => new MappedVersionContext<OwnerGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
@@ -374,8 +380,9 @@ public sealed partial class ProviderMappedVersionTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
-        await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
-            new MappedVersionContext<OwnerGraph>(options));
+        await using var host =
+            database.CreateContext<MappedVersionContext<OwnerGraph>>(options
+                => new MappedVersionContext<OwnerGraph>(options));
 
         await InitializeAsync(host, database.Target, cancellationToken);
         await InstallTriggerAsync(

@@ -118,8 +118,7 @@ internal sealed partial class MySqlGraphMutationGroup
     {
         if (!ReferenceEquals(unit.Execution, Execution))
         {
-            throw new InvalidOperationException(
-                "A mutation child must share the outer execution clock and budget.");
+            throw new InvalidOperationException("A mutation child must share the outer execution clock and budget.");
         }
 
         if (preparationFailure is not null)

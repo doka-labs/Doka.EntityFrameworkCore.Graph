@@ -6,14 +6,14 @@ internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistrat
 {
     private static readonly ServiceDescriptor[] s_observers =
     [
-        ServiceDescriptor.Scoped<MySqlGraphHostProofTransactionObserver>(provider =>
-            new MySqlGraphHostProofTransactionObserver(provider)),
-        ServiceDescriptor.Scoped<IResettableService>(provider =>
-            provider.GetRequiredService<MySqlGraphHostProofTransactionObserver>()),
-        ServiceDescriptor.Scoped<MySqlGraphHostProofConnectionObserver>(_ =>
-            new MySqlGraphHostProofConnectionObserver()),
-        ServiceDescriptor.Scoped<IInterceptor>(provider =>
-            provider.GetRequiredService<MySqlGraphHostProofConnectionObserver>()),
+        ServiceDescriptor.Scoped<MySqlGraphHostProofTransactionObserver>(provider
+            => new MySqlGraphHostProofTransactionObserver(provider)),
+        ServiceDescriptor.Scoped<IResettableService>(provider
+            => provider.GetRequiredService<MySqlGraphHostProofTransactionObserver>()),
+        ServiceDescriptor.Scoped<MySqlGraphHostProofConnectionObserver>(_
+            => new MySqlGraphHostProofConnectionObserver()),
+        ServiceDescriptor.Scoped<IInterceptor>(provider
+            => provider.GetRequiredService<MySqlGraphHostProofConnectionObserver>()),
         ServiceDescriptor.Scoped<GraphHostSaveCoordinator, MySqlGraphHostSaveCoordinator>(),
     ];
 

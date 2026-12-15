@@ -47,13 +47,7 @@ internal sealed partial class MySqlGraphFeatureSource
         ParameterExpression row,
         IReadOnlyList<Expression> reads,
         CancellationToken cancellationToken
-    ) => ProjectScalarsCoreAsync(
-        page,
-        null,
-        row,
-        reads,
-        null,
-        cancellationToken);
+    ) => ProjectScalarsCoreAsync(page, null, row, reads, null, cancellationToken);
 
     /// <summary>Projects this exact owner page with its actual borrowed published canonical populations.</summary>
     internal ValueTask<MySqlGraphRows<object?[]>> ProjectObservedScalarsAsync(
@@ -258,10 +252,6 @@ internal sealed partial class MySqlGraphFeatureSource
 
         return MySqlGraphSourceQuery.Where(
             query,
-            Expression.Lambda(
-                Expression.Equal(
-                    page.NativeRelation.Ordinal(row),
-                    Expression.Constant(selected)),
-                row));
+            Expression.Lambda(Expression.Equal(page.NativeRelation.Ordinal(row), Expression.Constant(selected)), row));
     }
 }

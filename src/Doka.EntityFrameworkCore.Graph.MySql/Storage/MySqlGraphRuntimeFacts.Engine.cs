@@ -89,10 +89,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
                     if (observed >= count
                         || data.GetInt32(0) != observed
                         || data.IsDBNull(1)
-                        || !string.Equals(
-                            data.GetString(1),
-                            "InnoDB",
-                            StringComparison.OrdinalIgnoreCase))
+                        || !string.Equals(data.GetString(1), "InnoDB", StringComparison.OrdinalIgnoreCase))
                     {
                         throw UnqualifiedTable();
                     }

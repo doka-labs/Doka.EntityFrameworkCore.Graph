@@ -91,19 +91,17 @@ internal sealed class GraphInstalledObservedLayout
             observed.Source,
             observed
                 .Fields
-                .Select(field =>
-                    (field.Origin, field.Carrier.Name))
+                .Select(field => (field.Origin, field.Carrier.Name))
                 .ToArray());
 
         if (rows
                 .GetIndexes()
                 .Count()
             != tuples.Count
-            || tuples.Any(tuple =>
-                rows.FindIndex(
-                    tuple
-                        .Select(name => rows.FindProperty(name)!)
-                        .ToArray()) is not { IsUnique: false }))
+            || tuples.Any(tuple => rows.FindIndex(
+                tuple
+                    .Select(name => rows.FindProperty(name)!)
+                    .ToArray()) is not { IsUnique: false }))
         {
             throw Invalid("Installed observed lookups require every exact nonunique full source tuple.");
         }
@@ -197,8 +195,7 @@ internal sealed class GraphInstalledObservedLayout
                 && definition
                     .Sources
                     .SelectMany(GraphWorksetDescriptor.KeySlots)
-                    .Any(item =>
-                        item.Key.Navigation is not null && ReferenceEquals(item.Key.PrincipalSource, source))))
+                    .Any(item => item.Key.Navigation is not null && ReferenceEquals(item.Key.PrincipalSource, source))))
         .OrderBy(source => source.Path, StringComparer.Ordinal)
         .ToArray();
 
@@ -211,8 +208,7 @@ internal sealed class GraphInstalledObservedLayout
                 && definition
                     .Sources
                     .SelectMany(GraphWorksetDescriptor.KeySlots)
-                    .Any(item =>
-                        item.Key.NavigationName is not null
+                    .Any(item => item.Key.NavigationName is not null
                         && item.Key.PrincipalSourcePath == source.Path
                         && item.Key.PrincipalEntityName == source.Metadata.Name)))
         .OrderBy(source => source.Path, StringComparer.Ordinal)
@@ -243,8 +239,7 @@ internal sealed class GraphInstalledObservedLayout
             definition
                 .Sources
                 .SelectMany(GraphWorksetDescriptor.KeySlots)
-                .Where(item =>
-                    item.Key.Navigation is not null && ReferenceEquals(item.Key.PrincipalSource, source))
+                .Where(item => item.Key.Navigation is not null && ReferenceEquals(item.Key.PrincipalSource, source))
                 .Select(item => item.Key.PrincipalKey ?? []),
             source
                 .Key
@@ -328,10 +323,9 @@ internal sealed class GraphInstalledObservedLayout
         {
             var names = tuple
                 .Distinct<TProperty>(ReferenceEqualityComparer.Instance)
-                .Select(property =>
-                    aliases.TryGetValue(property, out var alias)
-                        ? alias
-                        : throw Invalid("An installed lookup lost its exact source field authority."))
+                .Select(property => aliases.TryGetValue(property, out var alias)
+                    ? alias
+                    : throw Invalid("An installed lookup lost its exact source field authority."))
                 .ToArray();
 
             if (names.Length > 0

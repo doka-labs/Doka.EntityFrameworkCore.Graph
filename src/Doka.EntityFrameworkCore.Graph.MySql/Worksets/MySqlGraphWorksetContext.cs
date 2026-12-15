@@ -166,35 +166,19 @@ internal readonly struct MySqlGraphWorksetContext
         if (_metadata is not null)
         {
             return await MySqlGraphCommand
-                .ExecuteFiniteMetadataScratchAsync(
-                    this,
-                    sql,
-                    inputs,
-                    completed,
-                    cancellationToken)
+                .ExecuteFiniteMetadataScratchAsync(this, sql, inputs, completed, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (_frame is { } frame)
         {
             return await MySqlGraphCommand
-                .ExecuteWorkspaceAsync(
-                    frame,
-                    sql,
-                    inputs,
-                    completed,
-                    cancellationToken)
+                .ExecuteWorkspaceAsync(frame, sql, inputs, completed, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         var affected = await MySqlGraphCommand
-            .ExecuteWorkspaceAsync(
-                Lease,
-                Execution,
-                sql,
-                inputs,
-                completed,
-                cancellationToken)
+            .ExecuteWorkspaceAsync(Lease, Execution, sql, inputs, completed, cancellationToken)
             .ConfigureAwait(false);
 
         Validate(cancellationToken);

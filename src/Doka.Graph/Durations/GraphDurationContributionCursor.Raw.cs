@@ -126,12 +126,7 @@ internal sealed partial class GraphDurationContributionCursor
             failure = primary;
         }
 
-        GraphReadCleanup.Throw(
-            GraphReadCleanup.Release(
-                _execution,
-                1,
-                failure,
-                GraphRetainedRole.DurationWorkingRow));
+        GraphReadCleanup.Throw(GraphReadCleanup.Release(_execution, 1, failure, GraphRetainedRole.DurationWorkingRow));
     }
 
     /// <summary>Expands one calendar occurrence or consumes its earliest queued duration row.</summary>
@@ -175,11 +170,7 @@ internal sealed partial class GraphDurationContributionCursor
             }
 
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    _execution,
-                    1,
-                    failure,
-                    GraphRetainedRole.CalendarOccurrence));
+                GraphReadCleanup.Release(_execution, 1, failure, GraphRetainedRole.CalendarOccurrence));
 
             return;
         }

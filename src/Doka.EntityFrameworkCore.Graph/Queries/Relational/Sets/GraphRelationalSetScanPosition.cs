@@ -283,8 +283,7 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
                 || property.ClrType != mapping.ClrType
                 || mapping.Converter is not null
                 || property.ClrType.IsEnum
-                || Type.GetTypeCode(property.ClrType) is not
-                    (TypeCode.SByte
+                || Type.GetTypeCode(property.ClrType) is not (TypeCode.SByte
                     or TypeCode.Byte
                     or TypeCode.Int16
                     or TypeCode.UInt16
@@ -292,8 +291,7 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
                     or TypeCode.UInt32
                     or TypeCode.Int64
                     or TypeCode.UInt64)
-                || mapping.StoreTypeNameBase.ToLowerInvariant() is not
-                    ("tinyint"
+                || mapping.StoreTypeNameBase.ToLowerInvariant() is not ("tinyint"
                     or "smallint"
                     or "mediumint"
                     or "int"
@@ -313,8 +311,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         // coordinates in a lexicographic OR hides the remaining PK range from native planners.
         var varying = key
             .Properties
-            .Where(property => source.GraphKey?.Properties.Any(scope =>
-                ReferenceEquals(scope.Metadata, property)) is not true)
+            .Where(property
+                => source.GraphKey?.Properties.Any(scope => ReferenceEquals(scope.Metadata, property)) is not true)
             .ToArray();
 
         return varying.Length == 0

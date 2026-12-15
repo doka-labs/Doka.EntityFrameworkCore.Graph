@@ -41,12 +41,8 @@ public sealed partial class GraphKdIndexTests
         var cancellationToken = cancellation.Token;
 
         // Act
-        var failure = Record.Exception(() => new GraphKdIndex<int, int>(
-            1,
-            points,
-            order,
-            s_equality,
-            cancellationToken));
+        var failure =
+            Record.Exception(() => new GraphKdIndex<int, int>(1, points, order, s_equality, cancellationToken));
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure);

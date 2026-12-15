@@ -1,8 +1,8 @@
 namespace Doka.Graph;
 
 /// <summary>Uses the common projection reserve/commit owner for optional temporal edge reads.</summary>
-internal sealed class GraphJourneyEdgeBatch<TNodeKey, TEdgeKey>
-    : GraphProjectionBatch<GraphJourneyEdgeFacts<TNodeKey, TEdgeKey>>
+internal sealed class
+    GraphJourneyEdgeBatch<TNodeKey, TEdgeKey> : GraphProjectionBatch<GraphJourneyEdgeFacts<TNodeKey, TEdgeKey>>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {

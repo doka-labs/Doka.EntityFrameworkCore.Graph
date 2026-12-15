@@ -48,12 +48,7 @@ public sealed class GraphCheckInventoryTests
         false,
         false,
         true)]
-    [InlineData(
-        "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
-        "`A` = 1 and `B` = 2 or `C` is not null",
-        false,
-        false,
-        true)]
+    [InlineData("`A` = 1 AND `B` = 2 OR `C` IS NOT NULL", "`A` = 1 and `B` = 2 or `C` is not null", false, false, true)]
     [InlineData(
         "`A` = 1 AND `B` = 2 OR `C` IS NOT NULL",
         "((`A` = 1) and ((`B` = 2) or (`C` is not null)))",
@@ -76,8 +71,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+            cancellationToken);
 
         // Act
         bool matched;
@@ -177,8 +173,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+            cancellationToken);
 
         using var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`First` > 0", "`Second` > 0"],
@@ -209,8 +206,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+            cancellationToken);
 
         using var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`Owner` > 0", "`Owner` > 0"],
@@ -239,8 +237,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+            cancellationToken);
 
         // Act
         bool secondAccepted;
@@ -258,11 +257,9 @@ public sealed class GraphCheckInventoryTests
             execution,
             cancellationToken))
         {
-            secondAccepted = inventory.Observe(
-                "`Owner` = CONVERT(0x6163 USING utf8mb4) COLLATE utf8mb4_unicode_ci");
+            secondAccepted = inventory.Observe("`Owner` = CONVERT(0x6163 USING utf8mb4) COLLATE utf8mb4_unicode_ci");
 
-            firstAccepted = inventory.Observe(
-                "`Owner` = CONVERT(0x6162 USING utf8mb4) COLLATE utf8mb4_unicode_ci");
+            firstAccepted = inventory.Observe("`Owner` = CONVERT(0x6162 USING utf8mb4) COLLATE utf8mb4_unicode_ci");
 
             complete = inventory.Complete;
         }
@@ -280,8 +277,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 30 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 30 },
+            cancellationToken);
 
         // Act
         var failure = Record.Exception(() =>
@@ -310,8 +308,9 @@ public sealed class GraphCheckInventoryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 20 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 20 },
+            cancellationToken);
 
         var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`Owner` > 0"],

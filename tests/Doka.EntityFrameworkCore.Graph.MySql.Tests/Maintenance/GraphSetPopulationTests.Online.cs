@@ -71,8 +71,9 @@ public sealed partial class GraphSetPopulationTests
                 .Probe
                 .Commands
                 .Skip(initialCommands)
-                .Count(command =>
-                    command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiOwner`", StringComparison.Ordinal)));
+                .Count(command => command.Sql.StartsWith(
+                    "INSERT INTO `ScaleAdjMultiOwner`",
+                    StringComparison.Ordinal)));
 
         Assert.Equal(
             2,
@@ -80,7 +81,6 @@ public sealed partial class GraphSetPopulationTests
                 .Probe
                 .Commands
                 .Skip(initialCommands)
-                .Count(command =>
-                    command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiArc`", StringComparison.Ordinal)));
+                .Count(command => command.Sql.StartsWith("INSERT INTO `ScaleAdjMultiArc`", StringComparison.Ordinal)));
     }
 }

@@ -185,11 +185,7 @@ internal static partial class GraphModelCompiler
     {
         foreach (var child in children.OrderBy(item => item.Identity, StringComparer.Ordinal))
         {
-            var source = CreateSource(
-                model,
-                child,
-                owner.Path + "/" + feature + ":" + child.Identity,
-                owner);
+            var source = CreateSource(model, child, owner.Path + "/" + feature + ":" + child.Identity, owner);
 
             sources.Add(source);
             BindSource(model, definition, source, sources);

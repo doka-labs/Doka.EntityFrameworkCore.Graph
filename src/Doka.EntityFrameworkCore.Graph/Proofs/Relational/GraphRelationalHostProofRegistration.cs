@@ -19,7 +19,7 @@ internal static class GraphRelationalHostProofRegistration
             provider => new GraphRelationalHostCommandDiagnostics(provider, platform));
 
         services.TryAdd(
-            ServiceDescriptor.Scoped<GraphHostSaveCoordinator>(provider =>
-                new GraphRelationalHostSaveCoordinator(provider, platform.ReadPlatform)));
+            ServiceDescriptor.Scoped<GraphHostSaveCoordinator>(provider
+                => new GraphRelationalHostSaveCoordinator(provider, platform.ReadPlatform)));
     }
 }

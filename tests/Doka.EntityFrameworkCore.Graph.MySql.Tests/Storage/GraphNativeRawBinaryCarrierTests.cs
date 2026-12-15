@@ -122,9 +122,7 @@ public sealed partial class GraphNativeRawBinaryCarrierTests
             0,
             MySqlGraphDirectQuery.Carrier.Native,
             typeof(byte[]),
-            MySqlGraphNativeScalarMapping.Create(
-                property,
-                typeof(byte[])),
+            MySqlGraphNativeScalarMapping.Create(property, typeof(byte[])),
             property.IsColumnNullable(table));
     }
 

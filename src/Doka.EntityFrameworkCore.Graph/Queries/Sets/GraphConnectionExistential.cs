@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Reverses one shared target population when the consumer observes only reachable origins.</summary>
 /// <remarks>Target-specific output conditions become anchor selection, never traversal conditions.</remarks>
-internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
-    : GraphQueryExistential<GraphConnectionPair<TGraphKey, TNodeKey>>
+internal sealed class
+    GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey> : GraphQueryExistential<
+    GraphConnectionPair<TGraphKey, TNodeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -25,10 +26,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
     )
     {
         var node = Expression.Parameter(typeof(NodeReference<TGraphKey, TNodeKey>), "target");
-        var rewrite = new EndpointRewrite(
-            predicate.Parameters[0],
-            node,
-            nameof(GraphConnectionPair<,>.Target));
+        var rewrite = new EndpointRewrite(predicate.Parameters[0], node, nameof(GraphConnectionPair<,>.Target));
 
         var body = rewrite.Visit(predicate.Body);
 
@@ -63,10 +61,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         var node = Expression.Parameter(typeof(NodeReference<TGraphKey, TNodeKey>), "origin");
-        var rewrite = new EndpointRewrite(
-            correlation.Parameters[1],
-            node,
-            nameof(GraphConnectionPair<,>.Source));
+        var rewrite = new EndpointRewrite(correlation.Parameters[1], node, nameof(GraphConnectionPair<,>.Source));
 
         _ = rewrite.Visit(correlation.Body);
 
@@ -112,8 +107,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     /// <summary>Rejects any access to the pair except the explicitly permitted complete endpoint.</summary>
-    private sealed class EndpointRewrite
-        : ExpressionVisitor
+    private sealed class EndpointRewrite : ExpressionVisitor
     {
         private readonly Expression _endpoint;
         private readonly string _name;

@@ -55,18 +55,13 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
                 // WHY: Replay the reference's actual prepared native input and complete-key proof.
                 // Unlike the three-role layout, this rowwise candidate needs no Next/Visited copies.
                 // Its additional membership round trips are part of the diagnostic comparison.
-                await AppendReferenceCandidatesAsync(
-                        keys.Slice(offset, capacity),
-                        columns,
-                        mapping,
-                        cancellationToken)
+                await AppendReferenceCandidatesAsync(keys.Slice(offset, capacity), columns, mapping, cancellationToken)
                     .ConfigureAwait(false);
 
                 var until = _sequence;
                 var admitted = await Root(VisitedTable)
                     .LongCountAsync(
-                        row =>
-                            EF.Property<long>(row, "Sequence") > first
+                        row => EF.Property<long>(row, "Sequence") > first
                             && EF.Property<long>(row, "Sequence") <= until,
                         cancellationToken)
                     .ConfigureAwait(false);

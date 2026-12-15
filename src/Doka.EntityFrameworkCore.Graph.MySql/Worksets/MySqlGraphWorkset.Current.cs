@@ -10,19 +10,17 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
             : long.MaxValue;
 
         var root = Root(CurrentTable)
-            .Where(row => EF.Property<long>(row, "Sequence") > after
-                && EF.Property<long>(row, "Sequence") <= until)
+            .Where(row => EF.Property<long>(row, "Sequence") > after && EF.Property<long>(row, "Sequence") <= until)
             .OrderBy(row => EF.Property<long>(row, "Sequence"));
 
         var rowParameter = Expression.Parameter(typeof(Dictionary<string, object>), "frontier");
         var components = Expression.NewArrayInit(
             typeof(object),
-            Key.Components.Select((_, index) =>
-                Expression.Convert(
-                    MySqlGraphProjection.Property(
-                        rowParameter,
-                        _row.FindProperty("K" + index.ToString(CultureInfo.InvariantCulture))!),
-                    typeof(object))));
+            Key.Components.Select((_, index) => Expression.Convert(
+                MySqlGraphProjection.Property(
+                    rowParameter,
+                    _row.FindProperty("K" + index.ToString(CultureInfo.InvariantCulture))!),
+                typeof(object))));
 
         var projected = Expression.New(
             typeof(MySqlGraphWorksetNodeRow)
@@ -31,9 +29,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
             components,
             MySqlGraphProjection.Property(rowParameter, _row.FindProperty("Sequence")!));
 
-        return MySqlGraphSourceQuery.Select<MySqlGraphWorksetNodeRow>(
-            root,
-            Expression.Lambda(projected, rowParameter));
+        return MySqlGraphSourceQuery.Select<MySqlGraphWorksetNodeRow>(root, Expression.Lambda(projected, rowParameter));
     }
 
     private int CurrentCapacity(
@@ -128,11 +124,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
         }
 
         using var rows = await MySqlGraphRows<MySqlGraphWorksetNodeRow>
-            .ReadAsync(
-                query,
-                Session.Execution,
-                capacity,
-                cancellationToken)
+            .ReadAsync(query, Session.Execution, capacity, cancellationToken)
             .ConfigureAwait(false);
 
         Session.Validate(cancellationToken);

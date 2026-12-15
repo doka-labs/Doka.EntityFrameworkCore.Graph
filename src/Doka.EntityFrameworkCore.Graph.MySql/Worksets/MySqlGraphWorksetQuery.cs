@@ -37,8 +37,7 @@ internal static partial class MySqlGraphWorksetQuery
 
         return native
             .Root(native.CurrentTable)
-            .Where(row => EF.Property<long>(row, "Sequence") >= first
-                && EF.Property<long>(row, "Sequence") <= last);
+            .Where(row => EF.Property<long>(row, "Sequence") >= first && EF.Property<long>(row, "Sequence") <= last);
     }
 
     private static MySqlGraphWorkset<TNodeKey> Native<TNodeKey>(

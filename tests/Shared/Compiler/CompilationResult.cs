@@ -14,7 +14,6 @@ internal sealed record CompilationResult(
     {
         Assert.True(ExitCode == 0, Output);
 
-        return (context ?? AssemblyLoadContext.Default)
-            .LoadFromAssemblyPath(AssemblyPath);
+        return (context ?? AssemblyLoadContext.Default).LoadFromAssemblyPath(AssemblyPath);
     }
 }

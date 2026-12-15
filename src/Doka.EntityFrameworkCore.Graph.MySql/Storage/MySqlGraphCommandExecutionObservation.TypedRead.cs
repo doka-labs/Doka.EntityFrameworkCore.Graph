@@ -194,8 +194,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
 
     internal bool OwnsTypedReader(
         DbCommand command
-    ) => HasTypedReader
-        && ReferenceEquals(_typedReaderCommand, command);
+    ) => HasTypedReader && ReferenceEquals(_typedReaderCommand, command);
 
     internal void ObserveTypedDisposal(
         DbCommand command,

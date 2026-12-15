@@ -44,8 +44,7 @@ internal sealed partial class GraphNodeIndexBinding<TGraphKey, TNodeKey>
         )
         {
             Value = Convert.ToHexString(
-                SHA256.HashData(
-                    Encoding.UTF8.GetBytes(GraphManifestCodeGenerator.Generate([definition]))));
+                SHA256.HashData(Encoding.UTF8.GetBytes(GraphManifestCodeGenerator.Generate([definition]))));
         }
 
         internal string Value { get; }

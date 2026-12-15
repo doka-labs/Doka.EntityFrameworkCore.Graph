@@ -14,8 +14,9 @@ public sealed class GraphReferenceRegistrationTests
         var extension = NativeExtension();
 
         // Act
-        var error = Assert.Throws<ArgumentException>(() =>
-            new GraphOptionsExtension(extension.ProviderPolicyType, referenceProviderType: type));
+        var error = Assert.Throws<ArgumentException>(() => new GraphOptionsExtension(
+            extension.ProviderPolicyType,
+            referenceProviderType: type));
 
         // Assert
         Assert.Equal("referenceProviderType", error.ParamName);
@@ -91,8 +92,8 @@ public sealed class GraphReferenceRegistrationTests
         }
 
         // Act
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            ((IDbContextOptionsExtension)extension).ApplyServices(services));
+        var error = Assert.Throws<InvalidOperationException>(()
+            => ((IDbContextOptionsExtension)extension).ApplyServices(services));
 
         // Assert
         Assert.Contains("singleton", error.Message, StringComparison.Ordinal);
@@ -174,8 +175,8 @@ public sealed class GraphReferenceRegistrationTests
             : [];
 
         // Act
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            extension.ResolveReferenceProvider(services, "Doka.EntityFrameworkCore.MySql"));
+        var error = Assert.Throws<InvalidOperationException>(()
+            => extension.ResolveReferenceProvider(services, "Doka.EntityFrameworkCore.MySql"));
 
         // Assert
         Assert.Contains("provider", error.Message, StringComparison.Ordinal);
@@ -248,8 +249,8 @@ public sealed class GraphReferenceRegistrationTests
         var instance = (GraphReferenceProvider)Activator.CreateInstance(original.ReferenceProviderType!)!;
 
         // Act
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            modelOnly.ResolveReferenceProvider([instance], "Doka.EntityFrameworkCore.MySql"));
+        var error = Assert.Throws<InvalidOperationException>(()
+            => modelOnly.ResolveReferenceProvider([instance], "Doka.EntityFrameworkCore.MySql"));
 
         // Assert
         Assert.Null(modelOnly.ReferenceProviderType);

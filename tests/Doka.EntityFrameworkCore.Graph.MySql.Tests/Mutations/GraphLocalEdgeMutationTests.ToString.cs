@@ -150,8 +150,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(before, after);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                    .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE FROM `NativeEdges`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);

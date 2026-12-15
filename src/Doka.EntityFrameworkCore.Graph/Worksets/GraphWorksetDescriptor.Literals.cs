@@ -46,8 +46,7 @@ internal sealed partial class GraphWorksetDescriptor
 
         var characterSets = property
             .GetAnnotations()
-            .Where(annotation =>
-                annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+            .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                 || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
             .ToArray();
 

@@ -69,12 +69,10 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
                     .Select(Quote));
 
             var graphArguments = string.Concat(
-                _graphParts.Select((_, index) =>
-                    $$""", @g{{index.ToString(CultureInfo.InvariantCulture)}}"""));
+                _graphParts.Select((_, index) => $$""", @g{{index.ToString(CultureInfo.InvariantCulture)}}"""));
 
             var keyArguments = string.Concat(
-                values.Select((_, index) =>
-                    $$""", @k{{index.ToString(CultureInfo.InvariantCulture)}}"""));
+                values.Select((_, index) => $$""", @k{{index.ToString(CultureInfo.InvariantCulture)}}"""));
 
             var arguments = $$"""@op, @seq{{graphArguments}}{{keyArguments}}""";
 
@@ -161,11 +159,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
             {
                 var name = "k" + suffix + "_" + component.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        Key.Components[component].NativeMapping!,
-                        values[component],
-                        false));
+                    new MySqlGraphParameter(name, Key.Components[component].NativeMapping!, values[component], false));
 
                 arguments.Add($$"""@{{name}}""");
             }
@@ -200,10 +194,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey>
             .Where(name => name != "Sequence")
             .ToArray();
 
-        var join = string.Join(
-            " AND ",
-            identity.Select(name =>
-                $$"""{{Column(name, "n")}} = {{Column(name, "v")}}"""));
+        var join = string.Join(" AND ", identity.Select(name => $$"""{{Column(name, "n")}} = {{Column(name, "v")}}"""));
 
         return (rangeParameters, range, join);
     }

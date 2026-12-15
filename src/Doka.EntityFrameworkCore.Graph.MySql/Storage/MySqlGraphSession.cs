@@ -95,11 +95,7 @@ internal sealed class MySqlGraphSession : IAsyncDisposable
     )
     {
         var readScope = await MySqlGraphReadScope
-            .OpenAsync(
-                binding,
-                execution,
-                requireConsistentView,
-                cancellationToken)
+            .OpenAsync(binding, execution, requireConsistentView, cancellationToken)
             .ConfigureAwait(false);
 
         var session = new MySqlGraphSession(binding, execution, readScope);
@@ -107,9 +103,7 @@ internal sealed class MySqlGraphSession : IAsyncDisposable
         try
         {
             session._runtimeFacts = await MySqlGraphRuntimeFacts
-                .ReadAsync(
-                    session,
-                    cancellationToken)
+                .ReadAsync(session, cancellationToken)
                 .ConfigureAwait(false);
 
             binding.ReferenceProvider.ValidateExecutionAddress(

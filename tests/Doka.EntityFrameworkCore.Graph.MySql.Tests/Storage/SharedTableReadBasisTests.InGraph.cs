@@ -44,9 +44,7 @@ public sealed partial class SharedTableReadBasisTests
         Assert.Equal(1L, principalRows);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "DELETE FROM `SharedRows`",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.StartsWith("DELETE FROM `SharedRows`", StringComparison.OrdinalIgnoreCase));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Empty(context.ChangeTracker.Entries());

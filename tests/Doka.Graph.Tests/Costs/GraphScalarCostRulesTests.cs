@@ -64,10 +64,7 @@ public sealed class GraphScalarCostRulesTests
             false);
 
         // Act
-        var scalar = GraphCostRules.Cost<long, ExactInteger, GraphLongCostArithmetic>(
-            true,
-            value,
-            requireNonnegative);
+        var scalar = GraphCostRules.Cost<long, ExactInteger, GraphLongCostArithmetic>(true, value, requireNonnegative);
 
         var projected = GraphCostRules.Cost<int, int, long, ExactInteger, GraphLongCostArithmetic>(
             in arc,
@@ -141,8 +138,8 @@ public sealed class GraphScalarCostRulesTests
             value,
             requireNonnegative));
 
-        var projected = Record.Exception(() =>
-            GraphCostRules.Cost<int, int, long, ExactInteger, GraphLongCostArithmetic>(in arc, requireNonnegative));
+        var projected = Record.Exception(()
+            => GraphCostRules.Cost<int, int, long, ExactInteger, GraphLongCostArithmetic>(in arc, requireNonnegative));
 
         // Assert
         Assert.Equal(
@@ -184,8 +181,8 @@ public sealed class GraphScalarCostRulesTests
             value,
             requireNonnegative));
 
-        var projected = Record.Exception(() =>
-            GraphCostRules.Cost<int, int, decimal, ExactDecimal, GraphDecimalCostArithmetic>(
+        var projected = Record.Exception(()
+            => GraphCostRules.Cost<int, int, decimal, ExactDecimal, GraphDecimalCostArithmetic>(
                 in arc,
                 requireNonnegative));
 

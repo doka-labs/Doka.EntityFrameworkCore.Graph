@@ -154,9 +154,7 @@ public sealed partial class GraphAdjacencySchemaTests
         // Assert
         Assert.Contains(
             setup,
-            command => command.Sql.Contains(
-                    guardPrefix,
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains(guardPrefix, StringComparison.Ordinal)
                 && command.Sql.EndsWith(" FOR UPDATE", StringComparison.Ordinal));
 
         Assert.Equal(0, catalogs);

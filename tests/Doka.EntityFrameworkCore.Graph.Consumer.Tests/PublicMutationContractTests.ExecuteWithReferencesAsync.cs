@@ -17,8 +17,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host)
             .WithData(PublicContractContext.EdgeData);
@@ -26,12 +27,11 @@ public sealed partial class PublicMutationContractTests
         var query = host
             .Inputs
             .OrderByDescending(row => row.Id)
-            .Select(row =>
-                new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, ContractData>, string>(
-                    row.Correlation,
-                    new GraphDataInput<EdgeInput<long>, ContractData>(
-                        new EdgeInput<long>(row.Source, row.Target),
-                        GraphValue.Specified(new ContractData(row.Label, row.Weight)))));
+            .Select(row => new CorrelatedEdgeInput<GraphDataInput<EdgeInput<long>, ContractData>, string>(
+                row.Correlation,
+                new GraphDataInput<EdgeInput<long>, ContractData>(
+                    new EdgeInput<long>(row.Source, row.Target),
+                    GraphValue.Specified(new ContractData(row.Label, row.Weight)))));
 
         var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
@@ -109,21 +109,21 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         var query = host
             .Inputs
             .OrderByDescending(row => row.Id)
-            .Select(row =>
-                new CorrelatedEdgeInput<EdgeInput<long>, string>(
-                    row.Correlation,
-                    new EdgeInput<long>(
-                        row.Source,
-                        row.Id == 1
-                            ? 2
-                            : 3)));
+            .Select(row => new CorrelatedEdgeInput<EdgeInput<long>, string>(
+                row.Correlation,
+                new EdgeInput<long>(
+                    row.Source,
+                    row.Id == 1
+                        ? 2
+                        : 3)));
 
         var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch

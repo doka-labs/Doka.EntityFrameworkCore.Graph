@@ -80,8 +80,8 @@ internal static partial class GraphModelCompiler
             {
                 var property = _principalEntity
                         .GetProperties()
-                        .FirstOrDefault(candidate =>
-                            candidate.PropertyInfo == node.Member || candidate.FieldInfo == node.Member)
+                        .FirstOrDefault(candidate
+                            => candidate.PropertyInfo == node.Member || candidate.FieldInfo == node.Member)
                     ?? _principalEntity.FindProperty(node.Member.Name);
 
                 if (TryRead(property, node.Type) is { } read)

@@ -142,8 +142,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             foreach (var pair in previous.Locator)
             {
                 var columnName = pair.Key.GetColumnName(previousTable.Store);
-                var counterpart = table.Locator.SingleOrDefault(property => property.GetColumnName(table.Store)
-                        == columnName)
+                var counterpart =
+                    table.Locator.SingleOrDefault(property => property.GetColumnName(table.Store) == columnName)
                     ?? throw Invariant("Physical aliases disagree on their complete primary locator.");
 
                 var name = "before" + command.Parameters.Count.ToString(CultureInfo.InvariantCulture);
@@ -151,11 +151,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     pair
                         .Key
                         .GetRelationalTypeMapping()
-                        .CreateParameter(
-                            command,
-                            name,
-                            pair.Value,
-                            false));
+                        .CreateParameter(command, name, pair.Value, false));
 
                 parts.Add($$"""{{table.Column(counterpart)}} = {{sql.GenerateParameterName(name)}}""");
             }

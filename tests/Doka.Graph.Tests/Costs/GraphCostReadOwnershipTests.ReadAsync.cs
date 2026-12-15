@@ -16,9 +16,7 @@ public sealed partial class GraphCostReadOwnershipTests
             observations: null,
             cancellationToken: CancellationToken.None);
 
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)]);
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)]);
 
         var expansion = new GraphCostExpansion<string, int, int, long>(execution);
         await expansion.OpenAsync(source, 0, GraphTraversalDirection.Forward, TestContext.Current.CancellationToken);

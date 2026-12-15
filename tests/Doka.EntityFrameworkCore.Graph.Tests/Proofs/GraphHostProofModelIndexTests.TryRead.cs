@@ -23,9 +23,7 @@ public sealed partial class GraphHostProofModelIndexTests
         var source = type.AsSpan();
 
         // Act
-        var parsed = MySqlGraphFiniteTextFacetReader.TryRead(
-            source,
-            out var facet);
+        var parsed = MySqlGraphFiniteTextFacetReader.TryRead(source, out var facet);
 
         // Assert
         Assert.True(parsed);
@@ -70,9 +68,7 @@ public sealed partial class GraphHostProofModelIndexTests
         var source = type.AsSpan();
 
         // Act
-        var parsed = MySqlGraphFiniteTextFacetReader.TryRead(
-            source,
-            out var facet);
+        var parsed = MySqlGraphFiniteTextFacetReader.TryRead(source, out var facet);
 
         // Assert
         Assert.True(parsed);

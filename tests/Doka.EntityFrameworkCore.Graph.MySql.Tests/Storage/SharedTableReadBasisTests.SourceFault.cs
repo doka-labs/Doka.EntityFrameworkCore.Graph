@@ -70,7 +70,6 @@ public sealed partial class SharedTableReadBasisTests
         private static bool IsSource(
             DbCommand command,
             CommandSource source
-        ) => source is CommandSource.LinqQuery
-            && command.CommandText.Contains("SharedRows", StringComparison.Ordinal);
+        ) => source is CommandSource.LinqQuery && command.CommandText.Contains("SharedRows", StringComparison.Ordinal);
     }
 }

@@ -24,8 +24,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             identity.Add(generations.Property("ShapeDigest"), scope.ShapeDigest.ToArray());
             identity.Add(generations.Property("ShapeDocument"), scope.ShapeDocument.ToArray());
             var observed =
-                scope.ObservedGenerations.Single(row =>
-                    row.Generation == protection.GenerationState.Generations[index]);
+                scope.ObservedGenerations.Single(row
+                    => row.Generation == protection.GenerationState.Generations[index]);
 
             identity.Add(generations.Property("CoverageValidated"), observed.Coverage);
             List<MySqlGraphParameter> parameters = [];
@@ -165,12 +165,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 """;
 
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    protection.Frame.Lease,
-                    protection.Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(protection.Frame.Lease, protection.Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!await reader

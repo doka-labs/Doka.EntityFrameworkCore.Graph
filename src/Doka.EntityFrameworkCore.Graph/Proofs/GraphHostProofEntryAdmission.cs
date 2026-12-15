@@ -15,8 +15,7 @@ internal sealed class GraphHostProofEntryAdmission
         IUpdateEntry entry,
         IReadOnlyList<EntityState> allowedStates,
         IReadOnlyList<IProperty> writableProperties
-    )
-        : this(entry, allowedStates, writableProperties, null, false) { }
+    ) : this(entry, allowedStates, writableProperties, null, false) { }
 
     /// <summary>Copies frozen preflight values without rereading tracking values after native preparation.</summary>
     internal GraphHostProofEntryAdmission(
@@ -24,13 +23,12 @@ internal sealed class GraphHostProofEntryAdmission
         IReadOnlyList<EntityState> allowedStates,
         IReadOnlyList<IProperty> writableProperties,
         IReadOnlyDictionary<IProperty, object?> expectedValues
-    )
-        : this(
-            entry,
-            allowedStates,
-            writableProperties,
-            expectedValues ?? throw new ArgumentNullException(nameof(expectedValues)),
-            true) { }
+    ) : this(
+        entry,
+        allowedStates,
+        writableProperties,
+        expectedValues ?? throw new ArgumentNullException(nameof(expectedValues)),
+        true) { }
 
     /// <summary>Adopts an independent copy of the exact selected slots from the frozen entry.</summary>
     internal GraphHostProofEntryAdmission(
@@ -110,9 +108,7 @@ internal sealed class GraphHostProofEntryAdmission
             {
                 _expected.Add(
                     property,
-                    GraphHostProofValueSnapshots.Snapshot(
-                        property,
-                        entry.GetCurrentValue(property)));
+                    GraphHostProofValueSnapshots.Snapshot(property, entry.GetCurrentValue(property)));
             }
         }
 

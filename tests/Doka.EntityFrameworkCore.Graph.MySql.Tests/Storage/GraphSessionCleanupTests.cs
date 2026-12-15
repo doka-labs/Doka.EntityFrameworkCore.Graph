@@ -39,8 +39,8 @@ public sealed partial class GraphSessionCleanupTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node
-            .WhereSource(row => row.Enabled)));
+        model.HasGraph<NativeDirectedGraph>(graph
+            => graph.Nodes<NativeNode>(node => node.WhereSource(row => row.Enabled)));
     }
 
     private static void ConfigureStrict(

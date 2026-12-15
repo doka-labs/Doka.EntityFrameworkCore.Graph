@@ -61,11 +61,7 @@ public sealed partial class GraphNodeIndexKeyOrderTests
         var binaryComparison = binaryOrder.Compare(firstBinary, secondBinary);
 
         // Assert
-        Assert.Equal(
-            Math.Sign(
-                new SqlGuid(guids[0])
-                    .CompareTo(new SqlGuid(guids[1]))),
-            Math.Sign(guidComparison));
+        Assert.Equal(Math.Sign(new SqlGuid(guids[0]).CompareTo(new SqlGuid(guids[1]))), Math.Sign(guidComparison));
 
         Assert.NotEqual(
             Math.Sign(
@@ -73,10 +69,7 @@ public sealed partial class GraphNodeIndexKeyOrderTests
                     .CompareTo(guids[1])),
             Math.Sign(guidComparison));
 
-        Assert.Equal(
-            new SqlBinary(firstBinary)
-                .CompareTo(new SqlBinary(secondBinary)),
-            binaryComparison);
+        Assert.Equal(new SqlBinary(firstBinary).CompareTo(new SqlBinary(secondBinary)), binaryComparison);
 
         Assert.Equal(0, binaryComparison);
     }

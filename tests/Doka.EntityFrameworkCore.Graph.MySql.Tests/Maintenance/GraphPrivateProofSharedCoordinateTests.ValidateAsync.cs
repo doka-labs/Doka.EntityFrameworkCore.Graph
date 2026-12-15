@@ -44,11 +44,10 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table =>
-                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
-                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
+            command => s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table
+                => command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

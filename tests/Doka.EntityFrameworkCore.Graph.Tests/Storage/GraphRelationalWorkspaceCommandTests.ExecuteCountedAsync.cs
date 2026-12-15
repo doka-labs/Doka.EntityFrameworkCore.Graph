@@ -61,15 +61,14 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
         var published = false;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                fixture.Session,
-                fixture.Execution,
-                "DELETE FROM \"CountRows\"",
-                [],
-                cardinality,
-                _ => published = true,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            fixture.Session,
+            fixture.Execution,
+            "DELETE FROM \"CountRows\"",
+            [],
+            cardinality,
+            _ => published = true,
+            cancellationToken));
 
         var actual = await fixture.CountAsync(cancellationToken);
 
@@ -95,15 +94,14 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
         var published = false;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                fixture.Session,
-                fixture.Execution,
-                "UPDATE \"CountRows\" SET \"Id\"=\"Id\"",
-                [],
-                cardinality,
-                _ => published = true,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            fixture.Session,
+            fixture.Execution,
+            "UPDATE \"CountRows\" SET \"Id\"=\"Id\"",
+            [],
+            cardinality,
+            _ => published = true,
+            cancellationToken));
 
         var actual = await fixture.CountAsync(cancellationToken);
 
@@ -130,15 +128,14 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
         var published = false;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                fixture.Session,
-                fixture.Execution,
-                "DELETE FROM \"MissingNativeCountTable\"",
-                [],
-                cardinality,
-                _ => published = true,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            fixture.Session,
+            fixture.Execution,
+            "DELETE FROM \"MissingNativeCountTable\"",
+            [],
+            cardinality,
+            _ => published = true,
+            cancellationToken));
 
         var actual = await fixture.CountAsync(cancellationToken);
 
@@ -165,15 +162,14 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                fixture.Session,
-                fixture.Execution,
-                "DELETE FROM \"CountRows\"",
-                [],
-                cardinality,
-                null,
-                canceled.Token));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            fixture.Session,
+            fixture.Execution,
+            "DELETE FROM \"CountRows\"",
+            [],
+            cardinality,
+            null,
+            canceled.Token));
 
         var actual = await fixture.CountAsync(cancellationToken);
 
@@ -221,15 +217,14 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
         long? published = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                fixture.Session,
-                fixture.Execution,
-                "DELETE FROM \"CountRows\"",
-                [],
-                cardinality,
-                count => published = count,
-                forward.Token));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            fixture.Session,
+            fixture.Execution,
+            "DELETE FROM \"CountRows\"",
+            [],
+            cardinality,
+            count => published = count,
+            forward.Token));
 
         var actual = await fixture.CountAsync(cancellationToken);
 

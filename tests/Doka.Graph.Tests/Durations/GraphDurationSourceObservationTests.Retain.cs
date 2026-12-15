@@ -113,8 +113,8 @@ public sealed partial class GraphDurationSourceObservationTests
             TestContext.Current.CancellationToken);
 
         GraphDurationContributionBatch? output = null;
-        var error = await Record.ExceptionAsync(async () =>
-            output = await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => output = await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);
@@ -154,8 +154,8 @@ public sealed partial class GraphDurationSourceObservationTests
 
         var before = cursor.Coverage;
         GraphDurationContributionBatch? output = null;
-        var error = await Record.ExceptionAsync(async () =>
-            output = await cursor.ReadAsync(2, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => output = await cursor.ReadAsync(2, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);
@@ -200,11 +200,14 @@ public sealed partial class GraphDurationSourceObservationTests
 
         // Act
         execution.Retain(1, GraphRetainedRole.SourceCursor);
-        var cursor =
-            await source.OpenAsync(new GraphTickRange(0, 10), execution, TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(
+            new GraphTickRange(0, 10),
+            execution,
+            TestContext.Current.CancellationToken);
 
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1, GraphRetainedRole.SourceCursor);

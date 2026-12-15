@@ -10,9 +10,7 @@ internal sealed partial class MySqlGraphMutationExecutor
         bool direct
     ) => GraphQueryQualification.Combine(
         InspectCommon<TGraphKey, TNodeKey, TEdgeKey>(binding, GraphEdgeMutationOperation.Ensure, null, null),
-        MySqlGraphEdgeWriter.Inspect(
-            binding,
-            requireOriginalSource: false));
+        MySqlGraphEdgeWriter.Inspect(binding, requireOriginalSource: false));
 
     internal override Task<GraphGroupReceipt> ExecuteGroupAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> writer,
@@ -41,8 +39,9 @@ internal sealed partial class MySqlGraphMutationExecutor
             cancellationToken);
     }
 
-    private sealed class GroupUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphGroupReceipt>, MySqlGraphMutationGroup.ICapture
+    private sealed class
+        GroupUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphGroupReceipt>,
+        MySqlGraphMutationGroup.ICapture
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -106,11 +105,7 @@ internal sealed partial class MySqlGraphMutationExecutor
                 && SourceGuard is null)
             {
                 scope.Journal = await MySqlGraphJournalLease
-                    .TryBindAsync(
-                        scope,
-                        OperationBinding,
-                        _delta,
-                        cancellationToken)
+                    .TryBindAsync(scope, OperationBinding, _delta, cancellationToken)
                     .ConfigureAwait(false);
 
                 // WHY: The first range check can sample transaction activity and inspect
@@ -155,12 +150,7 @@ internal sealed partial class MySqlGraphMutationExecutor
             if (_delta is not null)
             {
                 _capture = await MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
-                    .OpenAsync(
-                        _delta,
-                        OperationBinding,
-                        scope,
-                        Protection,
-                        cancellationToken)
+                    .OpenAsync(_delta, OperationBinding, scope, Protection, cancellationToken)
                     .ConfigureAwait(false);
             }
 

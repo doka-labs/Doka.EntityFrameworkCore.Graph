@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Binds shared set production to actual MySql identity, protection and transport owners.</summary>
-internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-    : GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed partial class
+    MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey> : GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -17,8 +17,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
         MySqlGraphSession session
-    )
-        : base(request, new MySqlGraphSetTable(session, request.Binding.GraphInstance))
+    ) : base(request, new MySqlGraphSetTable(session, request.Binding.GraphInstance))
     {
         _source = source;
         _session = session;

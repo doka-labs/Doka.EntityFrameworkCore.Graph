@@ -31,8 +31,7 @@ public sealed partial class GraphAdjacencyModelTests
         var tagged = context
             .Model
             .GetEntityTypes()
-            .Where(entity =>
-                entity.FindAnnotation(GraphAdjacencyDescriptor.AnnotationName) is not null)
+            .Where(entity => entity.FindAnnotation(GraphAdjacencyDescriptor.AnnotationName) is not null)
             .ToArray();
 
         // Assert

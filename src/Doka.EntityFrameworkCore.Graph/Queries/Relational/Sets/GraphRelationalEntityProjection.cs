@@ -26,8 +26,7 @@ internal static class GraphRelationalEntityProjection
             .Binding
             .Descriptor
             .Sources
-            .Where(source => source.Kind is GraphSourceKind.Node
-                or GraphSourceKind.HostNode)
+            .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             .ToArray();
 
         IQueryable<GraphRelationalEntityResult<TEntity>>? combined = null;
@@ -129,16 +128,12 @@ internal static class GraphRelationalEntityProjection
         GraphQueryOrder[] Rebase(
             IReadOnlyList<GraphQueryOrder> terms
         ) => terms
-            .Select(term =>
-                term with
-                {
-                    Key = Expression.Lambda(
-                        GraphQueryExpression.Replace(
-                            term.Key.Body,
-                            term.Key.Parameters[0],
-                            carrier),
-                        row),
-                })
+            .Select(term => term with
+            {
+                Key = Expression.Lambda(
+                    GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], carrier),
+                    row),
+            })
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -179,9 +174,7 @@ internal static class GraphRelationalEntityProjection
 
         match = Expression.AndAlso(Expression.Not(previouslyMatched), match);
         var admitted = GraphRelationalSourceQuery.Where(root, Expression.Lambda(match, original));
-        var branch = GraphRelationalSourceQuery.Select<TEntity>(
-                admitted,
-                Expression.Lambda(entity, original))
+        var branch = GraphRelationalSourceQuery.Select<TEntity>(admitted, Expression.Lambda(entity, original))
             .Expression;
 
         var entities = correlatedEntities is null
@@ -193,9 +186,10 @@ internal static class GraphRelationalEntityProjection
                 correlatedEntities,
                 branch);
 
-        return (entities, Expression.OrElse(
-            previouslyMatched,
-            GraphRelationalSourceQuery.Any(root, Expression.Lambda(match, original))));
+        return (entities,
+            Expression.OrElse(
+                previouslyMatched,
+                GraphRelationalSourceQuery.Any(root, Expression.Lambda(match, original))));
     }
 
     // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
@@ -222,11 +216,7 @@ internal static class GraphRelationalEntityProjection
                 [result.Type, typeof(TEntity), typeof(GraphRelationalEntityResult<TEntity>)],
                 raw.Expression,
                 Expression.Quote(collection),
-                Expression.Quote(
-                    Expression.Lambda(
-                        EntityResult<TEntity>(result, entity),
-                        result,
-                        entity))));
+                Expression.Quote(Expression.Lambda(EntityResult<TEntity>(result, entity), result, entity))));
     }
 
     /// <summary>Excludes earlier projection claims using the current source key without an outer result root.</summary>

@@ -39,22 +39,13 @@ internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEd
     {
         // WHY: Admission is a second bounded query over already charged originals. Moving
         // its predicates into the candidate WHERE would hide rejected transition work.
-        var admittedRoot = GraphRelationalSourceQuery.Addresses(
-            _source.Identity.Root(edge),
-            locator,
-            candidates);
+        var admittedRoot = GraphRelationalSourceQuery.Addresses(_source.Identity.Root(edge), locator, candidates);
 
         admittedRoot = GraphRelationalSourceQuery.Ordered(admittedRoot, locator);
         var sourceEndpoint = _source.Identity.Endpoint(edge.SourceKey!, row);
         var targetEndpoint = _source.Identity.Endpoint(edge.TargetKey!, row);
         var key = EdgeKey(edge, row, kind, sourceEndpoint, targetEndpoint);
-        var admission = _source.Identity.EdgeAdmission(
-            edge,
-            row,
-            sourceEndpoint.Key,
-            targetEndpoint.Key,
-            key,
-            kind);
+        var admission = _source.Identity.EdgeAdmission(edge, row, sourceEndpoint.Key, targetEndpoint.Key, key, kind);
 
         Expression projection = _request.Binding.Descriptor.IsMultigraph
             ? Expression.New(

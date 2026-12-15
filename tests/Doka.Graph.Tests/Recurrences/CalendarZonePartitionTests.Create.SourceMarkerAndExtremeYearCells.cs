@@ -78,9 +78,8 @@ public sealed partial class CalendarZonePartitionTests
             foreach (var witness in witnesses)
             {
                 observations.Add(
-                    (cell.OffsetTicks,
-                        zone.GetUtcOffset(new DateTime(witness, DateTimeKind.Utc))
-                            .Ticks));
+                    (cell.OffsetTicks, zone.GetUtcOffset(new DateTime(witness, DateTimeKind.Utc))
+                        .Ticks));
             }
         }
 
@@ -267,10 +266,9 @@ public sealed partial class CalendarZonePartitionTests
         {
             points.Add(
                 (utc < origin || utc >= origin + 2
-                        ? 0
-                        : offset,
-                    zone.GetUtcOffset(new DateTime(utc, DateTimeKind.Utc))
-                        .Ticks));
+                    ? 0
+                    : offset, zone.GetUtcOffset(new DateTime(utc, DateTimeKind.Utc))
+                    .Ticks));
         }
 
         partition.Dispose();

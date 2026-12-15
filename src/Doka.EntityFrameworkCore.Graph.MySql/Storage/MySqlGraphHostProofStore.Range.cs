@@ -18,8 +18,7 @@ internal static partial class MySqlGraphHostProofStore
             GraphBinding binding,
             IEntityType metadata,
             Dictionary<IProperty, object?> values
-        )
-            : this(binding, metadata, values, null, null) { }
+        ) : this(binding, metadata, values, null, null) { }
 
         // WHY: Mapped values carry the CLR types of their EF Core properties, which differ within one map; EF Core and
         // ADO.NET exchange them as object.
@@ -145,8 +144,7 @@ internal static partial class MySqlGraphHostProofStore
                 // WHY: The shared producer already closed the actual parent/child range union.
                 // Empty scope coordinates here are metadata, never permission for a child-table scan.
                 domain.RequireFeatureRange(
-                    features
-                    ?? throw Invariant("An auxiliary Host range has no acquired native owner closure."),
+                    features ?? throw Invariant("An auxiliary Host range has no acquired native owner closure."),
                     frame,
                     source);
 
@@ -154,11 +152,7 @@ internal static partial class MySqlGraphHostProofStore
             }
 
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    frame,
-                    Table,
-                    ScopeProperties,
-                    cancellationToken)
+                .QualifyIndexAsync(frame, Table, ScopeProperties, cancellationToken)
                 .ConfigureAwait(false);
 
             // WHY: Draining the unfiltered physical range retains native record/next-key locks,

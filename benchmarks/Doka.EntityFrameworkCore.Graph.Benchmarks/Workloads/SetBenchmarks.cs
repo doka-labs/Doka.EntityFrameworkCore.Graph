@@ -28,8 +28,7 @@ public class SetBenchmarks : NativeBenchmarkCase
             _ when Operation == "page-count" => 26,
             _ => 30,
         },
-        cancellationToken
-    );
+        cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -38,11 +37,7 @@ public class SetBenchmarks : NativeBenchmarkCase
     private protected override Task SeedAsync(
         GraphBenchmarkContext host,
         CancellationToken cancellationToken
-    ) => GraphBenchmarkModel.SeedAsync(
-        host,
-        24,
-        cancellationToken
-    );
+    ) => GraphBenchmarkModel.SeedAsync(host, 24, cancellationToken);
 
     /// <summary>Includes actual result binding, requested total, position ownership and native disposal.</summary>
     [Benchmark(Baseline = true)]
@@ -111,6 +106,5 @@ public class SetBenchmarks : NativeBenchmarkCase
 
             return next.Items.Count + previous.Items.Count + previous.TotalCount.GetValueOrDefault();
         },
-        cancellationToken
-    );
+        cancellationToken);
 }

@@ -6,17 +6,15 @@ internal static partial class GraphOperationDiagnostics
     private static readonly ActivitySource s_source = new(GraphTelemetry.ActivitySourceName);
     private static readonly Meter s_meter = new(GraphTelemetry.MeterName);
 
-    private static readonly Counter<long> s_operations =
-        s_meter.CreateCounter<long>(
-            GraphTelemetry.OperationsInstrumentName,
-            "{operation}",
-            "Completed logical graph executions, including failures and explicit partial results.");
+    private static readonly Counter<long> s_operations = s_meter.CreateCounter<long>(
+        GraphTelemetry.OperationsInstrumentName,
+        "{operation}",
+        "Completed logical graph executions, including failures and explicit partial results.");
 
-    private static readonly Histogram<double> s_duration =
-        s_meter.CreateHistogram<double>(
-            GraphTelemetry.DurationInstrumentName,
-            "s",
-            "Logical execution lifetime, including result consumption and required cleanup.");
+    private static readonly Histogram<double> s_duration = s_meter.CreateHistogram<double>(
+        GraphTelemetry.DurationInstrumentName,
+        "s",
+        "Logical execution lifetime, including result consumption and required cleanup.");
 
     private static readonly GraphExecutionMetrics s_executionMetrics = new(s_meter);
 
@@ -106,11 +104,7 @@ internal static partial class GraphOperationDiagnostics
             return null;
         }
 
-        var observation = new GraphOperationObservation(
-            name,
-            ProviderCategory(provider),
-            activity,
-            previousActivity);
+        var observation = new GraphOperationObservation(name, ProviderCategory(provider), activity, previousActivity);
 
         s_current.Value = observation;
         GraphExecutionObservationContext.Current = observation.ExecutionObservations;

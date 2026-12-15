@@ -32,11 +32,7 @@ internal sealed partial class MySqlGraphTemporalWritePlan
                     .AvailabilityRelationAsync(owner, input, true, cancellationToken)
                     .ConfigureAwait(false)
                 && !await MySqlGraphConfiguredValueValidation
-                    .AvailabilityRelationAsync(
-                        owner,
-                        GraphWindowSet.Unbounded.Except(input),
-                        false,
-                        cancellationToken)
+                    .AvailabilityRelationAsync(owner, GraphWindowSet.Unbounded.Except(input), false, cancellationToken)
                     .ConfigureAwait(false)))
         {
             return;
@@ -231,19 +227,9 @@ internal sealed partial class MySqlGraphTemporalWritePlan
         GraphTimeWindow window
     )
     {
-        Put(
-            values,
-            destination
-                .Roles
-                .Single(role => role.Kind is GraphRoleKind.ValidityStart),
-            window.Start);
+        Put(values, destination.Roles.Single(role => role.Kind is GraphRoleKind.ValidityStart), window.Start);
 
-        Put(
-            values,
-            destination
-                .Roles
-                .Single(role => role.Kind is GraphRoleKind.ValidityEnd),
-            window.End);
+        Put(values, destination.Roles.Single(role => role.Kind is GraphRoleKind.ValidityEnd), window.End);
     }
 
     /// <summary>Validates and plans one single-interval representation after its original projection read.</summary>
@@ -262,9 +248,7 @@ internal sealed partial class MySqlGraphTemporalWritePlan
             ? GraphWindowSet.Empty
             : GraphWindowSet.Create(
                 [
-                    GraphRelationalFeatureDecoding.DecodeWindow(
-                        values[0][0],
-                        values[0][1]),
+                    GraphRelationalFeatureDecoding.DecodeWindow(values[0][0], values[0][1]),
                 ],
                 policy);
 

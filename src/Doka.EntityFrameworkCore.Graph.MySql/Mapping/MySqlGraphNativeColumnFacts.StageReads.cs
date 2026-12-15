@@ -13,13 +13,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         GraphObservedRelationLayout layout,
         ProtectedColumns sourceColumns,
         CancellationToken cancellationToken
-    ) => StageDomains.ReadAsync(
-        frame,
-        binding,
-        table,
-        layout,
-        sourceColumns,
-        cancellationToken);
+    ) => StageDomains.ReadAsync(frame, binding, table, layout, sourceColumns, cancellationToken);
 
     private static async ValueTask<ShownColumn[]> ReadStageColumnsAsync(
         MySqlGraphNativeMetadataReader owner,
@@ -212,9 +206,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 var index = plan.Indexes.FindIndex(candidate => candidate.Name == data.GetString(2));
                 var position = data.GetInt32(3) - 1;
                 if (index < 0
-                    || !StringComparer.Ordinal.Equals(
-                        helper.DelimitIdentifier(data.GetString(0)),
-                        table.Address))
+                    || !StringComparer.Ordinal.Equals(helper.DelimitIdentifier(data.GetString(0)), table.Address))
                 {
                     throw Unsupported("The actual staging inventory has an unknown index or native table address.");
                 }

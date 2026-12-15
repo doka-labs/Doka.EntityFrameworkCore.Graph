@@ -51,10 +51,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Request.Anchors.Count; index++)
         {
-            var inspected = await InspectNodeAsync(
-                    Request.Anchors[index],
-                    Execution,
-                    cancellationToken)
+            var inspected = await InspectNodeAsync(Request.Anchors[index], Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!inspected.Exists)
@@ -256,11 +253,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 ? SelectAnchor(source, row)
                 : Expression.Constant(true);
 
-            var conflict = GraphRelationalEndpointMembership.DifferentClaim(
-                Identity.Nodes,
-                source,
-                row,
-                Identity.Root);
+            var conflict = GraphRelationalEndpointMembership.DifferentClaim(Identity.Nodes, source, row, Identity.Root);
 
             var values = source.Key!
                 .Components
@@ -282,8 +275,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var projection = Expression.Lambda(
                 Expression.NewArrayInit(
                     typeof(object),
-                    projected.Select(value =>
-                        Expression.Convert(value, typeof(object)))),
+                    projected.Select(value => Expression.Convert(value, typeof(object)))),
                 row);
 
             var columns = anchors
@@ -365,10 +357,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var reference = Node(graph, GraphRelationalProjection.ReadKey(source.Key!, row));
             selected = Expression.OrElse(
                 selected,
-                GraphQueryExpression.Replace(
-                    predicate.Body,
-                    predicate.Parameters[0],
-                    reference));
+                GraphQueryExpression.Replace(predicate.Body, predicate.Parameters[0], reference));
         }
 
         return selected;

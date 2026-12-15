@@ -20,8 +20,7 @@ public sealed partial class GraphGuardCoverageTests
             bool? boolean = null,
             Func<int, string>? strings = null,
             Func<int, bool>? booleans = null
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _readFailure = readFailure;
             _cleanupFailure = cleanupFailure;

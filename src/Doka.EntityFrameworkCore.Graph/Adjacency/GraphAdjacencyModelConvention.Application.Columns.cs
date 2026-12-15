@@ -176,8 +176,7 @@ internal static partial class GraphAdjacencyModelConvention
 
                 foreach (var annotation in source
                     .GetAnnotations()
-                    .Where(annotation =>
-                        annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                    .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                         || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal)))
                 {
                     property.SetAnnotation(annotation.Name, annotation.Value);
@@ -208,8 +207,7 @@ internal static partial class GraphAdjacencyModelConvention
 
             if (_create
                 && property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
-                        ?.Value
-                    is not true)
+                    ?.Value is not true)
             {
                 var mutable = (IMutableProperty)property;
                 mutable.SetValueConverter((ValueConverter?)null);
@@ -231,8 +229,7 @@ internal static partial class GraphAdjacencyModelConvention
 
                 foreach (var annotation in property
                     .GetAnnotations()
-                    .Where(annotation =>
-                        annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                    .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                         || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
                     .ToArray())
                 {

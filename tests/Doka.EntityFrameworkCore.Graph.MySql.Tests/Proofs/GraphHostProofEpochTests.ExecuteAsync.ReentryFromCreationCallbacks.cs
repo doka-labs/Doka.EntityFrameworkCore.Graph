@@ -43,13 +43,12 @@ public sealed partial class GraphHostProofEpochTests
         long? originalRows = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteAsync(
-                frame.Lease,
-                execution,
-                ReenteringHostFault.GraphInsert,
-                null,
-                cancellationToken));
+        var error = await Record.ExceptionAsync(async () => await MySqlGraphCommand.ExecuteAsync(
+            frame.Lease,
+            execution,
+            ReenteringHostFault.GraphInsert,
+            null,
+            cancellationToken));
 
         await using (var reader = await MySqlGraphCommand.ReadCleanupAsync(
             frame.Lease,

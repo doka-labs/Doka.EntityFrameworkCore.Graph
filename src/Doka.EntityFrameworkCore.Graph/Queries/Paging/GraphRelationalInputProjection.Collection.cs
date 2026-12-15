@@ -21,10 +21,7 @@ internal static partial class GraphRelationalInputProjection
                     nameof(QueryContext.Parameters));
 
                 var supplied = Expression.Convert(
-                    Expression.Property(
-                        values,
-                        "Item",
-                        Expression.Constant(parameter.Name)),
+                    Expression.Property(values, "Item", Expression.Constant(parameter.Name)),
                     carrier.Type);
 
                 CollectParameterTuple(supplied, cells, compilation);

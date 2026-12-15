@@ -403,8 +403,7 @@ public sealed partial class GraphMutationScopeTests
     {
         public NoSavepointFactory(
             RelationalTransactionFactoryDependencies dependencies
-        )
-            : base(dependencies) { }
+        ) : base(dependencies) { }
 
         /// <inheritdoc />
         public override RelationalTransaction Create(
@@ -432,8 +431,7 @@ public sealed partial class GraphMutationScopeTests
             IDiagnosticsLogger<DbLoggerCategory.Database.Transaction> logger,
             bool transactionOwned,
             ISqlGenerationHelper sql
-        )
-            : base(connection, transaction, transactionId, logger, transactionOwned, sql) { }
+        ) : base(connection, transaction, transactionId, logger, transactionOwned, sql) { }
 
         public override bool SupportsSavepoints => false;
     }

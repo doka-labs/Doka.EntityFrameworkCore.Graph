@@ -21,17 +21,16 @@ internal abstract partial class GraphRelationalQueryExecutor
             request.Read.AsOfUtc));
 
     /// <inheritdoc />
-    protected override Task<GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>>
-        JourneyCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>>(
+    protected override Task<GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>> JourneyCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>>(
         request,
-        static (source, operation, callbackCancellationToken) =>
-            new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
+        static (source, operation, callbackCancellationToken)
+            => new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
                 source,
-                reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions
-                ?? GraphJourneyReduction.All,
+                reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions ?? GraphJourneyReduction.All,
                 diagnostics: operation.Read.Binding.Options.Algorithms?.JourneyDiagnostics).ExecuteAsync(
                 operation.Source,
                 operation.Target,
@@ -42,17 +41,16 @@ internal abstract partial class GraphRelationalQueryExecutor
         cancellationToken);
 
     /// <inheritdoc />
-    protected override Task<GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>>
-        ExploreJourneyCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>>(
+    protected override Task<GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>> ExploreJourneyCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>>(
         request,
-        static (source, operation, callbackCancellationToken) =>
-            new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
+        static (source, operation, callbackCancellationToken)
+            => new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
                 source,
-                reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions
-                ?? GraphJourneyReduction.All,
+                reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions ?? GraphJourneyReduction.All,
                 diagnostics: operation.Read.Binding.Options.Algorithms?.JourneyDiagnostics).ExploreAsync(
                 operation.Source,
                 operation.Target,
@@ -91,8 +89,8 @@ internal abstract partial class GraphRelationalQueryExecutor
             .CaptureAsync(source, failure)
             .ConfigureAwait(false);
 
-        if (request.Read.Binding.Options.Algorithms?.JourneyDiagnostics
-            is { Observations: { } observations } diagnostics)
+        if (request.Read.Binding.Options.Algorithms?.JourneyDiagnostics is
+            { Observations: { } observations } diagnostics)
         {
             // WHY: Native sources own cached availability/profile rows beyond Core search cleanup.
             // Publish the final native boundary only after those actual owners have also closed.

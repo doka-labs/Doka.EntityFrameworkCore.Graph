@@ -145,18 +145,11 @@ internal static partial class MySqlGraphCompactReferences
         var bound = BindCurrentOriginalAddress(scope, generation, page, row);
         var protection = scope.Protection;
         await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                protection.Frame,
-                bound.Table,
-                bound.Qualification,
-                cancellationToken)
+            .QualifyIndexAsync(protection.Frame, bound.Table, bound.Qualification, cancellationToken)
             .ConfigureAwait(false);
 
         return await GraphAdjacencyMaintenance
-            .ResolveCompactAsync(
-                new CurrentCompactRows(scope, generation, page, row, bound),
-                true,
-                cancellationToken)
+            .ResolveCompactAsync(new CurrentCompactRows(scope, generation, page, row, bound), true, cancellationToken)
             .ConfigureAwait(false);
     }
 

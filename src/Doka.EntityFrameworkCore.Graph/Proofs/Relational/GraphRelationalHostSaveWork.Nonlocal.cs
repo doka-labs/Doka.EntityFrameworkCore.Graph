@@ -167,11 +167,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 {
                     if (after is not null
                         && !await GraphRelationalMutationRows
-                            .HasChangedAsync(
-                                store,
-                                before,
-                                after,
-                                cancellationToken)
+                            .HasChangedAsync(store, before, after, cancellationToken)
                             .ConfigureAwait(false)
                         && !await AuxiliaryChangedAsync(view, after, cancellationToken)
                             .ConfigureAwait(false))
@@ -207,13 +203,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     {
                         await GraphRelationalHostEdgeEffects
                             .For(store.Binding.Descriptor)
-                            .PublishAsync(
-                                _executor,
-                                store,
-                                previous,
-                                before,
-                                after,
-                                cancellationToken)
+                            .PublishAsync(_executor, store, previous, before, after, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -250,13 +240,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     {
                         await GraphRelationalHostEdgeEffects
                             .For(store.Binding.Descriptor)
-                            .PublishAsync(
-                                _executor,
-                                store,
-                                null,
-                                null,
-                                after,
-                                cancellationToken)
+                            .PublishAsync(_executor, store, null, null, after, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -297,11 +281,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
             if (parent.Changed
                 && await GraphRelationalMutationRows
-                    .SamePhysicalAsync(
-                        view.Store,
-                        parent.Before,
-                        after,
-                        cancellationToken)
+                    .SamePhysicalAsync(view.Store, parent.Before, after, cancellationToken)
                     .ConfigureAwait(false))
             {
                 return true;

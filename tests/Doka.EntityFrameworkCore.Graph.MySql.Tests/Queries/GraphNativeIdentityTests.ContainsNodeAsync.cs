@@ -70,10 +70,7 @@ public sealed partial class GraphNativeIdentityTests
         Assert.Equal(new NativeCode("Caf\u00e9"), path.Start.Key);
         Assert.Equal(new NativeCode("Fin"), path.End.Key);
         Assert.Equal(
-            new SimpleEdgeKey<NativeCode>(
-                new NativeCode("Caf\u00e9"),
-                new NativeCode("Fin"),
-                EdgeKind.Directed),
+            new SimpleEdgeKey<NativeCode>(new NativeCode("Caf\u00e9"), new NativeCode("Fin"), EdgeKind.Directed),
             step.Edge.Key);
 
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -164,14 +161,11 @@ public sealed partial class GraphNativeIdentityTests
         Assert.Equal(22, path.End.Key);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("`UnselectedNodes`", StringComparison.Ordinal));
+            command => command.Sql.Contains("`UnselectedNodes`", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`SelectedNodes`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`SelectedNodes`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -238,15 +232,11 @@ public sealed partial class GraphNativeIdentityTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`SelectedNodes`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`SelectedNodes`", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`UnselectedNodes`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`UnselectedNodes`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }

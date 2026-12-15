@@ -31,8 +31,7 @@ internal static partial class GraphPrivateProofSchema
 
     internal static bool HasMappedComponents(
         GraphSourceDescriptor source
-    ) => source.Roles.Any(role =>
-        role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation);
+    ) => source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation);
 
     private static Layout<TProperty> Create<TProperty>(
         bool fixedInstance,
@@ -68,8 +67,7 @@ internal static partial class GraphPrivateProofSchema
         var owner = ownerComponents?.Any(component => component.Literal is not null) is true
             ? Name(
                 ownerComponents
-                    .Where(component => component.Property is null
-                        || !graphProperties.Contains(component.Property))
+                    .Where(component => component.Property is null || !graphProperties.Contains(component.Property))
                     .ToArray(),
                 "OwnerAddress")
             : Physical(
@@ -99,8 +97,8 @@ internal static partial class GraphPrivateProofSchema
             IReadOnlyList<Coordinate<TProperty>>? components,
             string prefix
         ) => selected
-            .Select((property, index) =>
-                (components?.FirstOrDefault(component => ReferenceEquals(component.Property, property))
+            .Select((property, index)
+                => (components?.FirstOrDefault(component => ReferenceEquals(component.Property, property))
                         ?? new Coordinate<TProperty>(
                             string.Empty,
                             property,

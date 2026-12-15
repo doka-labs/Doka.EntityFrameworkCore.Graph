@@ -53,9 +53,8 @@ public sealed partial class GraphNodeIndexMappingTests
         {
             Assert.DoesNotContain(
                 context.Model.GetEntityTypes(),
-                entity =>
-                    entity.FindAnnotation(GraphNodeIndexModelConvention.AnnotationName)
-                        ?.Value is true);
+                entity => entity.FindAnnotation(GraphNodeIndexModelConvention.AnnotationName)
+                    ?.Value is true);
         }
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -94,8 +93,7 @@ public sealed partial class GraphNodeIndexMappingTests
                 && index
                     .Properties
                     .Select(property => property.Name)
-                    .SequenceEqual(
-                        s_orderedLookup));
+                    .SequenceEqual(s_orderedLookup));
 
         Assert.Equal(typeof(Guid), header.FindProperty("G0")!.ClrType);
         Assert.Equal(typeof(long), rows.FindProperty("K0")!.ClrType);

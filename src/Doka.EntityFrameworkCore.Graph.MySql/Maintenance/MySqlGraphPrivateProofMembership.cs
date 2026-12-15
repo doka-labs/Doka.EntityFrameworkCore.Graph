@@ -126,9 +126,9 @@ internal static class MySqlGraphPrivateProofMembership
     }
 
     /// <summary>Resolves the native input relation for every observed private address use.</summary>
-    private static (List<MySqlGraphNativeColumnFacts.Relation> Relations,
-        List<(int Input, IProperty Property)> OwnerUses,
-        Dictionary<(GraphKeyDescriptor Key, bool CanonicalReverse), Occurrence> Occurrences) SelectAddressUses(
+    private static (List<MySqlGraphNativeColumnFacts.Relation> Relations, List<(int Input, IProperty Property)>
+        OwnerUses, Dictionary<(GraphKeyDescriptor Key, bool CanonicalReverse), Occurrence> Occurrences)
+        SelectAddressUses(
             MySqlGraphMutationScope frame,
             GraphPrivateProofSchema.Binding binding,
             MySqlGraphPrivateProofDomains domains,
@@ -267,17 +267,12 @@ internal static class MySqlGraphPrivateProofMembership
                     matching,
                     carrier);
 
-                var constrained = MySqlGraphSourceQuery.NativeObservedInputRoot(
-                    population,
-                    inputs,
-                    occurrence.Uses);
+                var constrained = MySqlGraphSourceQuery.NativeObservedInputRoot(population, inputs, occurrence.Uses);
 
                 var present = MySqlGraphSourceQuery.Any(constrained, Expression.Lambda(mapped, carrier));
                 predicate = Expression.AndAlso(
                     predicate,
-                    Expression.AndAlso(
-                        Expression.Equal(multiplicity, Expression.Constant(1L)),
-                        present));
+                    Expression.AndAlso(Expression.Equal(multiplicity, Expression.Constant(1L)), present));
 
                 if (occurrence.Projection.Origin is GraphPrivateProofSchema.ForeignKeyOrigin sourceForeign)
                 {
@@ -305,10 +300,7 @@ internal static class MySqlGraphPrivateProofMembership
                 "privateCanonicalInput");
 
             var inputCarrier = Expression.Parameter(inputRoot.ElementType, "privateCanonicalCarrier");
-            var inputMatch = MySqlGraphPrivateProofAddressAgreement.MatchForeignKey(
-                opposite,
-                Row,
-                inputOriginal);
+            var inputMatch = MySqlGraphPrivateProofAddressAgreement.MatchForeignKey(opposite, Row, inputOriginal);
 
             var inputMapped = MySqlGraphSourceQuery.RemapObserved(
                 inputPopulation.Layout,
@@ -316,9 +308,7 @@ internal static class MySqlGraphPrivateProofMembership
                 inputCarrier,
                 inputMatch);
 
-            var inputQuery = MySqlGraphSourceQuery.Where(
-                inputRoot,
-                Expression.Lambda(inputMapped, inputCarrier));
+            var inputQuery = MySqlGraphSourceQuery.Where(inputRoot, Expression.Lambda(inputMapped, inputCarrier));
 
             var inputMultiplicity = MySqlGraphPrivateProofAddressAgreement.Multiplicity(
                 inputPopulation.Layout,
@@ -354,11 +344,7 @@ internal static class MySqlGraphPrivateProofMembership
                 catch (Exception primary)
                 {
                     GraphReadCleanup.Throw(
-                        MySqlGraphMutationCleanup.Release(
-                            _frame.Boundary,
-                            _frame.Execution,
-                            1,
-                            primary));
+                        MySqlGraphMutationCleanup.Release(_frame.Boundary, _frame.Execution, 1, primary));
 
                     throw;
                 }

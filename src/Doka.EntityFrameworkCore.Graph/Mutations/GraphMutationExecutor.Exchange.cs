@@ -2,11 +2,11 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphMutationExecutor
 {
-    internal Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    internal Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -17,19 +17,19 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeExchange,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteExchangeCoreAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteExchangeCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
 
-    internal Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphData<TData> mapping,
-            TData values,
-            CancellationToken cancellationToken
-        )
+    internal Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphData<TData> mapping,
+        TData values,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -40,12 +40,11 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeExchange,
             ProviderName,
             (Executor: this, Request: request, Mapping: mapping, Values: values),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteExchangeCoreAsync(
-                    state.Request,
-                    state.Mapping,
-                    state.Values,
-                    operationCancellationToken),
+            static (state, operationCancellationToken) => state.Executor.ExecuteExchangeCoreAsync(
+                state.Request,
+                state.Mapping,
+                state.Values,
+                operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -72,22 +71,22 @@ internal abstract partial class GraphMutationExecutor
                 dataType));
     }
 
-    protected abstract Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
-    protected abstract Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphData<TData> mapping,
-            TData values,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey, TData>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphData<TData> mapping,
+        TData values,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;

@@ -238,8 +238,9 @@ public sealed class GraphUniformBatchColumnTests
     public void TryGet_ExactFrameworkEnumConverter_CanShareEnumValues()
     {
         // Arrange
-        var mapping = (RelationalTypeMapping)new IntTypeMapping("integer")
-            .WithComposedConverter(new EnumToNumberConverter<SampleEnum, int>());
+        var mapping =
+            (RelationalTypeMapping)new IntTypeMapping("integer").WithComposedConverter(
+                new EnumToNumberConverter<SampleEnum, int>());
 
         object?[][] rows = [[SampleEnum.One], [SampleEnum.One]];
 
@@ -263,9 +264,7 @@ public sealed class GraphUniformBatchColumnTests
         // Arrange
         var converter = composed
             ? new EnumToNumberConverter<SampleEnum, int>().ComposeWith(
-                new ValueConverter<int, int>(
-                    modelValue => modelValue,
-                    providerValue => providerValue))
+                new ValueConverter<int, int>(modelValue => modelValue, providerValue => providerValue))
             : new DerivedEnumConverter();
 
         var mapping = (RelationalTypeMapping)new IntTypeMapping("integer").WithComposedConverter(converter);

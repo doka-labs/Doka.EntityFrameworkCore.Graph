@@ -38,8 +38,9 @@ public sealed class MySqlTestSessionFactsTests
             cancellationToken);
 
         await using var holder = database.CreateContext();
-        await using var holding =
-            await holder.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var holding = await holder.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await holder.Database.ExecuteSqlRawAsync(
             "UPDATE `LockWaitRows` SET `Value` = 2 WHERE `Key` = 0xD1",
@@ -49,8 +50,9 @@ public sealed class MySqlTestSessionFactsTests
             .ServerThread;
 
         await using var waiter = database.CreateContext();
-        await using var waiting =
-            await waiter.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var waiting = await waiter.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var waiterConnection = Assert.IsType<MySqlConnection>(waiter.Database.GetDbConnection());
         var waiterThread = waiterConnection.ServerThread;
@@ -77,8 +79,11 @@ public sealed class MySqlTestSessionFactsTests
                 cancellationToken);
         }
 
-        var holderWaiting =
-            await MySqlTestSessionFacts.ReadLockWaitingAsync(observer, gate, holderThread, cancellationToken);
+        var holderWaiting = await MySqlTestSessionFacts.ReadLockWaitingAsync(
+            observer,
+            gate,
+            holderThread,
+            cancellationToken);
 
         await holding.RollbackAsync(CancellationToken.None);
         var released = await blocked;

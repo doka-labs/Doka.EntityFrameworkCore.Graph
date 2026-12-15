@@ -15,39 +15,35 @@ public sealed class GraphRelationalInputProjectionTests
         long[] values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
         var query = context
             .Set<BasicNode>()
-            .Select(row => new ValueTuple<long, long, long, long, long, long, long,
-                ValueTuple<long, long, long, long, long, long, long,
-                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>>(
-                row.Rank + values[0],
-                row.Rank + values[1],
-                row.Rank + values[2],
-                row.Rank + values[3],
-                row.Rank + values[4],
-                row.Rank + values[5],
-                row.Rank + values[6],
-                new ValueTuple<long, long, long, long, long, long, long,
-                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>(
-                    row.Rank + values[7],
-                    row.Rank + values[8],
-                    row.Rank + values[9],
-                    row.Rank + values[10],
-                    row.Rank + values[11],
-                    row.Rank + values[12],
-                    row.Rank + values[13],
-                    new ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>(
-                        row.Rank + values[14],
-                        row.Rank + values[15],
-                        row.Rank + values[16],
-                        row.Rank + values[17],
-                        row.Rank + values[18],
-                        row.Rank + values[19],
-                        row.Rank + values[20],
-                        new ValueTuple<long>(
-                            row.Rank + values[21]
-                        )
-                    )
-                )
-            ));
+            .Select(row
+                => new
+                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long, long, long, long, long, long,
+                        long, ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>>(
+                        row.Rank + values[0],
+                        row.Rank + values[1],
+                        row.Rank + values[2],
+                        row.Rank + values[3],
+                        row.Rank + values[4],
+                        row.Rank + values[5],
+                        row.Rank + values[6],
+                        new ValueTuple<long, long, long, long, long, long, long,
+                            ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>(
+                            row.Rank + values[7],
+                            row.Rank + values[8],
+                            row.Rank + values[9],
+                            row.Rank + values[10],
+                            row.Rank + values[11],
+                            row.Rank + values[12],
+                            row.Rank + values[13],
+                            new ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>(
+                                row.Rank + values[14],
+                                row.Rank + values[15],
+                                row.Rank + values[16],
+                                row.Rank + values[17],
+                                row.Rank + values[18],
+                                row.Rank + values[19],
+                                row.Rank + values[20],
+                                new ValueTuple<long>(row.Rank + values[21])))));
 
         // Act
         using var command = Prepare(context, query, out var layout);
@@ -69,47 +65,41 @@ public sealed class GraphRelationalInputProjectionTests
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var query = context
             .Set<BasicNode>()
-            .Select(row => new ValueTuple<long, long, long, long, long, long, long,
-                ValueTuple<long, long, long, long, long, long, long,
-                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>>(
-                row.Rank,
-                row.Rank,
-                row.Rank,
-                row.Rank,
-                row.Rank,
-                row.Rank,
-                row.Rank,
-                new ValueTuple<long, long, long, long, long, long, long,
-                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>(
-                    8L,
-                    9L,
-                    10L,
-                    11L,
-                    12L,
-                    13L,
-                    14L,
-                    new ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>(
-                        15L,
-                        16L,
-                        17L,
-                        18L,
-                        19L,
-                        20L,
-                        21L,
-                        new ValueTuple<long>(
-                            22L
-                        )
-                    )
-                )
-            ));
+            .Select(row
+                => new
+                    ValueTuple<long, long, long, long, long, long, long, ValueTuple<long, long, long, long, long, long,
+                        long, ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>>(
+                        row.Rank,
+                        row.Rank,
+                        row.Rank,
+                        row.Rank,
+                        row.Rank,
+                        row.Rank,
+                        row.Rank,
+                        new ValueTuple<long, long, long, long, long, long, long,
+                            ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>>(
+                            8L,
+                            9L,
+                            10L,
+                            11L,
+                            12L,
+                            13L,
+                            14L,
+                            new ValueTuple<long, long, long, long, long, long, long, ValueTuple<long>>(
+                                15L,
+                                16L,
+                                17L,
+                                18L,
+                                19L,
+                                20L,
+                                21L,
+                                new ValueTuple<long>(22L)))));
 
         // Act
         using var command = Prepare(context, query, out var layout);
 
         // Assert
-        Assert.Equal(
-            [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-            layout.Ordinals);
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], layout.Ordinals);
 
         Assert.Empty(command.Parameters);
 
@@ -132,8 +122,8 @@ public sealed class GraphRelationalInputProjectionTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
-        var supplied = (1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L,
-            12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L, 21L, 22L);
+        var supplied = (1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L, 21L,
+            22L);
 
         var query = context
             .Set<BasicNode>()
@@ -148,13 +138,9 @@ public sealed class GraphRelationalInputProjectionTests
 
         // Assert
         Assert.Same(firstLayout, secondLayout);
-        Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
-            firstValues);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], firstValues);
 
-        Assert.Equal(
-            [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 9022],
-            secondValues);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 9022], secondValues);
 
         Assert.Equal(
             22,

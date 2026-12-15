@@ -37,8 +37,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     }
 
     /// <summary>Composes one edge population's root and its identity, endpoint and admission projection.</summary>
-    private (IQueryable Root, LambdaExpression Projection, IReadOnlyList<string> Columns, int IdentityCount,
-        bool Masked) EdgeProjection(
+    private (IQueryable Root, LambdaExpression Projection, IReadOnlyList<string> Columns, int IdentityCount, bool Masked
+        ) EdgeProjection(
             GraphSourceDescriptor source,
             IQueryable<Dictionary<string, object>>? current,
             GraphRelationalSetAdjacency? adjacency
@@ -105,8 +105,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var projection = Expression.Lambda(
             Expression.NewArrayInit(
                 typeof(object),
-                members.Select(member =>
-                    Expression.Convert(member, typeof(object)))),
+                members.Select(member => Expression.Convert(member, typeof(object)))),
             row);
 
         return (root, projection, columns, identityCount, admissionMask is not null);
@@ -229,9 +228,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 joined.GetProperty("Original")!);
 
             var collection = Expression.Lambda(
-                typeof(Func<,>).MakeGenericType(
-                    frontier.Type,
-                    typeof(IEnumerable<>).MakeGenericType(original.Type)),
+                typeof(Func<,>).MakeGenericType(frontier.Type, typeof(IEnumerable<>).MakeGenericType(original.Type)),
                 root.Expression,
                 frontier);
 
@@ -261,9 +258,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                             .Components
                             .Select((_, index) => Field(
                                 currentAnchor,
-                                "K"
-                                + index
-                                    .ToString(CultureInfo.InvariantCulture)))
+                                "K" + index.ToString(CultureInfo.InvariantCulture)))
                             .ToArray(),
                         Request.Direction));
             }

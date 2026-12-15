@@ -60,9 +60,7 @@ public sealed partial class GraphAddressCarrierModelTests
             .Entity<LiteralCodecNode>()
             .Property(row => row.StorageId)
             .ValueGeneratedNever()
-            .HasConversion(
-                value => (byte)(value + 1),
-                value => (byte)(value - 1));
+            .HasConversion(value => (byte)(value + 1), value => (byte)(value - 1));
 
         var key = GraphKey.Components(
             (LiteralCodecKey value) => new
@@ -136,8 +134,7 @@ public sealed partial class GraphAddressCarrierModelTests
 
         foreach (var property in edge
             .GetProperties()
-            .Where(property =>
-                property.Name.StartsWith('P'))
+            .Where(property => property.Name.StartsWith('P'))
             .ToArray())
         {
             edge.RemoveProperty(property);
@@ -203,9 +200,7 @@ public sealed partial class GraphAddressCarrierModelTests
         model
             .Entity<OptionalDetail>()
             .Property(row => row.When)
-            .HasConversion(
-                value => value.UtcTicks,
-                value => new DateTimeOffset(value, TimeSpan.Zero))
+            .HasConversion(value => value.UtcTicks, value => new DateTimeOffset(value, TimeSpan.Zero))
             .HasColumnType("bigint")
             .HasSentinel(new DateTimeOffset(638600000000000000L, TimeSpan.Zero));
 

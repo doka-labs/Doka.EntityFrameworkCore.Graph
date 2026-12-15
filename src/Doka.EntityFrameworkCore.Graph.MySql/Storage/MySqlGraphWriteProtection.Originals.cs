@@ -126,11 +126,7 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 table = SourceWitnesses.ModelTable(source.Metadata);
                 var guardIndex = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        address.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, address.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(table, address, reverse, guardIndex, cancellationToken)
@@ -147,8 +143,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     cancellationToken,
                     nativeAddress?.Primary(
                         Frame,
-                        table
-                        ?? throw Invariant("The captured original address has no actual native table.")))
+                        table ?? throw Invariant("The captured original address has no actual native table.")))
                 .ConfigureAwait(false);
 
             if (reverse is not null)
@@ -159,8 +154,7 @@ internal sealed partial class MySqlGraphWriteProtection
                         cancellationToken,
                         nativeAddress?.Alternative(
                             Frame,
-                            table
-                            ?? throw Invariant("The captured reverse address has no actual native table.")))
+                            table ?? throw Invariant("The captured reverse address has no actual native table.")))
                     .ConfigureAwait(false);
             }
         }
@@ -201,8 +195,7 @@ internal sealed partial class MySqlGraphWriteProtection
     ) => _originalAddresses?.Add(
         source,
         new OriginalAddress(
-            table
-            ?? throw Invariant("A derived original lost its actual guarded native table."),
+            table ?? throw Invariant("A derived original lost its actual guarded native table."),
             address,
             reverse,
             nativeAddress));

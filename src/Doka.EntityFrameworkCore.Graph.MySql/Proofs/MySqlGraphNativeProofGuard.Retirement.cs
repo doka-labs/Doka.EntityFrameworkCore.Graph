@@ -35,11 +35,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
 
                 if ((mask & 1) == 0
                     && await MySqlGraphHostProofStore
-                        .SameOwnerAsync(
-                            _scope,
-                            progress.VersionOwner,
-                            address,
-                            cancellationToken)
+                        .SameOwnerAsync(_scope, progress.VersionOwner, address, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     mask |= 1;
@@ -47,11 +43,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
 
                 if ((mask & 2) == 0
                     && await MySqlGraphHostProofStore
-                        .SameOwnerAsync(
-                            _scope,
-                            progress.IncarnationOwner,
-                            address,
-                            cancellationToken)
+                        .SameOwnerAsync(_scope, progress.IncarnationOwner, address, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     mask |= 2;
@@ -119,11 +111,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
             var storage = observation.Request.Storage;
             var version = await storage
                 .Version
-                .CompareCurrentAsync(
-                    _scope,
-                    progress.VersionProperty,
-                    progress.CurrentVersion,
-                    cancellationToken)
+                .CompareCurrentAsync(_scope, progress.VersionProperty, progress.CurrentVersion, cancellationToken)
                 .ConfigureAwait(false);
 
             var incarnation = ReferenceEquals(storage.Version, storage.Incarnation)
@@ -165,19 +153,11 @@ internal sealed partial class MySqlGraphNativeProofGuard
 
             if ((version.Current is { } currentVersion
                     && !await MySqlGraphHostProofStore
-                        .SameOwnerAsync(
-                            _scope,
-                            progress.VersionOwner,
-                            currentVersion.Owner,
-                            cancellationToken)
+                        .SameOwnerAsync(_scope, progress.VersionOwner, currentVersion.Owner, cancellationToken)
                         .ConfigureAwait(false))
                 || (incarnation.Current is { } currentIncarnation
                     && !await MySqlGraphHostProofStore
-                        .SameOwnerAsync(
-                            _scope,
-                            progress.IncarnationOwner,
-                            currentIncarnation.Owner,
-                            cancellationToken)
+                        .SameOwnerAsync(_scope, progress.IncarnationOwner, currentIncarnation.Owner, cancellationToken)
                         .ConfigureAwait(false)))
             {
                 throw Invariant("A lifecycle retirement replaced a surviving protected proof owner.");

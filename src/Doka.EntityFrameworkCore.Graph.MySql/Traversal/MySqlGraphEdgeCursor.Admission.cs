@@ -18,14 +18,10 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
 
             for (var index = 0; index < values.Length; index++)
             {
-                anchor[index] = MySqlGraphProjection.Parameter(
-                    values[index],
-                    canonicalKey.Components[index].ClrType);
+                anchor[index] = MySqlGraphProjection.Parameter(values[index], canonicalKey.Components[index].ClrType);
             }
 
-            incident = Expression.AndAlso(
-                incident,
-                adjacency.IncidentOriginal(edge, row, anchor, _direction));
+            incident = Expression.AndAlso(incident, adjacency.IncidentOriginal(edge, row, anchor, _direction));
         }
 
         var root = MySqlGraphSourceQuery.Where(_source.Identity.Root(edge), Expression.Lambda(incident, row));
@@ -71,13 +67,7 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
         var sourceEndpoint = _source.Identity.Endpoint(edge.SourceKey!, row);
         var targetEndpoint = _source.Identity.Endpoint(edge.TargetKey!, row);
         var key = EdgeKey(edge, row, kind, sourceEndpoint, targetEndpoint);
-        var admission = _source.Identity.EdgeAdmission(
-            edge,
-            row,
-            sourceEndpoint.Key,
-            targetEndpoint.Key,
-            key,
-            kind);
+        var admission = _source.Identity.EdgeAdmission(edge, row, sourceEndpoint.Key, targetEndpoint.Key, key, kind);
 
         var projection = MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>.Build(
             _request.Binding.Descriptor.IsMultigraph,

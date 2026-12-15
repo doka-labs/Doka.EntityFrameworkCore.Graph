@@ -22,9 +22,7 @@ internal static class MySqlGraphInstanceWriter
                 GraphEdgeMutationOperation.Remove,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect(
-                binding,
-                requireOriginalSource: false));
+            MySqlGraphEdgeWriter.Inspect(binding, requireOriginalSource: false));
 
         if (operation is not GraphInstanceMutationOperation.ClearEdges
             && binding.Descriptor.Sources.All(source => source.Kind is not GraphSourceKind.Instance))
@@ -37,8 +35,8 @@ internal static class MySqlGraphInstanceWriter
         }
 
         if (operation is GraphInstanceMutationOperation.End
-            && binding.Descriptor.Sources.All(source =>
-                !(source.Kind is GraphSourceKind.Instance && source.GraphOwned)))
+            && binding.Descriptor.Sources.All(source
+                => !(source.Kind is GraphSourceKind.Instance && source.GraphOwned)))
         {
             return GraphQueryQualification.Combine(
                 support,
@@ -59,14 +57,10 @@ internal static class MySqlGraphInstanceWriter
         where TEdgeKey : notnull
     {
         GraphQueryQualification.EnsureExecutable(
-            Inspect<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                request.Operation));
+            Inspect<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, request.Operation));
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new ClearUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                cancellationToken),
+            new ClearUnit<TGraphKey, TNodeKey, TEdgeKey>(request, cancellationToken),
             cancellationToken);
     }
 
@@ -79,19 +73,15 @@ internal static class MySqlGraphInstanceWriter
         where TEdgeKey : notnull
     {
         GraphQueryQualification.EnsureExecutable(
-            Inspect<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                request.Operation));
+            Inspect<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, request.Operation));
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new EndUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                cancellationToken),
+            new EndUnit<TGraphKey, TNodeKey, TEdgeKey>(request, cancellationToken),
             cancellationToken);
     }
 
-    private sealed class ClearUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphRemoveBatchReceipt>
+    private sealed class
+        ClearUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphLifecycleUnit<TGraphKey, GraphRemoveBatchReceipt>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -116,13 +106,7 @@ internal static class MySqlGraphInstanceWriter
 
             var protection = Protection!;
             await MySqlGraphVersions
-                .RequireAsync(
-                    scope,
-                    protection,
-                    OperationBinding,
-                    GraphVersionRole.Instance,
-                    null,
-                    cancellationToken)
+                .RequireAsync(scope, protection, OperationBinding, GraphVersionRole.Instance, null, cancellationToken)
                 .ConfigureAwait(false);
 
             var originals = await CaptureSourcesAsync(GraphSourceKind.Edge, cancellationToken)
@@ -166,8 +150,8 @@ internal static class MySqlGraphInstanceWriter
         }
     }
 
-    private sealed class EndUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphInstanceEndReceipt<TGraphKey>>
+    private sealed class
+        EndUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphLifecycleUnit<TGraphKey, GraphInstanceEndReceipt<TGraphKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -232,13 +216,7 @@ internal static class MySqlGraphInstanceWriter
 
             var protection = Protection!;
             await MySqlGraphVersions
-                .RequireAsync(
-                    scope,
-                    protection,
-                    OperationBinding,
-                    GraphVersionRole.Instance,
-                    null,
-                    cancellationToken)
+                .RequireAsync(scope, protection, OperationBinding, GraphVersionRole.Instance, null, cancellationToken)
                 .ConfigureAwait(false);
 
             var owners = await CaptureSourcesAsync(GraphSourceKind.Instance, cancellationToken)
@@ -320,10 +298,7 @@ internal static class MySqlGraphInstanceWriter
                 using (scope.BeginInstanceEnd(protection, owners))
                 {
                     await MySqlGraphHostSaveCoordinator
-                        .ExecuteHostCallbackAsync(
-                            scope,
-                            hostChange,
-                            cancellationToken)
+                        .ExecuteHostCallbackAsync(scope, hostChange, cancellationToken)
                         .ConfigureAwait(false);
                 }
 
@@ -360,20 +335,13 @@ internal static class MySqlGraphInstanceWriter
             if (Binding.Descriptor.NodeIndexes.Count != 0)
             {
                 var indexSession = await MySqlGraphNodeIndexReadSession
-                    .BorrowAsync(
-                        scope,
-                        Binding,
-                        cancellationToken)
+                    .BorrowAsync(scope, Binding, cancellationToken)
                     .ConfigureAwait(false);
 
                 await using var indexSessionDisposal = indexSession.ConfigureAwait(false);
 
                 await GraphNodeIndexDirectMutation
-                    .EndAsync(
-                        Binding,
-                        OperationBinding.GraphInstance,
-                        indexSession,
-                        cancellationToken)
+                    .EndAsync(Binding, OperationBinding.GraphInstance, indexSession, cancellationToken)
                     .ConfigureAwait(false);
             }
 

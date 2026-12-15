@@ -129,9 +129,7 @@ public sealed partial class GraphSearchLabelArenaTests
         Assert.Equal(depth, snapshot.Work(GraphObservationMetric.LabelCommits));
         Assert.Equal(depth, snapshot.Work(GraphObservationMetric.LabelRetirements));
         Assert.Equal(depth, snapshot.Work(GraphObservationMetric.ArenaPayloadClears));
-        Assert.Equal(
-            depth * (depth - 1) / 2,
-            snapshot.Work(GraphObservationMetric.ObservationParentLinksScanned));
+        Assert.Equal(depth * (depth - 1) / 2, snapshot.Work(GraphObservationMetric.ObservationParentLinksScanned));
 
         GraphExecutionObservationsTests.AssertLedger(snapshot, 0, depth);
         Assert.Null(cleanup);

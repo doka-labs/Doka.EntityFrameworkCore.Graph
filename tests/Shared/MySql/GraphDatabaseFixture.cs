@@ -42,8 +42,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
         MariaDbGraphServer.ConfigureWaitPolicy();
         var selected = _configuredTargets ?? MariaDbTarget.Selected();
 
-        _targets = selected
-            .ToDictionary(target => target.Alias, StringComparer.Ordinal);
+        _targets = selected.ToDictionary(target => target.Alias, StringComparer.Ordinal);
 
         return ValueTask.CompletedTask;
     }
@@ -125,8 +124,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
     {
         // WHY: xUnit replaces and disposes its initialization context before running cases.
         // Capture the live assembly-running token so cancellation still reaches shared startup.
-        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         _lifetimeToken = _lifetimeCancellation.Token;
     }
@@ -262,6 +260,6 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
 
     private void RemoveDatabase(
         NativeDatabase database
-    ) => ((ICollection<KeyValuePair<string, NativeDatabase>>)_databases)
-        .Remove(new KeyValuePair<string, NativeDatabase>(database.Name, database));
+    ) => ((ICollection<KeyValuePair<string, NativeDatabase>>)_databases).Remove(
+        new KeyValuePair<string, NativeDatabase>(database.Name, database));
 }

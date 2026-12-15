@@ -94,9 +94,7 @@ public sealed partial class GraphNodeIndexTelemetryTests
         // Act
         var failure = await Record.ExceptionAsync(() => source
             .Query()
-            .ToPageAsync(
-                new GraphPageRequest.Offset(0, 2, true),
-                cancellation.Token));
+            .ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellation.Token));
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure, exactMatch: false);

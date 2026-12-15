@@ -27,8 +27,7 @@ internal readonly record struct GraphJourneyTemporalRange
 
     internal bool Contains(
         BigInteger ticks
-    ) => (StartInclusive is not { } start || ticks >= start)
-        && (EndExclusive is not { } end || ticks < end);
+    ) => (StartInclusive is not { } start || ticks >= start) && (EndExclusive is not { } end || ticks < end);
 
     internal bool Overlaps(
         GraphTickRange demand

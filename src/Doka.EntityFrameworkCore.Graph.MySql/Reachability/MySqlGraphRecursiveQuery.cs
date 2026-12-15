@@ -36,8 +36,8 @@ internal static partial class MySqlGraphRecursiveQuery
 
         var session = source.GetInitializedSession(execution, cancellationToken);
         RequireServer(session.RuntimeFacts);
-        var header = request.Binding.Descriptor.Workset.Model.FindEntityType(
-                request.Binding.Descriptor.Workset.HeaderEntityName)
+        var header =
+            request.Binding.Descriptor.Workset.Model.FindEntityType(request.Binding.Descriptor.Workset.HeaderEntityName)
             ?? throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
                 "The model has no predeclared native recursive status root.");

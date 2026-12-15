@@ -25,9 +25,7 @@ public sealed class GraphRelationalPhysicalAliasTests
         GraphSourceDescriptor? actual = null;
 
         // Act
-        var failure = Record.Exception(() => actual = GraphRelationalMutationPhysicalSources.Get(
-            definition,
-            selected));
+        var failure = Record.Exception(() => actual = GraphRelationalMutationPhysicalSources.Get(definition, selected));
 
         // Assert
         Assert.Contains(

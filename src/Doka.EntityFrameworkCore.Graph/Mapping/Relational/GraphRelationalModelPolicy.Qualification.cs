@@ -76,8 +76,7 @@ internal abstract partial class GraphRelationalModelPolicy
     {
         foreach (var key in definition
             .Sources
-            .SelectMany(source =>
-                new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
+            .SelectMany(source => new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
             .OfType<GraphBoundKey>()
             .Concat(
                 definition

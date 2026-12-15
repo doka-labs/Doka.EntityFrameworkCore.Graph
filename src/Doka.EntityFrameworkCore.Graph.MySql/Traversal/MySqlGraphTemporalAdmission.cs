@@ -46,8 +46,8 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         foreach (var owner in source.Identity.Nodes.Concat(source.EdgeSources))
         {
             if (owner.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
-                || request.Binding.Descriptor.Sources.Any(child =>
-                    StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
+                || request.Binding.Descriptor.Sources.Any(child
+                    => StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
                     && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
             {
                 _restricted.Add(owner);
@@ -119,9 +119,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
             {
                 admission._nodes = await admission
                     ._tables
-                    .CreateLookupAsync(
-                        [Columns(admission._nodeKey, "K")],
-                        cancellationToken)
+                    .CreateLookupAsync([Columns(admission._nodeKey, "K")], cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -130,9 +128,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
             {
                 admission._edges = await admission
                     ._tables
-                    .CreateLookupAsync(
-                        [admission.EdgeColumns()],
-                        cancellationToken)
+                    .CreateLookupAsync([admission.EdgeColumns()], cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -249,8 +245,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
 
         var table = edge
             ? _edges
-            : _nodes
-            ?? throw new InvalidOperationException("Restricted nodes have no admission table.");
+            : _nodes ?? throw new InvalidOperationException("Restricted nodes have no admission table.");
 
         return (table, columns);
     }

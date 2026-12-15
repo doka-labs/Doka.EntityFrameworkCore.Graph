@@ -248,11 +248,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
         {
             if (tag.Key == "db.client.connection.pool.name")
             {
-                return tag.Value is string name
-                    && string.Equals(
-                        name,
-                        _poolName,
-                        StringComparison.Ordinal);
+                return tag.Value is string name && string.Equals(name, _poolName, StringComparison.Ordinal);
             }
         }
 

@@ -226,10 +226,7 @@ internal static partial class GraphJourneyFootprintFixtures
             60000,
             "S",
             "T",
-            DurationSource: Durations(
-                recorder,
-                60000,
-                new GraphRecurringDurationSource(template, rule, rawCuts)),
+            DurationSource: Durations(recorder, 60000, new GraphRecurringDurationSource(template, rule, rawCuts)),
             Availability: Availability(
                 recorder,
                 SourceKind.EdgeAvailability,
@@ -248,13 +245,7 @@ internal static partial class GraphJourneyFootprintFixtures
                 latestFirstDeparture: Utc(1015),
                 latestArrival: Utc(1016),
                 edgeAvailabilityRule: GraphEdgeAvailabilityRule.Throughout),
-            new InputSizes(
-                2,
-                1,
-                PeriodicRules: 1,
-                OccurrencesPerRule: 64,
-                TemplateSections: 3,
-                RawCuts: 66),
+            new InputSizes(2, 1, PeriodicRules: 1, OccurrencesPerRule: 64, TemplateSections: 3, RawCuts: 66),
             recorder);
     }
 
@@ -286,9 +277,7 @@ internal static partial class GraphJourneyFootprintFixtures
             new JourneyLiteralAvailability([new GraphJourneyTemporalRange(earlier.Ticks, earlier.Ticks + 1)]));
 
         var template = GraphDurationContributionTests.Template(
-            new GraphDurationSection.Constant(
-                new GraphTimeWindow(Utc(0), Utc(1)),
-                TimeSpan.FromTicks(1)));
+            new GraphDurationSection.Constant(new GraphTimeWindow(Utc(0), Utc(1)), TimeSpan.FromTicks(1)));
 
         JourneyTestEdge<string>[] edges =
         [
@@ -306,10 +295,7 @@ internal static partial class GraphJourneyFootprintFixtures
                 70001,
                 "V",
                 "T",
-                DurationSource: Durations(
-                    recorder,
-                    70001,
-                    new GraphRecurringDurationSource(template, fold, cuts)),
+                DurationSource: Durations(recorder, 70001, new GraphRecurringDurationSource(template, fold, cuts)),
                 Availability: Availability(
                     recorder,
                     SourceKind.EdgeAvailability,

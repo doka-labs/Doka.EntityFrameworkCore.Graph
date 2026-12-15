@@ -208,10 +208,9 @@ internal sealed partial class PostgresGraphReadPlatform
             var storeBase = mapping.StoreTypeNameBase.ToLowerInvariant();
             var expected = storeBase switch
             {
-                "character varying" or "varchar" or "character" or "char" or "bpchar" =>
-                    mapping.Size is { } size
-                        ? checked(size + 4)
-                        : -1,
+                "character varying" or "varchar" or "character" or "char" or "bpchar" => mapping.Size is { } size
+                    ? checked(size + 4)
+                    : -1,
                 "numeric" or "decimal" => mapping.Precision is { } precision
                     ? checked(((precision << 16) | ((mapping.Scale ?? 0) & 0x7ff)) + 4)
                     : -1,
@@ -222,8 +221,7 @@ internal sealed partial class PostgresGraphReadPlatform
                     or "time"
                     or "time without time zone"
                     or "time with time zone"
-                    or "timetz" =>
-                    mapping.Precision ?? -1,
+                    or "timetz" => mapping.Precision ?? -1,
                 _ => actual,
             };
 

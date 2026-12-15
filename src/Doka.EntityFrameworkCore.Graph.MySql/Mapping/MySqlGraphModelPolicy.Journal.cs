@@ -56,8 +56,8 @@ internal sealed partial class MySqlGraphModelPolicy
                 && descriptor.GraphKeyType != typeof(long)
                 && descriptor.GraphKeyType != typeof(string))
             || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Instance) is not { } instance
-            || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
-                is not { } node
+            || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode) is not
+                { } node
             || descriptor.Sources.FirstOrDefault(s => s.Kind is GraphSourceKind.Edge) is not { EdgeKind: null } edge)
         {
             throw Unsupported("The journal requires a simple directed graph with self-edges and an instance table.");

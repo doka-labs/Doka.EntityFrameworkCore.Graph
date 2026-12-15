@@ -77,13 +77,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
                 if (durations is [not null, ..]
                     && _execution.RemainingRetainedRecords is null)
                 {
-                    _owner.Remember(
-                        page,
-                        _current,
-                        _direction,
-                        availability,
-                        targets,
-                        durations);
+                    _owner.Remember(page, _current, _direction, availability, targets, durations);
                 }
             }
 
@@ -172,9 +166,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
                             var arc = structural[ordinal];
                             facts[ordinal] = Node(
-                                new GraphNodeInspection<TNodeKey>(
-                                    arc.Neighbor,
-                                    arc.IsNodeAdmitted),
+                                new GraphNodeInspection<TNodeKey>(arc.Neighbor, arc.IsNodeAdmitted),
                                 roles,
                                 row.Values,
                                 availability[index]);

@@ -3,14 +3,14 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Reads three already published, operation-private scalar relations in a single native command.</summary>
 internal static class MySqlGraphCombinedEffects
 {
-    internal static Func<CancellationToken, Task<GraphMutationSnapshot<TGraphKey, TNodeKey, TEdgeKey>>>?
-        Bind<TGraphKey, TNodeKey, TEdgeKey>(
-            MySqlGraphMutationScope scope,
-            GraphReference<TGraphKey> graph,
-            GraphGroupReceipt receipt,
-            string pairs,
-            string edges
-        )
+    internal static Func<CancellationToken, Task<GraphMutationSnapshot<TGraphKey, TNodeKey, TEdgeKey>>>? Bind<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        MySqlGraphMutationScope scope,
+        GraphReference<TGraphKey> graph,
+        GraphGroupReceipt receipt,
+        string pairs,
+        string edges
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

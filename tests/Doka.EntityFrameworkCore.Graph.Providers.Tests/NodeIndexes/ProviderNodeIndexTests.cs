@@ -58,9 +58,7 @@ public sealed partial class ProviderNodeIndexTests
         // Act
         var nearest = await KdKeysAsync(kd.Nearest(new double[] { 0, 0 }, 3), cancellationToken);
         var radius = await KdKeysAsync(kd.WithinRadius(new double[] { 0, 0 }, 5), cancellationToken);
-        var box = await KdKeysAsync(
-            kd.WithinRange(new double[] { -1, -1 }, new double[] { 4, 5 }),
-            cancellationToken);
+        var box = await KdKeysAsync(kd.WithinRange(new double[] { -1, -1 }, new double[] { 4, 5 }), cancellationToken);
 
         var inspectionCount = await kd
             .Inspect()
@@ -70,12 +68,7 @@ public sealed partial class ProviderNodeIndexTests
         var reverse = await OrderedKeysAsync(ordered.Enumerate(true), cancellationToken);
         var equal = await OrderedKeysAsync(ordered.Find(new SortKey(10, 1)), cancellationToken);
         var range = await OrderedKeysAsync(
-            ordered.Range(
-                new SortKey(10, 1),
-                true,
-                new SortKey(20, 1),
-                false,
-                false),
+            ordered.Range(new SortKey(10, 1), true, new SortKey(20, 1), false, false),
             cancellationToken);
 
         var minimum = await ordered.MinimumAsync(cancellationToken);
@@ -192,9 +185,7 @@ public sealed partial class ProviderNodeIndexTests
         var persisted = await fixture
             .Context
             .Set<Node>()
-            .SingleAsync(
-                row => row.GraphId == 1 && row.Id == 1,
-                cancellationToken);
+            .SingleAsync(row => row.GraphId == 1 && row.Id == 1, cancellationToken);
 
         // Assert
         Assert.Equal(s_initial, kdKeys);

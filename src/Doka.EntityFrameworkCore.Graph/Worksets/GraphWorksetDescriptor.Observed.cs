@@ -15,8 +15,8 @@ internal sealed partial class GraphWorksetDescriptor
         var model = definition.Sources[0].EntityType.Model;
         var prefix = Name(definition.Identity);
 
-        return s_installedNodeRoles.Select(role =>
-            model.FindEntityType(prefix + ":" + role)
+        return s_installedNodeRoles.Select(role
+            => model.FindEntityType(prefix + ":" + role)
             ?? throw Invalid("An explicitly installed node workspace role is absent."));
     }
 
@@ -54,8 +54,8 @@ internal sealed partial class GraphWorksetDescriptor
         var table = StoreObjectIdentifier.Create((IEntityType)property.DeclaringType, StoreObjectType.Table)
             ?? throw Invalid("An installed observed field requires its actual mapped table.");
 
-        var fact = _nativeFacts?.Properties.SingleOrDefault(candidate =>
-                candidate.EntityName == property.DeclaringType.Name
+        var fact = _nativeFacts?.Properties.SingleOrDefault(candidate
+                => candidate.EntityName == property.DeclaringType.Name
                 && candidate.PropertyName == property.Name
                 && candidate.TableName == table.Name
                 && candidate.Schema == table.Schema)
@@ -99,8 +99,7 @@ internal sealed partial class GraphWorksetDescriptor
         }
 
         var consumed = GraphInstalledObservedLayout.Sources(
-            _definition
-            ?? throw Invalid("Installed observed inventory requires its actual definition."));
+            _definition ?? throw Invalid("Installed observed inventory requires its actual definition."));
 
         // WHY: Validate the captured indexed inventory before checking its incoming endpoint layouts.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -121,8 +120,8 @@ internal sealed partial class GraphWorksetDescriptor
             foreach (var (_, endpoint) in KeySlots(dependent))
             {
                 if (endpoint.NavigationName is not null
-                    && consumed.Any(source =>
-                        source.Path == endpoint.PrincipalSourcePath
+                    && consumed.Any(source
+                        => source.Path == endpoint.PrincipalSourcePath
                         && source.Metadata.Name == endpoint.PrincipalEntityName))
                 {
                     _ = InstalledObserved(ObservedLayout(definition, dependent, endpoint));

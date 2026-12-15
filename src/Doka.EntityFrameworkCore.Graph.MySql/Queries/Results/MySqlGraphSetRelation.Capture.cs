@@ -104,8 +104,9 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 && !session.Descriptor.Workset.IsInstalled
                 && session.RuntimeFacts.IsMariaDb;
 
-            var longOffsets = session.Context.GetService<IQueryCompilationContextFactory>()
-                is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
+            var longOffsets =
+                session.Context.GetService<IQueryCompilationContextFactory>() is
+                    MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 
             await relation
                 .InitializeSnapshotAsync(nodes, steps, session.Validate, longOffsets, cancellationToken, finalFacts)
@@ -134,11 +135,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
     )
     {
         await evidence
-            .RequireCurrentAsync(
-                frame,
-                request.Binding.HostBinding,
-                request.Binding.GraphInstance,
-                cancellationToken)
+            .RequireCurrentAsync(frame, request.Binding.HostBinding, request.Binding.GraphInstance, cancellationToken)
             .ConfigureAwait(false);
 
         protection.ValidateSourceOperand(frame);

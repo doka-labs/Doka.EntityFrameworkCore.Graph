@@ -92,10 +92,7 @@ public partial class GraphQuery<TResult>
         return result;
     }
 
-    private async Task<(
-        List<TResult> Values,
-        GraphStopReason StopReason
-        )> CollectAsync(
+    private async Task<( List<TResult> Values, GraphStopReason StopReason )> CollectAsync(
         bool exploratory,
         CancellationToken cancellationToken
     )

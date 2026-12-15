@@ -92,10 +92,7 @@ public sealed partial class GraphAdjacencySchemaTests
         GraphModelDescriptor descriptor,
         GraphAdjacencyTableRole role,
         CancellationToken cancellationToken
-    ) => ScalarAsync(
-        host,
-        $$"""SELECT COUNT(*) FROM {{Table(host, descriptor, role)}}""",
-        cancellationToken);
+    ) => ScalarAsync(host, $$"""SELECT COUNT(*) FROM {{Table(host, descriptor, role)}}""", cancellationToken);
 
     private static async Task<long> ScalarAsync(
         NativeContext host,

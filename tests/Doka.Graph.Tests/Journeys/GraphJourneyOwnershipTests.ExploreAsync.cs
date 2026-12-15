@@ -31,20 +31,21 @@ public sealed partial class GraphJourneyOwnershipTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.None,
-            diagnostics: diagnostics).ExploreAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = work,
-                MaxRetainedSearchStates = 256,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: GraphJourneyReduction.None,
+                diagnostics: diagnostics).ExploreAsync(
+                "S",
+                "T",
+                request,
+                options: new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = work,
+                    MaxRetainedSearchStates = 256,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(complete, result.IsComplete);
@@ -99,20 +100,21 @@ public sealed partial class GraphJourneyOwnershipTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.None,
-            diagnostics: diagnostics).ExploreAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = work,
-                MaxRetainedSearchStates = 256,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: GraphJourneyReduction.None,
+                diagnostics: diagnostics).ExploreAsync(
+                "S",
+                "T",
+                request,
+                options: new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = work,
+                    MaxRetainedSearchStates = 256,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(complete, result.IsComplete);
@@ -255,21 +257,22 @@ public sealed partial class GraphJourneyOwnershipTests
         };
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            timeProvider: clock,
-            reductions: GraphJourneyReduction.None,
-            diagnostics: diagnostics).ExploreAsync(
-            "S",
-            "T",
-            Request(),
-            options: new GraphQueryOptions
-            {
-                MaxElapsedTime = TimeSpan.FromTicks(10),
-                MaxRetainedSearchStates = 128,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                timeProvider: clock,
+                reductions: GraphJourneyReduction.None,
+                diagnostics: diagnostics).ExploreAsync(
+                "S",
+                "T",
+                Request(),
+                options: new GraphQueryOptions
+                {
+                    MaxElapsedTime = TimeSpan.FromTicks(10),
+                    MaxRetainedSearchStates = 128,
+                },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.IsComplete);
@@ -341,8 +344,8 @@ public sealed partial class GraphJourneyOwnershipTests
             ]);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await new GraphJourneyTraversal<string, string, int>(source, timeProvider: clock).ExploreAsync(
+        var error = await Record.ExceptionAsync(async ()
+            => await new GraphJourneyTraversal<string, string, int>(source, timeProvider: clock).ExploreAsync(
                 "S",
                 "T",
                 Request(),

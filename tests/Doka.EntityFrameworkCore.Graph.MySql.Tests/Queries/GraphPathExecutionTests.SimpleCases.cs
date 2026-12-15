@@ -240,8 +240,7 @@ public sealed partial class GraphPathExecutionTests
 
         var parameter = Assert.Single(
             command.Parameters,
-            item =>
-                string.Equals(item.Name.TrimStart('@'), value.TrimStart('@'), StringComparison.Ordinal));
+            item => string.Equals(item.Name.TrimStart('@'), value.TrimStart('@'), StringComparison.Ordinal));
 
         return parameter.Value switch
         {

@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostProofNormalPathTests
 {
-    private sealed class ResultHost
-        : DbCommandInterceptor
+    private sealed class ResultHost : DbCommandInterceptor
     {
         private readonly long _completed;
         private readonly List<string> _events;

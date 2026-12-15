@@ -7,8 +7,7 @@ public sealed class RoutingGraphContext : DbContext
     /// <param name="options">The configured options borrowed by this context.</param>
     public RoutingGraphContext(
         DbContextOptions<RoutingGraphContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     /// <summary>Gets the Host's named stops.</summary>
     public DbSet<RoutingStop> Stops => Set<RoutingStop>();
@@ -252,8 +251,7 @@ public sealed class RoutingGraphContext : DbContext
             .IsMultigraph()
             .AllowSelfEdges();
 
-        graph.Time(time => time.UseInputConverter(value =>
-            DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc)));
+        graph.Time(time => time.UseInputConverter(value => DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc)));
 
         graph.PrivateInstanceProofs(proof => proof
             .Version()
@@ -321,15 +319,14 @@ public sealed class RoutingGraphContext : DbContext
                 .WriteTo(row => row.Duration))
         .Durations(
             RoutingGraph.Profile,
-            duration => duration
-                .Segments<RoutingDurationSection>(section => section
-                    .GraphOwnedRows()
-                    .HasEdgeKey(row => row.LinkId)
-                    .HasWindow(row => row.StartUtc, row => row.EndUtc)
-                    .HasKind(row => row.Kind)
-                    .HasBaseDuration(row => row.BaseDuration)
-                    .HasLinearOrigin(row => row.OriginUtc)
-                    .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks)))
+            duration => duration.Segments<RoutingDurationSection>(section => section
+                .GraphOwnedRows()
+                .HasEdgeKey(row => row.LinkId)
+                .HasWindow(row => row.StartUtc, row => row.EndUtc)
+                .HasKind(row => row.Kind)
+                .HasBaseDuration(row => row.BaseDuration)
+                .HasLinearOrigin(row => row.OriginUtc)
+                .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks)))
         .JourneyAvailabilityRule(row => row.AvailabilityRule)
         .Validity(ConfigureLinkValidity);
 
@@ -359,10 +356,7 @@ public sealed class RoutingGraphContext : DbContext
             .HasRuleKey(row => row.Id)
             .OnClearSet(row => row.Enabled, false)
             .Read(row => new GraphRecurrence.Calendar(
-                new GraphCalendarPattern.Monthly(
-                    1,
-                    row.Day,
-                    row.MissingDay),
+                new GraphCalendarPattern.Monthly(1, row.Day, row.MissingDay),
                 row.ZoneId,
                 row.AnchorUtc,
                 new GraphCalendarWindow.StartWithDuration(row.LocalStart, row.WindowDuration),

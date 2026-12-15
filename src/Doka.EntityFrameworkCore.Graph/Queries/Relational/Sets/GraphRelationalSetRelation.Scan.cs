@@ -53,11 +53,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
             }
 
             using var rows = await GraphRelationalRows<object?[]>
-                .ReadAsync(
-                    query,
-                    Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(query, Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             session.Validate(Execution, cancellationToken);
@@ -164,8 +160,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         return offset;
     }
 
-    private sealed class IdentityAdapter
-        : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
+    private sealed class IdentityAdapter : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
     {
         private readonly GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> _identity;
 

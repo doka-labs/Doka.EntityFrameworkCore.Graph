@@ -109,8 +109,7 @@ internal static partial class GraphCompiledModelBindings
             var membership = Lambda(entry[1]);
             var coordinates = entry[2]
                 .EnumerateArray()
-                .Select(item => Lambda(item)
-                    ?? throw Invalid("An index coordinate expression is missing."))
+                .Select(item => Lambda(item) ?? throw Invalid("An index coordinate expression is missing."))
                 .ToArray();
 
             var key = Key(entry[3]);

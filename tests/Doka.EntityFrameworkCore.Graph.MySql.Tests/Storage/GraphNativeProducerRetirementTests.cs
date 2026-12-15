@@ -54,8 +54,9 @@ public sealed class GraphNativeProducerRetirementTests
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 128 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(
@@ -87,10 +88,7 @@ public sealed class GraphNativeProducerRetirementTests
         }
 
         using var current = observation.Begin(
-            MySqlGraphCommandExecutionObservation.Envelope.Metadata(
-                cleanup: false,
-                sql: "SELECT 2",
-                parameters: []));
+            MySqlGraphCommandExecutionObservation.Envelope.Metadata(cleanup: false, sql: "SELECT 2", parameters: []));
 
         expired.Dispose();
         var currentRemainsOwned = observation.IsActive;

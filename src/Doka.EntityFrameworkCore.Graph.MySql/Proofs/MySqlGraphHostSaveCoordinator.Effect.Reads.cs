@@ -129,11 +129,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             try
             {
                 var index = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        _scope,
-                        _table,
-                        _locator,
-                        cancellationToken)
+                    .QualifyIndexAsync(_scope, _table, _locator, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (!StringComparer.Ordinal.Equals(index, "PRIMARY"))

@@ -109,17 +109,14 @@ internal static class GraphQueryQualification
     private static bool HasTemporalMapping(
         GraphModelDescriptor descriptor
     ) => descriptor.TimePolicy is not null
-        || descriptor.Sources
-            .Any(source => source.Kind is GraphSourceKind.Window
-                    or GraphSourceKind.Recurrence
-                    or GraphSourceKind.DurationSection
-                || source.Roles
-                    .Any(role => role.Kind is GraphRoleKind.ValidityStart
-                        or GraphRoleKind.ValidityEnd
-                        or GraphRoleKind.ValidityPresence
-                        or GraphRoleKind.RecurrenceRead
-                        or GraphRoleKind.DurationRead
-                        or GraphRoleKind.DurationConstant));
+        || descriptor.Sources.Any(source
+            => source.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence or GraphSourceKind.DurationSection
+            || source.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart
+                or GraphRoleKind.ValidityEnd
+                or GraphRoleKind.ValidityPresence
+                or GraphRoleKind.RecurrenceRead
+                or GraphRoleKind.DurationRead
+                or GraphRoleKind.DurationConstant));
 
     private static void ValidateDataPredicates(
         GraphModelDescriptor descriptor,
@@ -136,12 +133,11 @@ internal static class GraphQueryQualification
             var entityType = predicates[index].EntityType;
 
             // WHY: Host-owned and participation populations supply node data with distinct lifecycle roles.
-            var mapped = descriptor.Sources
-                .Any(source => (source.Kind == kind
-                        || (kind is GraphSourceKind.Node && source.Kind is GraphSourceKind.HostNode))
-                    && (source.Metadata.ClrType == entityType
-                        || source.Roles
-                            .Any(role => role.Kind is GraphRoleKind.EntityProjection && role.ValueType == entityType)));
+            var mapped = descriptor.Sources.Any(source
+                => (source.Kind == kind || (kind is GraphSourceKind.Node && source.Kind is GraphSourceKind.HostNode))
+                && (source.Metadata.ClrType == entityType
+                    || source.Roles.Any(role
+                        => role.Kind is GraphRoleKind.EntityProjection && role.ValueType == entityType)));
 
             if (!mapped)
             {

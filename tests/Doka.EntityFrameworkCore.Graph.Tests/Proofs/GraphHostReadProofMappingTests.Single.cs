@@ -61,9 +61,7 @@ public sealed partial class GraphHostReadProofMappingTests
             .Single();
 
         var property = context.Model.FindEntityType(
-            GraphConstraintReconciler.ProofEntityName(
-                descriptor.Identity,
-                null))!.FindProperty("GraphAddress0")!;
+            GraphConstraintReconciler.ProofEntityName(descriptor.Identity, null))!.FindProperty("GraphAddress0")!;
 
         var comparer = property.GetKeyValueComparer();
         _ = context

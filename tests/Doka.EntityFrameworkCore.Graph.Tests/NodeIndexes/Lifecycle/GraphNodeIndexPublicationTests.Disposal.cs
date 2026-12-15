@@ -82,8 +82,8 @@ public sealed partial class GraphNodeIndexPublicationTests
             CancellationToken cancellationToken
         )
         {
-            var session = await SqliteGraphReadPlatform.Instance
-                .OpenSessionAsync(binding, execution, cancellationToken);
+            var session =
+                await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
             return new DisposalSession(session, (PublicationContext)binding.Context);
         }

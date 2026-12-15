@@ -13,8 +13,7 @@ internal sealed class GraphTelemetryThrowingListener : IDisposable
         _listener = new ActivityListener
         {
             ShouldListenTo = static source => source.Name == GraphTelemetry.ActivitySourceName,
-            Sample = static (ref _) =>
-                ActivitySamplingResult.AllDataAndRecorded,
+            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStarted = activity =>
             {
                 Started = activity;

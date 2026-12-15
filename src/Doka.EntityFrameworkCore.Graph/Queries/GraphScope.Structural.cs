@@ -66,9 +66,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
         ArgumentNullException.ThrowIfNull(predicate);
         Binding.Validate();
 
-        return new GraphScope<TGraphKey, TNodeKey, TEdgeKey>(
-            this,
-            nodePredicates: Append(_nodePredicates, predicate));
+        return new GraphScope<TGraphKey, TNodeKey, TEdgeKey>(this, nodePredicates: Append(_nodePredicates, predicate));
     }
 
     /// <summary>Restricts traversable original edges independently of result filtering.</summary>
@@ -82,9 +80,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
         ArgumentNullException.ThrowIfNull(predicate);
         Binding.Validate();
 
-        return new GraphScope<TGraphKey, TNodeKey, TEdgeKey>(
-            this,
-            edgePredicates: Append(_edgePredicates, predicate));
+        return new GraphScope<TGraphKey, TNodeKey, TEdgeKey>(this, edgePredicates: Append(_edgePredicates, predicate));
     }
 
     /// <summary>Restricts traversal through an explicitly mapped node-data projection or node source.</summary>

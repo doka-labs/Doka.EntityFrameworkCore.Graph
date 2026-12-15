@@ -57,8 +57,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 {
                     _ = MySqlGraphWriterSourceQuery.InspectShape(binding.HostBinding, source);
                 }
-                catch (GraphQueryException failure) when (failure.Reason is
-                    GraphQueryFailureReason.UnsupportedCombination or GraphQueryFailureReason.QualificationUndetermined)
+                catch (GraphQueryException failure) when (failure.Reason is GraphQueryFailureReason
+                        .UnsupportedCombination
+                    or GraphQueryFailureReason.QualificationUndetermined)
                 {
                     requirements.Add(new GraphSupportRequirement("QualifiedMaintenanceSourceBasisRequired"));
 
@@ -74,8 +75,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             : new GraphSupport(GraphSupportStatus.Unsupported, requirements);
     }
 
-    internal static Task<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> ValidateAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static Task<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> ValidateAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphValidationOptions options,
         CancellationToken cancellationToken
@@ -83,14 +84,11 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new ValidationUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            options,
-            cancellationToken),
+        new ValidationUnit<TGraphKey, TNodeKey, TEdgeKey>(binding, options, cancellationToken),
         cancellationToken);
 
-    internal static Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphRebuildMode mode,
         CancellationToken cancellationToken
@@ -98,10 +96,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new PreviewUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            mode,
-            cancellationToken),
+        new PreviewUnit<TGraphKey, TNodeKey, TEdgeKey>(binding, mode, cancellationToken),
         cancellationToken);
 
     internal static Task<GraphRebuildReceipt<TGraphKey>> RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -111,9 +106,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new RebuildUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            cancellationToken),
+        new RebuildUnit<TGraphKey, TNodeKey, TEdgeKey>(binding, cancellationToken),
         cancellationToken);
 
     private static GraphDerivedStructure[] Targets(

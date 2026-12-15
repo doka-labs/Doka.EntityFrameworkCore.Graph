@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>
 /// Reads stable bounded original pages, charges candidates, then evaluates native admission in batches.
 /// </summary>
-internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>, IDisposable
+internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey> :
+    IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>, IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -117,11 +117,7 @@ internal sealed partial class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEd
 
             var candidates = _prefetched
                 ?? await GraphRelationalRows<GraphRelationalCandidate>
-                    .ReadAsync(
-                        candidatesQuery,
-                        _session.Execution,
-                        capacity,
-                        cancellationToken)
+                    .ReadAsync(candidatesQuery, _session.Execution, capacity, cancellationToken)
                     .ConfigureAwait(false);
 
             _prefetched = null;

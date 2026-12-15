@@ -1,8 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Observes actual native private populations without adding product instrumentation.</summary>
-internal sealed class PairProbe
-    : DbCommandInterceptor
+internal sealed class PairProbe : DbCommandInterceptor
 {
     private readonly bool _installed;
     private readonly ProviderTarget _target;
@@ -24,13 +23,12 @@ internal sealed class PairProbe
     internal bool CanceledAfterExecution { get; private set; }
 
     /// <inheritdoc />
-    public override async ValueTask<InterceptionResult<DbDataReader>>
-        ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default
-        )
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<DbDataReader> result,
+        CancellationToken cancellationToken = default
+    )
     {
         if (!Enabled
             || !IsCurrent(command.CommandText))

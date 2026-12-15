@@ -67,8 +67,8 @@ public sealed partial class GraphTimePolicyTests
     {
         // Arrange
         var policy = new GraphTimePolicy(
-            inputConverter: static _ =>
-                throw new InvalidOperationException("An unbounded side has no input to convert."));
+            inputConverter: static _
+                => throw new InvalidOperationException("An unbounded side has no input to convert."));
 
         var input = default(GraphTimeWindow);
 
@@ -251,8 +251,7 @@ public sealed partial class GraphTimePolicyTests
     {
         // Arrange
         var policy = new GraphTimePolicy(
-            inputConverter: static value =>
-                DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc));
+            inputConverter: static value => DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc));
 
         var input = new GraphTimeWindow(
             DateTime.SpecifyKind(s_originUtc, DateTimeKind.Unspecified),
@@ -270,8 +269,7 @@ public sealed partial class GraphTimePolicyTests
     {
         // Arrange
         var policy = new GraphTimePolicy(
-            inputConverter: static value =>
-                DateTime.SpecifyKind(value.AddHours(1), DateTimeKind.Utc));
+            inputConverter: static value => DateTime.SpecifyKind(value.AddHours(1), DateTimeKind.Utc));
 
         var input = new GraphTimeWindow(
             DateTime.SpecifyKind(s_originUtc, DateTimeKind.Unspecified),

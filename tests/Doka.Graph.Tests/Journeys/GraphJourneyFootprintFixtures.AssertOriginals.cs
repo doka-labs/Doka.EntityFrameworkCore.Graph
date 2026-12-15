@@ -291,17 +291,16 @@ internal static partial class GraphJourneyFootprintFixtures
             GraphExecutionScope execution,
             GraphJourneyStateStore<string, int> state,
             int parent
-        )
-            : base(
-                execution,
-                state,
-                parent,
-                new GraphJourneyPriority(
-                    state.Borrow(parent)
-                        .Arrival,
-                    state.Borrow(parent)
-                        .Hops),
-                GraphRetainedRole.StateWork) { }
+        ) : base(
+            execution,
+            state,
+            parent,
+            new GraphJourneyPriority(
+                state.Borrow(parent)
+                    .Arrival,
+                state.Borrow(parent)
+                    .Hops),
+            GraphRetainedRole.StateWork) { }
     }
 
     internal enum SourceKind

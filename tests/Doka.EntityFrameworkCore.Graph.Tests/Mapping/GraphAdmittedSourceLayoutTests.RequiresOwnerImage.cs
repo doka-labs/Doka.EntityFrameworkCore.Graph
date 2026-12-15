@@ -79,9 +79,7 @@ public sealed partial class GraphAdmittedSourceLayoutTests
 
         Configure(builder, false, complete: false);
         var actual = Assert.Single(
-            GraphModelCompiler.Bind(
-                (IConventionModel)builder.Model,
-                GraphDeclarationStore.Get(builder.Model)));
+            GraphModelCompiler.Bind((IConventionModel)builder.Model, GraphDeclarationStore.Get(builder.Model)));
 
         var source = actual.Sources.Single(value => value.Kind is GraphSourceKind.Recurrence);
         var empty = new GraphBoundDefinition(

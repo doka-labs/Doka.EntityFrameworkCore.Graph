@@ -14,10 +14,7 @@ internal static partial class GraphManifestCodeGenerator
     )
     {
         var ambiguousAccesses = descriptors
-            .GroupBy(
-                descriptor =>
-                    GraphCompiledModelBindings.TypeToken(descriptor.AccessType),
-                StringComparer.Ordinal)
+            .GroupBy(descriptor => GraphCompiledModelBindings.TypeToken(descriptor.AccessType), StringComparer.Ordinal)
             .Where(group => group
                     .Select(descriptor => descriptor.AccessType)
                     .Distinct()
@@ -46,8 +43,8 @@ internal static partial class GraphManifestCodeGenerator
     /// <summary>Selects creation transport from actual insertion facts independently of read proofs.</summary>
     internal static bool HasNativeCreation(
         GraphModelDescriptor descriptor
-    ) => descriptor.Sources.Any(source =>
-        source.CreationProperties.Any(property => property.RequiresCapturedNativeStorage));
+    ) => descriptor.Sources.Any(source
+        => source.CreationProperties.Any(property => property.RequiresCapturedNativeStorage));
 
     /// <summary>Selects retained expected storage for every explicitly declared private proof owner.</summary>
     internal static bool HasPrivateProofs(
@@ -74,15 +71,12 @@ internal static partial class GraphManifestCodeGenerator
         GraphModelDescriptor descriptor
     )
     {
-        var document = JsonSerializer.Serialize(
-            new ProfileWriter(descriptor, false).Shape(),
-            s_serializerOptions);
+        var document = JsonSerializer.Serialize(new ProfileWriter(descriptor, false).Shape(), s_serializerOptions);
 
         return new GraphStorageShape(
             GraphManifest.StorageFormat,
             document,
-            Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(document))));
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(document))));
     }
 
     /// <summary>Reconciles the entire captured storage description before a generated binding is published.</summary>
@@ -95,13 +89,9 @@ internal static partial class GraphManifestCodeGenerator
             return;
         }
 
-        using var document = JsonDocument.Parse(
-            shape.Document,
-            new JsonDocumentOptions { MaxDepth = 1024 });
+        using var document = JsonDocument.Parse(shape.Document, new JsonDocumentOptions { MaxDepth = 1024 });
 
-        var expected = JsonSerializer.Serialize(
-            new ProfileWriter(descriptor, false).Shape(),
-            s_serializerOptions);
+        var expected = JsonSerializer.Serialize(new ProfileWriter(descriptor, false).Shape(), s_serializerOptions);
 
         if (shape.Format != GraphManifest.StorageFormat
             || expected != shape.Document)

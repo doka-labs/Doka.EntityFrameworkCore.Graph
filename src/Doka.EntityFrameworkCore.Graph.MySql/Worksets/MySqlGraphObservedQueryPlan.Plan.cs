@@ -11,8 +11,8 @@ internal static partial class MySqlGraphObservedQueryPlan
         private readonly Expression _identity;
         private readonly List<Root> _ordered = [];
 
-        private readonly Dictionary<MySqlGraphObservedRelation, Root> _relations =
-            new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<MySqlGraphObservedRelation, Root> _relations = new(
+            ReferenceEqualityComparer.Instance);
 
         private readonly Dictionary<Expression, Root> _roots = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<Root, Expression> _rows = [];
@@ -269,8 +269,7 @@ internal static partial class MySqlGraphObservedQueryPlan
         private static bool SameFlag(
             MySqlGraphObservedRelation.QueryRoot left,
             MySqlGraphObservedRelation.QueryRoot right
-        ) => ReferenceEquals(left.Inputs, right.Inputs)
-            && left.Uses.SequenceEqual(right.Uses);
+        ) => ReferenceEquals(left.Inputs, right.Inputs) && left.Uses.SequenceEqual(right.Uses);
 
         private bool Known(
             Expression expression
@@ -313,8 +312,7 @@ internal static partial class MySqlGraphObservedQueryPlan
                     var index = root.Flags.FindIndex(flag => SameFlag(flag, actual));
                     var carrier = (IEntityType)actual.Relation.Layout.Fields[0].Carrier.DeclaringType;
                     var flag = carrier.FindProperty(
-                        "ObservedInputMatch"
-                        + index.ToString(CultureInfo.InvariantCulture))!;
+                        "ObservedInputMatch" + index.ToString(CultureInfo.InvariantCulture))!;
 
                     predicate = Expression.AndAlso(predicate, MySqlGraphProjection.Property(row, flag));
                 }
@@ -344,15 +342,12 @@ internal static partial class MySqlGraphObservedQueryPlan
 
                     return source with
                     {
-                        Predicate = Expression.AndAlso(
-                            source.Predicate,
-                            new Rows(this).Visit(predicate)),
+                        Predicate = Expression.AndAlso(source.Predicate, new Rows(this).Visit(predicate)),
                     };
                 case nameof(Queryable.Select):
                     return source with
                     {
-                        Value = new Rows(this).Visit(
-                            Apply(Lambda(call.Arguments[1]), source.Value)),
+                        Value = new Rows(this).Visit(Apply(Lambda(call.Arguments[1]), source.Value)),
                     };
                 case nameof(Queryable.OrderBy):
                 case nameof(Queryable.OrderByDescending):

@@ -36,10 +36,9 @@ internal static partial class MySqlGraphVersions
 
                         var address = binding
                             .Address
-                            .Select(property =>
-                                (object?)current
-                                    .ReadProviderOperand(0, property)
-                                    .Snapshot(protection.Frame))
+                            .Select(property => (object?)current
+                                .ReadProviderOperand(0, property)
+                                .Snapshot(protection.Frame))
                             .ToArray();
 
                         result = new PrivateChange(
@@ -48,13 +47,12 @@ internal static partial class MySqlGraphVersions
                             binding,
                             table,
                             new MySqlGraphPhysicalSource.PointGroup(address),
-                            binding.Components
-                                .ToDictionary(
-                                    property => property,
-                                    property => current.Value(0, property) is Guid stamp
-                                        ? stamp
-                                        : throw Invalid(
-                                            "A private predecessor must contain its actual opaque Guid stamp.")));
+                            binding.Components.ToDictionary(
+                                property => property,
+                                property => current.Value(0, property) is Guid stamp
+                                    ? stamp
+                                    : throw Invalid(
+                                        "A private predecessor must contain its actual opaque Guid stamp.")));
 
                         return Task.CompletedTask;
                     },
@@ -139,8 +137,8 @@ internal static partial class MySqlGraphVersions
             }
             else if (after is not null)
             {
-                foreach (var role in _before.Source.Roles.Where(role =>
-                    role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))
+                foreach (var role in _before.Source.Roles.Where(role
+                    => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))
                 {
                     var property = role.Properties.Single()
                         .Metadata;

@@ -201,11 +201,7 @@ internal static partial class GraphRelationalAdjacencyState
                 }
 
                 await foreach (var row in store
-                    .ReadOnlineMissingRowsAsync(
-                        source,
-                        observed.Generation,
-                        remaining,
-                        cancellationToken)
+                    .ReadOnlineMissingRowsAsync(source, observed.Generation, remaining, cancellationToken)
 
                     // WHY: ReadOnlineMissingRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -331,10 +327,7 @@ internal static partial class GraphRelationalAdjacencyState
                 }
 
                 remaining = await GraphAdjacencyMaintenance
-                    .CleanupOnlineRolesAsync(
-                        new RelationalCleanupRows(store, number),
-                        remaining,
-                        cancellationToken)
+                    .CleanupOnlineRolesAsync(new RelationalCleanupRows(store, number), remaining, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (remaining == 0)

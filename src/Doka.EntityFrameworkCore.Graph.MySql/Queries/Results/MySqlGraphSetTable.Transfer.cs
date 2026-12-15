@@ -77,11 +77,7 @@ internal sealed partial class MySqlGraphSetTable
 
         var originLimited = limitOrigins && except is not null;
         var from = originLimited
-            ? GraphResultOriginLimit.From(
-                RelationSql(source),
-                RelationSql(except!),
-                identity,
-                Quote)
+            ? GraphResultOriginLimit.From(RelationSql(source), RelationSql(except!), identity, Quote)
             : $$"""({{RelationSql(source)}}) AS {{Quote("candidate")}}""";
 
         excluded = originLimited
@@ -95,16 +91,15 @@ internal sealed partial class MySqlGraphSetTable
             .Concat(
                 payload
                     .Skip(identity.Count)
-                    .Select(column =>
-                        column switch
+                    .Select(column => column switch
+                    {
+                        "Direct" => originLimited switch
                         {
-                            "Direct" => originLimited switch
-                            {
-                                true => $$"""{{Quote("candidate")}}.{{Quote("Direct")}}""",
-                                _ => $$"""MAX({{Quote("candidate")}}.{{Quote("Direct")}})""",
-                            },
-                            _ => "0",
-                        }));
+                            true => $$"""{{Quote("candidate")}}.{{Quote("Direct")}}""",
+                            _ => $$"""MAX({{Quote("candidate")}}.{{Quote("Direct")}})""",
+                        },
+                        _ => "0",
+                    }));
 
         return $$"""
             INSERT INTO {{target}} ({{
@@ -275,10 +270,7 @@ internal sealed partial class MySqlGraphSetTable
         var owner = descriptor.Model.FindEntityType(descriptor.OwnerEntityName)!;
         await Session
             .RuntimeFacts
-            .EnsureTransactionalAsync(
-                Session,
-                descriptor.InstalledResultEntities.Prepend(owner),
-                cancellationToken)
+            .EnsureTransactionalAsync(Session, descriptor.InstalledResultEntities.Prepend(owner), cancellationToken)
             .ConfigureAwait(false);
 
         await MySqlGraphWorksetModelPolicy

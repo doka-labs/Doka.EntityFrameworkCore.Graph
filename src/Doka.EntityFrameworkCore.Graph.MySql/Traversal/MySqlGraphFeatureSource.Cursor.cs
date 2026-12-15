@@ -167,11 +167,7 @@ internal sealed partial class MySqlGraphFeatureSource
                     // WHY: Each opaque owner is bound through its actual model converter from one
                     // protected witness. Ancestor pages remain owned until the nested child finishes.
                     _current = await _features
-                        .OpenOwnedAsync(
-                            _source,
-                            _parentPage,
-                            _parentOrdinal++,
-                            cancellationToken)
+                        .OpenOwnedAsync(_source, _parentPage, _parentOrdinal++, cancellationToken)
                         .ConfigureAwait(false);
 
                     return true;

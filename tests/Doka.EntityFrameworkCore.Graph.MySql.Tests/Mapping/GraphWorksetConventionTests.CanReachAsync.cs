@@ -39,9 +39,7 @@ public sealed partial class GraphWorksetConventionTests
         Assert.False(unreachable);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "WITH RECURSIVE",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);

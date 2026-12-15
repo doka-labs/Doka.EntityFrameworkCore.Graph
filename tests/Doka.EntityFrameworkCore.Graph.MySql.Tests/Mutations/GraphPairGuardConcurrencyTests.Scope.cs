@@ -112,7 +112,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Contains("NativeEdges", wait.Blocking.Table, StringComparison.Ordinal);
         Assert.Equal(
             database.Target.IsMariaDb,
-            database.Probe.Commands.Any(command =>
-                command.Sql.StartsWith("SELECT COUNT(*) FROM `NativeEdges` FORCE INDEX", StringComparison.Ordinal)));
+            database.Probe.Commands.Any(command => command.Sql.StartsWith(
+                "SELECT COUNT(*) FROM `NativeEdges` FORCE INDEX",
+                StringComparison.Ordinal)));
     }
 }

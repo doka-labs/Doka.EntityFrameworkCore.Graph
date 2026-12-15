@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
-    private sealed class RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        RemoveUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey,
+        GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -157,11 +158,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (MySqlGraphMutationGroup.Find(Binding) is { CaptureDirect: true })
             {
                 var endpoints = await Protection
-                    .ReadOriginalEndpointsAsync(
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .ReadOriginalEndpointsAsync(original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
 
                 removedReference = RemovedReference(original, endpoints);
@@ -170,12 +167,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .RemoveOriginalAsync(
-                        Protection,
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .RemoveOriginalAsync(Protection, original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 

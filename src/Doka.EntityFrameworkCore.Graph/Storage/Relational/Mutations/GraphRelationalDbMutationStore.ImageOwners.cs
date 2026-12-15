@@ -45,10 +45,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             for (var index = 0; index < properties.Length; index++)
             {
                 var facts = await _session
-                    .CapturePhysicalCoordinateAsync(
-                        Binding.Descriptor,
-                        properties[index],
-                        cancellationToken)
+                    .CapturePhysicalCoordinateAsync(Binding.Descriptor, properties[index], cancellationToken)
                     .ConfigureAwait(false);
 
                 declarations[index] = $$"""

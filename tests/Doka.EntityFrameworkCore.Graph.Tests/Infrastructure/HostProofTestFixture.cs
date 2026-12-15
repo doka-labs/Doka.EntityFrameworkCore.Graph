@@ -114,10 +114,9 @@ internal sealed class HostProofTestFixture : IDisposable
 
         if (selected)
         {
-            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(source => source
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .ToTable("RpNodeProofs"))));
+            model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(source => source.PrivateProofs(proof => proof
+                .Version()
+                .ToTable("RpNodeProofs"))));
         }
     }
 

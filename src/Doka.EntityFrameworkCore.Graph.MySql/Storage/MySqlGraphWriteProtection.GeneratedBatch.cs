@@ -22,12 +22,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var projected = GeneratedProjection(query, root, locators);
 
         using var page = await MySqlGraphRows<object?[]>
-            .ReadAsync(
-                projected,
-                Frame.Execution,
-                locators.Count + 1,
-                Frame.Lease,
-                cancellationToken)
+            .ReadAsync(projected, Frame.Execution, locators.Count + 1, Frame.Lease, cancellationToken)
             .ConfigureAwait(false);
 
         Validate();
@@ -68,8 +63,7 @@ internal sealed partial class MySqlGraphWriteProtection
                         snapshot[field] = root
                             .Properties[field]
                             .GetKeyValueComparer()
-                            .Snapshot(
-                                page[index][field + 1]);
+                            .Snapshot(page[index][field + 1]);
                     }
 
                     original = new ProtectedRow(source, root, snapshot, Frame.Execution, null, ownsRoot: false);
@@ -119,9 +113,7 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         return MySqlGraphSourceQuery
-            .Select<object?[]>(
-                query,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .Select<object?[]>(query, Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
             .TagWith("doka-graph-generated-batch");
     }
 
@@ -161,8 +153,7 @@ internal sealed partial class MySqlGraphWriteProtection
         var table = SourceWitnesses.ModelTable(source.Metadata);
         Frame.Execution.Retain(1);
         _hostAddressReservations++;
-        (_hostOriginalAddresses ??=
-            new Dictionary<object?[], OriginalAddress>(ReferenceEqualityComparer.Instance)).Add(
+        (_hostOriginalAddresses ??= new Dictionary<object?[], OriginalAddress>(ReferenceEqualityComparer.Instance)).Add(
             original.Values,
             new OriginalAddress(table, locator.Values, null, null));
     }

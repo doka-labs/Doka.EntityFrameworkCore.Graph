@@ -46,8 +46,7 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
     internal static void ConfigureWaitPolicy()
     {
         // WHY: Preserve the module's authenticated readiness check; replacing its wait strategy would omit it.
-        TestcontainersSettings.WaitStrategyTimeout =
-            GraphTestExecutionPolicy.ContainerWaitTimeout;
+        TestcontainersSettings.WaitStrategyTimeout = GraphTestExecutionPolicy.ContainerWaitTimeout;
     }
 
     internal static Task<MariaDbGraphServer> StartAsync(

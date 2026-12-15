@@ -10,13 +10,12 @@ public sealed partial class GraphCostReadOwnershipTests
     )
     {
         // Arrange
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
-        {
-            BatchSize = 1,
-            ChargeInSource = sourceCharges,
-        };
+        var source =
+            new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
+            {
+                BatchSize = 1,
+                ChargeInSource = sourceCharges,
+            };
 
         var options = new GraphQueryOptions
         {
@@ -55,8 +54,7 @@ public sealed partial class GraphCostReadOwnershipTests
         // Arrange
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var neverReleased = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         async ValueTask Pause(
             CancellationToken cancellationToken
@@ -66,9 +64,7 @@ public sealed partial class GraphCostReadOwnershipTests
             await neverReleased.Task.WaitAsync(cancellationToken);
         }
 
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             OpenPause = pauseRead
                 ? null
@@ -116,9 +112,7 @@ public sealed partial class GraphCostReadOwnershipTests
         // Arrange
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             DisposePause = async () =>
             {
@@ -155,9 +149,7 @@ public sealed partial class GraphCostReadOwnershipTests
         // Arrange
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             QualificationDisposePause = async () =>
             {

@@ -234,9 +234,7 @@ public sealed partial class GraphWriteReadBasisTests
 
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "SELECT requested.Ordinal, actual.ENGINE",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SELECT requested.Ordinal, actual.ENGINE", StringComparison.Ordinal));
 
         Assert.Single(
             database.Probe.Commands,

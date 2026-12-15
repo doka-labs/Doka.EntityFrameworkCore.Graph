@@ -72,12 +72,7 @@ internal static partial class MySqlGraphSetPopulation
             var insert = plan.InsertSql(role, "@population_scope", "@population_generation", selection);
             protection.BeforeEffect();
             _ = await MySqlGraphCommand
-                .ExecuteAsync(
-                    protection.Frame.Lease,
-                    protection.Frame.Execution,
-                    insert,
-                    parameters,
-                    cancellationToken)
+                .ExecuteAsync(protection.Frame.Lease, protection.Frame.Execution, insert, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             protection.Validate();

@@ -4,8 +4,7 @@ public sealed partial class GraphNativeInstalledStageOracleTests
 {
     // WHY: Releasing it runs database I/O (dropping the restricted account), which this code performs only through
     // asynchronous APIs; a synchronous Dispose could only block on that I/O.
-    private sealed class RestrictedAccount
-        : IAsyncDisposable
+    private sealed class RestrictedAccount : IAsyncDisposable
     {
         private readonly string _account;
         private readonly MySqlConnection _administrator;
@@ -76,8 +75,8 @@ public sealed partial class GraphNativeInstalledStageOracleTests
             {
                 command.Parameters.Clear();
                 command.CommandText = $$"""DROP USER {{account}}""";
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(CancellationToken.None));
+                var cleanup = await Record.ExceptionAsync(async ()
+                    => await command.ExecuteNonQueryAsync(CancellationToken.None));
 
                 if (cleanup is not null)
                 {

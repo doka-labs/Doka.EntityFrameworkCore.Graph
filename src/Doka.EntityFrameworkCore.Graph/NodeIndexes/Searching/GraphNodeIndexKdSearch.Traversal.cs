@@ -167,8 +167,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 var hasMatch = matches.TryPeek(out var candidate, out _);
 
                 // WHY: Expand every subtree whose conservative lower bound could beat or tie the next result.
-                if (hasMatch
-                    && (!frontier.TryPeek(out _, out var lower) || lower.Lower > candidate.Bounds.Upper))
+                if (hasMatch && (!frontier.TryPeek(out _, out var lower) || lower.Lower > candidate.Bounds.Upper))
                 {
                     matches.Dequeue();
                     Release();

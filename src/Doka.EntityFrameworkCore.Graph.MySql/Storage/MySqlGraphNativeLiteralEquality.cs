@@ -157,12 +157,7 @@ internal static class MySqlGraphNativeLiteralEquality
         try
         {
             var dispatched = await MySqlGraphCommand
-                .ReadProtectionAsync(
-                    scope.Lease,
-                    scope.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadProtectionAsync(scope.Lease, scope.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;

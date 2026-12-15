@@ -26,8 +26,7 @@ public sealed partial class GraphNativeInstalledStageDomainTests
 
         private bool Claim(
             DbCommand command
-        ) => Armed
-            && command.CommandText.StartsWith($$"""INSERT INTO {{Owner}} """, StringComparison.Ordinal);
+        ) => Armed && command.CommandText.StartsWith($$"""INSERT INTO {{Owner}} """, StringComparison.Ordinal);
 
         public override DbCommand CommandInitialized(
             CommandEndEventData eventData,
@@ -61,9 +60,7 @@ public sealed partial class GraphNativeInstalledStageDomainTests
 
             if (Armed
                 && _mode is "primary-cleanup"
-                && command.CommandText.StartsWith(
-                    $$"""DELETE FROM {{Rows}} """,
-                    StringComparison.Ordinal))
+                && command.CommandText.StartsWith($$"""DELETE FROM {{Rows}} """, StringComparison.Ordinal))
             {
                 throw _secondary;
             }

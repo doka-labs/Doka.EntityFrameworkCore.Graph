@@ -224,8 +224,9 @@ public sealed class PublicQueryFailureTests
             .Where(_ => false);
 
         // Act
-        var failure =
-            await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 0), cancellationToken));
+        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(
+            new GraphPageRequest.Offset(0, 0),
+            cancellationToken));
 
         var reusable = await context
             .Graph<ScimMembershipGraph>()

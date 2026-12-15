@@ -22,11 +22,7 @@ internal sealed partial class MySqlGraphWriteProtection
             var table = _owner._tables[GraphAdjacencyTableRole.Scope];
             var scope = _owner.ScopeValues(table);
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    _owner.Frame,
-                    table,
-                    scope.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(_owner.Frame, table, scope.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             if (index != "PRIMARY")
@@ -73,8 +69,7 @@ internal sealed partial class MySqlGraphWriteProtection
                             .InsertAsync(table, values, cancellationToken)
                             .ConfigureAwait(false);
                     }
-                    catch (MySqlException failure) when (failure.Number == 1062
-                        && HasSingleIdentity(table))
+                    catch (MySqlException failure) when (failure.Number == 1062 && HasSingleIdentity(table))
                     {
                         // WHY: This closed header has exactly one unique identity. A PK collision is
                         // accepted only after the current complete-key reread below finds that header.
@@ -183,8 +178,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     header.Snapshot());
             }
 
-            var onlineTarget =
-                _owner._acquisitionKind is not (AcquisitionKind.Inspection or AcquisitionKind.Rebuild)
+            var onlineTarget = _owner._acquisitionKind is not (AcquisitionKind.Inspection or AcquisitionKind.Rebuild)
                 && ReadOnlineTarget(header, target);
 
             _onlineCleanup = ReadOnlineCleanup(header);

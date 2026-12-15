@@ -7,8 +7,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     private readonly List<GraphNodeIndexChange> _changes = [];
     private readonly Dictionary<GraphModelDescriptor, IEqualityComparer<GraphInstanceKey>> _comparers = [];
 
-    private readonly Dictionary<GraphNodeIndexDescriptor, Dictionary<GraphInstanceKey, Publication>> _domains =
-        new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<GraphNodeIndexDescriptor, Dictionary<GraphInstanceKey, Publication>> _domains = new(
+        ReferenceEqualityComparer.Instance);
 
     private readonly Func<GraphNodeIndexChange, GraphHostProofSaveAttempt?, CancellationToken,
         ValueTask<IReadOnlyList<GraphInstanceKey>>> _inheritedDomains;
@@ -110,12 +110,7 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
             if (publication.Ending)
             {
                 await GraphNodeIndexMaintenance
-                    .EndAsync(
-                        publication.Binding,
-                        publication.Index,
-                        publication.GraphKey,
-                        session,
-                        cancellationToken)
+                    .EndAsync(publication.Binding, publication.Index, publication.GraphKey, session, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -213,7 +208,8 @@ internal sealed class GraphNodeIndexHostSave : IDisposable
     {
         if (!_comparers.TryGetValue(binding.Descriptor, out var comparer))
         {
-            var factory = typeof(GraphNodeIndexHostSave).GetMethod(
+            var factory =
+                typeof(GraphNodeIndexHostSave).GetMethod(
                     nameof(CreateComparer),
                     BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw GraphHostProofSavePlan.Invalid("The canonical index-domain comparer factory is absent.");

@@ -142,8 +142,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         var first = await fixture.Store.ReadObsoleteGenerationsAsync(active, 0, 32, cancellationToken);
         var second = await fixture.Store.ReadObsoleteGenerationsAsync(active, 32, 32, cancellationToken);
         var third = await fixture.Store.ReadObsoleteGenerationsAsync(active, 64, 32, cancellationToken);
-        var oversized = await Record.ExceptionAsync(async () =>
-            await fixture.Store.ReadObsoleteGenerationsAsync(active, 0, 33, cancellationToken));
+        var oversized = await Record.ExceptionAsync(async ()
+            => await fixture.Store.ReadObsoleteGenerationsAsync(active, 0, 33, cancellationToken));
 
         // Assert
         Assert.Equal(32, first.Count);

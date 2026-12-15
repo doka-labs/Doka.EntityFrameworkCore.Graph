@@ -263,11 +263,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
                 command.Parameters.Add(
                     _columns[index]
                         .Mapping
-                        .CreateParameter(
-                            command,
-                            slots[index],
-                            values[index],
-                            true));
+                        .CreateParameter(command, slots[index], values[index], true));
             }
 
             command.CommandText = _mutations.InsertReturningSql(

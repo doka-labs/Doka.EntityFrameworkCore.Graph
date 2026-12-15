@@ -4,8 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 /// <summary>Adapts one structural request to bounded native reads under the core operation's existing scope.</summary>
-internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>, IGraphEdgePrefetchSource<TNodeKey>
+internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey> :
+    IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>, IGraphEdgePrefetchSource<TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -28,8 +28,8 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         ValidateShape(request);
         _request = request;
         Identity = new MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey>(request);
-        var nodes = request.Binding.Descriptor.Sources
-            .First(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+        var nodes = request.Binding.Descriptor.Sources.First(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
         NodeComparer = MySqlGraphCanonicalComparer<TNodeKey>.Get(nodes.Key!);
         EdgeSources = Array.AsReadOnly(
@@ -72,11 +72,11 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     /// <summary>Gets only the actual temporal table owner's live SQL-root receipts, when selected.</summary>
     internal IReadOnlySet<Expression>? TemporalRoots => _temporal?.KnownRoots;
 
-    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        .NodeSources => Identity.Nodes;
+    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.NodeSources
+        => Identity.Nodes;
 
-    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        .EdgeSources => EdgeSources;
+    IReadOnlyList<GraphSourceDescriptor> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.EdgeSources
+        => EdgeSources;
 
     IGraphFeatureReadSource<TNodeKey> IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey>.Features(
         GraphExecutionScope execution,

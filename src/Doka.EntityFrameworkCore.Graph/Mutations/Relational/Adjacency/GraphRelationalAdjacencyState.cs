@@ -87,13 +87,7 @@ internal static partial class GraphRelationalAdjacencyState
         try
         {
             await foreach (var row in store
-                .ReadRowsAsync(
-                    table,
-                    null,
-                    null,
-                    identity,
-                    cancellationToken,
-                    maximumRows: 2)
+                .ReadRowsAsync(table, null, null, identity, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

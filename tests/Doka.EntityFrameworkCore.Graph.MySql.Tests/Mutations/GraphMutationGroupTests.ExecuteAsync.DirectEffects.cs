@@ -282,8 +282,9 @@ public sealed partial class GraphMutationGroupTests
         await using var host = database.CreateContext();
         await host.Database.OpenConnectionAsync(cancellationToken);
         await MySqlTestSessionFacts.ApplySnapshotProfileAsync(host, snapshot, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var oldCount = await host
             .Set<NativeEdge>()
@@ -312,8 +313,8 @@ public sealed partial class GraphMutationGroupTests
                         .Edge(1L, 2L)
                         .RemoveAsync(callbackCancellationToken);
                 },
-                async (effects, callbackCancellationToken) =>
-                    lost = await effects.Reachability!.Removed.ToListAsync(callbackCancellationToken),
+                async (effects, callbackCancellationToken)
+                    => lost = await effects.Reachability!.Removed.ToListAsync(callbackCancellationToken),
                 cancellationToken));
 
         // Assert

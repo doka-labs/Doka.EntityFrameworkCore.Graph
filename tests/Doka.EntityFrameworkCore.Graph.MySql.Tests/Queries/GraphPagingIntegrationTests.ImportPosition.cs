@@ -50,8 +50,9 @@ public sealed partial class GraphPagingIntegrationTests
             .Where(node => node.GraphId == 7 && node.Id == 6)
             .ExecuteDeleteAsync(cancellationToken);
 
-        await using var current =
-            await reader.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var current = await reader.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var query = reader
             .Graph<NativeDirectedGraph>()

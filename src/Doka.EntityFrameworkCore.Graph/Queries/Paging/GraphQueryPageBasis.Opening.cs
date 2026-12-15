@@ -127,23 +127,19 @@ internal sealed partial class GraphQueryPageBasis<TResult>
         List<Expression> cells =
         [
             GraphQueryExpression.Replace(relation.Selector.Body, relation.Selector.Parameters[0], row),
-            .. relation.RawOrder.Select(term =>
-                GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
+            .. relation.RawOrder.Select(term
+                => GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], row)),
         ];
 
         var projection = Expression.Lambda(
-            Expression.NewArrayInit(
-                typeof(object),
-                cells.Select(cell =>
-                    Expression.Convert(cell, typeof(object)))),
+            Expression.NewArrayInit(typeof(object), cells.Select(cell => Expression.Convert(cell, typeof(object)))),
             row);
 
         var query = GraphRelationalSourceQuery
             .Select<object?[]>(relation.Raw, projection)
             .TagWith(GraphRelationalInputProjection.Tag);
 
-        if (copyDirect
-            && context.Execution.RemainingRetainedRecords is { } remaining and >= 0 and < int.MaxValue)
+        if (copyDirect && context.Execution.RemainingRetainedRecords is { } remaining and >= 0 and < int.MaxValue)
         {
             query = query.Take((int)remaining + 1);
         }
@@ -155,9 +151,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
     private string Column(
         int physical
-    ) => _platform.Sql.DelimitIdentifier(
-        "p"
-        + physical.ToString(CultureInfo.InvariantCulture));
+    ) => _platform.Sql.DelimitIdentifier("p" + physical.ToString(CultureInfo.InvariantCulture));
 
     private string EmptySql(
         string source

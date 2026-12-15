@@ -49,9 +49,7 @@ public sealed partial class CalendarPatternTests
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
-            Rule(
-                new GraphCalendarPattern.Yearly(1, 2, 29, policy),
-                CalendarTestFixtures.Utc(2025, 1, 1)),
+            Rule(new GraphCalendarPattern.Yearly(1, 2, 29, policy), CalendarTestFixtures.Utc(2025, 1, 1)),
             0);
 
         // Act

@@ -23,19 +23,12 @@ internal static partial class MySqlGraphWriterSourceQuery
             }
 
             if (_pointPrefix is null
-                && ((_scopePrefix is null
-                        && (_address.Length != 0 || _source.GraphKey?.Properties.Count > 0))
+                && ((_scopePrefix is null && (_address.Length != 0 || _source.GraphKey?.Properties.Count > 0))
                     || (_sourceLocator is null && !_frame.Boundary.HasQualifiedRollbackMarker)))
             {
                 var (values, comparisons) = NativePoint();
                 var acquired = await MySqlGraphWriteProtection
-                    .AcquireCurrentLocatorAsync(
-                        _frame,
-                        _table,
-                        values,
-                        _locking,
-                        comparisons,
-                        cancellationToken)
+                    .AcquireCurrentLocatorAsync(_frame, _table, values, _locking, comparisons, cancellationToken)
                     .ConfigureAwait(false);
 
                 _sourceLocator = acquired.Locator;
@@ -49,10 +42,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                 }
 
                 _sourceLocator = await MySqlGraphWriteProtection
-                    .AcquireMetadataLocatorAsync(
-                        _frame,
-                        _table,
-                        cancellationToken)
+                    .AcquireMetadataLocatorAsync(_frame, _table, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -77,12 +67,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             {
                 var binding = _owner?.Binding ?? _sourceRead?.Binding ?? _frame.Binding;
                 _sourceColumns = await MySqlGraphPhysicalReadBasis
-                    .ReadSourceColumnsAsync(
-                        _frame,
-                        binding,
-                        _source,
-                        locator,
-                        cancellationToken)
+                    .ReadSourceColumnsAsync(_frame, binding, _source, locator, cancellationToken)
                     .ConfigureAwait(false);
             }
 

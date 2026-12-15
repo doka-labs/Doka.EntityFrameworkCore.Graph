@@ -170,11 +170,7 @@ public sealed class SampleDemoOutcomeTests
         await using var output = new StringWriter(CultureInfo.InvariantCulture);
 
         // Act
-        await IndexDemo.RunAsync(
-            database.ConnectionString,
-            database.Version,
-            output,
-            cancellationToken);
+        await IndexDemo.RunAsync(database.ConnectionString, database.Version, output, cancellationToken);
 
         await using var host = database.CreateContext<IndexCatalogContext>(options => new IndexCatalogContext(options));
 
@@ -218,11 +214,7 @@ public sealed class SampleDemoOutcomeTests
             "scim" => ScimMembershipDemo.RunAsync(string.Empty, version, output, cancellation.Token),
             "family" => FamilyTreeDemo.RunAsync(string.Empty, version, output, cancellation.Token),
             "routing" => RoutingDemo.RunAsync(string.Empty, version, output, cancellation.Token),
-            "indexes" => IndexDemo.RunAsync(
-                string.Empty,
-                version,
-                output,
-                cancellation.Token),
+            "indexes" => IndexDemo.RunAsync(string.Empty, version, output, cancellation.Token),
             _ => throw new InvalidOperationException("Unknown sample selection."),
         });
 

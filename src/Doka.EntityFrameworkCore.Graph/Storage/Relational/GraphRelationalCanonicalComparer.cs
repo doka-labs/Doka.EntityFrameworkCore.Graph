@@ -4,8 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer<TKey>
     where TKey : notnull
 {
-    private static readonly ConditionalWeakTable<GraphKeyDescriptor,
-        Lazy<GraphRelationalCanonicalComparer<TKey>>> s_cache = new();
+    private static readonly ConditionalWeakTable<GraphKeyDescriptor, Lazy<GraphRelationalCanonicalComparer<TKey>>>
+        s_cache = new();
 
     // WHY: Immutable constant data; each closed generic type holding its own copy shares no state.
     // ReSharper disable once StaticMemberInGenericType
@@ -172,8 +172,7 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
                 var facts = component.Property?.NativeFacts;
 
                 if (providerType == typeof(string)
-                    && (facts is not { Count: > 0 }
-                        || facts.Any(fact => string.IsNullOrWhiteSpace(fact.Collation))))
+                    && (facts is not { Count: > 0 } || facts.Any(fact => string.IsNullOrWhiteSpace(fact.Collation))))
                 {
                     // WHY: A Host equality assertion cannot identify an otherwise unknown physical
                     // text collation. Pure reference comparison must not open SQL to fill that gap.
@@ -195,9 +194,7 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
                         || !GraphKeyComparisonDescriptor.SameExpression(
                             selected.EqualsExpression,
                             other.EqualsExpression)
-                        || !GraphKeyComparisonDescriptor.SameExpression(
-                            selected.HashExpression,
-                            other.HashExpression)))
+                        || !GraphKeyComparisonDescriptor.SameExpression(selected.HashExpression, other.HashExpression)))
                 {
                     return false;
                 }
@@ -255,11 +252,10 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
         }
 
         return (Expression
-                .Lambda<Func<TKey, TKey, bool>>(equal, first, second)
-                .Compile(),
-            Expression
-                .Lambda<Func<TKey, int>>(hash, first)
-                .Compile());
+            .Lambda<Func<TKey, TKey, bool>>(equal, first, second)
+            .Compile(), Expression
+            .Lambda<Func<TKey, int>>(hash, first)
+            .Compile());
     }
 
     /// <summary>Selects the declared, provider or default equality and hash of one key component.</summary>
@@ -306,29 +302,15 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
                 StructuralComparisons.StructuralEqualityComparer,
                 typeof(IEqualityComparer));
 
-            return (
-                Expression.Call(
-                    comparer,
-                    nameof(IEqualityComparer.Equals),
-                    null,
-                    left,
-                    right),
-                Expression.Call(
-                    comparer,
-                    nameof(IEqualityComparer.GetHashCode),
-                    null,
-                    left));
+            return (Expression.Call(comparer, nameof(IEqualityComparer.Equals), null, left, right),
+                Expression.Call(comparer, nameof(IEqualityComparer.GetHashCode), null, left));
         }
 
         var comparerType = typeof(EqualityComparer<>).MakeGenericType(left.Type);
         var defaultComparer = Expression.Property(null, comparerType.GetProperty("Default")!);
 
         return (
-            Expression.Call(
-                defaultComparer,
-                comparerType.GetMethod("Equals", [left.Type, left.Type])!,
-                left,
-                right),
+            Expression.Call(defaultComparer, comparerType.GetMethod("Equals", [left.Type, left.Type])!, left, right),
             Expression.Call(defaultComparer, comparerType.GetMethod("GetHashCode", [left.Type])!, left));
     }
 

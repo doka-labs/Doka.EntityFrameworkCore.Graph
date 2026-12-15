@@ -5,8 +5,7 @@ public sealed partial class GraphFiniteColumnObservationTests
     // WHY: Releasing it runs database I/O (dropping the restricted account), which this code performs only through
     // asynchronous APIs; a synchronous Dispose could only block on that I/O.
     /// <summary>Owns one generated test account and only its grants within this isolated database.</summary>
-    private sealed class SelectAccount
-        : IAsyncDisposable
+    private sealed class SelectAccount : IAsyncDisposable
     {
         private readonly string _account;
         private readonly DbContext _administrator;
@@ -93,8 +92,8 @@ public sealed partial class GraphFiniteColumnObservationTests
             {
                 command.Parameters.Clear();
                 command.CommandText = $$"""DROP USER {{account}}""";
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(CancellationToken.None));
+                var cleanup = await Record.ExceptionAsync(async ()
+                    => await command.ExecuteNonQueryAsync(CancellationToken.None));
 
                 if (cleanup is not null)
                 {

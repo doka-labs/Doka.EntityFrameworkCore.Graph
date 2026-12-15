@@ -33,13 +33,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             .ConfigureAwait(false);
 
         await MySqlGraphCommand
-            .ReadProtectionAsync(
-                _scope.Lease,
-                _scope.Execution,
-                sql,
-                parameters,
-                this,
-                cancellationToken)
+            .ReadProtectionAsync(_scope.Lease, _scope.Execution, sql, parameters, this, cancellationToken)
             .ConfigureAwait(false);
 
         return this;

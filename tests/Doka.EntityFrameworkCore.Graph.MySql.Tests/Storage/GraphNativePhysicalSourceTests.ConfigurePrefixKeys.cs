@@ -185,8 +185,7 @@ public sealed partial class GraphNativePhysicalSourceTests
 
     private static bool IsPoint(
         string sql
-    ) => IsPhysical(sql)
-        && sql.Contains("__doka_matches", StringComparison.Ordinal);
+    ) => IsPhysical(sql) && sql.Contains("__doka_matches", StringComparison.Ordinal);
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class PhysicalRow : INativeHostEntity

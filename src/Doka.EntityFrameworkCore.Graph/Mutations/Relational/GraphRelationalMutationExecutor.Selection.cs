@@ -33,8 +33,10 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .ConfigureAwait(false);
 
             long removed = 0;
-            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>
-                .ReadPagesAsync(staged, store.Execution, callbackCancellationToken);
+            var pages = GraphSelectionMutationRow<TGraphKey, TNodeKey, TEdgeKey>.ReadPagesAsync(
+                staged,
+                store.Execution,
+                callbackCancellationToken);
 
             var plan = GraphIndependentEdgePlan.Resolve(
                 selection.Binding,

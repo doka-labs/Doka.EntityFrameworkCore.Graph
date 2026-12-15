@@ -123,11 +123,7 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 var table = SourceWitnesses.ModelTable(source.Metadata);
                 var guardIndex = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        values.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(

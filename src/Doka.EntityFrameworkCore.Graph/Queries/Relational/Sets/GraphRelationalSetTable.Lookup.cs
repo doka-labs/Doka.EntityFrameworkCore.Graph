@@ -11,13 +11,17 @@ internal sealed partial class GraphRelationalSetTable
     internal bool MaterializePairs => _borrowedPairs is not null && _dialect.MaterializeBorrowedPairs;
 
     /// <summary>Keeps the edge before its two principal lookups on SQLite.</summary>
-    internal string BorrowedPairJoin => _dialect.MaterializeBorrowedPairs ? "CROSS JOIN" : "JOIN";
+    internal string BorrowedPairJoin => _dialect.MaterializeBorrowedPairs
+        ? "CROSS JOIN"
+        : "JOIN";
 
     /// <inheritdoc />
     internal override string SnapshotJoin(
         string address,
         bool reverse = false
-    ) => address == nameof(BorrowPairs) ? BorrowedPairJoin : base.SnapshotJoin(address, reverse);
+    ) => address == nameof(BorrowPairs)
+        ? BorrowedPairJoin
+        : base.SnapshotJoin(address, reverse);
 
     /// <inheritdoc />
     internal override async ValueTask<string> CreateLookupAsync(
@@ -43,11 +47,7 @@ internal sealed partial class GraphRelationalSetTable
 
                 var native = !Installed && Coordinate(column) is { } component
                     ? await _session
-                        .QualifyWorkspaceCoordinateAsync(
-                            _binding.Descriptor,
-                            component,
-                            cancellationToken,
-                            property)
+                        .QualifyWorkspaceCoordinateAsync(_binding.Descriptor, component, cancellationToken, property)
                         .ConfigureAwait(false)
                     : GraphRelationalResultLookupLayout.Value(
                         property.GetRelationalTypeMapping(),
@@ -69,11 +69,7 @@ internal sealed partial class GraphRelationalSetTable
 
         foreach (var (name, columns) in separate)
         {
-            await ExecuteAsync(
-                    _dialect.CreateLookupIndexSql(address, name, columns),
-                    [],
-                    null,
-                    cancellationToken)
+            await ExecuteAsync(_dialect.CreateLookupIndexSql(address, name, columns), [], null, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -134,8 +130,7 @@ internal sealed partial class GraphRelationalSetTable
                 // WHY: Optional access paths never truncate or reject a complete native equality domain.
                 Require(address)
                     .UnindexedLookups
-                    .Add(
-                        $$""" /* unindexed reference lookup: {{string.Join(",", tuples[index])}} */""");
+                    .Add($$""" /* unindexed reference lookup: {{string.Join(",", tuples[index])}} */""");
             }
         }
     }

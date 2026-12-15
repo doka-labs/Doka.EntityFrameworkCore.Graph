@@ -186,8 +186,8 @@ public sealed partial class GraphMigrationDatabase
 
         // WHY: The fixture owns exactly three Host tables. Capture every other mapped table so proof,
         // workset and adjacency values remain covered together without a private-table naming whitelist.
-        var tables = model.Tables.Where(table => table.Name is not
-            ("MigrationInstances" or "MigrationNodes" or "MigrationEdges"));
+        var tables = model.Tables.Where(table
+            => table.Name is not ("MigrationInstances" or "MigrationNodes" or "MigrationEdges"));
 
         List<string> rows = [];
         var sql = context.GetService<ISqlGenerationHelper>();

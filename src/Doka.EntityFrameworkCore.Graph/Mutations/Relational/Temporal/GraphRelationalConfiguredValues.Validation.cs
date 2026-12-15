@@ -95,13 +95,7 @@ internal sealed partial class GraphRelationalConfiguredValues
         GraphWindowSet input,
         bool covers,
         CancellationToken cancellationToken
-    ) => GraphTemporalCoverage.RelatesAsync(
-        Windows,
-        _recurrences,
-        input,
-        covers,
-        _store.Execution,
-        cancellationToken);
+    ) => GraphTemporalCoverage.RelatesAsync(Windows, _recurrences, input, covers, _store.Execution, cancellationToken);
 
     internal static async ValueTask<GraphSourceKey> OwnerKeyAsync(
         GraphRelationalMutationStore store,

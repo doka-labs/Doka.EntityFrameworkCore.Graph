@@ -15,11 +15,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new OnlineUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            operation,
-            phase,
-            cancellationToken),
+        new OnlineUnit<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, phase, cancellationToken),
         cancellationToken);
 
     /// <summary>Deletes at most 64 retired physical rows, with dependencies before their owners.</summary>
@@ -81,11 +77,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             var table = protection.Table(role);
             var values = protection.ScopeValues(table);
             _ = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    protection.Frame,
-                    table,
-                    values.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(protection.Frame, table, values.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             List<MySqlGraphParameter> parameters = [];
@@ -116,8 +108,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
     }
 
-    private sealed class OnlineUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphOnlineRebuildObservation>
+    private sealed class OnlineUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey, GraphOnlineRebuildObservation>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -130,13 +121,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
             GraphOnlineRebuildOperation operation,
             GraphRebuildPhaseKind phase,
             CancellationToken cancellationToken
-        )
-            : base(
-                request,
-                phase is GraphRebuildPhaseKind.Abort
-                    ? null
-                    : operation.Execution?.Current,
-                cancellationToken)
+        ) : base(
+            request,
+            phase is GraphRebuildPhaseKind.Abort
+                ? null
+                : operation.Execution?.Current,
+            cancellationToken)
         {
             _operation = operation;
             _phase = phase;
@@ -195,11 +185,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     .ConfigureAwait(false);
 
                 await GraphAdjacencyMaintenance
-                    .ExecuteOnlinePhaseAsync(
-                        new NativeOnlineRows(this, scope),
-                        before,
-                        _phase,
-                        cancellationToken)
+                    .ExecuteOnlinePhaseAsync(new NativeOnlineRows(this, scope), before, _phase, cancellationToken)
                     .ConfigureAwait(false);
             }
 

@@ -145,8 +145,7 @@ public sealed class ProviderDockerStartupTests
 
     private static MethodInfo EntryPoint(
         Type sampleType
-    ) => sampleType.Assembly.EntryPoint
-        ?? throw new InvalidOperationException("The sample is not executable.");
+    ) => sampleType.Assembly.EntryPoint ?? throw new InvalidOperationException("The sample is not executable.");
 
     private static Task RunSampleAsync(
         MethodInfo entry,

@@ -42,12 +42,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
             .ConfigureAwait(false);
 
         return await MySqlGraphFeatureProtection
-            .ResolveDomainsAsync(
-                _scope,
-                binding,
-                source,
-                typedOwnerModel,
-                cancellationToken)
+            .ResolveDomainsAsync(_scope, binding, source, typedOwnerModel, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -102,8 +97,8 @@ internal sealed partial class MySqlGraphNativeProofGuard
         for (var index = 0; index < requests.Count; index++)
         {
             var request = requests[index];
-            var witness = (_protection ?? throw Invariant("The actual closed proof protection is absent."))
-                .Witnesses[index];
+            var witness =
+                (_protection ?? throw Invariant("The actual closed proof protection is absent.")).Witnesses[index];
 
             var version = await request
                 .Storage

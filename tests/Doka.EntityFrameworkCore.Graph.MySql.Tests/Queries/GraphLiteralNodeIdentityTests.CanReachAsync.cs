@@ -107,15 +107,13 @@ public sealed partial class GraphLiteralNodeIdentityTests
         Assert.True(found);
         Assert.Contains(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase)
+            command => command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase)
                 && command.Sql.Contains("N0", StringComparison.Ordinal)
                 && command.Sql.Contains("N1", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("CREATE TEMPORARY", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("CREATE TEMPORARY", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
@@ -163,8 +161,7 @@ public sealed partial class GraphLiteralNodeIdentityTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("WITH RECURSIVE", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);

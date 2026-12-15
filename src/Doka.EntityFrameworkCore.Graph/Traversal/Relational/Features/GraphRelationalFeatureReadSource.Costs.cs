@@ -1,7 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphCostProofSource
+internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey> : IGraphCostProofSource
 {
     async Task<bool> IGraphCostProofSource.ProveCostsAsync(
         GraphSourceDescriptor source,

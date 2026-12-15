@@ -28,8 +28,7 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
     /// <summary>Proves that delaying a usable instant through the inclusive deadline keeps it usable.</summary>
     internal bool RemainsOpenThrough(
         DateTime deadline
-    ) => _windows is [] or [{ End: null }]
-        || (_windows is [{ End: { } end }] && end > deadline);
+    ) => _windows is [] or [{ End: null }] || (_windows is [{ End: { } end }] && end > deadline);
 
     private sealed class Cursor : IGraphJourneyAvailabilityCursor, IDisposable
     {
@@ -123,16 +122,13 @@ internal sealed class GraphWindowSetAvailabilitySource : IGraphJourneyAvailabili
                 var exhausted = _index == _windows.Count;
                 var complete = exhausted
                     || _demand.IsEmpty
-                    || (_windows[_index].Start is { } next
-                        && next.Ticks >= _demand.EndExclusive);
+                    || (_windows[_index].Start is { } next && next.Ticks >= _demand.EndExclusive);
 
                 var proven = complete
                     ? _demand.EndExclusive
                     : Math.Max(
                         _demand.StartInclusive,
-                        Math.Min(
-                            _demand.EndExclusive,
-                            _windows[_index].Start?.Ticks ?? _demand.StartInclusive));
+                        Math.Min(_demand.EndExclusive, _windows[_index].Start?.Ticks ?? _demand.StartInclusive));
 
                 Coverage = new GraphJourneyTemporalCoverage(_demand, proven, complete, exhausted);
 

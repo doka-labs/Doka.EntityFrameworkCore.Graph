@@ -37,13 +37,12 @@ public sealed class GraphKdIndexAccess<TGraphKey, TNodeKey>
         GraphTelemetryOperation.IndexRefresh,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RefreshAsync(
-                access._binding,
-                access._mutation,
-                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildKdAsync,
-                static snapshot => snapshot.Invalidate(),
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RefreshAsync(
+            access._binding,
+            access._mutation,
+            GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildKdAsync,
+            static snapshot => snapshot.Invalidate(),
+            operationCancellationToken),
         null,
         cancellationToken);
 
@@ -56,16 +55,15 @@ public sealed class GraphKdIndexAccess<TGraphKey, TNodeKey>
         GraphTelemetryOperation.IndexOpen,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.OpenAsync(
-                access._binding,
-                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildKdAsync,
-                static (binding, generation) => new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(
-                    binding,
-                    generation,
-                    GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.NodeOrder(binding)),
-                static (binding, snapshot) => snapshot.Rebind(binding),
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.OpenAsync(
+            access._binding,
+            GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildKdAsync,
+            static (binding, generation) => new GraphKdIndexSnapshot<TGraphKey, TNodeKey>(
+                binding,
+                generation,
+                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.NodeOrder(binding)),
+            static (binding, snapshot) => snapshot.Rebind(binding),
+            operationCancellationToken),
         null,
         cancellationToken);
 
@@ -80,12 +78,11 @@ public sealed class GraphKdIndexAccess<TGraphKey, TNodeKey>
         GraphTelemetryOperation.IndexRetire,
         _binding.Execution.Descriptor.ProviderName,
         (Access: this, Generation: generation),
-        static (state, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RetireAsync(
-                state.Access._binding,
-                state.Access._mutation,
-                state.Generation,
-                operationCancellationToken),
+        static (state, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RetireAsync(
+            state.Access._binding,
+            state.Access._mutation,
+            state.Generation,
+            operationCancellationToken),
         cancellationToken);
 
     /// <summary>Ends active publication without deleting business nodes or relationships.</summary>
@@ -97,10 +94,9 @@ public sealed class GraphKdIndexAccess<TGraphKey, TNodeKey>
         GraphTelemetryOperation.IndexDrop,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.DropAsync(
-                access._binding,
-                access._mutation,
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.DropAsync(
+            access._binding,
+            access._mutation,
+            operationCancellationToken),
         cancellationToken);
 }

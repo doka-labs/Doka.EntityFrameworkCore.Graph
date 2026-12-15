@@ -135,8 +135,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     public sealed class DefaultKeyGraph : GraphAccess<long, long, string>;
 
-    private sealed class FailingInput : IAsyncEnumerable<EdgeInput<long>>,
-        IAsyncEnumerator<EdgeInput<long>>
+    private sealed class FailingInput : IAsyncEnumerable<EdgeInput<long>>, IAsyncEnumerator<EdgeInput<long>>
     {
         private readonly Exception _cleanup;
         private readonly Exception _primary;

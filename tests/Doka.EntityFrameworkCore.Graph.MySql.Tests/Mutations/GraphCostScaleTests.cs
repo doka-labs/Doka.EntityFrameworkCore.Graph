@@ -155,8 +155,7 @@ public sealed class GraphCostScaleTests
     {
         public ScaleContext(
             DbContextOptions<ScaleContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<ScaleNode> Nodes => Set<ScaleNode>();
         internal DbSet<ScaleEdge> Edges => Set<ScaleEdge>();

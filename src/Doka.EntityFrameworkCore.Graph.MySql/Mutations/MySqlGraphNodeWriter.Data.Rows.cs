@@ -132,51 +132,49 @@ internal static partial class MySqlGraphNodeWriter
             CancellationToken cancellationToken
         )
         {
-            return MySqlGraphVersions
-                .WithPrivateChangeAsync(
-                    protection,
-                    node,
-                    async operationCancellationToken =>
+            return MySqlGraphVersions.WithPrivateChangeAsync(
+                protection,
+                node,
+                async operationCancellationToken =>
+                {
+                    var table = new MySqlGraphMutationTable(
+                        node.Source.Metadata,
+                        Binding.Context.GetService<ISqlGenerationHelper>());
+
+                    var affected = await table
+                        .UpdateAsync(
+                            protection,
+                            protection.LifecycleAddress(node),
+                            claims.Values,
+                            operationCancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (affected != 1)
                     {
-                        var table = new MySqlGraphMutationTable(
-                            node.Source.Metadata,
-                            Binding.Context.GetService<ISqlGenerationHelper>());
+                        throw Invalid("Node data update did not affect exactly its actual protected physical row.");
+                    }
 
-                        var affected = await table
-                            .UpdateAsync(
-                                protection,
-                                protection.LifecycleAddress(node),
-                                claims.Values,
-                                operationCancellationToken)
-                            .ConfigureAwait(false);
+                    if (!await claims
+                        .MatchesAsync(protection, node, operationCancellationToken)
+                        .ConfigureAwait(false))
+                    {
+                        throw Invalid("The actual stored node does not satisfy its updated mapped data.");
+                    }
 
-                        if (affected != 1)
-                        {
-                            throw Invalid("Node data update did not affect exactly its actual protected physical row.");
-                        }
+                    var after = await protection
+                        .LifecycleNodeAsync(_request.Operation.KeyCarrier, false, operationCancellationToken)
+                        .ConfigureAwait(false);
 
-                        if (!await claims
-                            .MatchesAsync(protection, node, operationCancellationToken)
-                            .ConfigureAwait(false))
-                        {
-                            throw Invalid("The actual stored node does not satisfy its updated mapped data.");
-                        }
+                    if (after is null && hasIncidentOriginals)
+                    {
+                        throw new GraphMutationRejectedException(
+                            GraphMutationRejectionReason.NodeHasEdges,
+                            "Node data withdrawal cannot implicitly detach surviving incident originals.");
+                    }
 
-                        var after = await protection
-                            .LifecycleNodeAsync(_request.Operation.KeyCarrier, false, operationCancellationToken)
-                            .ConfigureAwait(false);
-
-                        if (after is null
-                            && hasIncidentOriginals)
-                        {
-                            throw new GraphMutationRejectedException(
-                                GraphMutationRejectionReason.NodeHasEdges,
-                                "Node data withdrawal cannot implicitly detach surviving incident originals.");
-                        }
-
-                        return after;
-                    },
-                    cancellationToken);
+                    return after;
+                },
+                cancellationToken);
         }
 
         private List<GraphSourceDescriptor> DependencySources(
@@ -205,9 +203,7 @@ internal static partial class MySqlGraphNodeWriter
                     var source = Binding.Descriptor.Sources[sourceIndex];
 
                     if (source.Kind is GraphSourceKind.Edge
-                        && proof.SourcePaths.Contains(
-                            source.Path,
-                            StringComparer.Ordinal)
+                        && proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
                         && !result.Contains(source))
                     {
                         result.Add(source);

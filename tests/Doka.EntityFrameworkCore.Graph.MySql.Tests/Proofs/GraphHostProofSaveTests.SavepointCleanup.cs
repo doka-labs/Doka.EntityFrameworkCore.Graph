@@ -66,11 +66,7 @@ public sealed partial class GraphHostProofSaveTests
     {
         var options = new DbContextOptionsBuilder<NativeContext>();
         options.AddInterceptors(host);
-        database.ConfigureNativeOptions(
-            options,
-            pooling: false,
-            reset: true,
-            provider => provider.UseGraphs());
+        database.ConfigureNativeOptions(options, pooling: false, reset: true, provider => provider.UseGraphs());
 
         var context = new NativeContext(options.Options)
         {

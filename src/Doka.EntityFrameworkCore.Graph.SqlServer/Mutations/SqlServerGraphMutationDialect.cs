@@ -55,9 +55,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         CancellationToken cancellationToken
     )
     {
-        var table = new GraphRelationalMutationTable(
-            source.Metadata,
-            lease.Context.GetService<ISqlGenerationHelper>());
+        var table = new GraphRelationalMutationTable(source.Metadata, lease.Context.GetService<ISqlGenerationHelper>());
 
         var command = lease.CreateCommand(string.Empty, cancellationToken);
         await using var commandDisposal = command.ConfigureAwait(false);

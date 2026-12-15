@@ -89,10 +89,9 @@ internal static partial class GraphQueryRelation
             var keyExpression = Expression.Lambda(body, _selector.Parameters);
             var matching = IdentityOrder
                 .Concat(RawOrder)
-                .FirstOrDefault(term =>
-                    ExpressionEqualityComparer.Instance.Equals(
-                        GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], _selector.Parameters[0]),
-                        body));
+                .FirstOrDefault(term => ExpressionEqualityComparer.Instance.Equals(
+                    GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], _selector.Parameters[0]),
+                    body));
 
             var converter = matching?.PositionConverter ?? FindOrderConverter(body, _raw.Expression);
             var term = new GraphQueryOrder(
@@ -157,8 +156,8 @@ internal static partial class GraphQueryRelation
                 GraphQueryExpression.Replace(innerKey.Body, innerKey.Parameters[0], inner.Selector.Body),
                 inner.Selector.Parameters);
 
-            Expression<Func<TRaw, TInnerRaw, GraphQueryJoinRow<TRaw, TInnerRaw>>> pair =
-                (row, innerRaw) => new GraphQueryJoinRow<TRaw, TInnerRaw>
+            Expression<Func<TRaw, TInnerRaw, GraphQueryJoinRow<TRaw, TInnerRaw>>> pair = (row, innerRaw)
+                => new GraphQueryJoinRow<TRaw, TInnerRaw>
                 {
                     Outer = row,
                     Inner = innerRaw,
@@ -339,10 +338,9 @@ internal static partial class GraphQueryRelation
             var parameter = _selector.Parameters[0];
             var keys = Expression.NewArrayInit(
                 typeof(object),
-                order.Select(term =>
-                    Expression.Convert(
-                        GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], parameter),
-                        typeof(object))));
+                order.Select(term => Expression.Convert(
+                    GraphQueryExpression.Replace(term.Key.Body, term.Key.Parameters[0], parameter),
+                    typeof(object))));
 
             var row = Expression.New(
                 typeof(GraphQueryPageRow<TResult>)

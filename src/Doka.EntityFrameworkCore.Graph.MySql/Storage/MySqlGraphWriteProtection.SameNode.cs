@@ -46,12 +46,7 @@ internal sealed partial class MySqlGraphWriteProtection
         try
         {
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    Frame.Lease,
-                    Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(Frame.Lease, Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             same = await reader
@@ -101,12 +96,7 @@ internal sealed partial class MySqlGraphWriteProtection
         try
         {
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    Frame.Lease,
-                    Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(Frame.Lease, Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!await reader
@@ -171,9 +161,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 """);
         }
 
-        var firstLocator = left.Metadata.FindPrimaryKey()!.Properties.ToDictionary(
-            property => property,
-            first.Value);
+        var firstLocator = left.Metadata.FindPrimaryKey()!.Properties.ToDictionary(property => property, first.Value);
 
         var secondLocator = right.Metadata.FindPrimaryKey()!.Properties.ToDictionary(
             property => property,

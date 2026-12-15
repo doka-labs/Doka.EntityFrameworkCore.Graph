@@ -210,9 +210,7 @@ internal sealed partial class MySqlGraphModelPolicy
     {
         // WHY: Whole declarations contain case-sensitive data. An ENUM union can replace
         // lettercase and a SET union can reorder values and change equality between sources.
-        var different = mappings.Any(mapping => !StringComparer.Ordinal.Equals(
-            mapping.StoreType,
-            prototype.StoreType));
+        var different = mappings.Any(mapping => !StringComparer.Ordinal.Equals(mapping.StoreType, prototype.StoreType));
 
         if (!different)
         {

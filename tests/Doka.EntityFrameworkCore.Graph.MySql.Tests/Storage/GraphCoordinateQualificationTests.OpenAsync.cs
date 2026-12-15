@@ -32,8 +32,8 @@ public sealed partial class GraphCoordinateQualificationTests
         var node = binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Node);
         var local = node.Key!.Components.Single(component => component.Property?.Metadata.Name == "Local");
         var kind = node.Key.Components.Single(component => component.Property?.Metadata.Name == "Kind");
-        var session = (GraphRelationalCoordinateReadSession)await MySqlGraphNodeIndexReadPlatform.Instance
-            .OpenSessionAsync(
+        var session =
+            (GraphRelationalCoordinateReadSession)await MySqlGraphNodeIndexReadPlatform.Instance.OpenSessionAsync(
                 binding,
                 new GraphExecutionScope(new GraphQueryOptions(), cancellationToken),
                 cancellationToken);

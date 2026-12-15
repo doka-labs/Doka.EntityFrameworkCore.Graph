@@ -9,8 +9,7 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
     {
         public CountContext(
             DbContextOptions<CountContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

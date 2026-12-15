@@ -31,8 +31,7 @@ public sealed partial class GraphHostProofPreparerProtocolTests
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-        private sealed class Iterator
-            : IEnumerator<ModificationCommandBatch>
+        private sealed class Iterator : IEnumerator<ModificationCommandBatch>
         {
             // WHY: The field keyword would drop readonly; a get-only class property gets a mutable backing field.
             // ReSharper disable once ReplaceWithFieldKeyword

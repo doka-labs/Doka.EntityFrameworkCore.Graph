@@ -61,15 +61,11 @@ public sealed partial class GraphAdjacencyIntegrationTests
         Assert.Single(result.Path);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "NarrowRead_SimpleArc",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("NarrowRead_SimpleArc", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "NarrowRead_CompactNode",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("NarrowRead_CompactNode", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());

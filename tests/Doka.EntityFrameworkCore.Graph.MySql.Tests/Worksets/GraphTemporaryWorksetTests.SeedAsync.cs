@@ -80,10 +80,7 @@ public sealed partial class GraphTemporaryWorksetTests
             database.Probe.Commands,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"\b(TRUNCATE|ALTER|COMMIT)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"\b(TRUNCATE|ALTER|COMMIT)\b", RegexOptions.IgnoreCase));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }

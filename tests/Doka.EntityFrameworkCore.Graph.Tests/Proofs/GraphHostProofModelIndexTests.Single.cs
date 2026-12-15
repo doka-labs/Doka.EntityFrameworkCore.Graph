@@ -61,13 +61,11 @@ public sealed partial class GraphHostProofModelIndexTests
         Assert.Equal(2, definition.Sources.Count(source => source.Kind is GraphSourceKind.Instance));
         Assert.Equal(
             s_namesGraphAddress0GraphAddress1,
-            global.FindPrimaryKey()!.Properties
-                .Select(property => property.Name));
+            global.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.Equal(
             new[] { typeof(byte), typeof(long) },
-            global.FindPrimaryKey()!.Properties
-                .Select(property => property.ClrType));
+            global.FindPrimaryKey()!.Properties.Select(property => property.ClrType));
 
         Assert.Empty(global.GetForeignKeys());
         Assert.Equal(

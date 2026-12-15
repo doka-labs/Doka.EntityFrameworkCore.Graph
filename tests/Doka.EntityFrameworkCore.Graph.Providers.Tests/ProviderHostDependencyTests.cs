@@ -18,8 +18,9 @@ public sealed partial class ProviderHostDependencyTests
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
         var maintenance = host
             .Graph<DependencyGraph>()

@@ -17,9 +17,7 @@ public sealed partial class GraphDurationContributionOwnershipTests
         var source = new GraphRecurringDurationSource(
             GraphDurationContributionTests.Template(
                 new GraphDurationSection.Constant(
-                    new GraphTimeWindow(
-                        GraphDurationContributionTests.Utc(0),
-                        GraphDurationContributionTests.Utc(1)),
+                    new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
                     TimeSpan.FromTicks(1))),
             GraphDurationContributionTests.Rule(0, 1, 2, 1));
 

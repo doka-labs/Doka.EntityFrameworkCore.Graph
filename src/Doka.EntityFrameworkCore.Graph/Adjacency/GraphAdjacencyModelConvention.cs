@@ -6,12 +6,7 @@ internal static partial class GraphAdjacencyModelConvention
     internal static string EntityName(
         string identity,
         GraphAdjacencyTableRole role
-    ) => "Doka:Graph:Adjacency:"
-        + identity.Length.ToString(CultureInfo.InvariantCulture)
-        + ":"
-        + identity
-        + ":"
-        + role;
+    ) => "Doka:Graph:Adjacency:" + identity.Length.ToString(CultureInfo.InvariantCulture) + ":" + identity + ":" + role;
 
     internal static void Apply(
         IConventionModel model,
@@ -56,8 +51,7 @@ internal static partial class GraphAdjacencyModelConvention
         foreach (var owned in GraphIndexOwnership
             .For(model)
             .AdjacencyEntities
-            .Where(owned =>
-                owned.Definition == adjacency.Definition.Identity))
+            .Where(owned => owned.Definition == adjacency.Definition.Identity))
         {
             owned.Seal();
         }

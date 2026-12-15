@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Observes native command faults before the unchanged original logger and Host callbacks.</summary>
-internal sealed partial class MySqlGraphHostProofCommandDiagnostics
-    : MySqlGraphCommandDiagnosticsForwarder, IGraphHostProofCommandDiagnostics
+internal sealed partial class MySqlGraphHostProofCommandDiagnostics : MySqlGraphCommandDiagnosticsForwarder,
+    IGraphHostProofCommandDiagnostics
 {
     private readonly IServiceProvider _services;
 
@@ -23,8 +23,8 @@ internal sealed partial class MySqlGraphHostProofCommandDiagnostics
     protected override IRelationalCommandDiagnosticsLogger Inner => Original;
 
     /// <inheritdoc />
-    protected override MySqlGraphCommandExecutionObservation? ExecutionObservation => Volatile.Read(
-        ref _executionObservation);
+    protected override MySqlGraphCommandExecutionObservation? ExecutionObservation
+        => Volatile.Read(ref _executionObservation);
 
     /// <inheritdoc />
     public IRelationalCommandDiagnosticsLogger Original => field ??=

@@ -20,8 +20,9 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var query = scope
@@ -49,18 +50,11 @@ public sealed partial class GraphSetCandidateTests
         // Act
         var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var second = await query.ToPageAsync(
-            new GraphPageRequest.Seek(
-                query.ImportPosition(first.After!.Export()),
-                SeekDirection.Forward,
-                2,
-                true),
+            new GraphPageRequest.Seek(query.ImportPosition(first.After!.Export()), SeekDirection.Forward, 2, true),
             cancellationToken);
 
         var previous = await query.ToPageAsync(
-            new GraphPageRequest.Seek(
-                second.Before,
-                SeekDirection.Backward,
-                2),
+            new GraphPageRequest.Seek(second.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
         var empty = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), cancellationToken);
@@ -119,8 +113,9 @@ public sealed partial class GraphSetCandidateTests
             "UPDATE `NativeNodes` SET `Payload` = 'VALUE' WHERE `GraphId` = 7 AND `Id` = 2",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var query = scope
@@ -168,8 +163,9 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         _ = await host
             .Set<NativeNode>()

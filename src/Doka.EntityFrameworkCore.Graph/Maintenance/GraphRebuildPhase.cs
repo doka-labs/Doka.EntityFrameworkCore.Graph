@@ -33,9 +33,9 @@ public sealed class GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>
     public GraphRebuildPhaseKind Kind { get; }
 
     /// <summary>Gets the qualified isolation the Host supplies for this bounded native phase.</summary>
-    public IsolationLevel RequiredIsolation => (_origin.ResolveExecutor() as IGraphOnlineRebuildExecutor)
-        ?.OnlineRebuildIsolation
-        ?? throw new InvalidOperationException("The online executor is no longer available.");
+    public IsolationLevel RequiredIsolation
+        => (_origin.ResolveExecutor() as IGraphOnlineRebuildExecutor)?.OnlineRebuildIsolation
+            ?? throw new InvalidOperationException("The online executor is no longer available.");
 
     internal GraphOnlineRebuildObservation Result { get; private set; }
 

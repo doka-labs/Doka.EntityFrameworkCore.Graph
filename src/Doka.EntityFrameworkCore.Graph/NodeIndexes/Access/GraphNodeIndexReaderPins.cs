@@ -101,8 +101,8 @@ internal static class GraphNodeIndexReaderPins<TGraphKey, TNodeKey>
         internal Lock Gate { get; } = new();
         internal DbContextId ContextId { get; set; }
 
-        internal Dictionary<GraphNodeIndexDescriptor, Dictionary<TGraphKey, Dictionary<Guid, Entry>>> Indexes { get; }
-            = new();
+        internal Dictionary<GraphNodeIndexDescriptor, Dictionary<TGraphKey, Dictionary<Guid, Entry>>> Indexes { get; } =
+            new();
     }
 
     private sealed class Entry

@@ -11,9 +11,7 @@ internal static partial class GraphCompiledModelBindings
         var manifestAnnotation = model.FindAnnotation(GraphManifest.AnnotationName);
         var entries = model
             .GetAnnotations()
-            .Where(item => item.Name.StartsWith(
-                AccessTypesAnnotationName + ":",
-                StringComparison.Ordinal))
+            .Where(item => item.Name.StartsWith(AccessTypesAnnotationName + ":", StringComparison.Ordinal))
             .ToArray();
 
         if (manifestAnnotation is null)
@@ -22,8 +20,9 @@ internal static partial class GraphCompiledModelBindings
                 || entries.Length != 0
                 || model
                     .GetAnnotations()
-                    .Any(item =>
-                        item.Name.StartsWith(HostReadProofInventoryAnnotationName + ":", StringComparison.Ordinal)))
+                    .Any(item => item.Name.StartsWith(
+                        HostReadProofInventoryAnnotationName + ":",
+                        StringComparison.Ordinal)))
             {
                 throw Invalid("Known graph access types require the actual generated manifest.");
             }
@@ -42,9 +41,7 @@ internal static partial class GraphCompiledModelBindings
             throw Invalid("The generated manifest requires its closed known-access count.");
         }
 
-        return ReadManifest(
-            manifest,
-            definitions => ReadKnownAccessTypes(model, definitions, count, entries));
+        return ReadManifest(manifest, definitions => ReadKnownAccessTypes(model, definitions, count, entries));
     }
 
     /// <summary>Resolves every generated definition to its unique known access type in document order.</summary>

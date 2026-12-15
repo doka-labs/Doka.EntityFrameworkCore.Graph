@@ -26,9 +26,7 @@ internal static partial class MySqlGraphWorksetQuery
                 joinedType.GetProperty("Original")!);
 
             var collection = Expression.Lambda(
-                typeof(Func<,>).MakeGenericType(
-                    current.Type,
-                    typeof(IEnumerable<>).MakeGenericType(original.Type)),
+                typeof(Func<,>).MakeGenericType(current.Type, typeof(IEnumerable<>).MakeGenericType(original.Type)),
                 sourceRoot.Expression,
                 current);
 
@@ -60,9 +58,7 @@ internal static partial class MySqlGraphWorksetQuery
                         _rowMetadata.FindProperty("K" + index.ToString(CultureInfo.InvariantCulture))!);
                 }
 
-                incident = Expression.AndAlso(
-                    incident,
-                    adjacency.IncidentOriginal(edge, host, components, _direction));
+                incident = Expression.AndAlso(incident, adjacency.IncidentOriginal(edge, host, components, _direction));
             }
 
             joined = MySqlGraphSourceQuery.Where(joined, Expression.Lambda(incident, row));
@@ -131,9 +127,7 @@ internal static partial class MySqlGraphWorksetQuery
 
                 present = Expression.OrElse(
                     present,
-                    MySqlGraphSourceQuery.Any(
-                        _source.Identity.Root(source),
-                        Expression.Lambda(match, principal)));
+                    MySqlGraphSourceQuery.Any(_source.Identity.Root(source), Expression.Lambda(match, principal)));
             }
 
             return present;
@@ -194,12 +188,11 @@ internal static partial class MySqlGraphWorksetQuery
 
             var anchor = Expression.NewArrayInit(
                 typeof(object),
-                _workset.Key.Components.Select((_, index) =>
-                    Expression.Convert(
-                        MySqlGraphProjection.Property(
-                            current,
-                            _rowMetadata.FindProperty("K" + index.ToString(CultureInfo.InvariantCulture))!),
-                        typeof(object))));
+                _workset.Key.Components.Select((_, index) => Expression.Convert(
+                    MySqlGraphProjection.Property(
+                        current,
+                        _rowMetadata.FindProperty("K" + index.ToString(CultureInfo.InvariantCulture))!),
+                    typeof(object))));
 
             return Expression.New(
                 typeof(MySqlGraphWorksetEdgeRow<TNodeKey>)

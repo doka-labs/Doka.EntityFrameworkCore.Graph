@@ -27,9 +27,7 @@ internal static class GraphRelationalMappingFamily
             width = Math.Max(width, size);
         }
 
-        return prototype.WithStoreTypeAndSize(
-            $"{storeBase}({width.ToString(CultureInfo.InvariantCulture)})",
-            width);
+        return prototype.WithStoreTypeAndSize($"{storeBase}({width.ToString(CultureInfo.InvariantCulture)})", width);
     }
 
     internal static RelationalTypeMapping JoinDecimal(

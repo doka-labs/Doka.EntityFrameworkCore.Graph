@@ -86,12 +86,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     public GraphNodeQuery<TGraphKey, TNodeKey> OutgoingNeighborsOf(
         TNodeKey start
     ) => NodeQuery(
-        CreateSetRequest(
-            GraphSetKind.Neighbors,
-            [Required(start)],
-            null,
-            false,
-            GraphTraversalDirection.Forward));
+        CreateSetRequest(GraphSetKind.Neighbors, [Required(start)], null, false, GraphTraversalDirection.Forward));
 
     /// <summary>Selects distinct direct predecessors under traversal admission.</summary>
     /// <param name="target">The required anchor.</param>
@@ -99,12 +94,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     public GraphNodeQuery<TGraphKey, TNodeKey> IncomingNeighborsOf(
         TNodeKey target
     ) => NodeQuery(
-        CreateSetRequest(
-            GraphSetKind.Neighbors,
-            [Required(target)],
-            null,
-            false,
-            GraphTraversalDirection.Reverse));
+        CreateSetRequest(GraphSetKind.Neighbors, [Required(target)], null, false, GraphTraversalDirection.Reverse));
 
     /// <summary>Selects original edges usable directly from the required anchor with actual orientation.</summary>
     /// <param name="start">The required anchor.</param>
@@ -252,9 +242,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             .Key!;
 
         var mappingFingerprint = new Lazy<string>(() => Convert.ToHexString(
-            SHA256.HashData(
-                Encoding.UTF8.GetBytes(
-                    GraphManifestCodeGenerator.Generate([descriptor])))));
+            SHA256.HashData(Encoding.UTF8.GetBytes(GraphManifestCodeGenerator.Generate([descriptor])))));
 
         string KeyFingerprint()
         {
@@ -269,8 +257,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             for (var index = 0; index < request.Anchors.Count; index++)
             {
                 fingerprint.Append(
-                    GraphQueryFingerprint.CreateKeyBinding(
-                        GraphQueryKeyBinding.Read(nodeKey, request.Anchors[index])));
+                    GraphQueryFingerprint.CreateKeyBinding(GraphQueryKeyBinding.Read(nodeKey, request.Anchors[index])));
             }
 
             return fingerprint.ToString();
@@ -338,8 +325,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             address.Provider,
             address.Transport,
             address.Endpoint,
-            address.Port?.ToString(CultureInfo.InvariantCulture)
-            ?? "",
+            address.Port?.ToString(CultureInfo.InvariantCulture) ?? "",
             address.Database,
             request.Kind.ToString(),
             request.Direction.ToString(),
@@ -353,9 +339,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
         };
 
         var root = string.Concat(
-            fields.Select(value => value.Length.ToString(CultureInfo.InvariantCulture)
-                + ":"
-                + value));
+            fields.Select(value => value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value));
 
         return root;
     }

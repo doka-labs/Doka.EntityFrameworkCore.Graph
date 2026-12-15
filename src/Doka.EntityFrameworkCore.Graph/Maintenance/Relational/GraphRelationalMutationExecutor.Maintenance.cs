@@ -54,8 +54,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
         where TNodeKey : notnull
         where TEdgeKey : notnull => RunAsync(
         binding,
-        (store, callbackCancellationToken) =>
-            GraphRelationalMaintenance.InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        (store, callbackCancellationToken)
+            => GraphRelationalMaintenance.InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
                 store,
                 binding,
                 options,
@@ -72,8 +72,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
         where TNodeKey : notnull
         where TEdgeKey : notnull => RunAsync(
         binding,
-        (store, callbackCancellationToken) =>
-            GraphRelationalMaintenance.PreviewAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        (store, callbackCancellationToken)
+            => GraphRelationalMaintenance.PreviewAsync<TGraphKey, TNodeKey, TEdgeKey>(
                 store,
                 binding,
                 mode,

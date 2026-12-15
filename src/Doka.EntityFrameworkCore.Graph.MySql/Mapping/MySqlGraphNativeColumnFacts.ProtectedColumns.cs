@@ -65,11 +65,7 @@ internal static partial class MySqlGraphNativeColumnFacts
 
             _columns.Clear();
             GraphReadCleanup.Throw(
-                MySqlGraphMutationCleanup.Release(
-                    _frame.Boundary,
-                    _frame.Execution,
-                    _retained,
-                    failure));
+                MySqlGraphMutationCleanup.Release(_frame.Boundary, _frame.Execution, _retained, failure));
         }
 
         internal static ValueTask<ProtectedColumns> ReadSourceAsync(
@@ -254,8 +250,8 @@ internal static partial class MySqlGraphNativeColumnFacts
             GraphBinding definition,
             IProperty property,
             StoreObjectIdentifier store
-        ) => definition.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-                fact.EntityName == property.DeclaringType.Name
+        ) => definition.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+                => fact.EntityName == property.DeclaringType.Name
                 && fact.PropertyName == property.Name
                 && fact.TableName == store.Name
                 && fact.Schema == store.Schema)

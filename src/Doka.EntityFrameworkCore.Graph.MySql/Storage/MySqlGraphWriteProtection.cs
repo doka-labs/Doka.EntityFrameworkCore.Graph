@@ -98,9 +98,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
                 _tables.Add(
                     role.Role,
-                    new MySqlGraphMutationTable(
-                        metadata,
-                        binding.Context.GetService<ISqlGenerationHelper>()));
+                    new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>()));
             }
 
             // WHY: Every derived layout consumes post-DML originals, including layouts that retain
@@ -234,11 +232,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             _lifecycle = null;
         }
 
-        failure = MySqlGraphMutationCleanup.Release(
-            Frame.Boundary,
-            Frame.Execution,
-            _hostAddressReservations,
-            failure);
+        failure = MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, _hostAddressReservations, failure);
 
         _hostAddressReservations = 0;
         if (_canonicalPrincipals is { } principals)

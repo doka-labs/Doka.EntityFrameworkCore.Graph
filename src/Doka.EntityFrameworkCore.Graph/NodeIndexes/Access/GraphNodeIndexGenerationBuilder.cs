@@ -92,12 +92,11 @@ internal static class GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
             order);
     }
 
-    internal static ValueTask<GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>>
-        BuildOrderedAsync<TSortKey>(
-            GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
-            GraphRelationalReadSession session,
-            CancellationToken cancellationToken
-        ) => BuildOrderedAsync<TSortKey>(binding, session, null, cancellationToken);
+    internal static ValueTask<GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>> BuildOrderedAsync<TSortKey>(
+        GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
+        GraphRelationalReadSession session,
+        CancellationToken cancellationToken
+    ) => BuildOrderedAsync<TSortKey>(binding, session, null, cancellationToken);
 
     internal static async ValueTask<GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>>
         BuildOrderedAsync<TSortKey>(

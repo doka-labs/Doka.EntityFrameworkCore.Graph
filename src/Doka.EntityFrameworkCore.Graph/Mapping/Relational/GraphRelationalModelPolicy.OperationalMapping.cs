@@ -53,9 +53,8 @@ internal abstract partial class GraphRelationalModelPolicy
         {
             foreach (var property in entity
                 .GetProperties()
-                .Where(property =>
-                    property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
-                        ?.Value is true))
+                .Where(property => property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
+                    ?.Value is true))
             {
                 var mapping = OperationalMapping(property);
 

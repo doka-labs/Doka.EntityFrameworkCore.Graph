@@ -47,13 +47,7 @@ public sealed partial class GraphDurationContributionTests
         long? lastStart = null,
         long? hardEnd = null
     ) => GraphRecurrencePreparation.Prepare(
-        GraphRecurrenceTestFixtures.Rule(
-            start,
-            end,
-            period,
-            count,
-            lastStart,
-            hardEnd));
+        GraphRecurrenceTestFixtures.Rule(start, end, period, count, lastStart, hardEnd));
 
     internal static GraphRecurringDurationTemplate Template(
         params GraphDurationSection[] sections

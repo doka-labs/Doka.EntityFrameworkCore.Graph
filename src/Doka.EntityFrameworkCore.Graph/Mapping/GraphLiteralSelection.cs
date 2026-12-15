@@ -6,8 +6,7 @@ internal sealed class GraphLiteralSelection : GraphSelection
     public GraphLiteralSelection(
         Type entityType,
         GraphConstantValue literal
-    )
-        : base(entityType, literal.ValueType)
+    ) : base(entityType, literal.ValueType)
     {
         Literal = literal;
     }
@@ -16,7 +15,5 @@ internal sealed class GraphLiteralSelection : GraphSelection
 
     internal override bool EquivalentTo(
         GraphSelection other
-    ) => other is GraphLiteralSelection selected
-        && EntityType == selected.EntityType
-        && Literal == selected.Literal;
+    ) => other is GraphLiteralSelection selected && EntityType == selected.EntityType && Literal == selected.Literal;
 }

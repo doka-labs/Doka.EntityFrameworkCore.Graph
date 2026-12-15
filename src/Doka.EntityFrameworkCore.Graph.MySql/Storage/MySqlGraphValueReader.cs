@@ -309,19 +309,12 @@ internal static class MySqlGraphValueReader
             }
 
             var body = Expression.Condition(
-                Expression.AndAlso(
-                    nullable,
-                    Expression.Call(reader, nameof(DbDataReader.IsDBNull), null, ordinal)),
+                Expression.AndAlso(nullable, Expression.Call(reader, nameof(DbDataReader.IsDBNull), null, ordinal)),
                 absent,
                 Expression.Convert(Value(_mapping, reader, ordinal), typeof(object)));
 
             return Expression
-                .Lambda<Func<DbDataReader, int, bool, bool, object?>>(
-                    body,
-                    reader,
-                    ordinal,
-                    nullable,
-                    nullableModel)
+                .Lambda<Func<DbDataReader, int, bool, bool, object?>>(body, reader, ordinal, nullable, nullableModel)
                 .Compile();
         }
     }

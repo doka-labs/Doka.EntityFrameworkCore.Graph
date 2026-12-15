@@ -122,8 +122,8 @@ internal static partial class MySqlGraphAdjacencyValidation
                     continue;
                 }
 
-                var source = _scope.Protection.Descriptor.Sources.Single(candidate =>
-                    candidate.Path == endpoint.NodeSourcePath);
+                var source =
+                    _scope.Protection.Descriptor.Sources.Single(candidate => candidate.Path == endpoint.NodeSourcePath);
 
                 var root = Source(source);
                 var node = Expression.Parameter(root.ElementType, "node");
@@ -138,9 +138,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                             value(table.Property("N" + component.ToString(CultureInfo.InvariantCulture)))));
                 }
 
-                result = Expression.OrElse(
-                    result,
-                    MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, node)));
+                result = Expression.OrElse(result, MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, node)));
             }
 
             return result;
@@ -219,8 +217,9 @@ internal static partial class MySqlGraphAdjacencyValidation
                 // ReSharper disable once ForCanBeConvertedToForeach
                 for (var path = 0; path < original.SourcePaths.Count; path++)
                 {
-                    var source = _scope.Protection.Descriptor.Sources.Single(candidate =>
-                        candidate.Path == original.SourcePaths[path]);
+                    var source =
+                        _scope.Protection.Descriptor.Sources.Single(candidate
+                            => candidate.Path == original.SourcePaths[path]);
 
                     var root = Source(source);
                     var row = Expression.Parameter(root.ElementType, "original");
@@ -277,8 +276,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             {
                 cursor = new RoleCursor(
                     _scope,
-                    _generation
-                    ?? throw Invalid("Stored membership requires its actual protected generation."),
+                    _generation ?? throw Invalid("Stored membership requires its actual protected generation."),
                     role);
 
                 _roles.Add(role, cursor);

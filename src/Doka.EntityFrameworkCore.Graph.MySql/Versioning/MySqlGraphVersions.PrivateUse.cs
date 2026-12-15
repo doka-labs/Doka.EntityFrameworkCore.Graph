@@ -40,11 +40,7 @@ internal static partial class MySqlGraphVersions
         }
 
         using var domains = await MySqlGraphPrivateProofDomains
-            .OpenAsync(
-                scope,
-                binding,
-                stored.Columns,
-                cancellationToken)
+            .OpenAsync(scope, binding, stored.Columns, cancellationToken)
             .ConfigureAwait(false);
 
         using var features = new MySqlGraphFeatureSource(scope);
@@ -67,9 +63,7 @@ internal static partial class MySqlGraphVersions
                 match,
                 MySqlGraphProjection.Equal(
                     MySqlGraphProjection.Property(row, property),
-                    Expression.Constant(
-                        owner.Value(property),
-                        property.ClrType)));
+                    Expression.Constant(owner.Value(property), property.ClrType)));
         }
 
         using var source = scope.OpenFeatureSource(
@@ -159,12 +153,7 @@ internal static partial class MySqlGraphVersions
                 : []);
 
         using var values = await features
-            .ProjectObservedScalarsAsync(
-                page,
-                projection.Row,
-                projection.Reads,
-                inputs,
-                cancellationToken)
+            .ProjectObservedScalarsAsync(page, projection.Row, projection.Reads, inputs, cancellationToken)
             .ConfigureAwait(false);
 
         await populations

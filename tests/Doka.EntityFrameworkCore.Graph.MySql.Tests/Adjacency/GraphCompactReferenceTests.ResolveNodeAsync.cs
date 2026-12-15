@@ -40,14 +40,13 @@ public sealed partial class GraphCompactReferenceTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCompactReferences.ResolveNodeAsync(
-                protection,
-                protection.GenerationState.TargetGeneration!.Value,
-                source,
-                root,
-                row,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphCompactReferences.ResolveNodeAsync(
+            protection,
+            protection.GenerationState.TargetGeneration!.Value,
+            source,
+            root,
+            row,
+            cancellationToken));
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
@@ -103,8 +102,8 @@ public sealed partial class GraphCompactReferenceTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCompactReferences.ResolveNodeAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await MySqlGraphCompactReferences.ResolveNodeAsync(
                 protection,
                 999UL,
                 source,
@@ -149,16 +148,14 @@ public sealed partial class GraphCompactReferenceTests
         var nameIndex = source.Key!.Components.Single(component => component.Path[^1] is nameof(NodeKey.Name))
             .Index;
 
-        var map = operation.Binding.Descriptor.Adjacency!.Tables.Single(table =>
-            table.Role is GraphAdjacencyTableRole.CompactNode);
+        var map = operation.Binding.Descriptor.Adjacency!.Tables.Single(table
+            => table.Role is GraphAdjacencyTableRole.CompactNode);
 
         var metadata = host.Model.FindEntityType(map.EntityName)!;
         var nameProperty = metadata.FindProperty("N" + nameIndex.ToString(CultureInfo.InvariantCulture))!;
         var column = host
             .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(
-                nameProperty.GetColumnName(
-                    StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
+            .DelimitIdentifier(nameProperty.GetColumnName(StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
 
         // WHY: Corrupt only the isolated mapping; the first/required pair still has healthy maps,
         // allowing the local factory to reach B2's explicit covered-isolate read contract.
@@ -195,15 +192,20 @@ public sealed partial class GraphCompactReferenceTests
         var row = Assert
             .IsType<MySqlGraphRows<object?[]>>(rows)
             .Rows
-            .Single(row =>
-                Equals(root.Value(row, source.Metadata.FindProperty(nameof(NodeRow.Physical))!), s_isolate));
+            .Single(row => Equals(root.Value(row, source.Metadata.FindProperty(nameof(NodeRow.Physical))!), s_isolate));
 
         using var observation = database.Probe.Observe();
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            await MySqlGraphCompactReferences.ResolveNodeAsync(protection, 1UL, source, root, row, cancellationToken);
+            await MySqlGraphCompactReferences.ResolveNodeAsync(
+                protection,
+                1UL,
+                source,
+                root,
+                row,
+                cancellationToken);
         });
 
         var commands = database.Probe.Commands;

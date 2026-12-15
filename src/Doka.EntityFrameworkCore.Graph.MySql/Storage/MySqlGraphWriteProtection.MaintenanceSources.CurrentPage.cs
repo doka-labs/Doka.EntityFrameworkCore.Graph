@@ -266,8 +266,9 @@ internal sealed partial class MySqlGraphWriteProtection
             var rows = _rows ?? throw new ObjectDisposedException(nameof(CurrentPage));
             var protection = Owner.Protection;
             Root.ValidateOwner(protection.Frame, Source, protection.GraphKey, protection);
-            (_nativePage ?? throw new ObjectDisposedException(nameof(CurrentPage)))
-                .RequireCurrent(protection.Frame, Source);
+            (_nativePage ?? throw new ObjectDisposedException(nameof(CurrentPage))).RequireCurrent(
+                protection.Frame,
+                Source);
 
             return rows;
         }
