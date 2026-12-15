@@ -61,8 +61,8 @@ changelog, and removed no earlier than the next major version.
 `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`; a public element missing
 from them fails the build, so every change of the public API is visible in a
 pull request. Package validation (`EnablePackageValidation`) runs at pack
-time; from the release after `10.0.0` on, it also compares each package with
-the last stable version on nuget.org.
+time and also compares each package with the last stable version on nuget.org,
+which `PackageValidationBaselineVersion` in `src/Directory.Build.props` names.
 
 ## Package versions
 
@@ -72,4 +72,4 @@ version is the major version of .NET and EF Core they target: `10.x` targets
 packages use internals of `Doka.Graph`, and the provider packages also those of
 `Doka.EntityFrameworkCore.Graph`. Each package therefore depends on exactly the
 version of the same release of the package it builds on, for example
-`[10.0.0]`.
+`[10.0.1]`.
