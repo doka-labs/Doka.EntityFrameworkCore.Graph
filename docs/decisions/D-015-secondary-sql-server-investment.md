@@ -1,7 +1,7 @@
 ---
 id: D-015
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -183,13 +183,19 @@ hardware/load-dependent performance gates remain binding.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the adapter and its native test workflow. The release
+  candidate run 48871110901 of 10.0.0-rc.2 passed the provider suite on
+  SQL Server 2019, 2022 and 2025; the investment boundary is unchanged.
 
 ### Implementation References
 
-No product implementation or executed SP acceptance tests exist.
-Concrete SQL Server adapter paths and their capability evidence remain
-pending. Further references will follow only for standalone repository
-artifacts that actually exist.
+- [Query execution](../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Queries/SqlServerGraphQueryExecutor.cs),
+  [mutations](../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Mutations/SqlServerGraphMutationDialect.cs) and
+  [read admission](../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Storage/SqlServerGraphReadPlatform.cs)
+  adapt the shared relational execution to SQL Server.
+- [SQL Server tests](../../.github/workflows/tests-sqlserver.yml) run the provider
+  suite natively on SQL Server 2019, 2022 and 2025 in the CI and in every
+  release candidate.
 
 ### Sources
 

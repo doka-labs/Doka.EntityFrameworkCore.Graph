@@ -1,7 +1,7 @@
 ---
 id: D-007
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -227,13 +227,15 @@ import/export commitment.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed CW acceptance tests exist.
-[D-006](D-006-calendar-nonexistent-local-times.md) is the accepted domain
-gap contract, rather than implementation evidence. Further concrete
-references will follow only for repository artifacts that actually exist.
+- [GraphCalendarWindow](../../src/Doka.Graph/Recurrences/GraphCalendarWindow.cs),
+  [CalendarWindowComposer](../../src/Doka.Graph/Recurrences/CalendarWindowComposer.cs)
+  implement the two window forms and their composition.
+- [CalendarWindowCompositionTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarWindowCompositionTests.cs) and
+  [CalendarGeneratedWindowTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarGeneratedWindowTests.cs) check it against the cases above.
 
 ### Sources
 

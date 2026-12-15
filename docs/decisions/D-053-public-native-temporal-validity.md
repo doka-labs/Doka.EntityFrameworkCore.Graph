@@ -1,7 +1,7 @@
 ---
 id: D-053
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -252,6 +252,7 @@ validation does not call its scan-all entry point.
 - 2026-11-29: Status changed from accepted to implemented.
 - 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
   the decision is unchanged.
+- 2026-12-15: Corrected the implementation references to the implemented state; the decision is unchanged.
 
 ### Implementation References
 
@@ -276,9 +277,9 @@ validation does not call its scan-all entry point.
   [native identity tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphAsOfIdentityTests.cs)
   and [structural isolation](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Queries/GraphTemporalStructuralIsolationTests.cs).
 
-These links identify source and test responsibilities. The complete runtime
-acceptance and integration reconciliation remain pending. This record does
-not establish a support result for another provider or engine profile.
+These links identify source and test responsibilities; the CI and the release
+candidates run the tests on every engine of the platform matrix. This record
+does not establish a support result for another provider or engine profile.
 
 ### Sources
 

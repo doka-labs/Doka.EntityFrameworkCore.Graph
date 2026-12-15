@@ -8,11 +8,13 @@ flowchart LR
   accDescr: The shipped packages and the registry packages each takes directly.
   pkg_Doka_EntityFrameworkCore_Graph["Doka.EntityFrameworkCore.Graph"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql["Doka.EntityFrameworkCore.Graph.MySql"]
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_SafeMigrations["Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations"]
   pkg_Doka_EntityFrameworkCore_Graph_Postgres["Doka.EntityFrameworkCore.Graph.Postgres"]
   pkg_Doka_EntityFrameworkCore_Graph_SqlServer["Doka.EntityFrameworkCore.Graph.SqlServer"]
   pkg_Doka_EntityFrameworkCore_Graph_Sqlite["Doka.EntityFrameworkCore.Graph.Sqlite"]
   pkg_Doka_Graph["Doka.Graph"]
   reg_Doka_EntityFrameworkCore_MySql(["Doka.EntityFrameworkCore.MySql"])
+  reg_Doka_EntityFrameworkCore_SafeMigrations_MySql(["Doka.EntityFrameworkCore.SafeMigrations.MySql"])
   reg_Microsoft_EntityFrameworkCore_Relational(["Microsoft.EntityFrameworkCore.Relational"])
   reg_Microsoft_EntityFrameworkCore_SqlServer(["Microsoft.EntityFrameworkCore.SqlServer"])
   reg_Microsoft_EntityFrameworkCore_Sqlite(["Microsoft.EntityFrameworkCore.Sqlite"])
@@ -22,6 +24,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph --> reg_Microsoft_EntityFrameworkCore_Relational
   pkg_Doka_EntityFrameworkCore_Graph_MySql --> reg_Doka_EntityFrameworkCore_MySql
   pkg_Doka_EntityFrameworkCore_Graph_MySql --> reg_MySqlConnector
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_SafeMigrations --> reg_Doka_EntityFrameworkCore_SafeMigrations_MySql
   pkg_Doka_EntityFrameworkCore_Graph_Postgres --> reg_Npgsql_EntityFrameworkCore_PostgreSQL
   pkg_Doka_EntityFrameworkCore_Graph_SqlServer --> reg_Microsoft_EntityFrameworkCore_SqlServer
   pkg_Doka_EntityFrameworkCore_Graph_SqlServer --> reg_System_Security_Cryptography_Pkcs
@@ -35,6 +38,7 @@ flowchart LR
 | `Doka.Graph` | graph identities, structural rules, exact costs, validity, recurrence, journeys, node index values and the search algorithms, without EF Core |
 | `Doka.EntityFrameworkCore.Graph` | EF Core mapping and model qualification, typed access, queries, mutations, coordinated Host saves, maintenance, design-time metadata and the portable relational execution |
 | `Doka.EntityFrameworkCore.Graph.MySql` | native execution, protection and maintenance on MariaDB and MySQL |
+| `Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations` | guarded installation and removal of the change journal through SafeMigrations; no package of its own, it ships inside `Doka.EntityFrameworkCore.Graph.MySql` ([D-082](decisions/D-082-bundled-safemigrations-journal-companion.md)) |
 | `Doka.EntityFrameworkCore.Graph.Postgres` | registration and native session rules on PostgreSQL over the portable relational execution |
 | `Doka.EntityFrameworkCore.Graph.Sqlite` | registration and native session rules on SQLite over the portable relational execution |
 | `Doka.EntityFrameworkCore.Graph.SqlServer` | registration and native session rules on SQL Server over the portable relational execution |
@@ -109,7 +113,9 @@ flowchart LR
    still satisfies its preconditions.
 4. A compound change is validated at its end state.
 5. Reachability effects are computed only when requested, from the state at
-   the beginning and the end of the group.
+   the beginning and the end of the group, or from the changes that an
+   admitted change journal recorded in the same transaction
+   ([D-080](decisions/D-080-transactional-change-journal.md)).
 6. A failure reports whether the Host transaction is usable, rolled back to a
    private savepoint or must be aborted, together with the original and the
    cleanup errors.
@@ -136,7 +142,17 @@ flowchart LR
 4. The transition checks the persisted outputs and publishes the derived rows
    again; local changes maintain only their affected witnesses.
 
-### Removing an edge with Host-owned features
+## Host-owned edge removal flow
+
+```mermaid
+flowchart LR
+  accTitle: Host-owned edge removal flow
+  accDescr: GraphEdgeMutation protects the edge, runs the callback of the Host once, checks the result and removes the edge through the provider adapter.
+  writer["GraphMutationWriter"] --> edge["GraphEdgeMutation"]
+  edge --> host["DbContext"]
+  host --> edge
+  edge --> adapter["Doka.EntityFrameworkCore.Graph.MySql"]
+```
 
 Use `writer.Edge(key).RemoveUsingHostAsync(hostChange, cancellationToken)`
 inside the same Host transaction. Graph checks versions and locks the edge
@@ -302,7 +318,7 @@ flowchart LR
 | `OrderedIndexes` | [D-070](decisions/D-070-optional-node-index-ownership.md) |
 | `Paths` | [D-021](decisions/D-021-structural-traversal-and-read-ownership.md), [D-022](decisions/D-022-exact-static-cost-search.md), [D-052](decisions/D-052-public-native-cost-execution.md), [D-061](decisions/D-061-exact-weighted-comparison-paths.md) |
 | `Properties` | - |
-| `Recurrences` | [D-023](decisions/D-023-utc-recurrence-and-coverage.md), [D-025](decisions/D-025-calendar-clock-map-and-recurrence-execution.md), [D-036](decisions/D-036-exact-journey-search-and-source-proofs.md) |
+| `Recurrences` | [D-006](decisions/D-006-calendar-nonexistent-local-times.md), [D-007](decisions/D-007-calendar-window-boundary-composition.md), [D-008](decisions/D-008-unusable-generated-calendar-windows.md), [D-009](decisions/D-009-calendar-ambiguous-local-times.md), [D-010](decisions/D-010-calendar-ambiguous-boundary-pairing.md), [D-011](decisions/D-011-calendar-missing-target-days.md), [D-012](decisions/D-012-recurrence-occurrence-counting.md), [D-013](decisions/D-013-recurrence-end-bounds.md), [D-023](decisions/D-023-utc-recurrence-and-coverage.md), [D-025](decisions/D-025-calendar-clock-map-and-recurrence-execution.md), [D-036](decisions/D-036-exact-journey-search-and-source-proofs.md) |
 | `SpatialIndexes` | [D-070](decisions/D-070-optional-node-index-ownership.md) |
 | `Structure` | [D-016](decisions/D-016-structural-identity-and-graph-rules.md) |
 | `Traversal` | [D-021](decisions/D-021-structural-traversal-and-read-ownership.md), [D-022](decisions/D-022-exact-static-cost-search.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-034](decisions/D-034-stable-traversal-predicate-dependencies.md), [D-036](decisions/D-036-exact-journey-search-and-source-proofs.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md) |
@@ -453,6 +469,7 @@ flowchart LR
   area_NodeIndexes --> area_Queries
   area_NodeIndexes --> area_Storage
   area_NodeIndexes --> area_Traversal
+  area_NodeIndexes --> area_Values
   area_NodeIndexes --> area_Worksets
   area_Nodes --> area_Mapping
   area_Nodes --> area_NodeIndexes
@@ -477,6 +494,7 @@ flowchart LR
   area_Queries --> area_Indexes
   area_Queries --> area_Journeys
   area_Queries --> area_Mapping
+  area_Queries --> area_Mutations
   area_Queries --> area_Storage
   area_Queries --> area_Traversal
   area_Queries --> area_Values
@@ -537,11 +555,11 @@ flowchart LR
 | `Maintenance` | `Access`, `Adjacency`, `Costs`, `Diagnostics`, `Mapping`, `Mutations`, `NodeIndexes`, `Queries`, `Traversal` |
 | `Mapping` | `Access`, `Adjacency`, `Costs`, `Data`, `Design`, `Durations`, `Edges`, `Indexes`, `Infrastructure`, `Instances`, `NodeIndexes`, `Nodes`, `Proofs`, `Queries`, `Recurrences`, `Validity`, `Worksets` |
 | `Mutations` | `Access`, `Adjacency`, `Costs`, `Data`, `Diagnostics`, `Durations`, `Infrastructure`, `Maintenance`, `Mapping`, `NodeIndexes`, `Proofs`, `Queries`, `Storage`, `Traversal`, `Values`, `Worksets` |
-| `NodeIndexes` | `Access`, `Costs`, `Design`, `Diagnostics`, `Indexes`, `Mapping`, `Mutations`, `Nodes`, `Proofs`, `Queries`, `Storage`, `Traversal`, `Worksets` |
+| `NodeIndexes` | `Access`, `Costs`, `Design`, `Diagnostics`, `Indexes`, `Mapping`, `Mutations`, `Nodes`, `Proofs`, `Queries`, `Storage`, `Traversal`, `Values`, `Worksets` |
 | `Nodes` | `Mapping`, `NodeIndexes`, `Validity` |
 | `Proofs` | `Access`, `Costs`, `Design`, `Diagnostics`, `Indexes`, `Infrastructure`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `Queries`, `Storage`, `Traversal` |
 | `Properties` | - |
-| `Queries` | `Access`, `Costs`, `Design`, `Diagnostics`, `Indexes`, `Journeys`, `Mapping`, `Storage`, `Traversal`, `Values`, `Worksets` |
+| `Queries` | `Access`, `Costs`, `Design`, `Diagnostics`, `Indexes`, `Journeys`, `Mapping`, `Mutations`, `Storage`, `Traversal`, `Values`, `Worksets` |
 | `Reachability` | `Access`, `Indexes`, `Mapping`, `Queries`, `Storage`, `Traversal`, `Worksets` |
 | `Recurrences` | `Data`, `Mapping`, `Validity` |
 | `Storage` | `Access`, `Adjacency`, `Indexes`, `Mapping`, `Mutations`, `NodeIndexes`, `Proofs`, `Queries`, `Traversal`, `Worksets` |
@@ -566,13 +584,13 @@ flowchart LR
 | `Instances` | - |
 | `Journeys` | [D-054](decisions/D-054-public-native-journeys.md) |
 | `Maintenance` | [D-059](decisions/D-059-online-rebuild-capture-set.md) |
-| `Mapping` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-026](decisions/D-026-typed-ef-roles-and-model-qualification.md), [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md), [D-076](decisions/D-076-type-token-model-annotations.md) |
-| `Mutations` | [D-003](decisions/D-003-bounded-input-and-command-batches.md), [D-051](decisions/D-051-public-atomic-mutations-and-effects.md), [D-053](decisions/D-053-public-native-temporal-validity.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-058](decisions/D-058-native-logical-operation-telemetry.md), [D-059](decisions/D-059-online-rebuild-capture-set.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md) , [D-075](decisions/D-075-cyclic-self-pairs.md) |
+| `Mapping` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-026](decisions/D-026-typed-ef-roles-and-model-qualification.md), [D-028](decisions/D-028-runtime-and-generated-graph-model-metadata.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-043](decisions/D-043-retained-native-creation-facts.md), [D-076](decisions/D-076-type-token-model-annotations.md), [D-080](decisions/D-080-transactional-change-journal.md) |
+| `Mutations` | [D-003](decisions/D-003-bounded-input-and-command-batches.md), [D-051](decisions/D-051-public-atomic-mutations-and-effects.md), [D-053](decisions/D-053-public-native-temporal-validity.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-058](decisions/D-058-native-logical-operation-telemetry.md), [D-059](decisions/D-059-online-rebuild-capture-set.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md), [D-075](decisions/D-075-cyclic-self-pairs.md), [D-078](decisions/D-078-operation-local-delta-frontiers.md), [D-079](decisions/D-079-qualified-relational-execution.md) |
 | `NodeIndexes` | [D-070](decisions/D-070-optional-node-index-ownership.md), [D-076](decisions/D-076-type-token-model-annotations.md) |
 | `Nodes` | - |
 | `Proofs` | [D-041](decisions/D-041-finite-host-read-proof-coverage.md), [D-042](decisions/D-042-explicit-host-save-coordination.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Properties` | - |
-| `Queries` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-034](decisions/D-034-stable-traversal-predicate-dependencies.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-050](decisions/D-050-public-relational-set-results.md), [D-053](decisions/D-053-public-native-temporal-validity.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-058](decisions/D-058-native-logical-operation-telemetry.md), [D-061](decisions/D-061-exact-weighted-comparison-paths.md), [D-062](decisions/D-062-qualified-existential-and-result-basis-candidates.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md), [D-075](decisions/D-075-cyclic-self-pairs.md) |
+| `Queries` | [D-001](decisions/D-001-mapping-metadata-ownership-and-lifetimes.md), [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-034](decisions/D-034-stable-traversal-predicate-dependencies.md), [D-037](decisions/D-037-common-failures-and-boundary-metadata.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-050](decisions/D-050-public-relational-set-results.md), [D-053](decisions/D-053-public-native-temporal-validity.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-058](decisions/D-058-native-logical-operation-telemetry.md), [D-061](decisions/D-061-exact-weighted-comparison-paths.md), [D-062](decisions/D-062-qualified-existential-and-result-basis-candidates.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md), [D-075](decisions/D-075-cyclic-self-pairs.md), [D-078](decisions/D-078-operation-local-delta-frontiers.md), [D-080](decisions/D-080-transactional-change-journal.md) |
 | `Reachability` | [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md), [D-032](decisions/D-032-native-reachability-path-qualification.md) |
 | `Recurrences` | - |
 | `Storage` | [D-003](decisions/D-003-bounded-input-and-command-batches.md), [D-057](decisions/D-057-shared-relational-provider-execution.md), [D-059](decisions/D-059-online-rebuild-capture-set.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md), [D-066](decisions/D-066-explicit-test-lanes-and-timeout-ownership.md) |
@@ -596,6 +614,7 @@ flowchart LR
   area_Adjacency["Adjacency"]
   area_Costs["Costs"]
   area_Extensions["Extensions"]
+  area_Journal["Journal"]
   area_Journeys["Journeys"]
   area_Maintenance["Maintenance"]
   area_Mapping["Mapping"]
@@ -622,10 +641,16 @@ flowchart LR
   area_Costs --> area_Storage
   area_Costs --> area_Traversal
   area_Extensions --> area_Costs
+  area_Extensions --> area_Journal
   area_Extensions --> area_Mapping
   area_Extensions --> area_Proofs
   area_Extensions --> area_Storage
   area_Extensions --> area_Worksets
+  area_Journal --> area_Adjacency
+  area_Journal --> area_Mapping
+  area_Journal --> area_Queries
+  area_Journal --> area_Storage
+  area_Journal --> area_Worksets
   area_Journeys --> area_Traversal
   area_Maintenance --> area_Adjacency
   area_Maintenance --> area_Mapping
@@ -635,11 +660,13 @@ flowchart LR
   area_Maintenance --> area_Traversal
   area_Maintenance --> area_Worksets
   area_Mapping --> area_Adjacency
+  area_Mapping --> area_Journal
   area_Mapping --> area_NodeIndexes
   area_Mapping --> area_Storage
   area_Mapping --> area_Worksets
   area_Mutations --> area_Adjacency
   area_Mutations --> area_Costs
+  area_Mutations --> area_Journal
   area_Mutations --> area_Maintenance
   area_Mutations --> area_Mapping
   area_Mutations --> area_NodeIndexes
@@ -665,6 +692,7 @@ flowchart LR
   area_PrivateProofInitialization --> area_Worksets
   area_Proofs --> area_Adjacency
   area_Proofs --> area_Costs
+  area_Proofs --> area_Journal
   area_Proofs --> area_Mutations
   area_Proofs --> area_NodeIndexes
   area_Proofs --> area_PrivateProofInitialization
@@ -672,16 +700,21 @@ flowchart LR
   area_Proofs --> area_Storage
   area_Proofs --> area_Traversal
   area_Queries --> area_Adjacency
+  area_Queries --> area_Journal
+  area_Queries --> area_Mapping
   area_Queries --> area_NodeIndexes
   area_Queries --> area_PrivateProofInitialization
   area_Queries --> area_Reachability
   area_Queries --> area_Storage
   area_Queries --> area_Traversal
   area_Queries --> area_Worksets
+  area_Reachability --> area_Mapping
   area_Reachability --> area_Storage
   area_Reachability --> area_Traversal
   area_Reachability --> area_Worksets
   area_Storage --> area_Adjacency
+  area_Storage --> area_Journal
+  area_Storage --> area_Maintenance
   area_Storage --> area_Mapping
   area_Storage --> area_Mutations
   area_Storage --> area_NodeIndexes
@@ -708,6 +741,7 @@ flowchart LR
   area_Versioning --> area_Traversal
   area_Versioning --> area_Worksets
   area_Worksets --> area_Adjacency
+  area_Worksets --> area_Journal
   area_Worksets --> area_Maintenance
   area_Worksets --> area_Mapping
   area_Worksets --> area_NodeIndexes
@@ -720,39 +754,41 @@ flowchart LR
 | `(root)` | - |
 | `Adjacency` | `Costs`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `Proofs`, `Storage`, `Traversal` |
 | `Costs` | `Mutations`, `Storage`, `Traversal` |
-| `Extensions` | `Costs`, `Mapping`, `Proofs`, `Storage`, `Worksets` |
+| `Extensions` | `Costs`, `Journal`, `Mapping`, `Proofs`, `Storage`, `Worksets` |
+| `Journal` | `Adjacency`, `Mapping`, `Queries`, `Storage`, `Worksets` |
 | `Journeys` | `Traversal` |
 | `Maintenance` | `Adjacency`, `Mapping`, `NodeIndexes`, `Proofs`, `Storage`, `Traversal`, `Worksets` |
-| `Mapping` | `Adjacency`, `NodeIndexes`, `Storage`, `Worksets` |
-| `Mutations` | `Adjacency`, `Costs`, `Maintenance`, `Mapping`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Queries`, `Storage`, `Traversal`, `Versioning`, `Worksets` |
+| `Mapping` | `Adjacency`, `Journal`, `NodeIndexes`, `Storage`, `Worksets` |
+| `Mutations` | `Adjacency`, `Costs`, `Journal`, `Maintenance`, `Mapping`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Queries`, `Storage`, `Traversal`, `Versioning`, `Worksets` |
 | `NodeIndexes` | `Mapping`, `Mutations`, `Proofs`, `Queries`, `Storage` |
 | `PrivateProofInitialization` | `Maintenance`, `Mutations`, `NodeIndexes`, `Proofs`, `Storage`, `Traversal`, `Versioning`, `Worksets` |
-| `Proofs` | `Adjacency`, `Costs`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Queries`, `Storage`, `Traversal` |
+| `Proofs` | `Adjacency`, `Costs`, `Journal`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Queries`, `Storage`, `Traversal` |
 | `Properties` | - |
-| `Queries` | `Adjacency`, `NodeIndexes`, `PrivateProofInitialization`, `Reachability`, `Storage`, `Traversal`, `Worksets` |
-| `Reachability` | `Storage`, `Traversal`, `Worksets` |
-| `Storage` | `Adjacency`, `Mapping`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Queries`, `Reachability`, `Traversal`, `Versioning`, `Worksets` |
+| `Queries` | `Adjacency`, `Journal`, `Mapping`, `NodeIndexes`, `PrivateProofInitialization`, `Reachability`, `Storage`, `Traversal`, `Worksets` |
+| `Reachability` | `Mapping`, `Storage`, `Traversal`, `Worksets` |
+| `Storage` | `Adjacency`, `Journal`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Queries`, `Reachability`, `Traversal`, `Versioning`, `Worksets` |
 | `Traversal` | `Adjacency`, `Maintenance`, `Mapping`, `NodeIndexes`, `Proofs`, `Queries`, `Storage`, `Worksets` |
 | `Versioning` | `Maintenance`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Storage`, `Traversal`, `Worksets` |
-| `Worksets` | `Adjacency`, `Maintenance`, `Mapping`, `NodeIndexes`, `Storage`, `Traversal` |
+| `Worksets` | `Adjacency`, `Journal`, `Maintenance`, `Mapping`, `NodeIndexes`, `Storage`, `Traversal` |
 
 | Area | Decisions |
 | --- | --- |
-| `(root)` | [D-029](decisions/D-029-native-driver-security-floor-and-locked-restore.md) |
+| `(root)` | [D-029](decisions/D-029-native-driver-security-floor-and-locked-restore.md), [D-082](decisions/D-082-bundled-safemigrations-journal-companion.md) |
 | `Adjacency` | [D-040](decisions/D-040-positive-native-compact-identities.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
 | `Costs` | - |
 | `Extensions` | - |
+| `Journal` | [D-080](decisions/D-080-transactional-change-journal.md) |
 | `Journeys` | [D-054](decisions/D-054-public-native-journeys.md) |
 | `Maintenance` | [D-053](decisions/D-053-public-native-temporal-validity.md) |
 | `Mapping` | [D-027](decisions/D-027-model-index-ownership-and-schema-reconciliation.md), [D-046](decisions/D-046-host-physical-mapping-stability.md) |
-| `Mutations` | [D-053](decisions/D-053-public-native-temporal-validity.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md) , [D-075](decisions/D-075-cyclic-self-pairs.md) |
+| `Mutations` | [D-053](decisions/D-053-public-native-temporal-validity.md), [D-063](decisions/D-063-qualified-bulk-and-delta-representations.md), [D-075](decisions/D-075-cyclic-self-pairs.md) |
 | `NodeIndexes` | - |
 | `PrivateProofInitialization` | - |
 | `Proofs` | [D-042](decisions/D-042-explicit-host-save-coordination.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-051](decisions/D-051-public-atomic-mutations-and-effects.md), [D-053](decisions/D-053-public-native-temporal-validity.md) |
 | `Properties` | - |
 | `Queries` | - |
 | `Reachability` | [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-057](decisions/D-057-shared-relational-provider-execution.md) |
-| `Storage` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-038](decisions/D-038-shared-native-session-lifetime.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-044](decisions/D-044-native-protection-before-savepoint.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-046](decisions/D-046-host-physical-mapping-stability.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-048](decisions/D-048-current-native-upper-bounds-for-physical-pages.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md) |
+| `Storage` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md), [D-032](decisions/D-032-native-reachability-path-qualification.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-038](decisions/D-038-shared-native-session-lifetime.md), [D-039](decisions/D-039-qualified-graph-reference-comparison.md), [D-040](decisions/D-040-positive-native-compact-identities.md), [D-044](decisions/D-044-native-protection-before-savepoint.md), [D-045](decisions/D-045-authoritative-native-read-inputs-and-results.md), [D-046](decisions/D-046-host-physical-mapping-stability.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-048](decisions/D-048-current-native-upper-bounds-for-physical-pages.md), [D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md), [D-079](decisions/D-079-qualified-relational-execution.md), [D-081](decisions/D-081-mixed-host-insert-verification.md) |
 | `Traversal` | [D-030](decisions/D-030-native-structural-reads-and-host-view-ownership.md), [D-034](decisions/D-034-stable-traversal-predicate-dependencies.md), [D-035](decisions/D-035-native-writer-read-basis-qualification.md), [D-047](decisions/D-047-current-source-and-host-read-views.md), [D-053](decisions/D-053-public-native-temporal-validity.md) |
 | `Versioning` | - |
 | `Worksets` | [D-031](decisions/D-031-typed-worksets-and-session-lifetimes.md) |
@@ -896,10 +932,10 @@ flowchart LR
 | `(root)` | - |
 | `Extensions` | - |
 | `Mapping` | - |
-| `Mutations` | - |
+| `Mutations` | [D-015](decisions/D-015-secondary-sql-server-investment.md) |
 | `Proofs` | - |
-| `Queries` | - |
-| `Storage` | - |
+| `Queries` | [D-015](decisions/D-015-secondary-sql-server-investment.md) |
+| `Storage` | [D-015](decisions/D-015-secondary-sql-server-investment.md) |
 
 The three portable adapters have the same areas: `Extensions` registers
 Graph, and `Storage`, `Queries`, `Mutations` and `Proofs` supply the native
@@ -918,6 +954,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_Migrations_Tests["Doka.EntityFrameworkCore.Graph.Migrations.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql["Doka.EntityFrameworkCore.Graph.MySql"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests["Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests"]
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_SafeMigrations_Tests["Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Stress_Tests["Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests["Doka.EntityFrameworkCore.Graph.MySql.Tests"]
   pkg_Doka_EntityFrameworkCore_Graph_Postgres["Doka.EntityFrameworkCore.Graph.Postgres"]
@@ -953,6 +990,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Coexistence_Tests --> pkg_Doka_Graph
+  pkg_Doka_EntityFrameworkCore_Graph_MySql_SafeMigrations_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Stress_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Graph
   pkg_Doka_EntityFrameworkCore_Graph_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Graph_MySql

@@ -181,17 +181,9 @@ installation differ from MariaDB. Never reuse one engine's snapshot on the
 other. Creating an empty database with `EnsureCreatedAsync` does not upgrade
 any existing database. Use migrations for schema changes.
 
-When upgrading an automatically managed installation with an unversioned
-nine-coordinate snapshot, scaffold a migration even if no identifier changed.
-The `v2:` snapshot selects the revised trigger bodies. Review the generated
-drop and installation under the same writer outage as the initial deployment.
-Downgrading restores the original bodies. Both exact revisions are recognized
-by the new runtime. Upgrade the schema before relying on the reduced trigger
-work. Restore the old bodies before reverting to a runtime that only recognizes
-the first revision.
-
-Existing manual deployments can keep their explicit migration and activation
-contract. To switch ownership, retire the manually installed journal during
+An application can also manage the journal by hand with `InstallGraphJournal`,
+`RemoveGraphJournal` and `EnableGraphJournal`. To switch from that to the
+mapped option, retire the manually installed journal during
 exclusive maintenance before applying the first generated installation.
 Keep historical migrations intact. Inspect the downgrade plan to restore
 the former manual installation if rolling back the ownership change.
@@ -270,8 +262,8 @@ and [typed migration tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Saf
 SafeMigrations is optional. Register its matching provider adapter through the
 adapter's public entry point alongside Graph. Graph packages have no NuGet dependency
 on SafeMigrations. Keep the Graph.MySql buildTransitive assets enabled.
-The qualification project references the published adapters only for tests and discovers their actual package-generated design-time
-registrations. Neither integration is replaced by a test imitation.
+The tests reference the published adapters and discover the design-time
+registrations that their packages generate.
 
 On SQLite, the published 10.8.0 adapter has passed the direct populated upgrade
 from the baseline without a separate parent-key preparation migration, followed
@@ -317,43 +309,19 @@ operation, including unchanged data, private rows, catalog and history. Other
 exceptions do not satisfy that control. Ordinary migrations without the optional
 adjacency cycle retain their own positive lifecycle checks.
 
-### SafeMigrations 10.7.1
+### Qualified SafeMigrations version
 
-The retained optional qualification used SafeMigrations 10.7.1 with Doka 10.6.5.
-That version's MySQL adapter preserves explicit InnoDB metadata, and its SQLite adapter
-handles foreign keys on tables proved to retire in the same atomic structural
-batch, including populated private cycles. No scoped FK, engine requirement or
-host ownership is weakened in Graph to obtain that behavior.
+The tests run the optional composition with the SafeMigrations 10.8.0 adapters.
+The populated lifecycle tests require successful Down, reapplication and
+forward retirement over Graph adjacency, preserved host data and keys, matching
+catalog and history, and both registration orders. The adapter handles foreign
+keys on SQLite tables that retire in the same structural batch, including
+populated private cycles; this migration executor stays owned by
+SafeMigrations and is no dependency of Graph.
 
-The positive optional tests require successful Down, reapplication and forward
-retirement over populated Graph adjacency, preservation of host data and keys,
-catalog/history correspondence and both registration orders. The stronger
-optional migration executor stays owned by SafeMigrations rather than being
-copied into Graph or becoming a shipping dependency.
-
-The complete primary-target run exposed a separate 10.7.1 MySQL limitation:
-MySQL 8.4 and 9.7 flatten associative `AND` chains inside nested `CHECK`
-expressions. The table is created correctly, but the adapter's expected native
-display candidates omit that equivalent form and reject the postcondition.
-Both registration orders and twelve positive integration cases reproduce it.
-MariaDB 12.3, PostgreSQL 18 and both SQLite forms pass the optional default
-suite. The MySQL cases retain their success assertions; no Graph constraint or
-SafeMigrations guard is disabled to hide the comparison defect. This is not a
-claim that 10.7.1 introduced the defect; that version-to-version comparison was
-not executed. Partial MySQL DDL may already exist after the rejection.
-
-### SafeMigrations 10.8.0 selection
-
-The selected optional dependency baseline is SafeMigrations 10.8.0 with Doka
-10.7.1, EF 10.0.16 and MySqlConnector 3.0.0. The populated lifecycle tests
-pass on MySQL 8.4 and 9.7 with the original CHECK expressions and both
-registration orders. This covers the earlier display mismatch for the
-Graph schema exercised by these tests.
-
-Only the optional companion uses the MySQL adapter outside tests. The
-ordinary SafeMigrations suite covers four MariaDB profiles, both MySQL
-profiles, PostgreSQL 15 through 19 and SQLite in memory and on disk.
-SQL Server registration alone does not establish native compatibility.
+The suite selects MariaDB, MySQL, PostgreSQL and both SQLite forms with
+`DOKA_GRAPH_MIGRATION_TARGET`. SQL Server registration alone does not establish
+native compatibility.
 
 ### Complete-chain checks
 
@@ -375,8 +343,8 @@ registration order, safe-operation replay independently of the history shortcut,
 catalog drift rejection, and native script generation or explicit rejection.
 Drift checks compare data, catalog and history before and after rejection.
 
-The earlier [initial-operation test](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderIndexMigrationTests.cs)
-remains useful for ordered native indexes and constraints. Generating operations
+The [initial-operation test](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderIndexMigrationTests.cs)
+covers ordered native indexes and constraints. Generating operations
 from an empty model and executing their SQL alone does not establish migration
 history, snapshot-to-next-scaffold, or downgrade compatibility.
 

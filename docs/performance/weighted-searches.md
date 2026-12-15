@@ -2,12 +2,10 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 The public weighted contract remains exact native `long` or `decimal`
 cost, followed by the minimum edge count. Internal comparison choices

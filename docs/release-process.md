@@ -2,8 +2,8 @@
 
 ## Release identity
 
-A release is identified by its version, for example `10.0.0-rc.1`, and by its
-SSH-signed annotated tag, for example `v10.0.0-rc.1`, on a commit of a release
+A release is identified by its version, for example `10.0.0`, and by its
+SSH-signed annotated tag, for example `v10.0.0`, on a commit of a release
 line. It consists of the packages `Doka.Graph`,
 `Doka.EntityFrameworkCore.Graph` and its adapters `.MySql`, `.Postgres`,
 `.Sqlite` and `.SqlServer` with their symbol packages on nuget.org and

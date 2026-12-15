@@ -1,7 +1,7 @@
 ---
 id: D-008
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -222,13 +222,14 @@ compatibility nor a new Noda Time dependency is promised.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed GW acceptance tests exist.
-D-006 and D-007 describe accepted contracts, rather than executed
-resolution. Concrete implementation references will be bound only to
-standalone repository artifacts that actually exist.
+- [GraphGeneratedWindowPolicy](../../src/Doka.Graph/Recurrences/GraphGeneratedWindowPolicy.cs),
+  [CalendarWindowComposer](../../src/Doka.Graph/Recurrences/CalendarWindowComposer.cs)
+  implement the policy for empty and reversed generated windows.
+- [CalendarGeneratedWindowTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarGeneratedWindowTests.cs) check it against the cases above.
 
 ### Sources
 

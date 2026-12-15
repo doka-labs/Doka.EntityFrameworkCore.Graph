@@ -1,7 +1,7 @@
 ---
 id: D-011
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -207,13 +207,15 @@ is introduced.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed MD acceptance tests exist.
-The linked calendar records are accepted domain contracts, rather than
-executed implementation evidence. Further references will follow only
-for standalone repository artifacts that actually exist.
+- [GraphMissingDay](../../src/Doka.Graph/Recurrences/GraphMissingDay.cs),
+  [GraphCalendarPattern](../../src/Doka.Graph/Recurrences/GraphCalendarPattern.cs),
+  [CalendarPatternCursor](../../src/Doka.Graph/Recurrences/CalendarPatternCursor.cs)
+  implement the treatment of a missing target day.
+- [CalendarPatternTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarPatternTests.cs) check it against the cases above.
 
 ### Sources
 

@@ -24,13 +24,15 @@ with native execution on MariaDB, MySQL, PostgreSQL, SQLite and SQL Server.
 - Optional layers add exact `long` and `decimal` costs, UTC validity,
   calendar recurrence, time-dependent journeys and k-d or ordered node
   indexes.
+- An optional change journal keeps local reachability effects cheap in large
+  graphs on MariaDB and MySQL.
 - Graph runs inside the transaction of the application, never commits it, and
   limits each search by optional time, work and memory budgets.
 
 ## Contents
 
 - [When to consider](#when-to-consider)
-- [Status](#status)
+- [Release lines](#release-lines)
 - [Packages](#packages)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -68,12 +70,16 @@ Trimming and native AOT are not qualified, and SQL Server is a secondary
 target. [Limitations](docs/limitations.md) lists every known limit by
 responsibility.
 
-## Status
+## Release lines
 
-`10.0.0-rc.2` is the second pre-release of the .NET 10 line; until the stable
-`10.0.0`, the public API can change as [Versioning](VERSIONING.md) describes.
-[Support and qualification](docs/support-and-qualification.md) lists the
-supported platforms and which versions receive fixes.
+| Line | Framework | Status |
+| --- | --- | --- |
+| `10.x` | .NET 10 and EF Core 10 | active, released from `main` |
+
+The major version follows .NET and EF Core; [Versioning](VERSIONING.md)
+describes what a minor or patch version can change. [Support and
+qualification](docs/support-and-qualification.md#maintenance) states which
+versions receive fixes.
 
 ## Packages
 
@@ -234,19 +240,46 @@ look up an edge directly through a `DbSet`, include the graph key alongside
 the endpoints. Omitting it can match another graph and cause a full table
 scan. See [edge lookups and indexes](docs/guides/migrations.md#edge-lookups-and-indexes).
 
-For frequent local membership changes in large graphs, consider the
-[optional change journal](docs/performance/scalability.md#optional-change-journal).
-Call `graph.PreferChangeJournal()` once in the mapping. Ordinary EF migrations
-install capture for qualified MariaDB and MySQL models. PostgreSQL, SQLite
-and SQL Server retain exact comparison. Use the same writer and effect
-consumer in either case. Inspect `writer.HasMappedChangeJournal` to check
-the model choice. This does not certify deployment or runtime admission.
-The triggers affect all writers. With SafeMigrations.MySql 10.8.0, the
-[guarded journal adapter](docs/guides/migrations.md#guarded-journal-integration) activates automatically
-for contexts configured with `UseMySqlSafeMigrations()` and `UseGraphs()` in either order.
+A mutation group can report which nodes became reachable or unreachable. For
+frequent local changes in a large graph on MariaDB or MySQL, an optional
+change journal replaces the comparison of the whole graph; its triggers add
+work to every writer of the mapped tables:
+
+```csharp
+modelBuilder.HasGraph<FamilyTreeGraph>(graph =>
+{
+    // Identity and roles as in the mapping above.
+    graph.PreferChangeJournal();
+});
+```
+
+The [scalability guide](docs/performance/scalability.md#optional-change-journal)
+describes when the journal pays off, and the
+[migration guide](docs/guides/migrations.md#automatic-change-journal) how EF
+Core migrations install it.
 
 [Errors and failure information](docs/guides/errors.md) describes how to
 decide whether the transaction is still usable after a failed write.
+
+### Host queries over graph relations
+
+`ComposeGraph` joins an EF Core query of the application to a graph relation,
+so that filtering, sorting and paging run in one database query:
+
+```csharp
+var page = await people
+    .ComposeGraph(
+        graph.ReachableFrom(personId).Select(node => new { node.Key }),
+        (rows, reachable) => rows
+            .Where(person => reachable.Any(node => node.Key == person.Id))
+            .OrderBy(person => person.DisplayName)
+            .ThenBy(person => person.Id)
+            .Take(50))
+    .ToListAsync(cancellationToken);
+```
+
+The [query composition guide](docs/guides/query-composition.md) covers joins,
+counts and the rules for both sources.
 
 ### Node indexes
 

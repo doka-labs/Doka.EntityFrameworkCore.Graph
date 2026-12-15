@@ -2,12 +2,10 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 ## Operation shapes and limits
 
@@ -82,20 +80,19 @@ allocated bytes, retained records and elapsed time separate.
   qualified. Persistent spatial searches can read up to 64 ordinal neighbors
   together. Clustered coordinates may still require visiting every node.
 
-## Historical qualification
+## Recorded qualification
 
 Status: 2026-11-03. All 24 native and sixteen PostgreSQL 10k/100k workload
 cases passed, with actual local SCIM and native plan evidence below. The six
 complete MySQL/MariaDB processes retain only their [two known external transport failures](../../tests/README.md#known-external-transport-failures) each; the complete portable suite passed all 1,902 cases. These are
 functional/source qualification results, not a claim of universally faster
-adjacency, application-invisible footprint or native SQL Server execution.
+adjacency or an application-invisible footprint. SQL Server was not part of
+this run.
 
 The 16/48-node measurements in [identity layouts](identity-layouts.md) and
-[adjacency layouts](adjacency-layouts.md) are explicitly **PRE-REMEDIATION
-BASELINE** results. Their values remain intact. They describe an older source
-that performed complete-population work before local portable Host changes.
-The results here use different declared workloads and must retain their own
-scope rather than becoming an invented before/after speedup ratio.
+[adjacency layouts](adjacency-layouts.md) come from an earlier source revision
+that processed the complete population in a portable Host save. The results
+here use other declared workloads, so no ratio between the pages is a speedup.
 
 ## Executed local SCIM Host-save comparison
 
@@ -496,8 +493,8 @@ using its hint. An intended model index is not a native execution proof.
 | Complete repaired provider/native integration | All six native profiles completed with only the two retained transport failures each; all 24 native large cases, 630 public consumer cases and 24 coexistence cases passed. Complete portable matrix passed 1,902 cases, with zero failed/unexecuted and exit zero. |
 
 The measured primary-provider workload scope is qualified. Residual work,
-external transport failures, optional-mapping boundaries and the absence of
-native SQL Server evidence remain explicit. There is no claim of universally
+optional-mapping boundaries and the absence of SQL Server measurements on this
+page remain explicit. There is no claim of universally
 faster adjacency or an application-invisible footprint.
 
 ## Reproduction
@@ -733,7 +730,7 @@ instance key alone does not guarantee independent progress. Keep transactions
 short. Do not remove locking reads to avoid contention, since an older
 RepeatableRead snapshot can miss rows committed before admission.
 
-Revision two combines the node or edge anchor check with the registration
+The trigger combines the node or edge anchor check with the registration
 lookup. It skips the event insert for unenrolled rows and uses a single-row
 insert for captured changes. This removes a source of table-level
 auto-increment contention. The owner index can still incur record and
@@ -745,7 +742,7 @@ The journal adds work even for unenrolled writers, including imports. Measure th
 deployment. A large affected component or long path can still require many
 visited pairs or SQL rounds. The journal does not bound work on that component.
 
-### Choosing the Host lookup
+### Choose the Host lookup
 
 When both endpoints are known within a graph, use the indexed scope and the
 two coordinates. The database can seek the original primary key directly.

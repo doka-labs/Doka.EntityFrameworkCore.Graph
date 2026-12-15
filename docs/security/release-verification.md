@@ -16,7 +16,7 @@ Only public read access is needed; no account or token beyond an anonymous
 The commands read the version from `VERSION`.
 
 ```sh
-VERSION=10.0.0-rc.1
+VERSION=10.0.0
 git clone https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph.git
 cd Doka.EntityFrameworkCore.Graph
 git fetch --tags origin
@@ -35,7 +35,8 @@ mkdir release && gh release download "v$VERSION" --repo doka-labs/Doka.EntityFra
 ```
 
 Expected: the six `.nupkg` and `.snupkg` files, their `.spdx.json` SBOMs,
-`release-notes.md`, `symbol-probes.json` and `candidate.json`.
+`release-notes.md`, `symbol-probes.json`, `coverage-evidence.json`,
+`quality-evidence.json` and `candidate.json`.
 
 ## Verify build provenance
 
@@ -75,8 +76,9 @@ for id in Doka.Graph Doka.EntityFrameworkCore.Graph Doka.EntityFrameworkCore.Gra
 done
 ```
 
-Expected: `Successfully verified package` for each package, and a repository
-element with `url="https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph"` and
+Expected: for each package, `Signature type: Repository` with the subject
+`CN=NuGet.org Repository by Microsoft` and no error, and a repository element
+with `url="https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph"` and
 the commit of the tag as `commit`.
 
 ## Verify the GitHub release

@@ -2,33 +2,27 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 The maintained adjacency now has productive readers and coordinated local/Host writers.
 It remains an explicitly mapped candidate. Direct authoritative-edge access remains the reference.
 The comparison measures the complete public operation, including qualification and native IO.
 It does not select a universal winner from an indexed lookup microbenchmark.
 
-## Measurement scope: pre-remediation baseline
+## Measurement scope: earlier full-population path
 
-**PRE-REMEDIATION BASELINE:** All numerical tables and run summaries below
-retain their original step-3/step-7 source scope. In particular, the 48-node
-portable Host-save values 6,782/14,625 PostgreSQL executions and 3,987/9,012 SQLite
-statement starts describe the older complete-population path, before the
-November 3 incremental Host-save and native-query repair. They are not current
-repaired costs.
+All numerical tables and run summaries below were measured on 2026-11-01 and
+2026-11-02, on a source revision whose portable Host save processed the complete
+population of a graph. The current Host save processes only the affected
+points; the 48-node portable values 6,782/14,625 PostgreSQL executions and
+3,987/9,012 SQLite statement starts are therefore not its cost.
 
-The integration contract below remains useful, while execution evidence for the
-repaired source is separated in [scalability and actual SCIM workloads](scalability.md).
-That page records a completed local SCIM comparison and four corrected
-MariaDB 10k/100k cases, with other-provider and complete-suite qualification
-separately pending. Historical functional passes do not establish efficient
-large-neighbor query work or an invisible application footprint.
+The [scalability page](scalability.md) holds the measurements of the current
+Host-save path, including the 10,000- and 100,000-edge cases. The integration
+contract below still applies.
 
 ## Use the integrated storage path
 
@@ -135,7 +129,8 @@ retains those obligations; no new profiler or test-only production hook is intro
 
 ## Consequences for the storage candidate
 
-Scope of the following measurements: **PRE-REMEDIATION BASELINE**.
+The measurements in this section have the
+[scope named above](#measurement-scope-earlier-full-population-path).
 
 The matched 2026-11-01 MariaDB 12.3.3 run passed all 20 cases. The table below uses native adjacency
 and the direct reference. All four adjacency settings produced the same command counts and exact
@@ -185,28 +180,27 @@ node/original keys without numeric Host locators, actual private compact maps, s
 identity, lifecycle/rollback, and native canonical undirected signatures versus directed pair guards.
 Their native execution status is recorded separately from the 2026-11-01 results above.
 
-The pre-remediation step-7 MariaDB 12.3.3 run passed all 53 layout/identity comparison
+The earlier MariaDB 12.3.3 run passed all 53 layout/identity comparison
 cases. The genuinely broad-key 48-node chain retains 96 total rows direct, 287
 with native adjacency and 477 with both compact roles. Warm reads use 736
 commands direct and 742 in each adjacency layout. Distinct indexes total 5/17/27;
 retained rebuilds add 556/1,722 commands for native/both. Allocation observations
 are not portable performance guarantees or exact live payload measurements.
 
-The pre-remediation PostgreSQL 15-18 and SQLite file/memory comparison classes passed
+The earlier PostgreSQL 15-18 and SQLite file/memory comparison classes passed
 72/72 cases within that full portable run of 1,710/1,710 with no skips. Native
 ADO observation supplemented the EF subset. At 48 nodes, Host add uses 2,256
 EF-observed commands / 6,782 PostgreSQL native executions for native adjacency;
 both compact roles use 4,929 / 14,625. SQLite observes 3,987 / 9,012 native statement
 starts respectively. The direct Host save uses one EF command / three native
-executions or statement starts. These substantial baseline costs prompted R-29; they are not a measurement of
-the repaired local Host-save path.
+executions or statement starts. These costs led to the local Host-save path of the current source; they
+are not a measurement of it.
 
 In that run, all layouts invoked the same Host-save API, but their obligations differed: direct
 without selected proofs/adjacency forwards ordinary EF persistence, while the
 maintained path protects, validates and publishes complete derived state. The
 baseline had already removed one duplicate before-population scan, while still
-performing a complete before audit. The later incremental repair changes that
-local impact path; its own affected-corruption and rollback evidence is separate. Native counters
+performing a complete before audit. Native counters
 include direct ADO work which EF interception missed. PostgreSQL command
 executions and SQLite statement starts are different units; neither is an
 automatic round-trip count. Native protocol bytes, schema/seed costs, retained
@@ -221,5 +215,4 @@ They support explicit workload-based selection and retaining the direct
 reference. The bounded lock observation remains one native schedule. Whole-process
 memory samples cannot establish isolated Graph peak memory or rank layouts.
 
-Large-workload results are on the [scalability page](scalability.md). Remaining
-provider and product obligations retain their own status in the delivery matrix.
+Large-workload results are on the [scalability page](scalability.md).

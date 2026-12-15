@@ -10,7 +10,9 @@ The scope covers the six packages that `.github/release-policy.json` ships:
 - `Doka.EntityFrameworkCore.Graph`, which maps graphs onto the EF Core model of
   an application and runs queries, mutations and maintenance in its database;
 - `Doka.EntityFrameworkCore.Graph.MySql`, `.Postgres`, `.Sqlite` and
-  `.SqlServer`, the provider adapters that execute that work natively.
+  `.SqlServer`, the provider adapters that execute that work natively;
+  `.MySql` also carries the assembly that installs the change journal through
+  SafeMigrations.
 
 The samples, benchmarks, tests and release workflows of this repository are
 not shipped.
