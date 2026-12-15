@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects native recursion truncation even when stored warning capacity is zero.</summary>
     /// <param name="target">The selected native MySQL or MariaDB target.</param>
     [Theory]
@@ -100,9 +102,7 @@ public sealed partial class GraphReachabilityBackendTests
         Assert.Equal(2, commands.Count(IsRecursive));
         Assert.DoesNotContain(
             commands,
-            command => command.Sql.Contains(
-                "SHOW WARNINGS",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("SHOW WARNINGS", StringComparison.OrdinalIgnoreCase));
 
         for (var index = 0; index < commands.Count; index++)
         {

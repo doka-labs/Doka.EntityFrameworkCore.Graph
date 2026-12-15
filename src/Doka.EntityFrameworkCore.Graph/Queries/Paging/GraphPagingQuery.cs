@@ -84,12 +84,7 @@ internal static class GraphPagingQuery
         }
 
         return query.Provider.CreateQuery(
-            Expression.Call(
-                typeof(Queryable),
-                nameof(Queryable.Skip),
-                [query.ElementType],
-                query.Expression,
-                value));
+            Expression.Call(typeof(Queryable), nameof(Queryable.Skip), [query.ElementType], query.Expression, value));
     }
 
     private static IQueryable ApplyTag(
@@ -105,10 +100,7 @@ internal static class GraphPagingQuery
                 == 2);
 
         return query.Provider.CreateQuery(
-            Expression.Call(
-                method.MakeGenericMethod(query.ElementType),
-                query.Expression,
-                Expression.Constant(tag)));
+            Expression.Call(method.MakeGenericMethod(query.ElementType), query.Expression, Expression.Constant(tag)));
     }
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as

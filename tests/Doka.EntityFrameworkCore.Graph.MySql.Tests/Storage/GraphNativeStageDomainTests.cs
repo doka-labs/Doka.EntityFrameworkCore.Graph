@@ -204,8 +204,7 @@ public sealed partial class GraphNativeStageDomainTests
         public ForgedMetadataReader(
             DbDataReader inner,
             Exception? cleanup
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _cleanup = cleanup;
         }

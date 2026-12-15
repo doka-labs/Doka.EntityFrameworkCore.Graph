@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriteReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(FreshnessProfiles))]
     public async Task ReadAsync_ActualCurrentScalarRoots_ObserveExternalPayloadOrTheNativeSnapshotAbort(
@@ -114,9 +116,7 @@ public sealed partial class GraphWriteReadBasisTests
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "LOCK IN SHARE MODE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -213,14 +213,14 @@ public sealed partial class GraphWriteReadBasisTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                " > @after",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains(" > @after", StringComparison.Ordinal));
 
         Assert.Contains(database.Probe.Commands, command => command.Sql.Contains("Payload", StringComparison.Ordinal));
         Assert.DoesNotContain(database.Probe.Commands, command => command.Kind == "nonquery");
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(Locks))]
     public async Task ReadAsync_FullScalarProjection_RetainsNoncoveredUpdateAndDeleteProtectionUntilHostEnd(

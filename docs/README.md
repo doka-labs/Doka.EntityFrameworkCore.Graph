@@ -15,6 +15,7 @@ describes every public type and member.
 | [Migrations](guides/migrations.md) | Apply the schema of graph mappings through EF Core migrations and compose them with SafeMigrations. |
 | [Online rebuild](guides/online-rebuild.md) | Inspect, rebuild and recover derived storage while writers continue. |
 | [Node indexes](guides/node-indexes.md) | Configure and query optional k-d and ordered indexes over graph references. |
+| [Query composition](guides/query-composition.md) | Join a Host query to reachability or filter by correlated existence. |
 | [Diagnostics](guides/diagnostics.md) | Collect the traces and metrics that Graph publishes. |
 | [Errors and failure information](guides/errors.md) | React to error codes and to the state a failed write leaves behind. |
 | [Troubleshooting](troubleshooting.md) | Find the cause and remedy of a symptom. |

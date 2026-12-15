@@ -332,13 +332,9 @@ internal static partial class MySqlGraphCommand
             }
             else
             {
-                native.Value = MySqlGraphNativeParameter.Snapshot(
-                    parameter.Mapping,
-                    native.Value);
+                native.Value = MySqlGraphNativeParameter.Snapshot(parameter.Mapping, native.Value);
 
-                sealedParameters[index] = new MySqlGraphNativeParameter(
-                    native,
-                    parameter.Mapping);
+                sealedParameters[index] = new MySqlGraphNativeParameter(native, parameter.Mapping);
             }
 
             // WHY: Bind through the actual mapping once. EF clones these input parameters;

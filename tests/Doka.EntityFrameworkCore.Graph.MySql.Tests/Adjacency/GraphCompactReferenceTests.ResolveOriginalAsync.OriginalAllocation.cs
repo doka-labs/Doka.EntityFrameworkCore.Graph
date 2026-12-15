@@ -54,26 +54,24 @@ public sealed partial class GraphCompactReferenceTests
             row,
             cancellationToken);
 
-        var map = binding.Descriptor.Adjacency!.Tables.Single(table =>
-            table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var map = binding.Descriptor.Adjacency!.Tables.Single(table
+            => table.Role is GraphAdjacencyTableRole.CompactOriginal);
 
         var stored = await host
             .Set<Dictionary<string, object>>(map.EntityName)
             .AsNoTracking()
             .SingleAsync(cancellationToken);
 
-        var selected = binding.Descriptor.Adjacency.Originals.Single(original =>
-            original.SourcePaths.Contains(source.Path));
+        var selected =
+            binding.Descriptor.Adjacency.Originals.Single(original => original.SourcePaths.Contains(source.Path));
 
-        var other = binding.Descriptor.Adjacency.Originals.Single(original =>
-            !original.SourcePaths.Contains(source.Path));
+        var other = binding.Descriptor.Adjacency.Originals.Single(original
+            => !original.SourcePaths.Contains(source.Path));
 
         var inserts = database
             .Probe
             .Commands
-            .Where(command => command.Sql.StartsWith(
-                "INSERT INTO ",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal))
             .ToArray();
 
         await frame.CompleteAsync(cancellationToken);
@@ -139,8 +137,8 @@ public sealed partial class GraphCompactReferenceTests
                 ? FirstName
                 : IsolateName);
 
-        var source = operation.Binding.Descriptor.Sources.Single(source =>
-            source.Metadata.ClrType == typeof(OriginalB));
+        var source =
+            operation.Binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
 
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,

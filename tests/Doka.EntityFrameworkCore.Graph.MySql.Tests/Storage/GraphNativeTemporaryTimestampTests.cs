@@ -44,6 +44,8 @@ public sealed class GraphNativeTemporaryTimestampTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Supplies every copied field explicitly while the actual schema has no automatic update.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
@@ -251,8 +253,13 @@ public sealed class GraphNativeTemporaryTimestampTests
             Assert.False(await native.NextResultAsync(cancellationToken));
         }
 
+        var transactionActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(
+            connection,
+            transaction,
+            cancellationToken);
+
         // Assert
-        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(connection, transaction, cancellationToken));
+        Assert.True(transactionActive);
         Assert.Equal(2, inserted);
         Assert.Equal(
             new[]
@@ -298,8 +305,7 @@ public sealed class GraphNativeTemporaryTimestampTests
 
     // WHY: Releasing it runs database I/O (dropping the temporary account), which this code performs only through
     // asynchronous APIs; a synchronous Dispose could only block on that I/O.
-    private sealed class TemporaryAccount
-        : IAsyncDisposable
+    private sealed class TemporaryAccount : IAsyncDisposable
     {
         private readonly string _account;
         private readonly DbContext _administrator;
@@ -383,8 +389,8 @@ public sealed class GraphNativeTemporaryTimestampTests
             {
                 command.Parameters.Clear();
                 command.CommandText = $$"""DROP USER {{account}}""";
-                var cleanup = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(CancellationToken.None));
+                var cleanup = await Record.ExceptionAsync(async ()
+                    => await command.ExecuteNonQueryAsync(CancellationToken.None));
 
                 if (cleanup is not null)
                 {

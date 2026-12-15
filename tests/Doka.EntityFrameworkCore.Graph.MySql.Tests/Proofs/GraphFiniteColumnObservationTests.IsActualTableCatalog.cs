@@ -4,15 +4,11 @@ public sealed partial class GraphFiniteColumnObservationTests
 {
     private static bool IsActualTableCatalog(
         NativeCommandObservation command
-    ) => command.Sql.StartsWith(
-        "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, ",
-        StringComparison.Ordinal);
+    ) => command.Sql.StartsWith("SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, ", StringComparison.Ordinal);
 
     private static bool IsFiniteObservation(
         string sql
-    ) => sql.StartsWith(
-            "BEGIN NOT ATOMIC DECLARE v TYPE OF ",
-            StringComparison.Ordinal)
+    ) => sql.StartsWith("BEGIN NOT ATOMIC DECLARE v TYPE OF ", StringComparison.Ordinal)
         || sql.StartsWith("SELECT `n`,CAST(`v` ^ 0 AS UNSIGNED),", StringComparison.Ordinal);
 
     private static async Task ConsumeProtectionAsync(

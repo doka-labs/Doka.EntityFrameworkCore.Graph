@@ -16,47 +16,24 @@ internal sealed partial class GraphRelationalDbMutationStore
             var image = _owner._databaseImages[index];
             var view = image.View;
             var table = view.Table(image.Scope.Source);
-            var original = new List<string>(image.Properties.Count + table.Locator.Count);
-
-            // WHY: Resolve each indexed locator's image column before appending its native equality condition.
-            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-            for (var locatorIndex = 0; locatorIndex < table.Locator.Count; locatorIndex++)
-            {
-                var locator = table.Locator[locatorIndex];
-                var imageIndex = ImagePropertyIndex(image, table, locator);
-                original.Add(
-                    $$"""
-                    {{table.Column(locator, "live")}} = before_image.{{image.Columns[imageIndex]}}
-                    """);
-            }
-
-            // WHY: Pair each image property with the stored image column at the same component position.
-            // ReSharper disable once LoopCanBeConvertedToQuery
-            for (var component = 0; component < image.Properties.Count; component++)
-            {
-                original.Add(
-                    _dialect.ExactImageValueSql(
-                        table.Column(image.Properties[component], "live"),
-                        $$"""before_image.{{image.Columns[component]}}"""));
-            }
-
-            // WHY: The expected relation matches the raw table, not a current membership join.
-            // A changed/deleted principal must not hide an original that moved out of the graph.
-            var missing = $$"""
-                SELECT CASE WHEN EXISTS (SELECT 1
-                FROM {{image.Before}} before_image
-                WHERE NOT EXISTS (SELECT 1
-                FROM {{table.Address}} live
-                WHERE {{string.Join(" AND ", original)}}))
-                THEN 1
-                ELSE 0 END
-                """;
+            var missing = MissingOriginalsSql(image, table);
 
             if (await CleanupScalarTrueAsync(missing, cleanupCancellationToken)
                 .ConfigureAwait(false))
             {
                 return false;
             }
+
+            // WHY: Only rollback verification reads a second image. Its anti-join scans this side
+            // once and seeks the indexed before-image. Preserve the original native declarations
+            // and the ownership receipt even if the cleanup command is interrupted after CREATE.
+            await view
+                .CreateImageObjectAsync(
+                    view.ReadPlatform.WorkspaceDialect.CreateTemporaryTableSql(image.Current, image.Declarations),
+                    () => image.CurrentCreated = true,
+                    cleanupCancellationToken,
+                    cleanup: true)
+                .ConfigureAwait(false);
 
             await view
                 .FillDatabaseImageAsync(
@@ -66,27 +43,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     cancellationToken: cleanupCancellationToken)
                 .ConfigureAwait(false);
 
-            var current = table
-                .Locator
-                .Select(property => image.Columns[ImagePropertyIndex(image, table, property)])
-                .Select(column => $$"""current_image.{{column}} = before_image.{{column}}""")
-                .Concat(
-                    image.Columns.Select(column =>
-                        _dialect.ExactImageValueSql(
-                            $$"""current_image.{{column}}""",
-                            $$"""
-                            before_image.{{column}}
-                            """)));
-
-            var additional = $$"""
-                SELECT CASE WHEN EXISTS (SELECT 1
-                FROM {{image.Current}} current_image
-                WHERE NOT EXISTS (SELECT 1
-                FROM {{image.Before}} before_image
-                WHERE {{string.Join(" AND ", current)}}))
-                THEN 1
-                ELSE 0 END
-                """;
+            var additional = AdditionalCurrentSql(image, table);
 
             if (await CleanupScalarTrueAsync(additional, cleanupCancellationToken)
                 .ConfigureAwait(false))
@@ -96,6 +53,77 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         return true;
+    }
+
+    /// <summary>Asks whether a before-image row has no live row with the same locator and values.</summary>
+    private string MissingOriginalsSql(
+        DatabaseImage image,
+        GraphRelationalMutationTable table
+    )
+    {
+        var original = new List<string>(image.Properties.Count + table.Locator.Count);
+
+        // WHY: Resolve each indexed locator's image column before appending its native equality condition.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+        for (var locatorIndex = 0; locatorIndex < table.Locator.Count; locatorIndex++)
+        {
+            var locator = table.Locator[locatorIndex];
+            var imageIndex = ImagePropertyIndex(image, table, locator);
+            original.Add(
+                $$"""
+                {{table.Column(locator, "live")}} = before_image.{{image.Columns[imageIndex]}}
+                """);
+        }
+
+        // WHY: Pair each image property with the stored image column at the same component position.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        for (var component = 0; component < image.Properties.Count; component++)
+        {
+            original.Add(
+                _dialect.ExactImageValueSql(
+                    table.Column(image.Properties[component], "live"),
+                    $$"""before_image.{{image.Columns[component]}}"""));
+        }
+
+        // WHY: The expected relation matches the raw table, not a current membership join.
+        // A changed/deleted principal must not hide an original that moved out of the graph.
+        return $$"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM {{image.Before}} before_image
+            WHERE NOT EXISTS (SELECT 1
+            FROM {{table.Address}} live
+            WHERE {{string.Join(" AND ", original)}}))
+            THEN 1
+            ELSE 0 END
+            """;
+    }
+
+    /// <summary>Asks whether the rollback image holds a row that the before-image does not.</summary>
+    private string AdditionalCurrentSql(
+        DatabaseImage image,
+        GraphRelationalMutationTable table
+    )
+    {
+        var current = table
+            .Locator
+            .Select(property => image.Columns[ImagePropertyIndex(image, table, property)])
+            .Select(column => $$"""current_image.{{column}} = before_image.{{column}}""")
+            .Concat(
+                image.Columns.Select(column => _dialect.ExactImageValueSql(
+                    $$"""current_image.{{column}}""",
+                    $$"""
+                    before_image.{{column}}
+                    """)));
+
+        return $$"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM {{image.Current}} current_image
+            WHERE NOT EXISTS (SELECT 1
+            FROM {{image.Before}} before_image
+            WHERE {{string.Join(" AND ", current)}}))
+            THEN 1
+            ELSE 0 END
+            """;
     }
 
     private async Task DropDatabaseImagesAsync(

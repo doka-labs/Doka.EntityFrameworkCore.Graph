@@ -32,11 +32,7 @@ internal static partial class MySqlGraphVersions
             var binding = GraphPrivateProofSchema.Bind(protection.Descriptor, source);
             using var stored = scope.OpenProofSource(binding);
             using var domains = await MySqlGraphPrivateProofDomains
-                .OpenAsync(
-                    scope,
-                    binding,
-                    stored.Columns,
-                    cancellationToken)
+                .OpenAsync(scope, binding, stored.Columns, cancellationToken)
                 .ConfigureAwait(false);
 
             using var current = features.Open(source);

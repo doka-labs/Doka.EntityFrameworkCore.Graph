@@ -93,6 +93,8 @@ public sealed partial class GraphTemporalAdmissionMaskTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Requires each participation alias to satisfy its own temporal and ordinary conditions.</summary>
     /// <param name="target">The selected native database target.</param>
     /// <param name="unrestrictedAllowed">Whether the target's unrestricted Host projection permits traversal.</param>

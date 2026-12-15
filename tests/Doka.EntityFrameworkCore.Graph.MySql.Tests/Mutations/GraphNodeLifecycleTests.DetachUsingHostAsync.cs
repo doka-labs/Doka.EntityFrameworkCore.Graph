@@ -22,8 +22,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()
@@ -45,9 +46,6 @@ public sealed partial class GraphNodeLifecycleTests
             .DetachUsingHostAsync(
                 async signalCancellationToken =>
                 {
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     observedRemovedEdges = await host
                         .Set<NativeEdge>()
                         .CountAsync(signalCancellationToken);
@@ -69,9 +67,7 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(1, observedRemovedEdges);
         Assert.Equal(3, nodes);
         Assert.Equal(3, edges);
-        Assert.Equal(
-            GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(expected)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(expected)!.Disposition);
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }

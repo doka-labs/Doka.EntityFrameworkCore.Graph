@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>
 /// Reads stable bounded original pages, charges candidates, then evaluates native admission in batches.
 /// </summary>
-internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>, IDisposable
+internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey> :
+    IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>, IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>, IDisposable
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -111,11 +111,7 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
 
             var candidates = _prefetched
                 ?? await MySqlGraphRows<MySqlGraphCandidate>
-                    .ReadAsync(
-                        candidatesQuery,
-                        _session.Execution,
-                        capacity,
-                        cancellationToken)
+                    .ReadAsync(candidatesQuery, _session.Execution, capacity, cancellationToken)
                     .ConfigureAwait(false);
 
             _prefetched = null;
@@ -161,7 +157,16 @@ internal sealed partial class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey
             {
                 AppendAdmittedRows(batch, admitted);
 
-                AdvancePosition(candidates);
+                // WHY: Take exhausted this source in the same read view. Only a full candidate page
+                // needs a continuation, regardless of how many of those candidates were admitted.
+                if (candidates.Count < candidates.Capacity)
+                {
+                    AdvanceSource();
+                }
+                else
+                {
+                    AdvancePosition(candidates);
+                }
 
                 if (_roles is not null)
                 {

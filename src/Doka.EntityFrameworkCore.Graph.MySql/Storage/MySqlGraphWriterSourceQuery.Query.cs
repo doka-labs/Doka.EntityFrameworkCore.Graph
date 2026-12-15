@@ -118,15 +118,15 @@ internal static partial class MySqlGraphWriterSourceQuery
             bool includePosition,
             IReadOnlyList<GraphWorksetDescriptor.AddressField>? carriers = null,
             IReadOnlyList<IProperty>? nativeProperties = null,
-            bool indexed = true
+            bool indexed = true,
+            int? carrierLimit = null
         )
         {
             _scopePrefix ??= _owner?.TryRequireSourceScope(_source);
             var actual = _pointPrefix ?? _scopePrefix;
 
             if ((_address.Length != 0 && _pointPrefix is null && (_scopePrefix is null || !_scopeAddressPrepared))
-                || (actual is null
-                    && _source.GraphKey?.Properties.Count > 0))
+                || (actual is null && _source.GraphKey?.Properties.Count > 0))
             {
                 throw Invariant("The current source has no exact native scoped or addressed acquisition.");
             }
@@ -156,17 +156,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                 AppendScopedAddress(sql, parameters, indexed);
             }
 
-            if (_inputs is { } inputs)
-            {
-                inputs.RequireCurrent(_frame, _definition);
-                var uses = _inputUses ?? throw Invariant("The current input row lost its captured native uses.");
-                sql
-                    .Append(" AND ")
-                    .Append(
-                        indexed
-                            ? MySqlGraphSourceQuery.NativeInputSqlRootPredicate(_table, "p", inputs, uses, parameters)
-                            : MySqlGraphSourceQuery.NativeInputPredicate(_table, "p", inputs, uses, parameters));
-            }
+            AppendNativeInputs(sql, parameters, indexed);
 
             var intrinsic = indexed
                 ? MySqlGraphSourceQuery.IntrinsicPresenceSqlRoot(_table, "p")
@@ -191,6 +181,18 @@ internal static partial class MySqlGraphWriterSourceQuery
                             : AfterSql(_locator, _after, Column, parameters));
             }
 
+            if (carrierLimit is { } maximum)
+            {
+                // WHY: A locking derived table can materialize the whole range before an outer
+                // Take(1). Bound it in the same complete native locator order as the outer cursor.
+                var order = string.Join(", ", _locator.Select(Column));
+                sql
+                    .Append(" ORDER BY ")
+                    .Append(MySqlGraphSourceQuery.SqlRootLiteral(order))
+                    .Append(" LIMIT ")
+                    .Append(maximum.ToString(CultureInfo.InvariantCulture));
+            }
+
             sql.Append(
                 _locking is MySqlGraphWriterLock.Update
                     ? " FOR UPDATE"
@@ -200,7 +202,29 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             string Column(
                 IProperty property
-            ) => _table.Column(property, "p");
+            ) => _table.LocatorColumn(property, "p");
+        }
+
+        /// <summary>Restricts the range to the current input row when the query has one.</summary>
+        private void AppendNativeInputs(
+            StringBuilder sql,
+            List<MySqlGraphParameter> parameters,
+            bool indexed
+        )
+        {
+            if (_inputs is not { } inputs)
+            {
+                return;
+            }
+
+            inputs.RequireCurrent(_frame, _definition);
+            var uses = _inputUses ?? throw Invariant("The current input row lost its captured native uses.");
+            sql
+                .Append(" AND ")
+                .Append(
+                    indexed
+                        ? MySqlGraphSourceQuery.NativeInputSqlRootPredicate(_table, "p", inputs, uses, parameters)
+                        : MySqlGraphSourceQuery.NativeInputPredicate(_table, "p", inputs, uses, parameters));
         }
 
         /// <summary>Renders existing prepared address coordinates without changing native parameter order.</summary>
@@ -230,11 +254,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     var ordinal = parameters.Count.ToString(CultureInfo.InvariantCulture);
                     var name = "guard" + ordinal;
                     parameters.Add(
-                        new MySqlGraphParameter(
-                            name,
-                            property.GetRelationalTypeMapping(),
-                            _values[index],
-                            false));
+                        new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), _values[index], false));
 
                     sql
                         .Append(" = ")
@@ -336,10 +356,40 @@ internal static partial class MySqlGraphWriterSourceQuery
                 return view;
             }
 
+            /// <summary>Proves the current carrier already contains the complete membership predicate.</summary>
+            internal bool CoversMembership()
+            {
+                RequireCurrent();
+
+                // WHY: Only a closed, unfiltered physical range has identical carrier and entity
+                // membership. A page, literal, participation predicate or converter needs the full join.
+                return _page is null
+                    && _root is
+                    {
+                        _owner.Initialization: null, _scopePrefix: not null, _sourceRead: null,
+                        _participation: null, _inputs: null, _features: null, _canonical: null, _hostRange: null,
+                    }
+                    && Source.GraphKey?.Components.All(component => component.Literal is null) is true
+                    && Source.Metadata.FindPrimaryKey() is { } primary
+                    && _root._locator.SequenceEqual(primary.Properties)
+                    && _root._locator.All(IsPlainLocator)
+                    && MySqlGraphIdentityFacts.IsPlainHostSource(Source);
+            }
+
+            private static bool IsPlainLocator(
+                IProperty property
+            ) => !property.IsNullable
+                && (property.ClrType == typeof(string)
+                    || property.ClrType == typeof(int)
+                    || property.ClrType == typeof(long))
+                && property.GetRelationalTypeMapping()
+                    .Converter is null;
+
             /// <summary>Formats the original source's fixed native carriers and captured current predicates.</summary>
             internal string CarrierSql(
                 List<MySqlGraphParameter> parameters,
-                IReadOnlyList<GraphWorksetDescriptor.AddressField>? selected = null
+                IReadOnlyList<GraphWorksetDescriptor.AddressField>? selected = null,
+                int? maximum = null
             )
             {
                 RequireCurrent();
@@ -351,7 +401,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     throw Invariant("A current native carrier requires its actual selected source field.");
                 }
 
-                return _root.Sql(parameters, includePosition: _page is null, carriers: fields);
+                return _root.Sql(parameters, includePosition: _page is null, carriers: fields, carrierLimit: maximum);
             }
 
             /// <summary>Formats only an actual observed target's source fields for a named native copy.</summary>

@@ -118,8 +118,7 @@ internal static partial class GraphRelationalAdjacencyState
                 RequireShape(
                     store,
                     row,
-                    requireCoverage
-                    && participation is GraphAdjacencyGenerationParticipation.Complete);
+                    requireCoverage && participation is GraphAdjacencyGenerationParticipation.Complete);
             }
             catch
             {

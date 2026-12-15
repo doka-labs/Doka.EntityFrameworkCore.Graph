@@ -229,13 +229,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         try
         {
             await foreach (var row in store
-                .ReadRowsAsync(
-                    selected,
-                    null,
-                    null,
-                    output,
-                    cancellationToken,
-                    maximumRows: 2)
+                .ReadRowsAsync(selected, null, null, output, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

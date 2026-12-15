@@ -76,10 +76,7 @@ internal static partial class MySqlGraphVersions
                 ? protection.Originals[0]
                 : null,
             GraphVersionRole.Node when key is GraphSourceKey node => await protection
-                .LifecycleNodeAsync(
-                    node,
-                    before: true,
-                    cancellationToken)
+                .LifecycleNodeAsync(node, before: true, cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Instance => await protection
                 .VersionInstanceAsync(cancellationToken)
@@ -157,8 +154,7 @@ internal static partial class MySqlGraphVersions
                 : null,
             GraphVersionRole.Node => await protection
                 .LifecycleNodeAsync(
-                    logicalKey as GraphSourceKey
-                    ?? throw Invalid("The addressed node key is absent."),
+                    logicalKey as GraphSourceKey ?? throw Invalid("The addressed node key is absent."),
                     before: true,
                     cancellationToken)
                 .ConfigureAwait(false),

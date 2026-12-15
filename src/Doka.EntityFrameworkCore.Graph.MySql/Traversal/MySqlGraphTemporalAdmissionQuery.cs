@@ -58,12 +58,7 @@ internal static class MySqlGraphTemporalAdmissionQuery
             nameof(Enumerable.Max),
             [row.Type],
             grouping,
-            Expression.Lambda(
-                Expression.Condition(
-                    predicate,
-                    Expression.Constant(1),
-                    Expression.Constant(0)),
-                row));
+            Expression.Lambda(Expression.Condition(predicate, Expression.Constant(1), Expression.Constant(0)), row));
     }
 
     private static BinaryExpression Flags(

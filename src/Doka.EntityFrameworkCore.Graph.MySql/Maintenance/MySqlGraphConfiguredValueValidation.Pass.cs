@@ -146,8 +146,7 @@ internal static partial class MySqlGraphConfiguredValueValidation
 
         private static bool IsRuleDataFailure(
             GraphRecurrenceException error
-        ) => error.Reason is
-            GraphRecurrenceFailureReason.InvalidPeriod
+        ) => error.Reason is GraphRecurrenceFailureReason.InvalidPeriod
             or GraphRecurrenceFailureReason.InvalidOccurrenceCount
             or GraphRecurrenceFailureReason.UnsupportedRule
             or GraphRecurrenceFailureReason.InvalidCalendarPattern

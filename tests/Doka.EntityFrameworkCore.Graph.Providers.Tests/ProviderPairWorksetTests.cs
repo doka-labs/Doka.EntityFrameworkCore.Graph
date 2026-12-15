@@ -44,8 +44,7 @@ public sealed partial class ProviderPairWorksetTests
     )
         where TContext : PairContext
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var installed = typeof(TContext) == typeof(PairInstalledContext);
         var probe = new PairProbe(database.Target, installed);
@@ -88,9 +87,7 @@ public sealed partial class ProviderPairWorksetTests
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var transaction = resources.Own(
-            await host.Database.BeginTransactionAsync(
-                ProviderTarget.MutationIsolation,
-                cancellationToken));
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken));
 
         var graph = host
             .Graph<PairGraph>()

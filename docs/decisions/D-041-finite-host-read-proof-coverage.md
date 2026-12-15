@@ -1,7 +1,7 @@
 ---
 id: D-041
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -120,15 +120,17 @@ Runtime locks/B/C/P/writer coverage and private/retained-generation producers re
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Corrected the implementation references to the implemented state; the decision is unchanged.
 
 ### Implementation References
 
-The existing substrate owns these responsibilities; the new coverage implementation remains pending:
+These files implement the finite coverage binding:
 
 - [Graph builder](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelBuilder.cs) and [declarations](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphDefinitionDeclaration.cs).
 - [Shared compiler](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs) and [selected facts](../../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelFactSelection.cs).
 - [Manifest generation](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphManifestCodeGenerator.cs) and [runtime binding](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphCompiledModelBindings.cs).
-- [Model-wide proof index](../../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphHostProofModelIndex.cs).
+- [Model-wide proof index](../../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphHostProofModelIndex.cs)
+  and its [tests](../../tests/Doka.EntityFrameworkCore.Graph.Tests/Proofs/GraphHostProofModelIndexTests.cs).
 
 - [Accepted contract and acceptance groups](D-005-contract-and-acceptance-case-traceability.md).
 

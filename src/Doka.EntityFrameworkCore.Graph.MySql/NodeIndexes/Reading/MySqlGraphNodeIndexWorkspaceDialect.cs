@@ -68,6 +68,8 @@ internal sealed class MySqlGraphNodeIndexWorkspaceDialect : GraphRelationalWorks
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) => context.GetService<IQueryCompilationContextFactory>()
-        is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>() is MySqlGraphPagingCompilationContextFactory
+    {
+        IsQualified: true,
+    };
 }

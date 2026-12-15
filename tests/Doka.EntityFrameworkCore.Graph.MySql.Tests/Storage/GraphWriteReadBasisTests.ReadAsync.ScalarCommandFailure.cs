@@ -28,12 +28,11 @@ public sealed partial class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root =
-            MySqlGraphWriterSourceQuery.BindScope(
-                frame,
-                Source(host),
-                GraphInstanceKey.Of(s_scope),
-                MySqlGraphWriterLock.Share);
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            Source(host),
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
 
         int? first;
 
@@ -46,8 +45,8 @@ public sealed partial class GraphWriteReadBasisTests
         MySqlGraphRows<object?[]>? published = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            published = await root.ReadAsync(execution, 1, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => published = await root.ReadAsync(execution, 1, cancellationToken));
 
         var afterFailure = execution.RetainedRecords;
         published?.Dispose();
@@ -57,8 +56,7 @@ public sealed partial class GraphWriteReadBasisTests
         // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompensateAsync(
-            error
-            ?? new InvalidOperationException("The scalar command unexpectedly succeeded."),
+            error ?? new InvalidOperationException("The scalar command unexpectedly succeeded."),
             cancellationToken);
 
         // WHY: The Act phase deliberately closes frame before Assert.Equal(1, first); and the subsequent
@@ -104,12 +102,11 @@ public sealed partial class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root =
-            MySqlGraphWriterSourceQuery.BindScope(
-                frame,
-                Source(host),
-                GraphInstanceKey.Of(s_scope),
-                MySqlGraphWriterLock.Share);
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            Source(host),
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
 
         MySqlGraphRows<object?[]>? published = null;
         Exception? error;
@@ -146,8 +143,7 @@ public sealed partial class GraphWriteReadBasisTests
         }
 
         await frame.CompensateAsync(
-            error
-            ?? new InvalidOperationException("The interrupted read unexpectedly succeeded."),
+            error ?? new InvalidOperationException("The interrupted read unexpectedly succeeded."),
             cancellationToken);
 
         // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
@@ -177,6 +173,8 @@ public sealed partial class GraphWriteReadBasisTests
         Assert.Empty(facts.CleanupFailures);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ScopedFootprints))]
     public async Task ReadAsync_OneRowScope_PagesRecordNativePlansAndActualLaterRowLockFootprints(
@@ -261,9 +259,8 @@ public sealed partial class GraphWriteReadBasisTests
             // a failure-path owner if the Act phase throws.
             // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
-            page = database.Probe.Commands.Single(command => command.Sql.Contains(
-                    "CurrentNodes",
-                    StringComparison.Ordinal)
+            page = database.Probe.Commands.Single(command
+                => command.Sql.Contains("CurrentNodes", StringComparison.Ordinal)
                 && command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal)
                 && command.Sql.Contains(") AS `wire`", StringComparison.Ordinal)
                 && command.Sql.Contains("LIMIT", StringComparison.Ordinal));

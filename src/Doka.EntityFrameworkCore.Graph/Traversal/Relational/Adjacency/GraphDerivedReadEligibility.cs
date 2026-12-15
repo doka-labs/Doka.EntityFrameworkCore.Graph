@@ -112,9 +112,7 @@ internal static class GraphDerivedReadEligibility
         AddJoinedKey(cells, source.SourceKey, row);
         AddJoinedKey(cells, source.TargetKey, row);
         var query = GraphRelationalSourceQuery
-            .Select<object?[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .Select<object?[]>(root, Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
             .TagWith(GraphRelationalInputProjection.Tag);
 
         DbCommand? command = null;
@@ -128,8 +126,8 @@ internal static class GraphDerivedReadEligibility
             var layout = capture.Require(cells.Count);
             eligible = layout.RepeatableNativeEvaluation && !capture.HasRuntimeInputs;
         }
-        catch (GraphQueryException rejected) when (rejected.Reason is
-            GraphQueryFailureReason.UnsupportedCombination or GraphQueryFailureReason.QualificationUndetermined)
+        catch (GraphQueryException rejected) when (rejected.Reason is GraphQueryFailureReason.UnsupportedCombination
+            or GraphQueryFailureReason.QualificationUndetermined)
         {
             // WHY: An unproved optimization consumes the authoritative source. It does not
             // turn the ordinary supported graph request into a new mapping restriction.

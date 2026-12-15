@@ -82,9 +82,7 @@ internal sealed class GraphNodeIndexRevision<TGraphKey, TNodeKey>
             var property = GraphRelationalProjection.Property(row, value.Key);
             predicate = Expression.AndAlso(
                 predicate,
-                Expression.Equal(
-                    property,
-                    GraphRelationalProjection.Parameter(value.Value, property.Type)));
+                Expression.Equal(property, GraphRelationalProjection.Parameter(value.Value, property.Type)));
         }
 
         var found = await query

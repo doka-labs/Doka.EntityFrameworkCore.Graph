@@ -197,10 +197,7 @@ public sealed partial class GraphNativeTemporaryDomainTests
     {
         Assert.Equal(
             expectedActive,
-            await MySqlTestSessionFacts.ReadTransactionActiveAsync(
-                connection,
-                transaction,
-                cancellationToken));
+            await MySqlTestSessionFacts.ReadTransactionActiveAsync(connection, transaction, cancellationToken));
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;

@@ -38,9 +38,7 @@ public sealed partial class ScimMembershipConsumerTests
                 async callbackCancellationToken =>
                 {
                     var resource = await context.Resources.SingleAsync(
-                        row => row.DirectoryId == DirectoryId
-                            && row.Kind == UserKey.Kind
-                            && row.Id == UserKey.Id,
+                        row => row.DirectoryId == DirectoryId && row.Kind == UserKey.Kind && row.Id == UserKey.Id,
                         callbackCancellationToken);
 
                     context.Resources.Remove(resource);
@@ -51,8 +49,7 @@ public sealed partial class ScimMembershipConsumerTests
         var present = await graph.ContainsNodeAsync(UserKey, cancellationToken);
         var incident = await graph
             .Edges
-            .Where(edge => edge.Source.Kind == UserKey.Kind
-                && edge.Source.Id == UserKey.Id)
+            .Where(edge => edge.Source.Kind == UserKey.Kind && edge.Source.Id == UserKey.Id)
             .LongCountAsync(cancellationToken);
 
         var hostRows = await context.Resources.CountAsync(cancellationToken);

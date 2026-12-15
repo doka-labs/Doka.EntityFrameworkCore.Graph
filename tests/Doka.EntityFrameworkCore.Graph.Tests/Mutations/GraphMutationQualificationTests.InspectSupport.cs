@@ -6,8 +6,8 @@ public sealed partial class GraphMutationQualificationTests
     public void InspectSupport_UnknownReferenceAlias_SupportIsReportedWithoutAffectingPlainLocalKeyInquiry()
     {
         // Arrange
-        using var fixture = new MutationForwardingFixture(model =>
-            GraphReferenceBindingTests.ConfigureText(model, false));
+        using var fixture =
+            new MutationForwardingFixture(model => GraphReferenceBindingTests.ConfigureText(model, false));
 
         var source = fixture
             .Context

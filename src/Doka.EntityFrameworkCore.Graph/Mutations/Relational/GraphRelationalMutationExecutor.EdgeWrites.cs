@@ -219,6 +219,12 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, row, cancellationToken)
             .ConfigureAwait(false);
 
+        if (request.HostChange is { } hostChange)
+        {
+            await WithdrawHostFeaturesAsync(store, request, row, hostChange, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         await DeleteOwnerFeaturesAsync(store, row, GraphSourceKey.Of(reference.Key), cancellationToken)
             .ConfigureAwait(false);
 
@@ -247,5 +253,58 @@ internal abstract partial class GraphRelationalMutationExecutor
             .ConfigureAwait(false);
 
         return new GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphRemoveOutcome.Removed, reference.Key);
+    }
+
+    // WHY: Keep Host-only rollback and readback state out of the ordinary edge removal state machine.
+    private static async Task WithdrawHostFeaturesAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphRelationalMutationRow row,
+        Func<CancellationToken, Task> hostChange,
+        CancellationToken cancellationToken
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        // WHY: The callback can dispatch before Graph deletes its first row. The original feature
+        // population must already be restorable, even if the callback throws or cancels.
+        await store
+            .PrepareDatabaseBeforeImagesAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        await store
+            .PreparePrivateEffectsAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        using var lifecycle = GraphRelationalMutationState.BeginHostLifecycle(store);
+        store.Boundary.BeforePrivateEffect();
+        await hostChange(cancellationToken)
+            .ConfigureAwait(false);
+
+        lifecycle.Complete();
+        cancellationToken.ThrowIfCancellationRequested();
+        using var current = await GraphRelationalMutationRows
+            .FindAsync(
+                store,
+                request.Binding.GraphInstance,
+                GraphSourceKind.Edge,
+                request.KeyCarrier,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (current is null
+            || !ReferenceEquals(current.Source, row.Source))
+        {
+            throw GraphRelationalMutationRows.Invariant("The Host callback withdrew the protected edge.");
+        }
+
+        foreach (var (property, value) in row.Values)
+        {
+            if (!GraphRelationalMutationState.HostLifecycle.SameStoredValue(property, value, current.Value(property)))
+            {
+                throw GraphRelationalMutationRows.Invariant("The Host callback changed the protected edge.");
+            }
+        }
     }
 }

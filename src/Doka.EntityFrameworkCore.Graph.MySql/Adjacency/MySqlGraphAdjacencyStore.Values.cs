@@ -83,8 +83,8 @@ internal static partial class MySqlGraphAdjacencyStore
             return values;
         }
 
-        var decoder = protection.Descriptor.Adjacency!.Originals.Single(original =>
-            original.SourcePaths.Contains(source.Path));
+        var decoder =
+            protection.Descriptor.Adjacency!.Originals.Single(original => original.SourcePaths.Contains(source.Path));
 
         GraphAdjacencyRowEncoding.AddOriginalWitness(
             values,
@@ -107,8 +107,7 @@ internal static partial class MySqlGraphAdjacencyStore
         var values = Scope(protection, table, generation);
 
         var decoder = reference is null
-            ? protection.Descriptor.Adjacency!.Originals.Single(original =>
-                original.SourcePaths.Contains(source.Path))
+            ? protection.Descriptor.Adjacency!.Originals.Single(original => original.SourcePaths.Contains(source.Path))
             : null;
 
         var reader = new NativeRowValues(protection, table, source, root, row);
@@ -154,8 +153,7 @@ internal static partial class MySqlGraphAdjacencyStore
     }
 
     /// <summary>Retains native protected-row access and decoder selection outside shared composition.</summary>
-    private readonly struct NativeRowValues
-        : IGraphAdjacencyEndpointValues
+    private readonly struct NativeRowValues : IGraphAdjacencyEndpointValues
     {
         private readonly MySqlGraphWriteProtection? _protection;
         private readonly MySqlGraphMutationTable? _table;
@@ -203,8 +201,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
         /// <inheritdoc />
         public object?[] CanonicalValues() => _root.Components(
-            _source.Key
-            ?? throw Invariant("A named original lost its complete canonical identity."),
+            _source.Key ?? throw Invariant("A named original lost its complete canonical identity."),
             _row);
 
         /// <inheritdoc />

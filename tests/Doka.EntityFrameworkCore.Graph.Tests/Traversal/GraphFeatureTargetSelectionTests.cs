@@ -92,10 +92,8 @@ public sealed class GraphFeatureTargetSelectionTests
             Expression.Constant(currentIsSource));
 
         return Expression
-            .Lambda<Func<
-                GraphObservedRelationLayoutTests.LookupEdge,
-                GraphObservedRelationLayoutTests.LookupNode,
-                bool>>(
+            .Lambda<
+                Func<GraphObservedRelationLayoutTests.LookupEdge, GraphObservedRelationLayoutTests.LookupNode, bool>>(
                 new ClrProperties().Visit(selected),
                 edge,
                 node)
@@ -122,9 +120,7 @@ public sealed class GraphFeatureTargetSelectionTests
         nodes.CreationProperties);
 
     /// <summary>Creates distinct canonical and alternate endpoint tuples for one isolated test case.</summary>
-    private static (
-        GraphObservedRelationLayoutTests.LookupNode From,
-        GraphObservedRelationLayoutTests.LookupNode To,
+    private static ( GraphObservedRelationLayoutTests.LookupNode From, GraphObservedRelationLayoutTests.LookupNode To,
         GraphObservedRelationLayoutTests.LookupEdge Edge) Rows()
     {
         var from = new GraphObservedRelationLayoutTests.LookupNode

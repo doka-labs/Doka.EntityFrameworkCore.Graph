@@ -2,6 +2,16 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed partial class GraphCompiledModelTests
 {
+    private static readonly Type[] s_sixCompiledAccessTypes =
+    [
+        typeof(FamilyGraph),
+        typeof(ScimGraph),
+        typeof(RouteGraph),
+        typeof(MixedGraph),
+        typeof(ShadowGraph),
+        typeof(FixedGraph),
+    ];
+
     [Theory]
     [InlineData(GraphKind.Directed)]
     [InlineData(GraphKind.Undirected)]
@@ -44,9 +54,8 @@ public sealed partial class GraphCompiledModelTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var model = (IModel)modelType
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var model =
+            (IModel)modelType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = fixture.Create(model: model);
         var accessType = kind switch
@@ -67,8 +76,7 @@ public sealed partial class GraphCompiledModelTests
         var key = OfflineModelFixture
             .Source<OwnerWindow>(descriptor)
             .Roles
-            .Single(role =>
-                role.Kind == GraphRoleKind.WindowEdgeOwner)
+            .Single(role => role.Kind == GraphRoleKind.WindowEdgeOwner)
             .KeyBinding!;
 
         var direction = kind == GraphKind.Undirected
@@ -138,9 +146,8 @@ public sealed partial class GraphCompiledModelTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var model = (IModel)generatedModel
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var model =
+            (IModel)generatedModel.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = fixture.Create(model: model);
         var key = new ScopeKey(Guid.NewGuid(), Guid.NewGuid());
@@ -223,16 +230,7 @@ public sealed partial class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var assembly = result.Load();
-        var generatedModel = assembly
-            .GetTypes()
-            .Single(type => typeof(IModel).IsAssignableFrom(type)
-                && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
-
-        var model = (IModel)generatedModel
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
-
+        var model = ReadGeneratedModel(result.Load());
         await using var compiled = fixture.Create(model: model);
 
         // WHY: Creating each typed reference is the act under test; the assertion only counts them.
@@ -265,28 +263,30 @@ public sealed partial class GraphCompiledModelTests
                 .Reference,
         ];
 
-        var accessTypes = new[]
-        {
-            typeof(FamilyGraph),
-            typeof(ScimGraph),
-            typeof(RouteGraph),
-            typeof(MixedGraph),
-            typeof(ShadowGraph),
-            typeof(FixedGraph),
-        };
-
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Equal(6, references.Length);
         Assert.Same(model, compiled.Model);
         Assert.Contains(generated, file => file.Code.Contains("Doka:Graph:Manifest", StringComparison.Ordinal));
         Assert.All(
-            accessTypes,
+            s_sixCompiledAccessTypes,
             type => Assert.Equal(
                 GraphModelParityTests.Facts(GraphModelMapping.Get(ordinary.Model, type)),
                 GraphModelParityTests.Facts(GraphModelMapping.Get(compiled.Model, type))));
 
-        var scim = GraphModelMapping.Get(compiled.Model, typeof(ScimGraph));
+        AssertCompiledScimInstance(compiled.Model);
+        Assert.IsType<MembershipIdConverter>(
+            compiled.Model.FindEntityType(typeof(MembershipRow))!.FindProperty("Id")!.GetTypeMapping()
+                .Converter);
+
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void AssertCompiledScimInstance(
+        IModel compiledModel
+    )
+    {
+        var scim = GraphModelMapping.Get(compiledModel, typeof(ScimGraph));
         var instance = OfflineModelFixture.Source<SourceScope>(scim);
         var predicate = (Expression<Func<SourceScope, bool>>)instance.Roles
             .Single(role => role.Kind == GraphRoleKind.SourceFilter)
@@ -302,14 +302,6 @@ public sealed partial class GraphCompiledModelTests
 
         Assert.NotNull(instance.GraphKey!.Compose);
         Assert.NotNull(instance.GraphKey.Split);
-        Assert.IsType<MembershipIdConverter>(
-            compiled.Model
-                .FindEntityType(typeof(MembershipRow))!
-                .FindProperty("Id")!
-                .GetTypeMapping()
-                .Converter);
-
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     [Fact]

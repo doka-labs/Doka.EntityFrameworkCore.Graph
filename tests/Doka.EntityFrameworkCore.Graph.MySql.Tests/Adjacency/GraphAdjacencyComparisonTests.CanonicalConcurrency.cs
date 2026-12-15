@@ -25,6 +25,8 @@ public sealed partial class GraphAdjacencyComparisonTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Requires a real native wait between reverse public writers and proves the committed identity.</summary>
     [Theory]
     [MemberData(nameof(CanonicalWriterSchedules))]
@@ -207,10 +209,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(
-                    ServiceDescriptor.Singleton<
-                        IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
+            configureServices: static services => services.Replace(
+                ServiceDescriptor.Singleton<IModelCacheKeyFactory, WriterReadBasisModelCacheKeyFactory>()));
 
         var context = new WriterReadBasisContext(options.Options, WriterReadFilterProfile.Flat)
         {

@@ -46,8 +46,12 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         var unit = new Unit<TResult>(this, binding.HostBinding, binding, execution, work, allowChildren);
         var factory = new ScopeFactory(_factory, binding.GraphInstance);
 
-        return GraphRelationalMutationBoundaryRunner.RunAsync<Unit<TResult>, GraphRelationalMutationStore,
-            GraphRelationalMutationStoreWitness, TResult>(unit, boundary, factory, cancellationToken);
+        return GraphRelationalMutationBoundaryRunner
+            .RunAsync<Unit<TResult>, GraphRelationalMutationStore, GraphRelationalMutationStoreWitness, TResult>(
+                unit,
+                boundary,
+                factory,
+                cancellationToken);
     }
 
     private static async Task<TResult> ChildAsync<TGraphKey, TResult>(
@@ -106,8 +110,9 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
     }
 
     internal void Changed() => (_active
-        ?? throw GraphRelationalMutationRows.Invariant(
-            "A direct graph change has no owning mutation frame.")).Changed = true;
+            ?? throw GraphRelationalMutationRows.Invariant("A direct graph change has no owning mutation frame."))
+        .Changed =
+        true;
 
     private sealed class Frame
     {
@@ -138,8 +143,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         internal GraphEffectLifetime? EffectLifetime { get; set; }
     }
 
-    private sealed class ScopeFactory
-        : IGraphRelationalMutationScopeFactory<GraphRelationalMutationStore>
+    private sealed class ScopeFactory : IGraphRelationalMutationScopeFactory<GraphRelationalMutationStore>
     {
         private readonly GraphRelationalMutationStoreFactory _factory;
         private readonly GraphInstanceKey _graphKey;
@@ -161,8 +165,8 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         ) => _factory.OpenAsync(binding, _graphKey, execution, boundary, cancellationToken);
     }
 
-    private sealed class Unit<TResult>
-        : IGraphRelationalMutationUnit<GraphRelationalMutationStore, GraphRelationalMutationStoreWitness, TResult>
+    private sealed class Unit<TResult> : IGraphRelationalMutationUnit<GraphRelationalMutationStore,
+        GraphRelationalMutationStoreWitness, TResult>
     {
         private readonly bool _allowChildren;
         private readonly GraphRelationalMutationExecutor _executor;

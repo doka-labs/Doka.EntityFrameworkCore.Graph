@@ -42,8 +42,8 @@ internal static partial class MySqlGraphPrivateProofStorage
             _reader = new MySqlGraphNativeMetadataReader(frame);
             _properties = range.Table.Properties;
             _columns = new Dictionary<string, IProperty>(StringComparer.Ordinal);
-            _expectedChecks = definition.Descriptor.StorageChecks.SingleOrDefault(check =>
-                        check.EntityName == binding.Source.Metadata.Name)
+            _expectedChecks = definition.Descriptor.StorageChecks
+                    .SingleOrDefault(check => check.EntityName == binding.Source.Metadata.Name)
                     ?.Sql
                 ?? throw Unqualified("The private table has no retained authoritative expected CHECK inventory.");
 
@@ -188,7 +188,7 @@ internal static partial class MySqlGraphPrivateProofStorage
         private async Task ReadAsync(
             string sql,
             int fields,
-            Action<MySqlDataReader> consume,
+            [InstantHandle(RequireAwait = true)] Action<MySqlDataReader> consume,
             CancellationToken cancellationToken
         )
         {

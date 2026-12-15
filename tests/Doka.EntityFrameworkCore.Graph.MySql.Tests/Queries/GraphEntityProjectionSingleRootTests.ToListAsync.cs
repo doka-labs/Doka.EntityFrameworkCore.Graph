@@ -31,10 +31,8 @@ public sealed partial class GraphEntityProjectionSingleRootTests
         List<ProjectedHost>? entities = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-        {
-            entities = await query.ToListAsync(cancellationToken);
-        });
+        var failure =
+            await Record.ExceptionAsync(async () => { entities = await query.ToListAsync(cancellationToken); });
 
         // Assert
         if (database.Target.IsMariaDb)

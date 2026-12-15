@@ -23,7 +23,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
         bool structural,
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>>? sources,
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>>? targets,
-        bool self,
+        GraphSelfPairs selfPairs,
         DateTime? asOfUtc = null
     )
     {
@@ -32,7 +32,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
         ExplicitStructural = structural;
         SourcePredicate = sources;
         TargetPredicate = targets;
-        IncludeSelf = self;
+        SelfPairs = selfPairs;
         AsOfUtc = asOfUtc;
     }
 
@@ -40,7 +40,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
     internal GraphQueryOptions? Options { get; }
     internal bool ExplicitStructural { get; }
     internal DateTime? AsOfUtc { get; }
-    internal bool IncludeSelf { get; }
+    internal GraphSelfPairs SelfPairs { get; }
     internal Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>>? SourcePredicate { get; }
     internal Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>>? TargetPredicate { get; }
 
@@ -60,7 +60,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
             ExplicitStructural,
             SourcePredicate,
             TargetPredicate,
-            IncludeSelf,
+            SelfPairs,
             AsOfUtc);
     }
 
@@ -72,7 +72,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
         true,
         SourcePredicate,
         TargetPredicate,
-        IncludeSelf);
+        SelfPairs);
 
     /// <summary>Selects the same explicit availability instant for both exact relation captures.</summary>
     /// <param name="instant">The input instant interpreted once without reducing its precision.</param>
@@ -90,7 +90,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
             false,
             SourcePredicate,
             TargetPredicate,
-            IncludeSelf,
+            SelfPairs,
             utc);
     }
 
@@ -116,7 +116,7 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
             ExplicitStructural,
             Combine(SourcePredicate, predicate),
             TargetPredicate,
-            IncludeSelf,
+            SelfPairs,
             AsOfUtc);
     }
 
@@ -135,20 +135,32 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
             ExplicitStructural,
             SourcePredicate,
             Combine(TargetPredicate, predicate),
-            IncludeSelf,
+            SelfPairs,
             AsOfUtc);
     }
 
     /// <summary>Includes source-equals-target pairs in the selected relation.</summary>
     /// <returns>A new immutable request.</returns>
-    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> IncludingSelfPairs() => new(
-        this,
-        Options,
-        ExplicitStructural,
-        SourcePredicate,
-        TargetPredicate,
-        true,
-        AsOfUtc);
+    /// <exception cref="InvalidOperationException">
+    /// The request already includes only cyclic self pairs through <see cref="IncludingCyclicSelfPairs" />.
+    /// </exception>
+    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> IncludingSelfPairs() => Include(GraphSelfPairs.All);
+
+    /// <summary>
+    /// Includes a source-equals-target pair in the initial and final relation only when a path of at least one edge
+    /// returns to the node.
+    /// </summary>
+    /// <returns>A new immutable request.</returns>
+    /// <remarks>
+    /// A self pair appears as added when a mutation group closes such a path, through a self edge or a cycle, and as
+    /// removed when the group opens the last one. A selected node without such a path before and after the group
+    /// yields no self pair. All other pairs are unchanged.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">
+    /// The request already includes every self pair through <see cref="IncludingSelfPairs" />.
+    /// </exception>
+    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> IncludingCyclicSelfPairs()
+        => Include(GraphSelfPairs.Cyclic);
 
     internal void RequireBinding(
         GraphMutationBinding<TGraphKey> binding
@@ -163,6 +175,27 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
         {
             throw new ArgumentException("The delta request must retain its complete graph domain and rental.");
         }
+    }
+
+    private GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> Include(
+        GraphSelfPairs selfPairs
+    )
+    {
+        if (SelfPairs is not GraphSelfPairs.Excluded
+            && SelfPairs != selfPairs)
+        {
+            throw new InvalidOperationException(
+                "A reachability delta includes either every self pair or only cyclic self pairs, not both.");
+        }
+
+        return new GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>(
+            this,
+            Options,
+            ExplicitStructural,
+            SourcePredicate,
+            TargetPredicate,
+            selfPairs,
+            AsOfUtc);
     }
 
     private static Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> Combine(

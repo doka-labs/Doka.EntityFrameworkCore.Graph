@@ -1,8 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Checks final actual selected topology independently of replaced batching service descriptors.</summary>
-internal sealed class GraphHostProofSaveAdmissionInterceptor :
-    SaveChangesInterceptor
+internal sealed class GraphHostProofSaveAdmissionInterceptor : SaveChangesInterceptor
 {
     internal static readonly GraphHostProofSaveAdmissionInterceptor Instance = new();
 

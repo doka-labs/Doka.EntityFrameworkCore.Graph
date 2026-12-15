@@ -262,8 +262,7 @@ public sealed partial class GraphAdjacencySchemaTests
             cancellationToken);
 
         await frame.CompensateAsync(
-            failure
-            ?? new InvalidOperationException("A coherent wrong endpoint pair was accepted."),
+            failure ?? new InvalidOperationException("A coherent wrong endpoint pair was accepted."),
             CancellationToken.None);
 
         // Assert

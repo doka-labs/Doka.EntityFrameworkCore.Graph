@@ -74,6 +74,38 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             : CaptureNode(row);
     }
 
+    /// <summary>Reads a bounded ordinal interval without eagerly decoding unvisited tree nodes.</summary>
+    internal async Task ReadWindowAsync(
+        Guid generation,
+        long start,
+        long end,
+        Dictionary<string, object>?[] destination,
+        CancellationToken cancellationToken
+    )
+    {
+        Validate(cancellationToken);
+        var query = QueryNodes(generation)
+            .Where(row => EF.Property<long>(row, "Ordinal") >= start && EF.Property<long>(row, "Ordinal") <= end);
+
+        var rows = GraphNodeIndexReadOperation.ReadInSessionAsync(
+            _session,
+            _session.Execution,
+            _ => query.AsAsyncEnumerable(),
+            static row => row,
+            cancellationToken);
+
+        // WHY: The native cursor and each demand share the operation token without linking.
+        // ReSharper disable once RedundantWithCancellation
+        await foreach (var row in rows
+            .WithCancellation(cancellationToken)
+            .ConfigureAwait(false))
+        {
+            destination[checked((int)((long)row["Ordinal"] - start))] = row;
+        }
+
+        Validate(cancellationToken);
+    }
+
     // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
     // that type.
     // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types

@@ -80,12 +80,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             var afterSlot = _sql.GenerateParameterName("dg_input_after");
             var takeSlot = _sql.GenerateParameterName("dg_input_take");
             command = _lease.CreateCommand(
-                _workspace.ReadInputPageSql(
-                    _table,
-                    _names,
-                    _ordinal,
-                    afterSlot,
-                    takeSlot),
+                _workspace.ReadInputPageSql(_table, _names, _ordinal, afterSlot, takeSlot),
                 cancellationToken);
 
             command.Parameters.Add(_integer.CreateParameter(command, afterSlot, after, false));

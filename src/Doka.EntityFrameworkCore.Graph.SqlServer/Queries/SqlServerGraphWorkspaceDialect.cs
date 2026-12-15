@@ -60,8 +60,8 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
                 "int" or "real" => 4,
                 "bigint" or "float" => 8,
                 "uniqueidentifier" => 16,
-                "varchar" or "char" or "binary" or "varbinary" when coordinate.MaxLength is > 0 =>
-                    (long)coordinate.MaxLength,
+                "varchar" or "char" or "binary" or "varbinary" when coordinate.MaxLength is > 0 => (long)coordinate
+                    .MaxLength,
                 "nvarchar" or "nchar" when coordinate.MaxLength is > 0 => (long)coordinate.MaxLength * 2,
                 _ => 0L,
             };
@@ -100,9 +100,8 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
     ) => value.Collation switch
     {
         null => string.Empty,
-        { Length: > 0 } collation when collation.All(static character =>
-                character is '_' || char.IsAsciiLetterOrDigit(character)) =>
-            $$""" COLLATE {{collation}}""",
+        { Length: > 0 } collation when collation.All(static character
+                => character is '_' || char.IsAsciiLetterOrDigit(character)) => $$""" COLLATE {{collation}}""",
         _ => throw new GraphQueryException(
             GraphQueryFailureReason.UnsupportedCombination,
             "A SQL Server workspace collation must be a native collation name."),
@@ -119,6 +118,8 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) => context.GetService<IQueryCompilationContextFactory>()
-        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>() is GraphRelationalPagingCompilationContextFactory
+    {
+        IsQualified: true,
+    };
 }

@@ -165,15 +165,14 @@ internal static class GraphBenchmarkModel
                             duration => duration.Read(row => TimeSpan.FromTicks(row.DurationTicks)))
                         .Durations(
                             ProfileDuration,
-                            duration => duration.Segments<BenchmarkDurationSection>(section =>
-                                section
-                                    .HasGraphKey(row => row.GraphId)
-                                    .HasEdgeKey(row => row.EdgeId)
-                                    .HasWindow(row => row.Start, row => row.End)
-                                    .HasKind(row => row.Kind)
-                                    .HasBaseDuration(row => row.BaseDuration)
-                                    .HasLinearOrigin(row => row.Origin)
-                                    .HasLinearRate(row => row.Change, row => row.Elapsed)));
+                            duration => duration.Segments<BenchmarkDurationSection>(section => section
+                                .HasGraphKey(row => row.GraphId)
+                                .HasEdgeKey(row => row.EdgeId)
+                                .HasWindow(row => row.Start, row => row.End)
+                                .HasKind(row => row.Kind)
+                                .HasBaseDuration(row => row.BaseDuration)
+                                .HasLinearOrigin(row => row.Origin)
+                                .HasLinearRate(row => row.Change, row => row.Elapsed)));
                 }
             });
 
@@ -198,8 +197,7 @@ internal static class GraphBenchmarkModel
                 host,
                 "BenchmarkNodes",
                 [("Id", (long)index), ("GraphId", 7L)],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         for (var index = 1; index < nodes; index++)
@@ -208,8 +206,7 @@ internal static class GraphBenchmarkModel
                 host,
                 "BenchmarkEdges",
                 [("Id", (long)index), ("GraphId", 7L), ("Source", (long)index), ("Target", index + 1L)],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         if (host.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL")

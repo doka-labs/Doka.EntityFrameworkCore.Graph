@@ -48,9 +48,7 @@ public sealed partial class GraphJourneyRangeTests
     private static GraphJourneyReadSourceFixture<string> Direct(
         TimeSpan duration,
         IGraphJourneyAvailabilitySource? availability = null
-    ) => new(
-        [Node("S"), Node("T")],
-        [new JourneyTestEdge<string>(11, "S", "T", duration, Availability: availability)]);
+    ) => new([Node("S"), Node("T")], [new JourneyTestEdge<string>(11, "S", "T", duration, Availability: availability)]);
 
     private static JourneyTestEdge<string> Edge(
         int key,

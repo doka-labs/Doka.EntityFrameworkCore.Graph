@@ -139,8 +139,7 @@ public sealed class GraphAdjacencyLookupIndexTests
         edge
             .Property(row => row.Id)
             .HasMaxLength(originalLength)
-            .HasColumnType(
-                $$"""varchar({{originalLength.ToString(CultureInfo.InvariantCulture)}})""")
+            .HasColumnType($$"""varchar({{originalLength.ToString(CultureInfo.InvariantCulture)}})""")
             .UseCollation("utf8mb4_unicode_ci");
 
         edge

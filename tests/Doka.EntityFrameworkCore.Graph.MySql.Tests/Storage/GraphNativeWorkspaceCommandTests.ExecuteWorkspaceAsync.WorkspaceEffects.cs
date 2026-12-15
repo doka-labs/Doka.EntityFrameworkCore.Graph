@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeWorkspaceCommandTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps original affected counts and genuine ownership through Host faults and cancellation.</summary>
     [Theory]
     [MemberData(nameof(Schedules))]
@@ -48,8 +50,9 @@ public sealed partial class GraphNativeWorkspaceCommandTests
             cancellationToken);
 
         await ProtectAsync(frame, cancellationToken);
-        var mapping = context.Model.FindEntityType(typeof(NativeGraphInstance))!
-            .FindProperty(nameof(NativeGraphInstance.Id))!.GetRelationalTypeMapping();
+        var mapping =
+            context.Model.FindEntityType(typeof(NativeGraphInstance))!.FindProperty(nameof(NativeGraphInstance.Id))!
+                .GetRelationalTypeMapping();
 
         var input = MySqlGraphCommand.NativeParameter("value", mapping, 17L, false);
         List<int> completions = [];
@@ -93,8 +96,8 @@ public sealed partial class GraphNativeWorkspaceCommandTests
 
         if (owned)
         {
-            cleanup = await Record.ExceptionAsync(async () =>
-                dropCount = await MySqlGraphCommand.ExecuteCleanupAsync(
+            cleanup = await Record.ExceptionAsync(async ()
+                => dropCount = await MySqlGraphCommand.ExecuteCleanupAsync(
                     frame.Lease,
                     DropSql(name),
                     null,
@@ -104,8 +107,12 @@ public sealed partial class GraphNativeWorkspaceCommandTests
             {
                 rowsAfterRejectedDrop = await CountAsync(context, name, cancellationToken);
                 fault.Armed = false;
-                rescue = await Record.ExceptionAsync(async () =>
-                    await MySqlGraphCommand.ExecuteCleanupAsync(frame.Lease, DropSql(name), null, cleanupClock.Token));
+                rescue = await Record.ExceptionAsync(async ()
+                    => await MySqlGraphCommand.ExecuteCleanupAsync(
+                        frame.Lease,
+                        DropSql(name),
+                        null,
+                        cleanupClock.Token));
             }
         }
 

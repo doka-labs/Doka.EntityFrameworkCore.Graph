@@ -107,8 +107,8 @@ internal static partial class GraphIndexOwnership
                     .ToArray(),
                 Entity
                     .GetCheckConstraints()
-                    .Select(check =>
-                        new object?[] { check.ModelName, check.Name, check.Sql, check.GetConfigurationSource() })
+                    .Select(check
+                        => new object?[] { check.ModelName, check.Name, check.Sql, check.GetConfigurationSource() })
                     .ToArray(),
             };
 
@@ -121,18 +121,8 @@ internal static partial class GraphIndexOwnership
             object? value
         ) => value switch
         {
-            null
-                or string
-                or bool
-                or byte
-                or sbyte
-                or short
-                or ushort
-                or int
-                or uint
-                or long
-                or ulong
-                or decimal => value,
+            null or string or bool or byte or sbyte or short or ushort or int or uint or long or ulong or decimal =>
+                value,
             Enum enumeration => enumeration.ToString("D"),
             Type type => GraphCompiledModelBindings.TypeToken(type),
             Array array => array

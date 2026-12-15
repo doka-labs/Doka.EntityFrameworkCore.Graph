@@ -35,9 +35,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 var domain = _plan.Domains[index];
                 var binding = Bind(domain.Binding.Definition);
 
-                var input = MySqlGraphHostProofStore.ComposeDomain(
-                    domain.Binding.InputKey,
-                    domain.Components);
+                var input = MySqlGraphHostProofStore.ComposeDomain(domain.Binding.InputKey, domain.Components);
 
                 var addresses = Addresses(domain);
 
@@ -69,26 +67,34 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 }
             }
 
-            var footprints = CaptureEffectFootprints();
+            // WHY: Only proof inputs can require early subtype evidence. Defer point-effect objects
+            // when the entire save may be verified by one bounded plan after envelope acquisition.
+            var deferPoints = _plan.Domains.Count == 0
+                && _plan.Entries.Count != 0
+                && scope.Execution.RemainingRetainedRecords is null
+                && MySqlGraphMutationGroup.Find(scope.Binding)
+                    ?.CaptureDirect is true;
 
-            // WHY: ExecuteAsync walks _plan.Entries in stored order, completing each native operation before
-            // advancing.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _plan.Entries.Count; index++)
+            if (!deferPoints)
             {
-                var entry = _plan.Entries[index];
-                var effect = new Effect(
-                    entry,
-                    scope,
-                    footprints.GetValueOrDefault(entry) ?? []);
+                var footprints = CaptureEffectFootprints();
 
-                _effects.Add(effect);
-                _effectByEntry.Add(entry, effect);
-                if (effect.RequiresEarlyBefore)
+                // WHY: ExecuteAsync walks _plan.Entries in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < _plan.Entries.Count; index++)
                 {
-                    await effect
-                        .ObserveBeforeAsync(cancellationToken)
-                        .ConfigureAwait(false);
+                    var entry = _plan.Entries[index];
+                    var effect = new Effect(entry, scope, footprints.GetValueOrDefault(entry) ?? []);
+
+                    _effects.Add(effect);
+                    _effectByEntry.Add(entry, effect);
+                    if (effect.RequiresEarlyBefore)
+                    {
+                        await effect
+                            .ObserveBeforeAsync(cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -106,10 +112,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 // gap receipt until after-effect subtype exclusion and unchanged absence both hold.
                 var absence = effect.RequiresEarlyBefore && effect.CanExcludeMissingOwner(input.Binding)
                     ? await MySqlGraphHostDomainProtection
-                        .TryAcquireOwnerAbsenceAsync(
-                            scope,
-                            request,
-                            cancellationToken)
+                        .TryAcquireOwnerAbsenceAsync(scope, request, cancellationToken)
                         .ConfigureAwait(false)
                     : null;
 
@@ -129,11 +132,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             if (protectedGuard is not null)
             {
                 await protectedGuard
-                    .ProtectAsync(
-                        protectedRequests,
-                        _domainResolutions,
-                        _ownerAbsences,
-                        cancellationToken)
+                    .ProtectAsync(protectedRequests, _domainResolutions, _ownerAbsences, cancellationToken)
                     .ConfigureAwait(false);
 
                 for (var index = 0; index < protectedRequests.Count; index++)
@@ -143,20 +142,48 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             }
 
             _adjacency = new MySqlGraphAdjacencyHostSave(scope, _plan, Bind);
-            await _adjacency
+            var batch = await _adjacency
                 .PrepareEnvelopesAsync(protectedGuard, cancellationToken)
                 .ConfigureAwait(false);
 
-            // WHY: Normal Host writes follow the local writer's proof-domain, generation-header,
-            // original order. Only intrinsic missing-owner exclusion requires an earlier before read.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < _effects.Count; index++)
+            if (batch is not null)
             {
-                if (!_effects[index].RequiresEarlyBefore)
+                await batch
+                    .ProtectAsync(_plan, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (batch is null or { HasNodes: true })
+            {
+                if (deferPoints)
                 {
-                    await _effects[index]
-                        .ObserveBeforeAsync(cancellationToken)
-                        .ConfigureAwait(false);
+                    // WHY: Batched edge receipts prove no node values. Preserve the full point
+                    // observations for every other entry before the single Host persistence call.
+                    // The indexable entry list follows the loop rule for collections that are not arrays.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var index = 0; index < _plan.Entries.Count; index++)
+                    {
+                        var entry = _plan.Entries[index];
+
+                        if (batch is null
+                            || !MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+                        {
+                            _effects.Add(new Effect(entry, scope, []));
+                        }
+                    }
+                }
+
+                // WHY: Normal Host writes follow the local writer's proof-domain, generation-header,
+                // original order. Only intrinsic missing-owner exclusion requires an earlier before read.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < _effects.Count; index++)
+                {
+                    if (!_effects[index].RequiresEarlyBefore)
+                    {
+                        await _effects[index]
+                            .ObserveBeforeAsync(cancellationToken)
+                            .ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -210,6 +237,13 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 throw Invariant("The selected Host delegate did not complete its actual admitted persistence step.");
             }
 
+            if (batch is not null)
+            {
+                await _adjacency
+                    .VerifyAdditionsAsync(batch, _attempt, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _effects.Count; index++)
@@ -250,10 +284,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             if (indexes is { HasChanges: true })
             {
                 var indexSession = await MySqlGraphNodeIndexReadSession
-                    .BorrowAsync(
-                        scope,
-                        Binding,
-                        cancellationToken)
+                    .BorrowAsync(scope, Binding, cancellationToken)
                     .ConfigureAwait(false);
 
                 await using var indexSessionDisposal = indexSession.ConfigureAwait(false);

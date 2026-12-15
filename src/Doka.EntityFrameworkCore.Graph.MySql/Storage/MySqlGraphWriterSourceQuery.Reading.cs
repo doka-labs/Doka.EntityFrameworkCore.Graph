@@ -40,11 +40,7 @@ internal static partial class MySqlGraphWriterSourceQuery
                     .ConfigureAwait(false);
 
                 await facts
-                    .EnsureTransactionalAsync(
-                        _frame.Lease,
-                        execution,
-                        _entities,
-                        cancellationToken)
+                    .EnsureTransactionalAsync(_frame.Lease, execution, _entities, cancellationToken)
                     .ConfigureAwait(false);
 
                 await EnsureLocatorAsync(cancellationToken)

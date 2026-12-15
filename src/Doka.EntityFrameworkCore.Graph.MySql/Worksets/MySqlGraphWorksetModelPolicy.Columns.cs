@@ -120,10 +120,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             foreach (var property in entity.GetProperties())
             {
                 var position = Address(
-                    new MySqlGraphNativeColumnFacts.Address(
-                        table.Schema,
-                        table.Name,
-                        property.GetColumnName(table)!));
+                    new MySqlGraphNativeColumnFacts.Address(table.Schema, table.Name, property.GetColumnName(table)!));
 
                 Mappings.Add((position, property, property.IsColumnNullable(table)));
                 List<int> sourcePositions = [];

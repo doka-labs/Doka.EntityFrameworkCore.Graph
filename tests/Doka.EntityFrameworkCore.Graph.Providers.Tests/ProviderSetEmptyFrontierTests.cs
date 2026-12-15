@@ -42,8 +42,7 @@ public sealed class ProviderSetEmptyFrontierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var resources = new GraphTestResources();
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, false));
 
         var probe = resources.Own(await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken));
         var host = resources.Own(await CreateHostAsync(database, installed, null, probe.Connection, cancellationToken));
@@ -69,11 +68,9 @@ public sealed class ProviderSetEmptyFrontierTests
         // candidate role. Without the early end, the chain would also compact, clear and copy and differ by 3.
         Assert.Equal(
             6,
-            end
-                .Since(middle)
+            end.Since(middle)
                 .Starts
-            - middle
-                .Since(start)
+            - middle.Since(start)
                 .Starts);
     }
 
@@ -90,8 +87,7 @@ public sealed class ProviderSetEmptyFrontierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var resources = new GraphTestResources();
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, false));
 
         var cancellation = resources.OwnSynchronous(CancellationTokenSource.CreateLinkedTokenSource(cancellationToken));
 
@@ -104,12 +100,22 @@ public sealed class ProviderSetEmptyFrontierTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => ReachedAsync(host, Chain, null, cancellation.Token));
+        var remainingRoles = await CountRemainingRolesAsync(
+            database.Target,
+            host,
+            transaction,
+            installed,
+            cancellationToken);
+
+        var transactionAfterRelease = host.Database.CurrentTransaction;
+        var reachedAfterCancellation = await ReachedAsync(host, Chain, null, cancellationToken);
 
         // Assert
         Assert.True(interceptor.Canceled);
         Assert.IsAssignableFrom<OperationCanceledException>(failure);
-        await AssertReleasedAsync(database.Target, host, transaction, installed, cancellationToken);
-        Assert.Equal(["beta", "gamma"], await ReachedAsync(host, Chain, null, cancellationToken));
+        Assert.Equal(0L, remainingRoles);
+        Assert.Same(transaction, transactionAfterRelease);
+        Assert.Equal(["beta", "gamma"], reachedAfterCancellation);
     }
 
     /// <summary>
@@ -128,8 +134,7 @@ public sealed class ProviderSetEmptyFrontierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var resources = new GraphTestResources();
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, false));
 
         var host = resources.Own(await CreateHostAsync(database, installed, null, null, cancellationToken));
         var transaction = resources.Own(
@@ -137,10 +142,17 @@ public sealed class ProviderSetEmptyFrontierTests
 
         // Act
         var reached = await ReachedAsync(host, Chain, 2, cancellationToken);
+        var remainingRoles = await CountRemainingRolesAsync(
+            database.Target,
+            host,
+            transaction,
+            installed,
+            cancellationToken);
 
         // Assert
         Assert.Equal(["beta", "gamma"], reached);
-        await AssertReleasedAsync(database.Target, host, transaction, installed, cancellationToken);
+        Assert.Equal(0L, remainingRoles);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
     /// <summary>
@@ -158,8 +170,7 @@ public sealed class ProviderSetEmptyFrontierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var resources = new GraphTestResources();
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, false));
 
         var host = resources.Own(await CreateHostAsync(database, installed, null, null, cancellationToken));
         var transaction = resources.Own(
@@ -167,6 +178,15 @@ public sealed class ProviderSetEmptyFrontierTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => ReachedAsync(host, Cycle, 2, cancellationToken));
+        var remainingRoles = await CountRemainingRolesAsync(
+            database.Target,
+            host,
+            transaction,
+            installed,
+            cancellationToken);
+
+        var transactionAfterRelease = host.Database.CurrentTransaction;
+        var reachedAfterBudgetFailure = await ReachedAsync(host, Cycle, null, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -174,8 +194,9 @@ public sealed class ProviderSetEmptyFrontierTests
             Assert.IsType<GraphBudgetExceededException>(failure)
                 .Budget);
 
-        await AssertReleasedAsync(database.Target, host, transaction, installed, cancellationToken);
-        Assert.Equal(["beta", "gamma"], await ReachedAsync(host, Cycle, null, cancellationToken));
+        Assert.Equal(0L, remainingRoles);
+        Assert.Same(transaction, transactionAfterRelease);
+        Assert.Equal(["beta", "gamma"], reachedAfterBudgetFailure);
     }
 
     private static async Task<PairContext> CreateHostAsync(
@@ -192,8 +213,7 @@ public sealed class ProviderSetEmptyFrontierTests
             {
                 var configured = interceptor is null
                     ? options
-                    : new DbContextOptionsBuilder<PairContext>(options)
-                        .AddInterceptors(interceptor)
+                    : new DbContextOptionsBuilder<PairContext>(options).AddInterceptors(interceptor)
                         .Options;
 
                 return installed
@@ -276,7 +296,7 @@ public sealed class ProviderSetEmptyFrontierTests
         To = to,
     };
 
-    private static async Task AssertReleasedAsync(
+    private static async Task<long> CountRemainingRolesAsync(
         ProviderTarget target,
         PairContext host,
         IDbContextTransaction transaction,
@@ -286,7 +306,7 @@ public sealed class ProviderSetEmptyFrontierTests
     {
         var connection = host.Database.GetDbConnection();
         var native = transaction.GetDbTransaction();
-        var remaining = installed
+        return installed
             ? await CountAsync(
                 connection,
                 native,
@@ -295,9 +315,6 @@ public sealed class ProviderSetEmptyFrontierTests
                     s_installedRoles.Select(table => $$"""(SELECT COUNT(*) FROM {{Quote(target, table)}})""")),
                 cancellationToken)
             : await CountAsync(connection, native, TemporaryRolesSql(target), cancellationToken);
-
-        Assert.Equal(0L, remaining);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
     private static async Task<long> CountAsync(

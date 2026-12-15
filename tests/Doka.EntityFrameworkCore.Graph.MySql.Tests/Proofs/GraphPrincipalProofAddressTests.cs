@@ -55,21 +55,19 @@ public sealed class GraphPrincipalProofAddressTests
             .RemoveAsync(cancellationToken);
 
         var afterRemoval = await Record.ExceptionAsync(() => edge.ReadVersionAsync(cancellationToken));
+        var remainingEdges = await context
+            .Set<ReferenceEdge>()
+            .CountAsync(cancellationToken);
+
+        var remainingNodes = await context
+            .Set<ReferenceNode>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.IsType<GraphReferenceException>(afterRemoval);
-        Assert.Equal(
-            0,
-            await context
-                .Set<ReferenceEdge>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            2,
-            await context
-                .Set<ReferenceNode>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, remainingEdges);
+        Assert.Equal(2, remainingNodes);
     }
 
     /// <summary>Before the private proofs are initialized, reading the edge version is rejected.</summary>
@@ -95,17 +93,17 @@ public sealed class GraphPrincipalProofAddressTests
             .Edge(101L)
             .ReadVersionAsync(cancellationToken));
 
+        var remainingEdges = await context
+            .Set<ReferenceEdge>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(
             "Initialize the complete existing private proof state before ordinary writes.",
             Assert.IsType<GraphMutationRejectedException>(failure)
                 .Message);
 
-        Assert.Equal(
-            1,
-            await context
-                .Set<ReferenceEdge>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(1, remainingEdges);
     }
 
     /// <summary>
@@ -146,15 +144,14 @@ public sealed class GraphPrincipalProofAddressTests
             .RemoveAsync(cancellationToken);
 
         var afterRemoval = await Record.ExceptionAsync(() => edge.ReadVersionAsync(cancellationToken));
+        var remainingEdges = await context
+            .Set<ReferenceEdge>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.IsType<GraphReferenceException>(afterRemoval);
-        Assert.Equal(
-            0,
-            await context
-                .Set<ReferenceEdge>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, remainingEdges);
     }
 
     /// <summary>

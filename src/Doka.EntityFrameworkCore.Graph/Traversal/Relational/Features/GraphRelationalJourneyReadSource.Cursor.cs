@@ -46,17 +46,40 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
             var roles = _owner.Roles(page.Source);
             using var projection = new ProjectionReservation(_execution, structural.Count * 3L);
-            var availability = await _owner
-                .Availability
-                .PrepareAsync(page, roles, cancellationToken)
-                .ConfigureAwait(false);
+            GraphRelationalAvailabilityPreparation<TNodeKey>.AvailabilityPage availability;
+            GraphJourneyNodeFacts<TNodeKey>[] targets;
+            IGraphDurationContributionSource?[]? durations;
 
-            _owner.Own(availability);
-            var targets = await TargetsAsync(page, structural, cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: Revisit the structural cursor for admission and work accounting. Only immutable facts from
+            // the same ordered originals in this read session can serve another arrival at the same node.
+            if (structural.Count > 0
+                && _owner._profiles?.TryGetValue(_current, out var cached) is true
+                && cached.Matches(page, structural, _direction, _owner.NodeComparer))
+            {
+                availability = cached.Availability;
+                targets = cached.Targets;
+                durations = cached.Durations;
+            }
+            else
+            {
+                availability = await _owner
+                    .Availability
+                    .PrepareAsync(page, roles, cancellationToken)
+                    .ConfigureAwait(false);
 
-            var durations = await DurationsAsync(page, cancellationToken)
-                .ConfigureAwait(false);
+                _owner.Own(availability);
+                targets = await TargetsAsync(page, structural, cancellationToken)
+                    .ConfigureAwait(false);
+
+                durations = await DurationsAsync(page, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (durations is [not null, ..]
+                    && _execution.RemainingRetainedRecords is null)
+                {
+                    _owner.Remember(page, _current, _direction, availability, targets, durations);
+                }
+            }
 
             var output = new GraphJourneyEdgeBatch<TNodeKey, TEdgeKey>(_execution, structural.Count);
 
@@ -79,7 +102,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
                         arc.IsEdgeAdmitted,
                         targets[index],
                         constant,
-                        durations[index],
+                        durations?[index],
                         availability[index],
                         rule,
                         arc.ExaminationAlreadyCharged);
@@ -143,9 +166,7 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
 
                             var arc = structural[ordinal];
                             facts[ordinal] = Node(
-                                new GraphNodeInspection<TNodeKey>(
-                                    arc.Neighbor,
-                                    arc.IsNodeAdmitted),
+                                new GraphNodeInspection<TNodeKey>(arc.Neighbor, arc.IsNodeAdmitted),
                                 roles,
                                 row.Values,
                                 availability[index]);
@@ -166,20 +187,21 @@ internal sealed partial class GraphRelationalJourneyReadSource<TGraphKey, TNodeK
             return facts;
         }
 
-        private async ValueTask<IGraphDurationContributionSource?[]> DurationsAsync(
+        private async ValueTask<IGraphDurationContributionSource?[]?> DurationsAsync(
             IGraphFeaturePage<TNodeKey> edges,
             CancellationToken cancellationToken
         )
         {
-            var result = new IGraphDurationContributionSource?[edges.Count];
             var role = edges.Source.Roles.FirstOrDefault(value => value.Kind is GraphRoleKind.DurationRead
                 && (value.Flags & GraphRoleFlags.Multiple) != 0
                 && StringComparer.Ordinal.Equals(value.Name, _owner._request.DurationName));
 
             if (role is null)
             {
-                return result;
+                return null;
             }
+
+            var result = new IGraphDurationContributionSource?[edges.Count];
 
             for (var index = 0; index < result.Length; index++)
             {

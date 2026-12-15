@@ -17,13 +17,7 @@ internal sealed partial class GraphRelationalHostSaveWork
         try
         {
             await foreach (var row in store
-                .ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    locator,
-                    cancellationToken,
-                    maximumRows: 2)
+                .ReadRowsAsync(source, null, null, locator, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

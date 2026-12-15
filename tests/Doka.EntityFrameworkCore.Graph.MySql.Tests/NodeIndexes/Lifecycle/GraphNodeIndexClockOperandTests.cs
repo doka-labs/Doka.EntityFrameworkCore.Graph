@@ -33,6 +33,8 @@ public sealed class GraphNodeIndexClockOperandTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Accepts ordinary fine UTC ticks while keeping both storage forms' boundary semantics equal.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -66,52 +68,9 @@ public sealed class GraphNodeIndexClockOperandTests
             0,
             DateTimeKind.Utc);
 
-        context.Add(new NativeGraphInstance { Id = 7 });
+        AddClockNodes(context, origin, beforeEpoch);
 
-        // WHY: All stored points are exact microseconds; only the caller-supplied boundary has finer precision.
-        for (var index = 0; index < 3; index++)
-        {
-            var node = new NativeNode
-            {
-                StorageId = index + 1,
-                GraphId = 7,
-                Id = index + 1,
-                Enabled = true,
-            };
-
-            context.Add(node);
-            context
-                .Entry(node)
-                .Property<DateTime>("SortClock")
-                .CurrentValue = origin.AddTicks(index * 10);
-
-            context
-                .Entry(node)
-                .Property<long>("ConvertedClock")
-                .CurrentValue = origin.AddTicks(index * 10)
-                .Ticks;
-
-            context
-                    .Entry(node)
-                    .Property<TimeOnly>("Time")
-                    .CurrentValue =
-                new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10));
-
-            context
-                    .Entry(node)
-                    .Property<TimeSpan>("Duration")
-                    .CurrentValue =
-                TimeSpan
-                    .FromSeconds(
-                        beforeEpoch
-                            ? -1
-                            : 1)
-                    .Add(TimeSpan.FromTicks(index * 10));
-        }
-
-        await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         context.ChangeTracker.Clear();
         var stored = await context
@@ -196,6 +155,54 @@ public sealed class GraphNodeIndexClockOperandTests
         Assert.Equal(nativeUpper?.Reference.Key, processUpper?.Reference.Key);
         Assert.Equal(convertedNativeLower?.Reference.Key, convertedProcessLower?.Reference.Key);
         Assert.Equal(convertedNativeUpper?.Reference.Key, convertedProcessUpper?.Reference.Key);
+    }
+
+    private static void AddClockNodes(
+        NativeContext context,
+        DateTime origin,
+        bool beforeEpoch
+    )
+    {
+        context.Add(new NativeGraphInstance { Id = 7 });
+
+        // WHY: All stored points are exact microseconds; only the caller-supplied boundary has finer precision.
+        for (var index = 0; index < 3; index++)
+        {
+            var node = new NativeNode
+            {
+                StorageId = index + 1,
+                GraphId = 7,
+                Id = index + 1,
+                Enabled = true,
+            };
+
+            context.Add(node);
+            context
+                .Entry(node)
+                .Property<DateTime>("SortClock")
+                .CurrentValue = origin.AddTicks(index * 10);
+
+            context
+                .Entry(node)
+                .Property<long>("ConvertedClock")
+                .CurrentValue = origin.AddTicks(index * 10)
+                .Ticks;
+
+            context
+                .Entry(node)
+                .Property<TimeOnly>("Time")
+                .CurrentValue = new TimeOnly(12, 0).Add(TimeSpan.FromTicks(index * 10));
+
+            context
+                .Entry(node)
+                .Property<TimeSpan>("Duration")
+                .CurrentValue = TimeSpan
+                .FromSeconds(
+                    beforeEpoch
+                        ? -1
+                        : 1)
+                .Add(TimeSpan.FromTicks(index * 10));
+        }
     }
 
     private static void Configure(

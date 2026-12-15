@@ -37,11 +37,7 @@ internal sealed partial class GraphRelationalSetTable
 
         var originLimited = limitOrigins && except is not null;
         var from = originLimited
-            ? GraphResultOriginLimit.From(
-                RelationSql(source),
-                RelationSql(except!),
-                identity,
-                Quote)
+            ? GraphResultOriginLimit.From(RelationSql(source), RelationSql(except!), identity, Quote)
             : $$"""({{RelationSql(source)}}) AS {{Quote("candidate")}}""";
 
         excluded = originLimited

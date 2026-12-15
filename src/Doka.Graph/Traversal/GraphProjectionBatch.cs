@@ -26,12 +26,7 @@ internal abstract class GraphProjectionBatch<TProjection> : IDisposable
         catch (Exception primary)
         {
             execution.Observations?.RecordWork(GraphObservationMetric.Compensations);
-            GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.ProjectionBatch));
+            GraphReadCleanup.Throw(GraphReadCleanup.Release(execution, 1, primary, GraphRetainedRole.ProjectionBatch));
 
             throw;
         }
@@ -141,12 +136,7 @@ internal abstract class GraphProjectionBatch<TProjection> : IDisposable
         {
             _pending = false;
             Execution.Observations?.RecordWork(GraphObservationMetric.Compensations);
-            GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    Execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.ProjectionRow));
+            GraphReadCleanup.Throw(GraphReadCleanup.Release(Execution, 1, primary, GraphRetainedRole.ProjectionRow));
         }
 
         GraphReadCleanup.Throw(primary);

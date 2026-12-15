@@ -45,8 +45,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         var cursor = new GraphRecurrenceCursor(source, request, request, execution);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphBudgetExceededException>(error);
@@ -70,17 +70,15 @@ public sealed partial class GraphRecurrenceOwnershipTests
             observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var source = new ProbeRecurrenceRanges(
-            new GraphRecurrenceSegment(0, 1),
-            new GraphRecurrenceSegment(4, 5));
+        var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(0, 1), new GraphRecurrenceSegment(4, 5));
 
         var request = new GraphTickRange(0, 8);
         var cursor = new GraphRecurrenceCursor(source, request, request, execution);
         var before = cursor.Coverage;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(
@@ -213,8 +211,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         first!.Dispose();
         var before = cursor.Coverage;
         clock.Ticks = 10;
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(
@@ -318,8 +316,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         var cursor = new GraphRecurrenceCursor(source, request, request, execution, cuts);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         var failures = Assert
@@ -363,8 +361,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         var before = cursor.Coverage;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(primary, error);

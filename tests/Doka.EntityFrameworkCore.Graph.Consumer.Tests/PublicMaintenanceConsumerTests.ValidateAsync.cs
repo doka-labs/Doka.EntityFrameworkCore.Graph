@@ -14,8 +14,9 @@ public sealed partial class PublicMaintenanceConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await InitializeAsync(database, cancellationToken);
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = Scope(host);
         var marker = await host.Markers.SingleAsync(cancellationToken);
@@ -84,15 +85,7 @@ public sealed partial class PublicMaintenanceConsumerTests
         Assert.Equal(GraphRebuildMode.WritePaused, preview.Mode);
         Assert.Equal(GraphRebuildReadiness.Ready, preview.Readiness);
         Assert.Empty(preview.Blockers);
-
-        // WHY: A native preview reports explicit count accuracy without promising extra counting IO.
-        // This provider returns unknown counts; actual reachability is verified independently below.
-        Assert.Equal(GraphCountAccuracy.Unknown, preview.NodeCount.Accuracy);
-        Assert.Null(preview.NodeCount.Value);
-        Assert.Equal(GraphCountAccuracy.Unknown, preview.EdgeCount.Accuracy);
-        Assert.Null(preview.EdgeCount.Value);
-        Assert.Equal(GraphCountAccuracy.Unknown, preview.DerivedEntryCount.Accuracy);
-        Assert.Null(preview.DerivedEntryCount.Value);
+        AssertUnknownPreviewCounts(preview);
         Assert.NotEmpty(preview.Targets);
         Assert.Equal(new long[] { 2, 3 }, before.Order());
         Assert.Equal(before.Order(), afterPreview.Order());
@@ -107,5 +100,22 @@ public sealed partial class PublicMaintenanceConsumerTests
         Assert.Equal(7, persistedMarker);
         Assert.Equal(0, committedMarker);
         Assert.True(transactionRetained);
+    }
+
+    private static void AssertUnknownPreviewCounts<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey> preview
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        // WHY: A native preview reports explicit count accuracy without promising extra counting IO.
+        // This provider returns unknown counts; actual reachability is verified independently below.
+        Assert.Equal(GraphCountAccuracy.Unknown, preview.NodeCount.Accuracy);
+        Assert.Null(preview.NodeCount.Value);
+        Assert.Equal(GraphCountAccuracy.Unknown, preview.EdgeCount.Accuracy);
+        Assert.Null(preview.EdgeCount.Value);
+        Assert.Equal(GraphCountAccuracy.Unknown, preview.DerivedEntryCount.Accuracy);
+        Assert.Null(preview.DerivedEntryCount.Value);
     }
 }

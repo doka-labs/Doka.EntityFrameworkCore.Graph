@@ -28,11 +28,7 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
     )
     {
         var lease = await GraphRelationalSessionLease
-            .OpenAsync<SqliteConnection>(
-                binding,
-                execution,
-                static native => new Identity(native),
-                cancellationToken)
+            .OpenAsync<SqliteConnection>(binding, execution, static native => new Identity(native), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -91,16 +87,13 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
     {
         public Session(
             GraphRelationalSessionLease lease
-        )
-            : base(lease) { }
+        ) : base(lease) { }
 
         internal async Task RequireNativeLibraryAsync(
             CancellationToken cancellationToken
         )
         {
-            var command = Lease.CreateCommand(
-                "SELECT sqlite_version(), sqlite_source_id()",
-                cancellationToken);
+            var command = Lease.CreateCommand("SELECT sqlite_version(), sqlite_source_id()", cancellationToken);
 
             await using var commandDisposal = command.ConfigureAwait(false);
 

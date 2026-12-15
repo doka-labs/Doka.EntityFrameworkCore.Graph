@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofStorageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains the actual column's case comparison instead of imposing binary constant equality.</summary>
     [Theory]
     [MemberData(nameof(GraphLiteralDomains))]
@@ -16,13 +18,7 @@ public sealed partial class GraphPrivateProofStorageTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                ConfigurePrinterProbe(model);
-                model
-                    .HasCharSet(charset)
-                    .UseCollation(collation);
-            },
+            model => ConfigureCollatedPrinterProbe(model, charset, collation),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -78,11 +74,7 @@ public sealed partial class GraphPrivateProofStorageTests
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
-                    .CreateParameter(
-                        command,
-                        "@value",
-                        candidate,
-                        false));
+                    .CreateParameter(command, "@value", candidate, false));
 
             await command.PrepareAsync(cancellationToken);
             nativePrepared = command is MySqlCommand { IsPrepared: true };

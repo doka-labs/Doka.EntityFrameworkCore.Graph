@@ -63,12 +63,14 @@ internal static partial class GraphNodeIndexKeyOrder
         return value switch
         {
             DateTime clock => NormalizeClock(clock, storeType, providerName),
-            DateTimeOffset clock when postgres && IsPostgresTimestamp(storeType)
-                => NormalizeOffsetClock(clock, storeType, providerName),
+            DateTimeOffset clock when postgres && IsPostgresTimestamp(storeType) => NormalizeOffsetClock(
+                clock,
+                storeType,
+                providerName),
             TimeOnly clock when (postgres || mysql) && time => new TimeOnly(clock.Ticks / 10 * 10),
             TimeSpan duration when ((postgres || mysql) && time)
-                || (postgres && string.Equals(storeType, "interval", StringComparison.OrdinalIgnoreCase))
-                => TimeSpan.FromTicks(duration.Ticks / 10 * 10),
+                || (postgres && string.Equals(storeType, "interval", StringComparison.OrdinalIgnoreCase)) =>
+                TimeSpan.FromTicks(duration.Ticks / 10 * 10),
             _ => value,
         };
     }

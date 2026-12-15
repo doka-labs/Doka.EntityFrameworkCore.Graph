@@ -28,8 +28,8 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceInitialize,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding),
-            static (state, operationCancellationToken) =>
-                state.Executor.InitializePrivateProofsAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            static (state, operationCancellationToken)
+                => state.Executor.InitializePrivateProofsAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     operationCancellationToken),
             null,

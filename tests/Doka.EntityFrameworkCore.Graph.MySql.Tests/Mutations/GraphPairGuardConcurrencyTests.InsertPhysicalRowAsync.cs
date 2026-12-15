@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPairGuardConcurrencyTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(BooleanModes))]
     public async Task InsertPhysicalRowAsync_AnExistingZeroCompactParent_CannotBypassTheOrdinaryArcReferenceCheck(
@@ -32,8 +34,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             .Set<Dictionary<string, object>>(arcTable.EntityName)
             .AsNoTracking()
             .SingleAsync(
-                row => EF.Property<ulong>(row, "Generation") == 1UL
-                    && EF.Property<byte>(row, "Orientation") == 0,
+                row => EF.Property<ulong>(row, "Generation") == 1UL && EF.Property<byte>(row, "Orientation") == 0,
                 cancellationToken);
 
         var third = new Guid("33333333-3333-3333-3333-333333333333");
@@ -50,38 +51,10 @@ public sealed partial class GraphPairGuardConcurrencyTests
             },
             cancellationToken);
 
-        var canonical = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
-            .Key!;
-
-        var namePart = canonical.Components.Single(component => component.Path[^1] is nameof(GuardNodeKey.Name));
-        zeroNode["Node"] = 0UL;
-        zeroNode["N" + namePart.Index.ToString(CultureInfo.InvariantCulture)] = thirdName;
-        var witness = descriptor.Adjacency.Endpoints.Single(endpoint =>
-            endpoint.Side is GraphAdjacencyEndpointSide.Node);
-
-        for (var index = 0; index < witness.PrincipalTuple.Count; index++)
-        {
-            if (witness.PrincipalTuple[index].Name is nameof(GuardNode.StorageId))
-            {
-                zeroNode[witness.WitnessTuple[index].Name] = third;
-            }
-            else if (witness.PrincipalTuple[index].Name is nameof(GuardNode.Name))
-            {
-                zeroNode[witness.WitnessTuple[index].Name] = thirdName;
-            }
-        }
-
+        RetargetZeroNode(zeroNode, descriptor, third, thirdName);
         candidate["FromNode"] = 0UL;
-        var design = host
-            .GetService<IDesignTimeModel>()
-            .Model
-            .FindEntityType(arcTable.EntityName)!;
-
         var expectedCheck = Assert.IsType<string>(
-            design
-                .GetCheckConstraints()
-                .Single(check =>
-                    check.Sql.Contains("`FromNode` > 0", StringComparison.Ordinal))
+            PositiveReferenceCheck(host, arcTable.EntityName, "`FromNode` > 0")
                 .Name);
 
         var mode = await StringScalarAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
@@ -117,8 +90,11 @@ public sealed partial class GraphPairGuardConcurrencyTests
                 cancellationToken);
 
             // Act
-            rejected = await Record.ExceptionAsync(() =>
-                InsertPhysicalRowAsync(host, arcTable, candidate, cancellationToken));
+            rejected = await Record.ExceptionAsync(() => InsertPhysicalRowAsync(
+                host,
+                arcTable,
+                candidate,
+                cancellationToken));
 
             arcCount = await CountRoleAsync(host, descriptor, arcRole, cancellationToken);
         }
@@ -157,6 +133,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Equal(mode, restored);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(BooleanModes))]
     public async Task InsertPhysicalRowAsync_AnExistingZeroOriginalParent_CannotBypassItsOrdinaryReferenceCheck(
@@ -213,6 +191,121 @@ public sealed partial class GraphPairGuardConcurrencyTests
             },
             cancellationToken);
 
+        RetargetZeroOriginal(zeroOriginal, candidate, descriptor, physical, logical, named);
+
+        var expectedCheck = Assert.IsType<string>(
+            PositiveReferenceCheck(host, consumer.EntityName, "`Original` > 0")
+                .Name);
+
+        var mode = await StringScalarAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
+        var stringMapping = host
+            .GetService<IRelationalTypeMappingSource>()
+            .FindMapping(typeof(string))!;
+
+        var changedMode = IncludeNoAutoValueOnZero(mode);
+
+        Exception? failure = null;
+        Exception? rejected = null;
+        var zeroCount = -1L;
+
+        try
+        {
+            await ExecuteSetupAsync(
+                host,
+                "SET SESSION sql_mode = @mode",
+                [new MySqlGraphParameter("mode", stringMapping, changedMode, false)],
+                cancellationToken);
+
+            await InsertPhysicalRowAsync(host, map, zeroOriginal, cancellationToken);
+            zeroCount = await ScalarAsync(
+                host,
+                $$"""
+                SELECT COUNT(*) FROM {{
+                    Table(host, descriptor, GraphAdjacencyTableRole.CompactOriginal)
+                }} WHERE `Generation` = 1 AND `Original` = 0
+                """,
+                cancellationToken);
+
+            // Act
+            rejected = await Record.ExceptionAsync(() => InsertPhysicalRowAsync(
+                host,
+                consumer,
+                candidate,
+                cancellationToken));
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        try
+        {
+            await ExecuteSetupAsync(
+                host,
+                "SET SESSION sql_mode = @mode",
+                [new MySqlGraphParameter("mode", stringMapping, mode, false)],
+                CancellationToken.None);
+        }
+        catch (Exception cleanup)
+        {
+            failure = GraphReadCleanup.Combine(failure, cleanup);
+        }
+
+        GraphReadCleanup.Throw(failure);
+        var restored = await StringScalarAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
+
+        // Assert
+        Assert.Equal(1L, zeroCount);
+        var native = Assert.IsType<MySqlException>(rejected);
+        Assert.Equal(
+            MySqlTestSessionFacts.IsMariaDb(host)
+                ? 4025
+                : 3819,
+            native.Number);
+
+        Assert.Contains(expectedCheck, native.Message, StringComparison.Ordinal);
+        Assert.Equal(mode, restored);
+    }
+
+    private static void RetargetZeroNode(
+        Dictionary<string, object> zeroNode,
+        GraphModelDescriptor descriptor,
+        Guid third,
+        string thirdName
+    )
+    {
+        var canonical = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
+            .Key!;
+
+        var namePart = canonical.Components.Single(component => component.Path[^1] is nameof(GuardNodeKey.Name));
+        zeroNode["Node"] = 0UL;
+        zeroNode["N" + namePart.Index.ToString(CultureInfo.InvariantCulture)] = thirdName;
+        var witness =
+            descriptor.Adjacency!.Endpoints.Single(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.Node);
+
+        for (var index = 0; index < witness.PrincipalTuple.Count; index++)
+        {
+            if (witness.PrincipalTuple[index].Name is nameof(GuardNode.StorageId))
+            {
+                zeroNode[witness.WitnessTuple[index].Name] = third;
+            }
+            else if (witness.PrincipalTuple[index].Name is nameof(GuardNode.Name))
+            {
+                zeroNode[witness.WitnessTuple[index].Name] = thirdName;
+            }
+        }
+    }
+
+    private static void RetargetZeroOriginal(
+        Dictionary<string, object> zeroOriginal,
+        Dictionary<string, object> candidate,
+        GraphModelDescriptor descriptor,
+        Guid physical,
+        string logical,
+        bool named
+    )
+    {
+        var adjacency = descriptor.Adjacency!;
         var original = adjacency.Originals.Single(original => original.SourcePaths.Contains(
             descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(GuardOriginalB))
                 .Path));
@@ -249,83 +342,16 @@ public sealed partial class GraphPairGuardConcurrencyTests
             // Its rejected insert cannot be explained by the existing nonself pair's unique constraint.
             candidate["FromNode"] = candidate["ToNode"];
         }
-
-        var design = host
-            .GetService<IDesignTimeModel>()
-            .Model
-            .FindEntityType(consumer.EntityName)!;
-
-        var expectedCheck = Assert.IsType<string>(
-            design
-                .GetCheckConstraints()
-                .Single(check =>
-                    check.Sql.Contains("`Original` > 0", StringComparison.Ordinal))
-                .Name);
-
-        var mode = await StringScalarAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
-        var stringMapping = host
-            .GetService<IRelationalTypeMappingSource>()
-            .FindMapping(typeof(string))!;
-
-        var changedMode = IncludeNoAutoValueOnZero(mode);
-
-        Exception? failure = null;
-        Exception? rejected = null;
-        var zeroCount = -1L;
-
-        try
-        {
-            await ExecuteSetupAsync(
-                host,
-                "SET SESSION sql_mode = @mode",
-                [new MySqlGraphParameter("mode", stringMapping, changedMode, false)],
-                cancellationToken);
-
-            await InsertPhysicalRowAsync(host, map, zeroOriginal, cancellationToken);
-            zeroCount = await ScalarAsync(
-                host,
-                $$"""
-                SELECT COUNT(*) FROM {{
-                    Table(host, descriptor, GraphAdjacencyTableRole.CompactOriginal)
-                }} WHERE `Generation` = 1 AND `Original` = 0
-                """,
-                cancellationToken);
-
-            // Act
-            rejected = await Record.ExceptionAsync(() =>
-                InsertPhysicalRowAsync(host, consumer, candidate, cancellationToken));
-        }
-        catch (Exception primary)
-        {
-            failure = primary;
-        }
-
-        try
-        {
-            await ExecuteSetupAsync(
-                host,
-                "SET SESSION sql_mode = @mode",
-                [new MySqlGraphParameter("mode", stringMapping, mode, false)],
-                CancellationToken.None);
-        }
-        catch (Exception cleanup)
-        {
-            failure = GraphReadCleanup.Combine(failure, cleanup);
-        }
-
-        GraphReadCleanup.Throw(failure);
-        var restored = await StringScalarAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
-
-        // Assert
-        Assert.Equal(1L, zeroCount);
-        var native = Assert.IsType<MySqlException>(rejected);
-        Assert.Equal(
-            MySqlTestSessionFacts.IsMariaDb(host)
-                ? 4025
-                : 3819,
-            native.Number);
-
-        Assert.Contains(expectedCheck, native.Message, StringComparison.Ordinal);
-        Assert.Equal(mode, restored);
     }
+
+    private static ICheckConstraint PositiveReferenceCheck(
+        DbContext host,
+        string entityName,
+        string predicate
+    ) => host
+        .GetService<IDesignTimeModel>()
+        .Model
+        .FindEntityType(entityName)!
+        .GetCheckConstraints()
+        .Single(check => check.Sql.Contains(predicate, StringComparison.Ordinal));
 }

@@ -6,8 +6,7 @@ public sealed partial class ProviderHostIncrementalTests
     {
         public IncrementalContext(
             DbContextOptions<IncrementalContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

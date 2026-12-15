@@ -6,6 +6,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphNodeInde
     public Task<TResult> RunNodeIndexAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         GraphNodeIndexDescriptor index,
+        [InstantHandle(RequireAwait = true)]
         Func<GraphRelationalReadSession, GraphRelationalMutationBoundary, CancellationToken, ValueTask<TResult>> action,
         CancellationToken cancellationToken
     )

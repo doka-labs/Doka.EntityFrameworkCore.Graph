@@ -43,8 +43,8 @@ internal static partial class MySqlGraphConfiguredValueValidation
         private bool HasValues(
             GraphSourceDescriptor source
         ) => MySqlGraphFeatureSource.HasValues(source)
-            || _scope.Protection.Descriptor.Sources.Any(candidate =>
-                StringComparer.Ordinal.Equals(candidate.OwnerPath, source.Path));
+            || _scope.Protection.Descriptor.Sources.Any(candidate
+                => StringComparer.Ordinal.Equals(candidate.OwnerPath, source.Path));
 
         internal static bool IsScalar(
             GraphRoleDescriptor role
@@ -129,8 +129,7 @@ internal static partial class MySqlGraphConfiguredValueValidation
             try
             {
                 availability.Windows.Add(
-                    _policy.NormalizeWindow(
-                        GraphRelationalFeatureDecoding.DecodeWindow(values[start], values[end])));
+                    _policy.NormalizeWindow(GraphRelationalFeatureDecoding.DecodeWindow(values[start], values[end])));
             }
             catch (GraphTimeException error) when (IsStoredTimeFailure(error))
             {
@@ -208,8 +207,7 @@ internal static partial class MySqlGraphConfiguredValueValidation
         {
             var roles = source
                 .Roles
-                .Where(role => role.Kind is GraphRoleKind.ValidityStart
-                    or GraphRoleKind.ValidityEnd)
+                .Where(role => role.Kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityEnd)
                 .ToArray();
 
             var start = Find(roles, GraphRoleKind.ValidityStart);

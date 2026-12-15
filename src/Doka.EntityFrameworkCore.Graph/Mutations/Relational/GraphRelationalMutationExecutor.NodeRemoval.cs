@@ -180,13 +180,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         {
             // WHY: Instance end uses the same remover but retires each index once after its final node withdrawal.
             await GraphNodeIndexDirectMutation
-                .PublishAsync(
-                    store.Binding,
-                    store.GraphKey,
-                    store.ReadSession,
-                    owner.Source,
-                    null,
-                    cancellationToken)
+                .PublishAsync(store.Binding, store.GraphKey, store.ReadSession, owner.Source, null, cancellationToken)
                 .ConfigureAwait(false);
         }
 

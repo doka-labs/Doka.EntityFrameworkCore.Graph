@@ -23,7 +23,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         await host.Database.ExecuteSqlRawAsync(
             """
             INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`,`Payload`)
-            VALUES (80,7,1,2,'remove'),(81,7,1,3,'keep'),(82,7,2,3,'remove')
+            VALUES (80,7,1,2,'remove'),(81,7,1,3,'keep'),(82,7,2,3,'remove'),(83,7,1,3,'remove')
             """,
             cancellationToken);
 
@@ -46,7 +46,11 @@ public sealed partial class GraphExtendedEdgeMutationTests
             .ToListAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(1, receipt.Removed);
+        Assert.Equal(2, receipt.Removed);
+        Assert.Single(
+            database.Probe.Commands,
+            command => command.Sql.StartsWith("DELETE FROM `ExtendedEdges`", StringComparison.Ordinal));
+
         Assert.Equal(new long[] { 81, 82 }, actual);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.HostMaterializations);

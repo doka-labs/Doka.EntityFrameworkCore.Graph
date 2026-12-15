@@ -199,34 +199,7 @@ public sealed class ProviderTemporalTests
             .Availability
             .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
-        host.UtcRules.AddRange(
-            new ProviderUtcRule
-            {
-                Id = 31,
-                EdgeId = 11,
-                StartUtc = epoch,
-                EndUtc = epoch.AddHours(1),
-                Period = TimeSpan.FromDays(1),
-                Count = 2,
-            },
-            new ProviderUtcRule
-            {
-                Id = 32,
-                EdgeId = 11,
-                StartUtc = epoch.AddMinutes(15),
-                EndUtc = epoch.AddMinutes(45),
-                Period = TimeSpan.FromDays(1),
-                Count = 1,
-            });
-
-        host.RuleExceptions.Add(
-            new ProviderRuleException
-            {
-                RuleId = 31,
-                StartUtc = epoch.AddMinutes(10),
-                EndUtc = epoch.AddMinutes(50),
-            });
-
+        AddOverlappingRules(host, epoch);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var graph = ProviderSeed.Scope(host);
@@ -254,9 +227,7 @@ public sealed class ProviderTemporalTests
             .Writer(host)
             .Edge(11)
             .Availability
-            .ReplaceAsync(
-                ProviderSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)),
-                cancellationToken);
+            .ReplaceAsync(ProviderSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)), cancellationToken);
 
         var rules = await host
             .UtcRules
@@ -286,5 +257,40 @@ public sealed class ProviderTemporalTests
         Assert.Equal(0L, oldTime);
         Assert.Equal(1L, newTime);
         Assert.Equal(1, retainedEdges);
+    }
+
+    /// <summary>Adds two daily rules on edge 11 and an exception that cuts only the first rule.</summary>
+    private static void AddOverlappingRules(
+        ProviderContext host,
+        DateTime epoch
+    )
+    {
+        host.UtcRules.AddRange(
+            new ProviderUtcRule
+            {
+                Id = 31,
+                EdgeId = 11,
+                StartUtc = epoch,
+                EndUtc = epoch.AddHours(1),
+                Period = TimeSpan.FromDays(1),
+                Count = 2,
+            },
+            new ProviderUtcRule
+            {
+                Id = 32,
+                EdgeId = 11,
+                StartUtc = epoch.AddMinutes(15),
+                EndUtc = epoch.AddMinutes(45),
+                Period = TimeSpan.FromDays(1),
+                Count = 1,
+            });
+
+        host.RuleExceptions.Add(
+            new ProviderRuleException
+            {
+                RuleId = 31,
+                StartUtc = epoch.AddMinutes(10),
+                EndUtc = epoch.AddMinutes(50),
+            });
     }
 }

@@ -34,8 +34,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         var root = JsonNode.Parse(manifest)!;
         var source = root[1]![0]![12]!
             .AsArray()
-            .Single(item => item![1]!.GetValue<string>()
-                == typeof(RetainedPrivateEdge).FullName)!;
+            .Single(item => item![1]!.GetValue<string>() == typeof(RetainedPrivateEdge).FullName)!;
 
         var anchor = source[6]![2]!
             .AsArray()
@@ -62,8 +61,9 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         // WHY: Runtime mapping dependencies must be initialized before mutation, while Graph's
         // own binding/cache must still be absent for this real converter-drift counterexample.
         var model = changed.Model;
-        var property = (RuntimeProperty)model.FindEntityType(anchor[0]!.GetValue<string>())!
-            .FindProperty(anchor[1]!.GetValue<string>())!;
+        var property =
+            (RuntimeProperty)model.FindEntityType(anchor[0]!.GetValue<string>())!.FindProperty(
+                anchor[1]!.GetValue<string>())!;
 
         var original = property.GetRelationalTypeMapping();
         property.TypeMapping = original.WithComposedConverter(shift);
@@ -109,8 +109,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         using var fixture = new OfflineModelFixture();
         await using var ordinary = fixture.Create(
             model => ConfigureAddressModel(model, mode),
-            conventions:
-            mode.StartsWith("legacy", StringComparison.Ordinal)
+            conventions: mode.StartsWith("legacy", StringComparison.Ordinal)
                 ? GraphAddressCarrierModelTests.ConfigureLegacyConventions
                 : null);
 

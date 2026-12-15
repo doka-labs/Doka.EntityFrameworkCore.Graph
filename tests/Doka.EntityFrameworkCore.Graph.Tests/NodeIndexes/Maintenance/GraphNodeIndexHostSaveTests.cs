@@ -95,8 +95,7 @@ public sealed class GraphNodeIndexHostSaveTests
             static (_, _, _) => throw new InvalidOperationException("Cancelled preparation must not route."))!;
 
         // Act
-        var failure = await Record.ExceptionAsync(() => participant
-            .PrepareAsync(cancellation.Token));
+        var failure = await Record.ExceptionAsync(() => participant.PrepareAsync(cancellation.Token));
 
         // WHY: Release before ledger assertions; outer using still protects failed preparation.
         // ReSharper disable once DisposeOnUsingVariable

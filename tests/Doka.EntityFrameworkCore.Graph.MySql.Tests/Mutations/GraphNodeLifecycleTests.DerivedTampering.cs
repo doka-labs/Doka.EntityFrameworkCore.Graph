@@ -26,8 +26,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<LifecycleGraph>()

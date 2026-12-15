@@ -86,6 +86,17 @@ public static partial class MappingDefinitions
         bool optionalProjections
     )
     {
+        ConfigureScimResources(model);
+        ConfigureScimPrincipals(model);
+        ConfigureScimMemberships(model);
+        ConfigureScimConcurrencyTokens(model);
+        ConfigureScimGraph(model, optionalProjections);
+    }
+
+    private static void ConfigureScimResources(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<SourceScope>()
             .ToTable("SourceScopes")
@@ -107,7 +118,12 @@ public static partial class MappingDefinitions
                 row.Kind,
                 row.LocalId,
             });
+    }
 
+    private static void ConfigureScimPrincipals(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<ScimUser>()
             .ToTable("ScimUsers", table => table.HasCheckConstraint("CK_ScimUserKind", "Kind = 0"))
@@ -177,7 +193,12 @@ public static partial class MappingDefinitions
                 row.LocalId,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureScimMemberships(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<MembershipRow>()
             .ToTable("Memberships")
@@ -235,7 +256,12 @@ public static partial class MappingDefinitions
                 row.GroupLocalId,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureScimConcurrencyTokens(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<SourceScope>()
             .Property(row => row.Revision)
@@ -250,7 +276,13 @@ public static partial class MappingDefinitions
             .Entity<MembershipRow>()
             .Property(row => row.Revision)
             .IsConcurrencyToken();
+    }
 
+    private static void ConfigureScimGraph(
+        ModelBuilder model,
+        bool optionalProjections
+    )
+    {
         var scope = GraphKey.Components(
             (ScopeKey key) => new
             {
@@ -307,58 +339,83 @@ public static partial class MappingDefinitions
                     .HasIncarnation(row => row.Incarnation)
                     .DefaultOrder(order => order.Descending(row => row.Kind));
 
-                if (optionalProjections)
-                {
-                    nodes
-                        .HasOptionalEntity(row => row.User, row => row.Kind == 0)
-                        .HasOptionalEntity(row => row.Group, row => row.Kind == 1);
-                }
-                else
-                {
-                    nodes
-                        .HasEntity(row => row.User!, row => row.Kind == 0)
-                        .HasEntity(row => row.Group!, row => row.Kind == 1);
-                }
+                ConfigureScimProjections(nodes, optionalProjections);
             });
 
-            graph.Edges<MembershipRow>(edges => edges
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    })
-                .HasEdgeKey(row => row.Id)
-                .HasSourceReference(row => row.Member)
-                .HasTargetReference(row => row.Group)
-                .HasVersion(row => row.Revision)
-                .HasIncarnation(row => row.Incarnation)
-                .HasData(
-                    ScimGraph.Relations,
-                    data => data
-                        .Map(value => value.Origin, row => row.Origin)
-                        .Map(value => value.Note, row => row.Note))
-                .HasData(
-                    ScimGraph.OptionalRelations,
-                    data => data
-                        .MapOptional(value => value.Origin, row => row.Origin)
-                        .MapOptional(value => value.Note, row => row.Note))
-                .HasData(ScimGraph.Note, data => data.Value(row => row.Note))
-                .Costs(
-                    ScimGraph.Assignment,
-                    costs => costs
-                        .Read(row => row.Cost ?? 0m)
-                        .WriteTo(row => row.Cost))
-                .Costs(
-                    ScimGraph.Adjustment,
-                    costs => costs
-                        .Read(row => row.Adjustment)
-                        .WriteTo(row => row.Adjustment)));
+            graph.Edges<MembershipRow>(edges => ConfigureScimEdgeValues(
+                edges
+                    .HasGraphKey(
+                        scope,
+                        row => new
+                        {
+                            row.TenantId,
+                            row.SourceId,
+                        })
+                    .HasEdgeKey(row => row.Id)
+                    .HasSourceReference(row => row.Member)
+                    .HasTargetReference(row => row.Group)
+                    .HasVersion(row => row.Revision)
+                    .HasIncarnation(row => row.Incarnation)));
         });
     }
 
+    private static void ConfigureScimProjections(
+        NodeBuilder<ResourceRow> nodes,
+        bool optionalProjections
+    )
+    {
+        if (optionalProjections)
+        {
+            nodes
+                .HasOptionalEntity(row => row.User, row => row.Kind == 0)
+                .HasOptionalEntity(row => row.Group, row => row.Kind == 1);
+        }
+        else
+        {
+            nodes
+                .HasEntity(row => row.User!, row => row.Kind == 0)
+                .HasEntity(row => row.Group!, row => row.Kind == 1);
+        }
+    }
+
+    private static void ConfigureScimEdgeValues(
+        EdgeBuilder<MembershipRow> edges
+    )
+    {
+        edges
+            .HasData(
+                ScimGraph.Relations,
+                data => data
+                    .Map(value => value.Origin, row => row.Origin)
+                    .Map(value => value.Note, row => row.Note))
+            .HasData(
+                ScimGraph.OptionalRelations,
+                data => data
+                    .MapOptional(value => value.Origin, row => row.Origin)
+                    .MapOptional(value => value.Note, row => row.Note))
+            .HasData(ScimGraph.Note, data => data.Value(row => row.Note))
+            .Costs(
+                ScimGraph.Assignment,
+                costs => costs
+                    .Read(row => row.Cost ?? 0m)
+                    .WriteTo(row => row.Cost))
+            .Costs(
+                ScimGraph.Adjustment,
+                costs => costs
+                    .Read(row => row.Adjustment)
+                    .WriteTo(row => row.Adjustment));
+    }
+
     public static void ConfigureRoutes(
+        ModelBuilder model
+    )
+    {
+        ConfigureRouteTables(model);
+        ConfigureRouteScheduleTables(model);
+        ConfigureRouteGraph(model);
+    }
+
+    private static void ConfigureRouteTables(
         ModelBuilder model
     )
     {
@@ -407,7 +464,12 @@ public static partial class MappingDefinitions
             .Entity<RouteEdge>()
             .Property(row => row.AvailabilityRule)
             .HasConversion<byte>();
+    }
 
+    private static void ConfigureRouteScheduleTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<EdgeWindow>()
             .ToTable("EdgeWindows")
@@ -451,7 +513,12 @@ public static partial class MappingDefinitions
             .ToTable("CalendarExceptions")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.StorageId);
+    }
 
+    private static void ConfigureRouteGraph(
+        ModelBuilder model
+    )
+    {
         model.HasGraph<RouteGraph>(graph =>
         {
             graph
@@ -475,93 +542,106 @@ public static partial class MappingDefinitions
 
             graph.Edges<RouteEdge>(edge =>
             {
-                edge
-                    .HasGraphKey(row => row.GraphId)
-                    .HasEdgeKey(row => row.Id)
-                    .HasSource(row => row.FromId)
-                    .HasTarget(row => row.ToId)
-                    .Costs(
-                        RouteGraph.Fare,
-                        costs => costs
-                            .Read(row => row.Fare)
-                            .WriteTo(row => row.Fare))
-                    .Costs(
-                        RouteGraph.Balance,
-                        costs => costs
-                            .Read(row => row.Balance)
-                            .WriteTo(row => row.Balance))
-                    .Costs(RouteGraph.Hop, costs => costs.Constant(1L))
-                    .Durations(
-                        RouteGraph.Travel,
-                        duration => duration
-                            .Read(row => row.FixedDuration)
-                            .WriteTo(row => row.FixedDuration))
-                    .Durations(RouteGraph.Constant, duration => duration.Constant(TimeSpan.Zero))
-                    .Durations(
-                        RouteGraph.Profile,
-                        duration => duration
-                            .RequireFifo()
-                            .Segments<DurationRow>(row => row
-                                .GraphOwnedRows()
-                                .HasGraphKey(value => value.GraphId)
-                                .HasEdgeKey(value => value.EdgeId)
-                                .HasWindow(value => value.FromUtc, value => value.UntilUtc)
-                                .HasKind(value => value.Kind)
-                                .HasBaseDuration(value => value.BaseDuration)
-                                .HasLinearOrigin(value => value.OriginUtc)
-                                .HasLinearRate(value => value.ChangeTicks, value => value.ElapsedTicks)))
-                    .JourneyAvailabilityRule(row => row.AvailabilityRule)
-                    .HasData(
-                        RouteGraph.Schedule,
-                        data => data
-                            .Map(value => value.TimeZoneId, row => row.CalendarZone)
-                            .Map(value => value.Day, row => row.CalendarDay)
-                            .Map(value => value.Start, row => row.LocalOpen)
-                            .Map(value => value.End, row => row.LocalClose)
-                            .SetConstant(row => row.CalendarEnabled, true));
-
-                edge.Validity(time => time
-                    .MultipleIntervals()
-                    .Intervals<EdgeWindow>(window => window
-                        .GraphOwnedRows()
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.FromUtc, row => row.UntilUtc))
-                    .Recurring<PeriodicRow>(rule => rule
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasRuleKey(row => row.Id)
-                        .OnClearDeleteRow()
-                        .Read(row => new GraphRecurrence.UtcPeriodic(
-                            new GraphTimeWindow(row.FirstFromUtc, row.FirstUntilUtc),
-                            row.Period,
-                            new GraphRecurrenceBounds(row.Count, row.UntilUtc, null)))
-                        .Exceptions<RuleExclusion>(window => window
-                            .GraphOwnedRows()
-                            .HasGraphKey(row => row.GraphId)
-                            .HasRuleKey(row => row.RuleId)
-                            .HasWindow(row => row.FromUtc, row => row.UntilUtc)))
-                    .Recurring<RouteEdge>(rule => rule
-                        .WhereSource(row => row.CalendarEnabled)
-                        .HasGraphKey(row => row.GraphId)
-                        .HasEdgeKey(row => row.Id)
-                        .HasRuleKey(row => row.Id)
-                        .OnClearSet(row => row.CalendarEnabled, false)
-                        .Read(row => new GraphRecurrence.Calendar(
-                            new GraphCalendarPattern.Weekly(1, row.CalendarDay),
-                            row.CalendarZone,
-                            row.CalendarAnchorUtc,
-                            new GraphCalendarWindow.LocalBoundaries(row.LocalOpen, row.LocalClose, 0, null),
-                            new GraphClockResolution(GraphClockGap.SkipOccurrence, GraphClockFold.Earlier),
-                            GraphGeneratedWindowPolicy.SkipOccurrence,
-                            new GraphRecurrenceBounds(null, null, null)))
-                        .Exceptions<CalendarExclusion>(window => window
-                            .GraphOwnedRows()
-                            .HasGraphKey(row => row.GraphId)
-                            .HasRuleKey(row => row.EdgeId)
-                            .HasWindow(row => row.FromUtc, row => row.UntilUtc))));
+                ConfigureRouteEdgeMapping(edge);
+                ConfigureRouteEdgeValidity(edge);
             });
         });
+    }
+
+    private static void ConfigureRouteEdgeMapping(
+        EdgeBuilder<RouteEdge> edge
+    )
+    {
+        edge
+            .HasGraphKey(row => row.GraphId)
+            .HasEdgeKey(row => row.Id)
+            .HasSource(row => row.FromId)
+            .HasTarget(row => row.ToId)
+            .Costs(
+                RouteGraph.Fare,
+                costs => costs
+                    .Read(row => row.Fare)
+                    .WriteTo(row => row.Fare))
+            .Costs(
+                RouteGraph.Balance,
+                costs => costs
+                    .Read(row => row.Balance)
+                    .WriteTo(row => row.Balance))
+            .Costs(RouteGraph.Hop, costs => costs.Constant(1L))
+            .Durations(
+                RouteGraph.Travel,
+                duration => duration
+                    .Read(row => row.FixedDuration)
+                    .WriteTo(row => row.FixedDuration))
+            .Durations(RouteGraph.Constant, duration => duration.Constant(TimeSpan.Zero))
+            .Durations(
+                RouteGraph.Profile,
+                duration => duration
+                    .RequireFifo()
+                    .Segments<DurationRow>(row => row
+                        .GraphOwnedRows()
+                        .HasGraphKey(value => value.GraphId)
+                        .HasEdgeKey(value => value.EdgeId)
+                        .HasWindow(value => value.FromUtc, value => value.UntilUtc)
+                        .HasKind(value => value.Kind)
+                        .HasBaseDuration(value => value.BaseDuration)
+                        .HasLinearOrigin(value => value.OriginUtc)
+                        .HasLinearRate(value => value.ChangeTicks, value => value.ElapsedTicks)))
+            .JourneyAvailabilityRule(row => row.AvailabilityRule)
+            .HasData(
+                RouteGraph.Schedule,
+                data => data
+                    .Map(value => value.TimeZoneId, row => row.CalendarZone)
+                    .Map(value => value.Day, row => row.CalendarDay)
+                    .Map(value => value.Start, row => row.LocalOpen)
+                    .Map(value => value.End, row => row.LocalClose)
+                    .SetConstant(row => row.CalendarEnabled, true));
+    }
+
+    private static void ConfigureRouteEdgeValidity(
+        EdgeBuilder<RouteEdge> edge
+    )
+    {
+        edge.Validity(time => time
+            .MultipleIntervals()
+            .Intervals<EdgeWindow>(window => window
+                .GraphOwnedRows()
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.EdgeId)
+                .HasWindow(row => row.FromUtc, row => row.UntilUtc))
+            .Recurring<PeriodicRow>(rule => rule
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.EdgeId)
+                .HasRuleKey(row => row.Id)
+                .OnClearDeleteRow()
+                .Read(row => new GraphRecurrence.UtcPeriodic(
+                    new GraphTimeWindow(row.FirstFromUtc, row.FirstUntilUtc),
+                    row.Period,
+                    new GraphRecurrenceBounds(row.Count, row.UntilUtc, null)))
+                .Exceptions<RuleExclusion>(window => window
+                    .GraphOwnedRows()
+                    .HasGraphKey(row => row.GraphId)
+                    .HasRuleKey(row => row.RuleId)
+                    .HasWindow(row => row.FromUtc, row => row.UntilUtc)))
+            .Recurring<RouteEdge>(rule => rule
+                .WhereSource(row => row.CalendarEnabled)
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.Id)
+                .HasRuleKey(row => row.Id)
+                .OnClearSet(row => row.CalendarEnabled, false)
+                .Read(row => new GraphRecurrence.Calendar(
+                    new GraphCalendarPattern.Weekly(1, row.CalendarDay),
+                    row.CalendarZone,
+                    row.CalendarAnchorUtc,
+                    new GraphCalendarWindow.LocalBoundaries(row.LocalOpen, row.LocalClose, 0, null),
+                    new GraphClockResolution(GraphClockGap.SkipOccurrence, GraphClockFold.Earlier),
+                    GraphGeneratedWindowPolicy.SkipOccurrence,
+                    new GraphRecurrenceBounds(null, null, null)))
+                .Exceptions<CalendarExclusion>(window => window
+                    .GraphOwnedRows()
+                    .HasGraphKey(row => row.GraphId)
+                    .HasRuleKey(row => row.EdgeId)
+                    .HasWindow(row => row.FromUtc, row => row.UntilUtc))));
     }
 
     public static void ConfigureShadow(

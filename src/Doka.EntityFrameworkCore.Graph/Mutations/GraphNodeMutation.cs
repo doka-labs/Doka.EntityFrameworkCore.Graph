@@ -52,7 +52,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The added or already-present actual node.</returns>
     public Task<GraphNodeAddReceipt<TGraphKey, TNodeKey>> AddUsingHostAsync(
-        Func<CancellationToken, Task> hostChange,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> hostChange,
         CancellationToken cancellationToken
     )
     {
@@ -66,7 +66,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The actual removed or already-absent node.</returns>
     public Task<GraphNodeRemoveReceipt<TGraphKey, TNodeKey>> RemoveUsingHostAsync(
-        Func<CancellationToken, Task> hostChange,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> hostChange,
         CancellationToken cancellationToken
     )
     {
@@ -80,7 +80,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The actual removed or already-absent node.</returns>
     public Task<GraphNodeRemoveReceipt<TGraphKey, TNodeKey>> DetachUsingHostAsync(
-        Func<CancellationToken, Task> hostChange,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> hostChange,
         CancellationToken cancellationToken
     )
     {
@@ -102,8 +102,8 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.NodeLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.EnsureNodeAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.EnsureNodeAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -121,8 +121,8 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.NodeLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.RemoveNodeAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.RemoveNodeAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

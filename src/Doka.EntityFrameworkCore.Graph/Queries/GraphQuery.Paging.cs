@@ -96,8 +96,7 @@ public partial class GraphQuery<TResult>
                 RequirePageOrder(relation);
             }
         }
-        catch (GraphQueryException exception) when (
-            exception.Reason == GraphQueryFailureReason.UnsupportedCombination)
+        catch (GraphQueryException exception) when (exception.Reason == GraphQueryFailureReason.UnsupportedCombination)
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,

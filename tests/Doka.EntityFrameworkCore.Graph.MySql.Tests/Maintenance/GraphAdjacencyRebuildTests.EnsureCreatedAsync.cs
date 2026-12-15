@@ -21,55 +21,7 @@ public sealed partial class GraphAdjacencyRebuildTests
         var model = context.GetService<IDesignTimeModel>()
             .Model;
 
-        foreach (var entity in model.GetEntityTypes())
-        {
-            var store = StoreObjectIdentifier.Create(entity, StoreObjectType.Table);
-
-            foreach (var foreignKey in entity.GetForeignKeys())
-            {
-                var principalStore = StoreObjectIdentifier.Create(
-                    foreignKey.PrincipalEntityType,
-                    StoreObjectType.Table);
-
-                for (var index = 0; index < foreignKey.Properties.Count; index++)
-                {
-                    var from = foreignKey.Properties[index];
-                    var to = foreignKey.PrincipalKey.Properties[index];
-                    _output.WriteLine(
-                        "FK "
-                        + entity.GetTableName()
-                        + "."
-                        + from.Name
-                        + " -> "
-                        + foreignKey.PrincipalEntityType.GetTableName()
-                        + "."
-                        + to.Name
-                        + ": "
-                        + from.GetColumnType()
-                        + "/"
-                        + from.GetRelationalTypeMapping()
-                            .StoreType
-                        + "/"
-                        + from.GetMaxLength()
-                        + "/"
-                        + (store is { } actual
-                            ? from.GetCollation(actual)
-                            : null)
-                        + " => "
-                        + to.GetColumnType()
-                        + "/"
-                        + to.GetRelationalTypeMapping()
-                            .StoreType
-                        + "/"
-                        + to.GetMaxLength()
-                        + "/"
-                        + (principalStore is { } targetStore
-                            ? to.GetCollation(targetStore)
-                            : null));
-                }
-            }
-        }
-
+        WriteForeignKeyColumns(model);
         await database.NativeLockObservationGate.WaitAsync(cancellationToken);
         Exception? failure;
 
@@ -121,10 +73,6 @@ public sealed partial class GraphAdjacencyRebuildTests
                             " | ",
                             Enumerable
                                 .Range(0, 6)
-
-                                // WHY: string.Join consumes this projection while the native column reader is still
-                                // open.
-                                // ReSharper disable once AccessToDisposedClosure
                                 .Select(actualColumns.GetString)));
                 }
             }
@@ -137,5 +85,59 @@ public sealed partial class GraphAdjacencyRebuildTests
         // Assert
         Assert.Null(failure);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private void WriteForeignKeyColumns(
+        IModel model
+    )
+    {
+        foreach (var entity in model.GetEntityTypes())
+        {
+            var store = StoreObjectIdentifier.Create(entity, StoreObjectType.Table);
+
+            foreach (var foreignKey in entity.GetForeignKeys())
+            {
+                var principalStore = StoreObjectIdentifier.Create(
+                    foreignKey.PrincipalEntityType,
+                    StoreObjectType.Table);
+
+                for (var index = 0; index < foreignKey.Properties.Count; index++)
+                {
+                    var from = foreignKey.Properties[index];
+                    var to = foreignKey.PrincipalKey.Properties[index];
+                    _output.WriteLine(
+                        "FK "
+                        + entity.GetTableName()
+                        + "."
+                        + from.Name
+                        + " -> "
+                        + foreignKey.PrincipalEntityType.GetTableName()
+                        + "."
+                        + to.Name
+                        + ": "
+                        + from.GetColumnType()
+                        + "/"
+                        + from.GetRelationalTypeMapping()
+                            .StoreType
+                        + "/"
+                        + from.GetMaxLength()
+                        + "/"
+                        + (store is { } actual
+                            ? from.GetCollation(actual)
+                            : null)
+                        + " => "
+                        + to.GetColumnType()
+                        + "/"
+                        + to.GetRelationalTypeMapping()
+                            .StoreType
+                        + "/"
+                        + to.GetMaxLength()
+                        + "/"
+                        + (principalStore is { } targetStore
+                            ? to.GetCollation(targetStore)
+                            : null));
+                }
+            }
+        }
     }
 }

@@ -92,11 +92,7 @@ internal static partial class MySqlGraphCompactReferences
         // entry would incorrectly require complete current coverage before deleting old debris.
         var bound = BindNodeAddress(protection, generation, node.Source, node.Root, node.Values);
         await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                protection.Frame,
-                bound.Table,
-                bound.Qualification,
-                cancellationToken)
+            .QualifyIndexAsync(protection.Frame, bound.Table, bound.Qualification, cancellationToken)
             .ConfigureAwait(false);
 
         return await FindAsync(

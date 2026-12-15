@@ -17,8 +17,9 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         var replacement = new RejectedCommand(cleanup);
         var callback = new SettlementCallback("completed", "success") { Replacement = replacement };
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var boundary = new MySqlGraphMutationBoundary();
@@ -27,8 +28,11 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
             .InGraph(702L)
             .Binding;
 
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         var preserving = Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(
             context.GetService<IRelationalCommandDiagnosticsLogger>());
@@ -96,6 +100,16 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         Assert.Null(boundary.NativeCommandFailure);
         Assert.True(boundary.GatesReleased);
 
+        AssertSettlementFailure(mutationCleanup, failure, cleanup, boundary.CleanupFailures);
+    }
+
+    private static void AssertSettlementFailure(
+        bool mutationCleanup,
+        Exception? failure,
+        IOException cleanup,
+        IReadOnlyList<Exception> cleanupFailures
+    )
+    {
         if (mutationCleanup)
         {
             Assert.Equal(
@@ -103,7 +117,7 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
                 Assert.IsType<GraphQueryException>(failure)
                     .Reason);
 
-            var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+            var cleanupFailure = Assert.Single(cleanupFailures);
             Assert.Same(cleanup, cleanupFailure);
         }
         else
@@ -115,7 +129,7 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
                     .Reason);
 
             Assert.Same(cleanup, aggregate.InnerExceptions[1]);
-            Assert.Empty(boundary.CleanupFailures);
+            Assert.Empty(cleanupFailures);
         }
     }
 }

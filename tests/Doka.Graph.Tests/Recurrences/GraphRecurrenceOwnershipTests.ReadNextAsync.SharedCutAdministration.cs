@@ -32,8 +32,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         GraphWindowBatch? output = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            output = await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => output = await cursor.ReadNextAsync(2, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
 
@@ -86,8 +86,8 @@ public sealed partial class GraphRecurrenceOwnershipTests
         var cursor = rule.Open(new GraphTickRange(0, 6), execution, cuts);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(cleanup, error);

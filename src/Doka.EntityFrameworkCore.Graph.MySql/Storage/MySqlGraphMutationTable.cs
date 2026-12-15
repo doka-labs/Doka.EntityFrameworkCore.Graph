@@ -18,8 +18,7 @@ internal sealed partial class MySqlGraphMutationTable
         _sql = sql;
         Metadata = metadata;
         Store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()
-            ?? throw Invariant("A protected source requires an actual table."),
+            metadata.GetTableName() ?? throw Invariant("A protected source requires an actual table."),
             metadata.GetSchema());
 
         Properties = metadata
@@ -46,8 +45,8 @@ internal sealed partial class MySqlGraphMutationTable
     internal string Address { get; }
 
     /// <summary>Gets the immutable metadata presence plan, independently of native fact authority.</summary>
-    internal GraphModelFactSelection.PresenceCondition Presence => field ??= GraphModelFactSelection
-        .ImplicitPresence(Metadata);
+    internal GraphModelFactSelection.PresenceCondition Presence
+        => field ??= GraphModelFactSelection.ImplicitPresence(Metadata);
 
     /// <summary>Gets an actual required model component without reconstructing a column mapping.</summary>
     internal IProperty Property(
@@ -72,6 +71,12 @@ internal sealed partial class MySqlGraphMutationTable
                 ?? throw Invariant("A protected physical component has no actual column."))
         }}
         """;
+
+    /// <summary>Gets the ordered expression used on both sides of a physical page boundary.</summary>
+    internal string LocatorColumn(
+        IProperty property,
+        string alias
+    ) => MySqlGraphIdentityFacts.LocatorSql(property, Column(property, alias));
 
     /// <summary>Renders native equality/NULL predicates with each actual mapped parameter exactly once.</summary>
     internal string Match(
@@ -118,7 +123,8 @@ internal sealed partial class MySqlGraphMutationTable
             {
                 var ordinal = parameters.Count.ToString(CultureInfo.InvariantCulture);
                 var name = "guard" + ordinal;
-                parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, false));
+                parameters.Add(
+                    MySqlGraphParameter.ForComparison(name, property.GetRelationalTypeMapping(), value, false));
 
                 // WHY: EF can rename a DbParameter when the same root is nested. Indexed
                 // slots let EF render that actual name instead of leaving stale SQL tokens.
@@ -148,11 +154,7 @@ internal sealed partial class MySqlGraphMutationTable
         {
             var name = "set" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    value,
-                    property.IsNullable));
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
 
             assignments.Add($$"""{{Column(property)}} = @{{name}}""");
         }

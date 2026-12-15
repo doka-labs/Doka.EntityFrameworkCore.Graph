@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves one independently selected complete address contract under a held owner scope.</summary>
     /// <param name="target">The selected native server.</param>
     /// <param name="variant">The protected, wrong-scope, contradictory or ordinary binding form.</param>
@@ -43,13 +45,7 @@ public sealed partial class GraphAdjacencySchemaTests
                 .ToArray()
             : address;
 
-        object?[] values = variant switch
-        {
-            0 or 3 => [s_scope.Graph, s_scope.Tenant, s_first],
-            1 => [s_scope.Graph + 1, s_scope.Tenant, s_first],
-            2 => [s_scope.Graph, s_scope.Tenant, s_first, s_second],
-            _ => throw new ArgumentOutOfRangeException(nameof(variant)),
-        };
+        var values = OwnedAddressValues(variant);
 
         var effectsBefore = facts.EffectsMayHaveDispatched;
         var retainedBefore = FixtureRetained(execution);
@@ -144,4 +140,14 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.Equal(retainedBefore, retainedAfter);
         Assert.Equal(0, openReadersAfterRead);
     }
+
+    private static object?[] OwnedAddressValues(
+        int variant
+    ) => variant switch
+    {
+        0 or 3 => [s_scope.Graph, s_scope.Tenant, s_first],
+        1 => [s_scope.Graph + 1, s_scope.Tenant, s_first],
+        2 => [s_scope.Graph, s_scope.Tenant, s_first, s_second],
+        _ => throw new ArgumentOutOfRangeException(nameof(variant)),
+    };
 }

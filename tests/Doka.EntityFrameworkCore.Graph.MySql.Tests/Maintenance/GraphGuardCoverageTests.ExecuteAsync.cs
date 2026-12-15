@@ -30,10 +30,8 @@ public sealed partial class GraphGuardCoverageTests
             : "UPDATE `Maint_Scope` SET `ActiveProof` = 0 WHERE `S0` = 7";
 
         // Act
-        var failure = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
-            context,
-            sql,
-            cancellationToken));
+        var failure =
+            await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(context, sql, cancellationToken));
 
         var active = await MaintenanceFixture.ScalarAsync(
             context,

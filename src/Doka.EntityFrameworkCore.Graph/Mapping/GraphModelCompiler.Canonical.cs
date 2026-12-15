@@ -38,8 +38,7 @@ internal static partial class GraphModelCompiler
                     definition
                         .Sources
                         .SelectMany(source => source.Roles)
-                        .Where(role =>
-                            role.RelatedSource?.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+                        .Where(role => role.RelatedSource?.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
                         .Select(role => role.KeyBinding)),
             false);
 
@@ -51,18 +50,17 @@ internal static partial class GraphModelCompiler
                 .Select(source => source.Key),
             definition.Declaration.Adjacency is not null);
 
-        foreach (var edge in definition.Sources.Where(source =>
-            source.Kind is GraphSourceKind.Edge && source.Key is not null))
+        foreach (var edge in definition.Sources.Where(source
+            => source.Kind is GraphSourceKind.Edge && source.Key is not null))
         {
             NormalizeCanonicalFamily(
                 replacements,
-                new[] { replacements.GetValueOrDefault(edge.Key!, edge.Key!) }
-                    .Concat(
-                        definition
-                            .Sources
-                            .SelectMany(source => source.Roles)
-                            .Where(role => role.RelatedSource == edge)
-                            .Select(role => role.KeyBinding)),
+                new[] { replacements.GetValueOrDefault(edge.Key!, edge.Key!) }.Concat(
+                    definition
+                        .Sources
+                        .SelectMany(source => source.Roles)
+                        .Where(role => role.RelatedSource == edge)
+                        .Select(role => role.KeyBinding)),
                 false);
         }
 
@@ -206,8 +204,7 @@ internal static partial class GraphModelCompiler
     )
     {
         var components = order
-            .Select((original, index) =>
-                key.Components[original] with { Index = index })
+            .Select((original, index) => key.Components[original] with { Index = index })
             .ToArray();
 
         var properties = key.BindingKind is GraphEndpointBindingKind.PrincipalJoin
@@ -227,9 +224,7 @@ internal static partial class GraphModelCompiler
         if (key.Split is { Body: NewArrayExpression leaves } originalSplit)
         {
             split = Expression.Lambda(
-                Expression.NewArrayInit(
-                    typeof(object),
-                    order.Select(index => leaves.Expressions[index])),
+                Expression.NewArrayInit(typeof(object), order.Select(index => leaves.Expressions[index])),
                 originalSplit.Parameters);
         }
 
@@ -243,8 +238,7 @@ internal static partial class GraphModelCompiler
             }
 
             compose = Expression.Lambda(
-                new CanonicalComponentReorder(originalCompose.Parameters[0], inverse)
-                    .Visit(originalCompose.Body),
+                new CanonicalComponentReorder(originalCompose.Parameters[0], inverse).Visit(originalCompose.Body),
                 originalCompose.Parameters);
         }
 

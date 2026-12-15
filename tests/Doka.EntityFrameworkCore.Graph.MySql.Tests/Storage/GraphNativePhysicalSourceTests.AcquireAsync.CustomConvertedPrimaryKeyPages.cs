@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativePhysicalSourceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Seeks actual native keys independently of the model decoder's roundtrip behavior.</summary>
     [Theory]
     [MemberData(nameof(ConvertedKeyCases))]
@@ -103,9 +105,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         var physical = database
             .Probe
             .Commands
-            .Where(command => command.Sql.Contains(
-                "FROM `PhysicalConvertedRows`",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("FROM `PhysicalConvertedRows`", StringComparison.Ordinal))
             .ToArray();
 
         Assert.DoesNotContain("LIMIT", physical[0].Sql, StringComparison.Ordinal);
@@ -140,8 +140,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             payloadReads,
             command => Assert.Contains(
                 command.Parameters,
-                parameter =>
-                    parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
+                parameter => parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
                     && Equals(parameter.Value, nativePositions[^1])));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
@@ -156,6 +155,8 @@ public sealed partial class GraphNativePhysicalSourceTests
         Assert.Empty(context.ChangeTracker.Entries());
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps complete native character keys before the mapped char customizer discards UTF16 units.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -286,8 +287,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             payloadReads,
             command => Assert.Contains(
                 command.Parameters,
-                parameter =>
-                    parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
+                parameter => parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
                     && Equals(parameter.Value, nativePositions[^1])));
 
         Assert.Equal(0L, execution.RetainedRecords);

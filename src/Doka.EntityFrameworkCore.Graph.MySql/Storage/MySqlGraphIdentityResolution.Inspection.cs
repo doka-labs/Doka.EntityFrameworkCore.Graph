@@ -59,11 +59,7 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
             {
                 var query = NodeQuery(source, key);
                 using var rows = await MySqlGraphRows<MySqlGraphNodeRow<TNodeKey>>
-                    .ReadAsync(
-                        query,
-                        session.Execution,
-                        2,
-                        cancellationToken)
+                    .ReadAsync(query, session.Execution, 2, cancellationToken)
                     .ConfigureAwait(false);
 
                 session.Validate(cancellationToken);
@@ -148,15 +144,12 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
             ServerNodeAdmission(source, row),
             MySqlGraphProjection.Locator(row, locator));
 
-        return MySqlGraphSourceQuery.Select<MySqlGraphNodeRow<TNodeKey>>(
-            root,
-            Expression.Lambda(projection, row));
+        return MySqlGraphSourceQuery.Select<MySqlGraphNodeRow<TNodeKey>>(root, Expression.Lambda(projection, row));
     }
 
     internal IQueryable Root(
         GraphSourceDescriptor source
-    ) => _currentRoots?.Invoke(source)
-        ?? MySqlGraphSourceQuery.Root(_context, source, _request.Binding.GraphInstance);
+    ) => _currentRoots?.Invoke(source) ?? MySqlGraphSourceQuery.Root(_context, source, _request.Binding.GraphInstance);
 
     /// <summary>
     /// Selects incident originals using mapped native atoms rather than comparing constructed CLR keys.
@@ -190,10 +183,7 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
                     "A resolved endpoint population has no complete canonical key binding.");
 
             var node = Expression.Parameter(source.Metadata.ClrType, "anchor");
-            var match = MySqlGraphProjection.EqualComponents(
-                key,
-                node,
-                MySqlGraphProjection.Split(key, canonical));
+            var match = MySqlGraphProjection.EqualComponents(key, node, MySqlGraphProjection.Split(key, canonical));
 
             for (var component = 0; component < endpoint.DependentForeignKey.Count; component++)
             {
@@ -204,9 +194,7 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
                         MySqlGraphProjection.Property(node, endpoint.PrincipalKey[component])));
             }
 
-            result = Expression.OrElse(
-                result,
-                MySqlGraphSourceQuery.Any(Root(source), Expression.Lambda(match, node)));
+            result = Expression.OrElse(result, MySqlGraphSourceQuery.Any(Root(source), Expression.Lambda(match, node)));
         }
 
         return result;
@@ -261,29 +249,20 @@ internal sealed partial class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, 
                     nodeKey.Properties[component].Name,
                     MySqlGraphSourceQuery.First(
                         root,
-                        Expression.Lambda(
-                            MySqlGraphProjection.Property(node, nodeKey.Properties[component]),
-                            node)));
+                        Expression.Lambda(MySqlGraphProjection.Property(node, nodeKey.Properties[component]), node)));
             }
 
-            var nativeKey = new NativeComponents(node, components).Visit(
-                MySqlGraphProjection.ReadKey(nodeKey, node));
+            var nativeKey = new NativeComponents(node, components).Visit(MySqlGraphProjection.ReadKey(nodeKey, node));
 
             key = Expression.Condition(present, nativeKey, key);
             exists = Expression.OrElse(exists, present);
             admitted = Expression.OrElse(
                 admitted,
-                MySqlGraphSourceQuery.Any(
-                    root,
-                    Expression.Lambda(NodeAdmission(source, node, includeTemporal), node)));
+                MySqlGraphSourceQuery.Any(root, Expression.Lambda(NodeAdmission(source, node, includeTemporal), node)));
 
             claims = Expression.Add(
                 claims,
-                Expression.Call(
-                    typeof(Queryable),
-                    nameof(Queryable.Count),
-                    [root.ElementType],
-                    root.Expression));
+                Expression.Call(typeof(Queryable), nameof(Queryable.Count), [root.ElementType], root.Expression));
         }
 
         if (_nodes.Length > 1)

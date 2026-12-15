@@ -30,8 +30,7 @@ public sealed partial class GraphHostReadProofQualificationTests
         var property = Assert.Single(dependency.DomainKey.Properties);
         var fact = Assert.Single(
             definition.NativeFacts!.Properties,
-            item =>
-                item.EntityName == dependency.Metadata.Name && item.PropertyName == nameof(NativeRule.ScopeId));
+            item => item.EntityName == dependency.Metadata.Name && item.PropertyName == nameof(NativeRule.ScopeId));
 
         var connection = context.Database.GetDbConnection();
 
@@ -81,8 +80,7 @@ public sealed partial class GraphHostReadProofQualificationTests
         Assert.Equal(
             "domain-7",
             property.Metadata.GetTypeMapping()
-                .Converter!
-                .ConvertToProvider(new NativeDomain("domain-7")));
+                .Converter!.ConvertToProvider(new NativeDomain("domain-7")));
 
         Assert.Equal(
             nameof(NativeRule.Id),

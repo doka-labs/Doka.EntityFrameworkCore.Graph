@@ -15,7 +15,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator : GraphHostSaveCoord
     internal override Task<int> ExecuteAsync(
         DbContext context,
         GraphExecutionScope execution,
-        Func<CancellationToken, Task<int>> saveChanges,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<int>> saveChanges,
         CancellationToken cancellationToken
     )
     {
@@ -165,8 +165,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator : GraphHostSaveCoord
     ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Lends exactly one native EF child; lifecycle and proof meaning remain with their owners.</summary>
-    private sealed class NativeSaveOwner
-        : GraphHostProofSaveOwner
+    private sealed class NativeSaveOwner : GraphHostProofSaveOwner
     {
         private readonly MySqlGraphAdjacencyHostSave _adjacency;
         private readonly MySqlGraphNativeProofGuard? _guard;
@@ -230,8 +229,9 @@ internal sealed partial class MySqlGraphHostSaveCoordinator : GraphHostSaveCoord
 
             try
             {
-                var logger = _scope.Lease.Context.GetService<IRelationalCommandDiagnosticsLogger>()
-                        as MySqlGraphHostProofCommandDiagnostics
+                var logger =
+                    _scope.Lease.Context.GetService<IRelationalCommandDiagnosticsLogger>() as
+                        MySqlGraphHostProofCommandDiagnostics
                     ?? throw GraphHostProofSavePlan.Invalid("The actual native Host command observer was replaced.");
 
                 _commandObservation = logger.ObserveEfCommands(_scope.Lease);

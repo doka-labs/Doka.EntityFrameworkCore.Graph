@@ -4,8 +4,8 @@ internal abstract partial class GraphMutationExecutor
 {
     internal Task<GraphAddBatchReceipt> ExecuteBulkAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-            CancellationToken, Task>? consume,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>?
+            consume,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -21,8 +21,10 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.Bulk,
             ProviderName,
             (Executor: this, Request: request, Consume: consume),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteBulkCoreAsync(state.Request, state.Consume, operationCancellationToken),
+            static (state, operationCancellationToken) => state.Executor.ExecuteBulkCoreAsync(
+                state.Request,
+                state.Consume,
+                operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -53,13 +55,13 @@ internal abstract partial class GraphMutationExecutor
         where TEdgeKey : notnull
         where TCorrelation : notnull;
 
-    protected abstract Task<GraphAddBatchReceipt>
-        ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-            GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-            Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-                CancellationToken, Task>? consume,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphAddBatchReceipt> ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData,
+        TCorrelation>(
+        GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>?
+            consume,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

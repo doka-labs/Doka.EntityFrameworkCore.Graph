@@ -62,7 +62,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     ) => ValueTask.CompletedTask;
 
     /// <summary>Acquires every known old/new generation envelope before actual source point locks.</summary>
-    internal async Task PrepareEnvelopesAsync(
+    internal async Task<MySqlGraphWriteProtection.HostBatch?> PrepareEnvelopesAsync(
         MySqlGraphNativeProofGuard? guard,
         CancellationToken cancellationToken
     )
@@ -117,8 +117,21 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     _ = await EnvelopeAsync(binding, key, guard, cancellationToken)
                         .ConfigureAwait(false);
                 }
+
+                // WHY: Admission checks every frozen entry against this exact physical scope.
+                // Added nodes retain their point and lifecycle proofs within the same envelope.
+                if (entryIndex == 0
+                    && index == 0
+                    && BindAdditions() is { } batch)
+                {
+                    _preparedAdditions = batch;
+
+                    return batch;
+                }
             }
         }
+
+        return null;
     }
 
     /// <summary>Captures affected source points and incident ranges before removing any derived row.</summary>
@@ -271,9 +284,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var index = 0; index < _envelopes.Count; index++)
         {
             retained &= _envelopes[index]
-                    .Protection
-                    .ReconcileRollback()
-                is MySqlGraphProtectionRollback.NativeLocksRetained;
+                .Protection
+                .ReconcileRollback() is MySqlGraphProtectionRollback.NativeLocksRetained;
         }
 
         // WHY: Combine initialization rollback evidence in its original ownership order.
@@ -281,8 +293,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var index = 0; index < _initializations.Count; index++)
         {
             retained &= _initializations[index]
-                    .ReconcileRollback()
-                is MySqlGraphProtectionRollback.NativeLocksRetained;
+                .ReconcileRollback() is MySqlGraphProtectionRollback.NativeLocksRetained;
         }
 
         return retained;
@@ -319,12 +330,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 foreach (var key in keys)
                 {
                     var protection = await MySqlGraphWriteProtection
-                        .UninitializedHostAsync(
-                            _scope,
-                            binding,
-                            key,
-                            this,
-                            cancellationToken)
+                        .UninitializedHostAsync(_scope, binding, key, this, cancellationToken)
                         .ConfigureAwait(false);
 
                     var adopted = false;

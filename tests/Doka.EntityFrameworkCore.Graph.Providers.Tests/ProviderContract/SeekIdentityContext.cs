@@ -8,8 +8,7 @@ internal sealed class SeekIdentityContext<TLocator> : DbContext
     public SeekIdentityContext(
         DbContextOptions<SeekIdentityContext<TLocator>> options,
         IdentitySeekProbe probe
-    )
-        : base(options)
+    ) : base(options)
     {
         _probe = probe;
     }

@@ -26,8 +26,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
                 ? GraphAdjacencyTableRole.MultiOwner
                 : GraphAdjacencyTableRole.SimpleArc));
 
-        var originalMap = adjacency.Tables.SingleOrDefault(table =>
-            table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var originalMap =
+            adjacency.Tables.SingleOrDefault(table => table.Role is GraphAdjacencyTableRole.CompactOriginal);
 
         var original = adjacency.Originals.Single(candidate => candidate.SourcePaths.Contains(source.Path));
 
@@ -37,9 +37,9 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
             if (originalMap is not null)
             {
-                mappedOriginal = NewRow(generation);
-                Logical(mappedOriginal);
-                OriginalWitness(mappedOriginal);
+                mappedOriginal = KnownOriginalRow(descriptor, generation);
+                AddLogicalLocator(mappedOriginal, descriptor, source);
+                AddOriginalWitness(mappedOriginal, context, original);
                 await NativeDatabase.InsertMappedFixtureRowAsync(
                     context,
                     originalMap.EntityName,
@@ -50,10 +50,10 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
             if (descriptor.IsMultigraph)
             {
-                var owner = NewRow(generation);
+                var owner = KnownOriginalRow(descriptor, generation);
                 owner.Add("Kind", (byte)EdgeKind.Undirected);
-                Logical(owner);
-                OriginalReference(owner, mappedOriginal);
+                AddLogicalLocator(owner, descriptor, source);
+                AddOriginalReference(owner, mappedOriginal, context, original);
                 await NativeDatabase.InsertMappedFixtureRowAsync(
                     context,
                     ownerTable.EntityName,
@@ -73,14 +73,14 @@ public sealed partial class GraphPairGuardConcurrencyTests
                     ? s_firstNode
                     : s_secondNode;
 
-                var arc = NewRow(generation);
+                var arc = KnownOriginalRow(descriptor, generation);
                 arc.Add("Kind", (byte)EdgeKind.Undirected);
                 arc.Add("Orientation", orientation);
-                Logical(arc);
+                AddLogicalLocator(arc, descriptor, source);
 
                 if (!descriptor.IsMultigraph)
                 {
-                    OriginalReference(arc, mappedOriginal);
+                    AddOriginalReference(arc, mappedOriginal, context, original);
                 }
 
                 if (nodes.Count > 0)
@@ -90,149 +90,163 @@ public sealed partial class GraphPairGuardConcurrencyTests
                 }
                 else
                 {
-                    Canonical(arc, "F", from);
-                    Canonical(arc, "T", to);
-
-                    foreach (var endpoint in adjacency.Endpoints.Where(endpoint => endpoint.Side
-                        is GraphAdjacencyEndpointSide.From or GraphAdjacencyEndpointSide.To))
-                    {
-                        var principal = endpoint.Side is GraphAdjacencyEndpointSide.From
-                            ? from
-                            : to;
-
-                        for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
-                        {
-                            arc[endpoint.WitnessTuple[index].Name] = Principal(
-                                endpoint.PrincipalTuple[index].Name,
-                                principal);
-                        }
-                    }
+                    AddCanonicalEndpoint(arc, descriptor, "F", from);
+                    AddCanonicalEndpoint(arc, descriptor, "T", to);
+                    AddEndpointWitnesses(arc, adjacency, from, to);
                 }
 
                 await NativeDatabase.InsertMappedFixtureRowAsync(context, arcTable.EntityName, arc, cancellationToken);
             }
         }
-
-        return;
-
-        Dictionary<string, object> NewRow(
-            ulong generation
-        )
-        {
-            var row = ScopeValues(descriptor);
-            row.Add("Generation", generation);
-
-            return row;
-        }
-
-        void Logical(
-            Dictionary<string, object> row
-        )
-        {
-            if (!descriptor.IsMultigraph)
-            {
-                return;
-            }
-
-            var indexedComponents = source.Key!.Components;
-
-            // WHY: Populate native locator columns in the declared key component order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-            {
-                var component = indexedComponents[componentIndex];
-                row.Add(
-                    "L" + component.Index.ToString(CultureInfo.InvariantCulture),
-                    component.Path[^1] switch
-                    {
-                        nameof(GuardEdgeKey.Kind) => (byte)9,
-                        nameof(GuardEdgeKey.Name) => "e" + (char)0x0301 + "dge ",
-                        _ => throw new InvalidOperationException("The fixture omitted a logical original coordinate."),
-                    });
-            }
-        }
-
-        void OriginalReference(
-            Dictionary<string, object> row,
-            Dictionary<string, object>? map
-        )
-        {
-            if (map is not null)
-            {
-                row.Add("Original", map["Original"]);
-
-                return;
-            }
-
-            OriginalWitness(row);
-        }
-
-        void OriginalWitness(
-            Dictionary<string, object> row
-        )
-        {
-            var entity = context.Model.FindEntityType(original.WitnessTuple[0].EntityName)!;
-
-            if (entity.FindProperty("Source") is not null)
-            {
-                row.Add("Source", original.Slot);
-            }
-
-            for (var index = 0; index < original.ScopedPrincipalTuple.Count; index++)
-            {
-                row[original.WitnessTuple[index].Name] = original.ScopedPrincipalTuple[index].Name switch
-                {
-                    nameof(GuardOriginalB.Graph) => 7L,
-                    nameof(GuardOriginalB.Tenant) => 1L,
-                    nameof(GuardOriginalB.StorageId) => s_originalId,
-                    nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
-                    _ => throw new InvalidOperationException("The fixture omitted an original witness coordinate."),
-                };
-            }
-        }
-
-        void Canonical(
-            Dictionary<string, object> row,
-            string prefix,
-            Guid principal
-        )
-        {
-            var indexedComponents = descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.HostNode)
-                .Key!.Components;
-
-            // WHY: Write canonical endpoint coordinates in their declared key component order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-            {
-                var component = indexedComponents[componentIndex];
-                row.Add(
-                    prefix + component.Index.ToString(CultureInfo.InvariantCulture),
-                    component.Path[^1] switch
-                    {
-                        nameof(GuardNodeKey.Kind) => (byte)7,
-                        nameof(GuardNodeKey.Name) => principal == s_firstNode
-                            ? FirstName
-                            : SecondName,
-                        _ => throw new InvalidOperationException(
-                            "The fixture omitted a canonical endpoint coordinate."),
-                    });
-            }
-        }
-
-        static object Principal(
-            string name,
-            Guid principal
-        ) => name switch
-        {
-            nameof(GuardNode.Graph) => 7L,
-            nameof(GuardNode.Tenant) => 1L,
-            nameof(GuardNode.StorageId) => principal,
-            nameof(GuardNode.Name) => principal == s_firstNode
-                ? FirstName
-                : SecondName,
-            _ => throw new InvalidOperationException("The fixture omitted a complete endpoint witness."),
-        };
     }
+
+    private static Dictionary<string, object> KnownOriginalRow(
+        GraphModelDescriptor descriptor,
+        ulong generation
+    )
+    {
+        var row = ScopeValues(descriptor);
+        row.Add("Generation", generation);
+
+        return row;
+    }
+
+    private static void AddLogicalLocator(
+        Dictionary<string, object> row,
+        GraphModelDescriptor descriptor,
+        GraphSourceDescriptor source
+    )
+    {
+        if (!descriptor.IsMultigraph)
+        {
+            return;
+        }
+
+        var indexedComponents = source.Key!.Components;
+
+        // WHY: Populate native locator columns in the declared key component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            row.Add(
+                "L" + component.Index.ToString(CultureInfo.InvariantCulture),
+                component.Path[^1] switch
+                {
+                    nameof(GuardEdgeKey.Kind) => (byte)9,
+                    nameof(GuardEdgeKey.Name) => "e" + (char)0x0301 + "dge ",
+                    _ => throw new InvalidOperationException("The fixture omitted a logical original coordinate."),
+                });
+        }
+    }
+
+    private static void AddOriginalReference(
+        Dictionary<string, object> row,
+        Dictionary<string, object>? map,
+        NativeContext context,
+        GraphAdjacencyOriginalDescriptor original
+    )
+    {
+        if (map is not null)
+        {
+            row.Add("Original", map["Original"]);
+
+            return;
+        }
+
+        AddOriginalWitness(row, context, original);
+    }
+
+    private static void AddOriginalWitness(
+        Dictionary<string, object> row,
+        NativeContext context,
+        GraphAdjacencyOriginalDescriptor original
+    )
+    {
+        var entity = context.Model.FindEntityType(original.WitnessTuple[0].EntityName)!;
+
+        if (entity.FindProperty("Source") is not null)
+        {
+            row.Add("Source", original.Slot);
+        }
+
+        for (var index = 0; index < original.ScopedPrincipalTuple.Count; index++)
+        {
+            row[original.WitnessTuple[index].Name] = original.ScopedPrincipalTuple[index].Name switch
+            {
+                nameof(GuardOriginalB.Graph) => 7L,
+                nameof(GuardOriginalB.Tenant) => 1L,
+                nameof(GuardOriginalB.StorageId) => s_originalId,
+                nameof(GuardOriginalB.Name) => "e" + (char)0x0301 + "dge ",
+                _ => throw new InvalidOperationException("The fixture omitted an original witness coordinate."),
+            };
+        }
+    }
+
+    private static void AddCanonicalEndpoint(
+        Dictionary<string, object> row,
+        GraphModelDescriptor descriptor,
+        string prefix,
+        Guid principal
+    )
+    {
+        var indexedComponents = descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.HostNode)
+            .Key!.Components;
+
+        // WHY: Write canonical endpoint coordinates in their declared key component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            row.Add(
+                prefix + component.Index.ToString(CultureInfo.InvariantCulture),
+                component.Path[^1] switch
+                {
+                    nameof(GuardNodeKey.Kind) => (byte)7,
+                    nameof(GuardNodeKey.Name) => principal == s_firstNode
+                        ? FirstName
+                        : SecondName,
+                    _ => throw new InvalidOperationException("The fixture omitted a canonical endpoint coordinate."),
+                });
+        }
+    }
+
+    private static void AddEndpointWitnesses(
+        Dictionary<string, object> arc,
+        GraphAdjacencyDescriptor adjacency,
+        Guid from,
+        Guid to
+    )
+    {
+        foreach (var endpoint in adjacency.Endpoints.Where(endpoint
+            => endpoint.Side is GraphAdjacencyEndpointSide.From or GraphAdjacencyEndpointSide.To))
+        {
+            var principal = endpoint.Side is GraphAdjacencyEndpointSide.From
+                ? from
+                : to;
+
+            for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
+            {
+                arc[endpoint.WitnessTuple[index].Name] = EndpointPrincipal(
+                    endpoint.PrincipalTuple[index].Name,
+                    principal);
+            }
+        }
+    }
+
+    private static object EndpointPrincipal(
+        string name,
+        Guid principal
+    ) => name switch
+    {
+        nameof(GuardNode.Graph) => 7L,
+        nameof(GuardNode.Tenant) => 1L,
+        nameof(GuardNode.StorageId) => principal,
+        nameof(GuardNode.Name) => principal == s_firstNode
+            ? FirstName
+            : SecondName,
+        _ => throw new InvalidOperationException("The fixture omitted a complete endpoint witness."),
+    };
 
     private static Dictionary<string, object> ScopeValues(
         GraphModelDescriptor descriptor

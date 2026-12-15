@@ -69,8 +69,7 @@ internal static class MySqlGraphEdgeValues
 
                 reader = actual.Reader;
                 var native = actual.NativeReader
-                    ?? throw Invalid(
-                        "The mapped data comparison has no genuine nonsuppressed native reader.");
+                    ?? throw Invalid("The mapped data comparison has no genuine nonsuppressed native reader.");
 
                 if (!await native
                     .ReadAsync(cancellationToken)

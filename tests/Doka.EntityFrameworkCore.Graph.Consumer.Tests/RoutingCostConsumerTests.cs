@@ -35,8 +35,9 @@ public sealed class RoutingCostConsumerTests
             RoutingConsumerSeed.Link(17, 5, 6, 0, 0m),
             RoutingConsumerSeed.Link(18, 1, 6, 10, 10m));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
 
@@ -108,8 +109,9 @@ public sealed class RoutingCostConsumerTests
             RoutingConsumerSeed.Link(13, 3, 3, balance: -1, adjustment: -0.1m),
             RoutingConsumerSeed.Link(14, 2, 4, balance: long.MaxValue, adjustment: 0.2m));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
 
@@ -173,8 +175,9 @@ public sealed class RoutingCostConsumerTests
             RoutingConsumerSeed.Link(11, 1, 2, 0),
             RoutingConsumerSeed.Link(12, 5, 6));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
 
@@ -250,8 +253,9 @@ public sealed class RoutingCostConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         var original = await writer
@@ -330,8 +334,9 @@ public sealed class RoutingCostConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = RoutingConsumerSeed
             .Scope(host)
@@ -392,8 +397,9 @@ public sealed class RoutingCostConsumerTests
             RoutingConsumerSeed.Link(12, 2, 3, balance: long.MaxValue, adjustment: decimal.MaxValue),
             RoutingConsumerSeed.Link(13, 3, 4, balance: long.MinValue, adjustment: decimal.MinValue));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
 

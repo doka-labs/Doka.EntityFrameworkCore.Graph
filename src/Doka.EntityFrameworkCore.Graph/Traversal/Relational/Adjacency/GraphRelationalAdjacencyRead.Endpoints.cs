@@ -30,11 +30,7 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
             // its logical-key index avoid an endpoint-population scan for every original.
             endpoint = Expression.AndAlso(
                 endpoint,
-                GraphRelationalAdjacencyIdentity.LogicalOriginal(
-                    Metadata(role),
-                    arc,
-                    source,
-                    original));
+                GraphRelationalAdjacencyIdentity.LogicalOriginal(Metadata(role), arc, source, original));
         }
 
         var owner = Original(arc, role, source, original);
@@ -89,11 +85,7 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
                 GraphAdjacencyTableRole.CompactNode,
                 "N" + index.ToString(CultureInfo.InvariantCulture));
 
-            match = Expression.AndAlso(
-                match,
-                GraphRelationalProjection.Equal(
-                    coordinate,
-                    anchor[index]));
+            match = Expression.AndAlso(match, GraphRelationalProjection.Equal(coordinate, anchor[index]));
         }
 
         return GraphRelationalSourceQuery.Any(nodes, Expression.Lambda(match, node));
@@ -133,8 +125,8 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
 
         foreach (var endpoint in _adjacency.Endpoints.Where(endpoint => endpoint.Side == side))
         {
-            var selected = _source.Request.Binding.Descriptor.Sources.Single(source =>
-                source.Path == endpoint.NodeSourcePath);
+            var selected =
+                _source.Request.Binding.Descriptor.Sources.Single(source => source.Path == endpoint.NodeSourcePath);
 
             // WHY: Use indexed traversal of the source list to compose selected endpoint membership in its frozen
             // source and coordinate order.
@@ -207,9 +199,7 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
                 var ownerValue = Value(owner, GraphAdjacencyTableRole.MultiOwner, name);
                 logical = Expression.AndAlso(
                     logical,
-                    GraphRelationalProjection.Equal(
-                        ownerValue,
-                        Value(arc, role, name)));
+                    GraphRelationalProjection.Equal(ownerValue, Value(arc, role, name)));
 
                 logical = Expression.AndAlso(
                     logical,

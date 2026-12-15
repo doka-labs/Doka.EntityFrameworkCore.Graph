@@ -83,8 +83,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 var counterpart = Source
                         .Metadata
                         .GetProperties()
-                        .SingleOrDefault(property =>
-                            property.GetColumnName(original) == column)
+                        .SingleOrDefault(property => property.GetColumnName(original) == column)
                     ?? throw Invariant("A physical before-image alias lost a selected scalar counterpart.");
 
                 if (_values.ContainsKey(counterpart))

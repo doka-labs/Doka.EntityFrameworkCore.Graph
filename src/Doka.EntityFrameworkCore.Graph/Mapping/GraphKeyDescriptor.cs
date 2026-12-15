@@ -53,8 +53,12 @@ internal sealed class GraphKeyDescriptor
         Components = Array.AsReadOnly(
             (components
                 ?? canonicalProperties
-                    .Select((property, index) =>
-                        new GraphKeyComponentDescriptor(index, CanonicalPaths[index], property.ClrType, property, null))
+                    .Select((property, index) => new GraphKeyComponentDescriptor(
+                        index,
+                        CanonicalPaths[index],
+                        property.ClrType,
+                        property,
+                        null))
 
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression

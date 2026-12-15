@@ -15,8 +15,7 @@ public sealed class ScimGraphContext : DbContext
     /// <param name="options">The configured options borrowed by this context.</param>
     public ScimGraphContext(
         DbContextOptions<ScimGraphContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     /// <summary>Gets the authoritative resource query.</summary>
     public DbSet<ScimResource> Resources => Set<ScimResource>();

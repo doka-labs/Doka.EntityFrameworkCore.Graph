@@ -84,12 +84,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 else
                 {
                     rows = await MySqlGraphRows<object?[]>
-                        .ReadAsync(
-                            prepare(),
-                            frame.Execution,
-                            2,
-                            frame.Lease,
-                            cancellationToken)
+                        .ReadAsync(prepare(), frame.Execution, 2, frame.Lease, cancellationToken)
                         .ConfigureAwait(false);
                 }
 

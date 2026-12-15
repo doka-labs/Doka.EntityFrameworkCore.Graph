@@ -30,8 +30,7 @@ public sealed partial class GraphSetQueryIntegrationTests
 
         var query = CacheQuery(context);
         var first = await query.ToListAsync(cancellationToken);
-        var cache = (MemoryCache)context
-            .GetService<IMemoryCache>();
+        var cache = (MemoryCache)context.GetService<IMemoryCache>();
 
         // Act
         using var observation = database.Probe.Observe();

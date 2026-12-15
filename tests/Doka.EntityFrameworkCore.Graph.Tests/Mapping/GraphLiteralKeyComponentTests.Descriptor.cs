@@ -27,9 +27,7 @@ public sealed partial class GraphLiteralKeyComponentTests
                     .IsDirected()
                     .FixedInstance(1L);
 
-                graph.HostNodes<LiteralUser>(row => row.HasNodeKey(
-                    shape,
-                    value => new ConstructorParts(value.Id, 0)));
+                graph.HostNodes<LiteralUser>(row => row.HasNodeKey(shape, value => new ConstructorParts(value.Id, 0)));
             });
         });
 
@@ -140,8 +138,7 @@ public sealed partial class GraphLiteralKeyComponentTests
         Assert.Equal(typeof(LiteralKind), proof.FindProperty("OwnerAddress0")!.ClrType);
         Assert.Contains(
             proof.GetCheckConstraints(),
-            check =>
-                check.Sql.Contains("OwnerAddress0", StringComparison.Ordinal)
+            check => check.Sql.Contains("OwnerAddress0", StringComparison.Ordinal)
                 && check.Sql.Contains(" = 0", StringComparison.Ordinal));
 
         Assert.Null(context.Model.FindEntityType(typeof(LiteralUser))!.FindProperty("Kind"));

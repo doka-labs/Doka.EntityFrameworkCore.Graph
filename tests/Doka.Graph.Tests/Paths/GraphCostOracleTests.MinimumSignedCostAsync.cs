@@ -164,10 +164,7 @@ public sealed partial class GraphCostOracleTests
             : 2;
 
         var expected = Enumerate(edges, start, target, direction);
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1, 2],
-            edges,
-            new GraphRules(kind, true, true));
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1, 2], edges, new GraphRules(kind, true, true));
 
         var traversal = GraphCostTraversal.ForLong(source);
 

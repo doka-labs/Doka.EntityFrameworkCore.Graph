@@ -186,36 +186,14 @@ internal static class GraphAdjacencyReadRegressionScenario
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await InsertAsync(
-            "ScaleNodes",
-            ["GraphId", "Id"],
-            302,
-            index => [1L, index + 1L],
-            cancellationToken
-        );
+        await InsertAsync("ScaleNodes", ["GraphId", "Id"], 302, index => [1L, index + 1L], cancellationToken);
 
         await InsertAsync(
             "ScaleEdges",
             ["GraphId", "Id", "Source", "Target"],
             600,
-            index =>
-            {
-                var second = index >= 300;
-                var local = index % 300;
-
-                return
-                [
-                    1L, second
-                        ? local + 1L
-                        : local + 1001L,
-                    second
-                        ? 2L
-                        : 1L,
-                    local + 3L,
-                ];
-            },
-            cancellationToken
-        );
+            ContinuationEdge,
+            cancellationToken);
 
         if (adjacency)
         {
@@ -238,46 +216,85 @@ internal static class GraphAdjacencyReadRegressionScenario
             // WHY: Fixture commands stay bounded on every provider; no graph-owned row is inserted directly.
             for (var offset = 0; offset < count; offset += 128)
             {
-                var command = new StringBuilder("INSERT INTO ")
-                    .Append(sql.DelimitIdentifier(table))
-                    .Append(" (")
-                    .AppendJoin(",", columns.Select(sql.DelimitIdentifier))
-                    .Append(") VALUES ");
-
                 List<object> input = [];
-                var end = Math.Min(count, offset + 128);
+                var command = InsertBatch(
+                    sql,
+                    table,
+                    columns,
+                    offset,
+                    Math.Min(count, offset + 128),
+                    values,
+                    input);
 
-                for (var index = offset; index < end; index++)
-                {
-                    if (index != offset)
-                    {
-                        command.Append(',');
-                    }
-
-                    command.Append('(');
-                    var row = values(index);
-
-                    for (var ordinal = 0; ordinal < row.Length; ordinal++)
-                    {
-                        if (ordinal != 0)
-                        {
-                            command.Append(',');
-                        }
-
-                        command
-                            .Append('{')
-                            .Append(input.Count)
-                            .Append('}');
-
-                        input.Add(row[ordinal]);
-                    }
-
-                    command.Append(')');
-                }
-
-                await host.Database.ExecuteSqlRawAsync(command.ToString(), input, localCancellationToken);
+                await host.Database.ExecuteSqlRawAsync(command, input, localCancellationToken);
             }
         }
+    }
+
+    private static long[] ContinuationEdge(
+        int index
+    )
+    {
+        var second = index >= 300;
+        var local = index % 300;
+
+        return
+        [
+            1L, second
+                ? local + 1L
+                : local + 1001L,
+            second
+                ? 2L
+                : 1L,
+            local + 3L,
+        ];
+    }
+
+    private static string InsertBatch(
+        ISqlGenerationHelper sql,
+        string table,
+        string[] columns,
+        int offset,
+        int end,
+        Func<int, long[]> values,
+        List<object> input
+    )
+    {
+        var command = new StringBuilder("INSERT INTO ")
+            .Append(sql.DelimitIdentifier(table))
+            .Append(" (")
+            .AppendJoin(",", columns.Select(sql.DelimitIdentifier))
+            .Append(") VALUES ");
+
+        for (var index = offset; index < end; index++)
+        {
+            if (index != offset)
+            {
+                command.Append(',');
+            }
+
+            command.Append('(');
+            var row = values(index);
+
+            for (var ordinal = 0; ordinal < row.Length; ordinal++)
+            {
+                if (ordinal != 0)
+                {
+                    command.Append(',');
+                }
+
+                command
+                    .Append('{')
+                    .Append(input.Count)
+                    .Append('}');
+
+                input.Add(row[ordinal]);
+            }
+
+            command.Append(')');
+        }
+
+        return command.ToString();
     }
 
     /// <summary>Checks every pair, including original IDs lower than the preceding frontier's last ID.</summary>

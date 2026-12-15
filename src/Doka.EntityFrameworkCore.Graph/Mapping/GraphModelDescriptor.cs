@@ -22,9 +22,11 @@ internal sealed class GraphModelDescriptor
         IReadOnlyList<GraphHostReadProofDescriptor>? hostReadProofs = null,
         GraphStorageShape? storageShape = null,
         IReadOnlyList<GraphStorageCheckFacts>? storageChecks = null,
-        IReadOnlyList<GraphNodeIndexDescriptor>? nodeIndexes = null
+        IReadOnlyList<GraphNodeIndexDescriptor>? nodeIndexes = null,
+        bool preferImageJournal = false
     )
     {
+        PreferImageJournal = preferImageJournal;
         AccessType = accessType;
         Identity = identity;
         Rules = rules;
@@ -121,6 +123,10 @@ internal sealed class GraphModelDescriptor
     internal GraphAdjacencyDescriptor? Adjacency { get; }
     internal GraphStorageShape? StorageShape { get; }
     internal IReadOnlyList<GraphHostReadProofDescriptor> HostReadProofs { get; }
+
+    /// <summary>Enables operation-local endpoint journaling over protected native images.</summary>
+    internal bool PreferImageJournal { get; }
+
     internal IReadOnlyList<GraphNodeIndexDescriptor> NodeIndexes { get; }
 
     /// <summary>Gets expected CHECK SQL retained before EF strips ordinary runtime constraint metadata.</summary>
@@ -219,7 +225,8 @@ internal sealed class GraphModelDescriptor
             StorageChecks,
             NodeIndexes
                 .Select(index => index.Rebind(model))
-                .ToArray());
+                .ToArray(),
+            PreferImageJournal);
 
         rebound.Workset.ValidateAddresses(rebound);
         rebound.Workset.ValidateInstalledObserved(rebound);

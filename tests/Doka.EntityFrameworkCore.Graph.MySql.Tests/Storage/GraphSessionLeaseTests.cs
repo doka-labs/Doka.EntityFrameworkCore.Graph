@@ -127,12 +127,11 @@ public sealed partial class GraphSessionLeaseTests
                 _lease = null;
                 Reentries++;
                 DisposalError = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
-                OpenError = await Record.ExceptionAsync(async () =>
-                    await MySqlGraphSessionLease.OpenAsync(
-                        _rental,
-                        _execution ?? throw new InvalidOperationException("The reentry fixture has no execution."),
-                        null,
-                        _cancellationToken));
+                OpenError = await Record.ExceptionAsync(async () => await MySqlGraphSessionLease.OpenAsync(
+                    _rental,
+                    _execution ?? throw new InvalidOperationException("The reentry fixture has no execution."),
+                    null,
+                    _cancellationToken));
             }
 
             return result;

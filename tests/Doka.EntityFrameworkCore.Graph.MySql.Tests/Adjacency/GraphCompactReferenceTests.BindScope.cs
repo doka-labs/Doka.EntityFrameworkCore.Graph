@@ -26,8 +26,7 @@ public sealed partial class GraphCompactReferenceTests
         var sources = binding
             .Descriptor
             .Sources
-            .Where(source => source.Kind
-                is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             .ToArray();
 
         List<ulong> ids = [];
@@ -105,8 +104,7 @@ public sealed partial class GraphCompactReferenceTests
         var sources = binding
             .Descriptor
             .Sources
-            .Where(candidate => candidate.Kind
-                is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            .Where(candidate => candidate.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             .ToArray();
 
         List<ulong> ids = [];

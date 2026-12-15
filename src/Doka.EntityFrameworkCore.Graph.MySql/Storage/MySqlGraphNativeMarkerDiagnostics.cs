@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Preserves final Host transaction aggregates while observing explicitly lent Graph markers.</summary>
 /// <remarks>Ordinary diagnostics retain their actual aggregate, results and asynchronous ownership.</remarks>
-internal sealed partial class MySqlGraphNativeMarkerDiagnostics
-    : IGraphHostProofTransactionDiagnostics
+internal sealed partial class MySqlGraphNativeMarkerDiagnostics : IGraphHostProofTransactionDiagnostics
 {
     private readonly IServiceProvider _services;
     private MarkerCall? _call;

@@ -29,8 +29,8 @@ internal partial class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
     {
         _request = request;
         var descriptor = request.Binding.Descriptor;
-        var nodeSource = descriptor.Sources.First(source =>
-            source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+        var nodeSource =
+            descriptor.Sources.First(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
 
         _node = nodeSource.Key ?? throw Invalid("Bulk input requires its actual canonical node layout.");
         var edgeSource = descriptor.Sources.First(source => source.Kind is GraphSourceKind.Edge);
@@ -40,9 +40,7 @@ internal partial class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
         var input = request.Normalize.Parameters[0];
         var row = request.Normalize.Body;
-        var structure = Expression.Property(
-            row,
-            nameof(GraphBulkInput<,,,>.Structure));
+        var structure = Expression.Property(row, nameof(GraphBulkInput<,,,>.Structure));
 
         var mappings = request.Binding.Context.GetService<IRelationalTypeMappingSource>();
         var integer = mappings.FindMapping(typeof(int))
@@ -65,9 +63,7 @@ internal partial class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
         _kind = Add(
             expressions,
-            Expression.Convert(
-                Expression.Property(structure, nameof(EdgeInput<>.Kind)),
-                typeof(int?)),
+            Expression.Convert(Expression.Property(structure, nameof(EdgeInput<>.Kind)), typeof(int?)),
             integer);
 
         _key = -1;

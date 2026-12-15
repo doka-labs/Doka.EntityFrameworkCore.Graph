@@ -102,14 +102,14 @@ public sealed partial class GraphNativeBudgetTests
         Assert.Equal(GraphStopReason.Completed, result.StopReason);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`NativeEdges`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`NativeEdges`", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ExploratoryTerminals))]
     public async Task ExploreAsync_PublicExplorationCancellationAfterAClosedAdmissionReader_NeverReturnsPartialSuccess(
@@ -198,11 +198,10 @@ public sealed partial class GraphNativeBudgetTests
                 .Groups["table"].Value;
 
             missingTables.Add(
-                await Record.ExceptionAsync(async () =>
-                    await GraphTemporaryWorksetTests.ScalarAsync(
-                        context,
-                        $$"""SELECT COUNT(*) FROM {{table}}""",
-                        cancellationToken)));
+                await Record.ExceptionAsync(async () => await GraphTemporaryWorksetTests.ScalarAsync(
+                    context,
+                    $$"""SELECT COUNT(*) FROM {{table}}""",
+                    cancellationToken)));
         }
 
         _output.WriteLine(error?.ToString() ?? "Exploration returned without cancellation.");
@@ -233,9 +232,7 @@ public sealed partial class GraphNativeBudgetTests
 
         Assert.Equal(
             missingTables.Count,
-            commands.Count(command => command.Sql.StartsWith(
-                "DROP TEMPORARY TABLE ",
-                StringComparison.Ordinal)));
+            commands.Count(command => command.Sql.StartsWith("DROP TEMPORARY TABLE ", StringComparison.Ordinal)));
 
         foreach (var created in commands.Where(command => command.Sql.StartsWith(
             "CREATE TEMPORARY TABLE ",

@@ -5,8 +5,7 @@ public sealed partial class GraphCompactReferenceTests
     /// <summary>
     /// Injects independent read/disposal faults while actually releasing the underlying native reader.
     /// </summary>
-    private sealed class FaultReader
-        : ForwardingDbDataReader
+    private sealed class FaultReader : ForwardingDbDataReader
     {
         private readonly Exception? _cleanupFailure;
         private readonly Exception? _readFailure;
@@ -15,8 +14,7 @@ public sealed partial class GraphCompactReferenceTests
             DbDataReader inner,
             Exception? readFailure,
             Exception? cleanupFailure
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _readFailure = readFailure;
             _cleanupFailure = cleanupFailure;

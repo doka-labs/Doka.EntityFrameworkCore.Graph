@@ -9,8 +9,7 @@ public sealed class GraphBenchmarkContext : DbContext
     public GraphBenchmarkContext(
         DbContextOptions<GraphBenchmarkContext> options,
         Action<ModelBuilder> configure
-    )
-        : base(options)
+    ) : base(options)
     {
         _configure = configure;
     }

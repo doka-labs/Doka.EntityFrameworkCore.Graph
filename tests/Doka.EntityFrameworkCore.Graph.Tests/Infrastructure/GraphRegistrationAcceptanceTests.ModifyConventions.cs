@@ -19,12 +19,12 @@ public sealed partial class GraphRegistrationAcceptanceTests
 
         var nativeBefore = conventions
             .ModelFinalizedConventions
-            .Where(convention =>
-                convention is not GraphModelRuntimeBindingConvention and not GraphModelFinalizedConvention)
+            .Where(convention
+                => convention is not GraphModelRuntimeBindingConvention and not GraphModelFinalizedConvention)
             .ToArray();
 
-        var nativeRuntime = conventions.ModelFinalizedConventions.Single(convention =>
-            convention is RuntimeModelConvention);
+        var nativeRuntime =
+            conventions.ModelFinalizedConventions.Single(convention => convention is RuntimeModelConvention);
 
         // Act
         var first = plugin.ModifyConventions(conventions);
@@ -32,16 +32,17 @@ public sealed partial class GraphRegistrationAcceptanceTests
         var third = plugin.ModifyConventions(conventions);
         var nativeAfter = conventions
             .ModelFinalizedConventions
-            .Where(convention =>
-                convention is not GraphModelRuntimeBindingConvention and not GraphModelFinalizedConvention)
+            .Where(convention
+                => convention is not GraphModelRuntimeBindingConvention and not GraphModelFinalizedConvention)
             .ToArray();
 
-        var bridgeIndex = conventions.ModelFinalizedConventions.FindIndex(convention =>
-            convention is GraphModelRuntimeBindingConvention);
+        var bridgeIndex =
+            conventions.ModelFinalizedConventions.FindIndex(convention
+                => convention is GraphModelRuntimeBindingConvention);
 
         var runtimeIndex = conventions.ModelFinalizedConventions.IndexOf(nativeRuntime);
-        var publicationIndex = conventions.ModelFinalizedConventions.FindIndex(convention =>
-            convention is GraphModelFinalizedConvention);
+        var publicationIndex =
+            conventions.ModelFinalizedConventions.FindIndex(convention => convention is GraphModelFinalizedConvention);
 
         // Assert
         Assert.Same(conventions, first);
@@ -51,20 +52,15 @@ public sealed partial class GraphRegistrationAcceptanceTests
         Assert.All(nativeBefore.Zip(nativeAfter), pair => Assert.Same(pair.First, pair.Second));
         Assert.Single(
             conventions.ModelFinalizingConventions,
-            convention =>
-                convention is GraphModelFinalizingConvention);
+            convention => convention is GraphModelFinalizingConvention);
 
         Assert.Single(conventions.ModelFinalizingConventions, convention => convention is GraphModelCaptureConvention);
         Assert.Single(
             conventions.ModelFinalizedConventions,
-            convention =>
-                convention is GraphModelRuntimeBindingConvention);
+            convention => convention is GraphModelRuntimeBindingConvention);
 
         Assert.Single(conventions.ModelFinalizedConventions, convention => convention is GraphModelFinalizedConvention);
-        Assert.Single(
-            conventions.ModelFinalizedConventions,
-            convention =>
-                convention is RuntimeModelConvention);
+        Assert.Single(conventions.ModelFinalizedConventions, convention => convention is RuntimeModelConvention);
 
         Assert.True(bridgeIndex < runtimeIndex);
         Assert.True(runtimeIndex < publicationIndex);
@@ -86,8 +82,8 @@ public sealed partial class GraphRegistrationAcceptanceTests
             .OfType<GraphConventionSetPlugin>()
             .Single();
 
-        var nativeRuntime = conventions.ModelFinalizedConventions.Single(convention =>
-            convention is RuntimeModelConvention);
+        var nativeRuntime =
+            conventions.ModelFinalizedConventions.Single(convention => convention is RuntimeModelConvention);
 
         conventions.ModelFinalizedConventions.Remove(nativeRuntime);
 
@@ -100,8 +96,7 @@ public sealed partial class GraphRegistrationAcceptanceTests
         Assert.Contains("native EF runtime-model convention", error.Message, StringComparison.Ordinal);
         Assert.Single(
             conventions.ModelFinalizedConventions,
-            convention =>
-                convention is GraphModelRuntimeBindingConvention);
+            convention => convention is GraphModelRuntimeBindingConvention);
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

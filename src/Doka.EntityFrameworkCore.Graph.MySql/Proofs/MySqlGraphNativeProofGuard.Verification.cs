@@ -87,11 +87,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
         var progress = observation.Progress;
         var version = await storage
             .Version
-            .CompareCurrentAsync(
-                _scope,
-                progress.VersionProperty,
-                progress.CurrentVersion,
-                cancellationToken)
+            .CompareCurrentAsync(_scope, progress.VersionProperty, progress.CurrentVersion, cancellationToken)
             .ConfigureAwait(false);
 
         var incarnation = ReferenceEquals(storage.Version, storage.Incarnation)
@@ -128,18 +124,10 @@ internal sealed partial class MySqlGraphNativeProofGuard
         }
 
         if (!await MySqlGraphHostProofStore
-                .SameOwnerAsync(
-                    _scope,
-                    progress.VersionOwner,
-                    nextVersion.Owner,
-                    cancellationToken)
+                .SameOwnerAsync(_scope, progress.VersionOwner, nextVersion.Owner, cancellationToken)
                 .ConfigureAwait(false)
             || !await MySqlGraphHostProofStore
-                .SameOwnerAsync(
-                    _scope,
-                    progress.IncarnationOwner,
-                    nextIncarnation.Owner,
-                    cancellationToken)
+                .SameOwnerAsync(_scope, progress.IncarnationOwner, nextIncarnation.Owner, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Invariant("The actual mutation replaced its protected proof-owner lifetime.");

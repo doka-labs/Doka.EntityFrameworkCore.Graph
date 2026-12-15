@@ -18,7 +18,8 @@
 ## Assets
 
 - The rows of the application database that graphs read and write, and the
-  Graph-owned tables that the migrations of the application add.
+  Graph-owned tables and the triggers of an optional change journal that the
+  migrations of the application add.
 - The isolation between graph instances and tenants of one database.
 - The availability of the application process and the database: time,
   memory, connections and locks.
@@ -54,8 +55,8 @@ flowchart LR
   registered services of the application; trusted, but checked when the model
   is qualified.
 - **B4 native execution:** the SQL and parameters Graph sends through the
-  connection and transaction of the application, and the temporary or
-  installed working tables it uses.
+  connection and transaction of the application, the temporary or installed
+  working tables it uses, and the triggers of an installed change journal.
 - **B5 diagnostics:** activities and metrics of the
   [diagnostic contract](../guides/diagnostics.md).
 - **B6 package supply:** the packages and their dependencies that the
@@ -297,6 +298,10 @@ checks the tags of a call with private values and unchanged SQL.
   because SQL parameters then carry graph keys and values.
 - Grant the database account of the application only the permissions the
   [provider setup](../guides/provider-setup.md) lists for its engine.
+- Reserve the tables and triggers of an installed change journal for Graph,
+  and keep foreign key and uniqueness checks on for every writer, because
+  effects are computed from the recorded changes
+  ([deployment and permissions](../performance/scalability.md#deployment-and-permissions)).
 
 | Limit | Default | Recommended for requests from clients |
 | --- | --- | --- |

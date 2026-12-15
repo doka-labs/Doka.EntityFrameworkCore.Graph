@@ -79,9 +79,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             });
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         context.ChangeTracker.Clear();
         var graph = context
@@ -163,8 +161,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         }
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            context.SaveGraphHostChangesAsync(SaveAsync, cancellationToken));
+        var failure =
+            await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(SaveAsync, cancellationToken));
 
         context.ChangeTracker.Clear();
         var instances = await context

@@ -85,8 +85,7 @@ internal sealed partial class GraphRelationalConfiguredValues : IDisposable
     /// <summary>Identifies selected effective value groups without treating write-only metadata as data.</summary>
     internal static bool HasValues(
         GraphSourceDescriptor source
-    ) => source.Roles.Any(role => role.Kind is
-        GraphRoleKind.CostRead
+    ) => source.Roles.Any(role => role.Kind is GraphRoleKind.CostRead
         or GraphRoleKind.DurationConstant
         or GraphRoleKind.DurationRead
         or GraphRoleKind.MinimumTransfer
@@ -137,8 +136,7 @@ internal sealed partial class GraphRelationalConfiguredValues : IDisposable
 
     private static bool IsRuleDataFailure(
         GraphRecurrenceException error
-    ) => error.Reason is
-        GraphRecurrenceFailureReason.InvalidPeriod
+    ) => error.Reason is GraphRecurrenceFailureReason.InvalidPeriod
         or GraphRecurrenceFailureReason.InvalidOccurrenceCount
         or GraphRecurrenceFailureReason.UnsupportedRule
         or GraphRecurrenceFailureReason.InvalidCalendarPattern

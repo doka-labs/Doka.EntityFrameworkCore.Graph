@@ -45,13 +45,13 @@ public sealed partial class GraphTemporalMutationTests
 
         await transaction.CommitAsync(cancellationToken);
 
+        var committedScopeHeaders = await other
+            .Database
+            .SqlQueryRaw<long>("SELECT COUNT(*) AS `Value` FROM `TemporalMutationAdj_Scope`")
+            .SingleAsync(cancellationToken);
+
         // Assert
         Assert.Equal(1, race.Rewritten);
-        Assert.Equal(
-            1L,
-            await other
-                .Database
-                .SqlQueryRaw<long>("SELECT COUNT(*) AS `Value` FROM `TemporalMutationAdj_Scope`")
-                .SingleAsync(cancellationToken));
+        Assert.Equal(1L, committedScopeHeaders);
     }
 }

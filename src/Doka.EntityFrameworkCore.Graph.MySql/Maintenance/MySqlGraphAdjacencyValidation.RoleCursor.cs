@@ -81,9 +81,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             var row = Expression.Parameter(root.ElementType, "role");
             var query = MySqlGraphSourceQuery.Select<object?[]>(
                 root,
-                Expression.Lambda(
-                    MySqlGraphProjection.Locator(row, Table.Properties),
-                    row));
+                Expression.Lambda(MySqlGraphProjection.Locator(row, Table.Properties), row));
 
             var page = await MySqlGraphRows<object?[]>
                 .ReadAsync(

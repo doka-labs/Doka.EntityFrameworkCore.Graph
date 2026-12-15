@@ -27,10 +27,7 @@ public sealed partial class GraphJourneyCalendarTests
         var request = Exact(departure);
 
         // Act
-        var result = await Execute(
-            source,
-            request,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);
@@ -45,22 +42,14 @@ public sealed partial class GraphJourneyCalendarTests
         // Arrange
         var rule = GraphDurationContributionTests.Rule(0, 3, 3, 2);
         var template = GraphDurationContributionTests.Template(
-            new GraphDurationSection.Affine(
-                new GraphTimeWindow(Utc(0), Utc(3)),
-                TimeSpan.FromTicks(1),
-                Utc(0),
-                1,
-                1));
+            new GraphDurationSection.Affine(new GraphTimeWindow(Utc(0), Utc(3)), TimeSpan.FromTicks(1), Utc(0), 1, 1));
 
         var source = Source(
             new GraphRecurringDurationSource(template, rule),
             new GraphRecurrenceAvailabilitySource(rule));
 
         // Act
-        var result = await Execute(
-            source,
-            Exact(4),
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, Exact(4), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);
@@ -139,10 +128,7 @@ public sealed partial class GraphJourneyCalendarTests
             new GraphRecurrenceAvailabilitySource(rule));
 
         // Act
-        var result = await Execute(
-            source,
-            Exact(maximum),
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, Exact(maximum), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);
@@ -175,13 +161,12 @@ public sealed partial class GraphJourneyCalendarTests
         GraphJourneyResult<string, string, int>? result = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            result = await Execute(
-                source,
-                Exact(
-                    day.AddMinutes(utcMinute)
-                        .Ticks),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => result = await Execute(
+            source,
+            Exact(
+                day.AddMinutes(utcMinute)
+                    .Ticks),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
@@ -238,13 +223,12 @@ public sealed partial class GraphJourneyCalendarTests
         GraphJourneyResult<string, string, int>? result = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            result = await Execute(
-                source,
-                Exact(
-                    day.AddMinutes(utcMinute)
-                        .Ticks),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => result = await Execute(
+            source,
+            Exact(
+                day.AddMinutes(utcMinute)
+                    .Ticks),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
@@ -305,13 +289,12 @@ public sealed partial class GraphJourneyCalendarTests
         GraphJourneyResult<string, string, int>? result = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            result = await Execute(
-                source,
-                Exact(
-                    day.AddHours(1)
-                        .Ticks),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => result = await Execute(
+            source,
+            Exact(
+                day.AddHours(1)
+                    .Ticks),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
@@ -367,10 +350,7 @@ public sealed partial class GraphJourneyCalendarTests
             edgeAvailabilityRule: occupancy);
 
         // Act
-        var result = await Execute(
-            source,
-            request,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(exists, result.Exists);

@@ -37,14 +37,13 @@ public sealed partial class GraphCompactReferenceTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCompactReferences.GetNodeAsync(
-                protection,
-                protection.GenerationState.TargetGeneration!.Value,
-                source,
-                root,
-                row,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphCompactReferences.GetNodeAsync(
+            protection,
+            protection.GenerationState.TargetGeneration!.Value,
+            source,
+            root,
+            row,
+            cancellationToken));
 
         var commands = database.Probe.Commands;
         var count = await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode, cancellationToken);
@@ -181,20 +180,7 @@ public sealed partial class GraphCompactReferenceTests
             row,
             cancellationToken);
 
-        var map = binding.Descriptor.Adjacency!.Tables.Single(table =>
-            table.Role is GraphAdjacencyTableRole.CompactNode);
-
-        var index = source.Key!.Components.Single(component => component.Path[^1] is nameof(NodeKey.Name))
-            .Index;
-
-        var property = host.Model.FindEntityType(map.EntityName)!
-            .FindProperty("N" + index.ToString(CultureInfo.InvariantCulture))!;
-
-        var column = host
-            .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(
-                property.GetColumnName(
-                    StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
+        var (property, column) = NodeNameColumn(host, binding.Descriptor, source);
 
         await ExecuteAsync(
             host,
@@ -245,5 +231,27 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal("utf8mb4_unicode_ci", collation);
         Assert.DoesNotContain(commands, command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static (IProperty Property, string Column) NodeNameColumn(
+        NativeContext host,
+        GraphModelDescriptor descriptor,
+        GraphSourceDescriptor source
+    )
+    {
+        var map = descriptor.Adjacency!.Tables.Single(table => table.Role is GraphAdjacencyTableRole.CompactNode);
+
+        var index = source.Key!.Components.Single(component => component.Path[^1] is nameof(NodeKey.Name))
+            .Index;
+
+        var property =
+            host.Model.FindEntityType(map.EntityName)!.FindProperty(
+                "N" + index.ToString(CultureInfo.InvariantCulture))!;
+
+        var column = host
+            .GetService<ISqlGenerationHelper>()
+            .DelimitIdentifier(property.GetColumnName(StoreObjectIdentifier.Table(map.TableName, map.Schema))!);
+
+        return (property, column);
     }
 }

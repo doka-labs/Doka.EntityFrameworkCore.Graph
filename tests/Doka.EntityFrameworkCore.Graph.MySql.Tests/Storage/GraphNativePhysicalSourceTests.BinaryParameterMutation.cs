@@ -97,7 +97,6 @@ public sealed partial class GraphNativePhysicalSourceTests
 
         private bool Matches(
             string sql
-        ) => IsPhysical(sql)
-            && sql.Contains(" LIMIT ", StringComparison.Ordinal) == _pageBoundary;
+        ) => IsPhysical(sql) && sql.Contains(" LIMIT ", StringComparison.Ordinal) == _pageBoundary;
     }
 }

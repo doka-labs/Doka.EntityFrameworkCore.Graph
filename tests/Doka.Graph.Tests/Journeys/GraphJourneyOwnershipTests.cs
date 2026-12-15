@@ -118,16 +118,14 @@ public sealed partial class GraphJourneyOwnershipTests
         long ticks
     ) => new(ticks, DateTimeKind.Utc);
 
-    private sealed class OwnedWork
-        : GraphJourneyWork<string, int>
+    private sealed class OwnedWork : GraphJourneyWork<string, int>
     {
         public OwnedWork(
             GraphExecutionScope execution,
             GraphJourneyStateStore<string, int> state,
             int parent,
             GraphJourneyPriority? priority = null
-        )
-            : base(execution, state, parent, priority ?? new GraphJourneyPriority(0, 1)) { }
+        ) : base(execution, state, parent, priority ?? new GraphJourneyPriority(0, 1)) { }
     }
 
     private sealed class ManualClock : TimeProvider

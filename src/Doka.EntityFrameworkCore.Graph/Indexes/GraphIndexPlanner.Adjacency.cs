@@ -63,9 +63,7 @@ internal static partial class GraphIndexPlanner
             Foreign(_generation, _adjacency.ScopeTuple(_generation), _header, _adjacency.ScopeTuple(_header));
             Foreign(
                 _header,
-                Tuple(
-                    _adjacency.ScopeTuple(_header),
-                    Named(_header, "ActiveGeneration", "ActiveShape", "ActiveProof")),
+                Tuple(_adjacency.ScopeTuple(_header), Named(_header, "ActiveGeneration", "ActiveShape", "ActiveProof")),
                 _generation,
                 active);
 
@@ -188,7 +186,7 @@ internal static partial class GraphIndexPlanner
                     original.Witness,
                     original.PrincipalEntity,
                     original.Principal,
-                    DeleteBehavior.Cascade);
+                    GraphAdjacencyDescriptor.OriginalDelete(dependent.Model, _policy.ProviderName));
             }
 
             // WHY: Append endpoint adjacency witnesses by their existing ordered index.

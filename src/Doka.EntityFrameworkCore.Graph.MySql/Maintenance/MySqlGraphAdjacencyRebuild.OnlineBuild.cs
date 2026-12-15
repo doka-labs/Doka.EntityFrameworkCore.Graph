@@ -48,30 +48,17 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     continue;
                 }
 
-                for (var row = 0; row < page.Count; row++)
+                if (!nodes
+                    && MySqlGraphSetPopulation.TryCreate(scope) is { } plan)
                 {
-                    if (nodes)
-                    {
-                        _ = await MySqlGraphCompactReferences
-                            .ResolveRebuildNodeAsync(
-                                scope,
-                                generation,
-                                page,
-                                page[row],
-                                cancellationToken)
-                            .ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await MySqlGraphAdjacencyStore
-                            .PutRebuildOriginalAsync(
-                                scope,
-                                generation,
-                                page,
-                                page[row],
-                                cancellationToken)
-                            .ConfigureAwait(false);
-                    }
+                    await MySqlGraphSetPopulation
+                        .PopulatePageAsync(scope, plan, page, generation, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                else
+                {
+                    await CopyRowsAsync(scope, page, nodes, generation, cancellationToken)
+                        .ConfigureAwait(false);
                 }
 
                 remaining = GraphAdjacencyMaintenance.ConsumeOnlineBatch(remaining, page.Count);
@@ -84,6 +71,31 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
 
         return true;
+    }
+
+    private static async Task CopyRowsAsync(
+        MySqlGraphWriteProtection.MaintenanceScope scope,
+        MySqlGraphWriteProtection.CurrentPage page,
+        bool nodes,
+        ulong generation,
+        CancellationToken cancellationToken
+    )
+    {
+        for (var row = 0; row < page.Count; row++)
+        {
+            if (nodes)
+            {
+                _ = await MySqlGraphCompactReferences
+                    .ResolveRebuildNodeAsync(scope, generation, page, page[row], cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await MySqlGraphAdjacencyStore
+                    .PutRebuildOriginalAsync(scope, generation, page, page[row], cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
     }
 
     /// <summary>Uses complete copied native witnesses, including source-family and scope coordinates.</summary>
@@ -151,10 +163,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
 
         return Expression.Lambda(
-            Expression.Not(
-                MySqlGraphSourceQuery.Any(
-                    root,
-                    Expression.Lambda(predicate, inner))),
+            Expression.Not(MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, inner))),
             outer);
     }
 }

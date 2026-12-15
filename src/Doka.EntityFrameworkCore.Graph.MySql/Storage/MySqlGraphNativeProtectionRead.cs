@@ -20,6 +20,8 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
     private CleanupState _cleanup;
     private CompletionState _completion;
     private bool _consumed;
+    private bool _countedRange;
+    private MySqlGraphJournalLease? _journal;
     private Prefix? _nativePrefix;
     private MySqlDataReader? _nativeReader;
     private Dictionary<IProperty, string?>? _prefixBindings;
@@ -79,12 +81,77 @@ internal sealed partial class MySqlGraphNativeProtectionRead : IAsyncDisposable
         ?? throw Invariant("The physical source requires its genuine original native protection reader.");
 
     /// <summary>Advances only the original native stream, retaining its failure before independent cleanup.</summary>
-    internal async ValueTask<bool> ReadNativeAsync(
+    internal ValueTask<bool> ReadNativeAsync(
         CancellationToken cancellationToken
     )
     {
         var (owner, native) = RequireNativeStream();
 
+        return AdvanceAsync(owner, native, cancellationToken);
+    }
+
+    /// <summary>Drains the selected locking statement without projecting values or calling Host code.</summary>
+    internal async ValueTask DrainRangeAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var (owner, native) = RequireNativeStream();
+        var execution = _scope.Execution;
+        if (_countedRange)
+        {
+            if (!await AdvanceAsync(owner, native, cancellationToken)
+                    .ConfigureAwait(false)
+                || native.FieldCount != 1
+                || native.IsDBNull(0)
+                || native.GetInt64(0) < 0
+                || await AdvanceAsync(owner, native, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                throw Invariant("A counted physical range must return one nonnegative count.");
+            }
+
+            RequireNativeStream();
+            execution.Checkpoint(cancellationToken);
+
+            return;
+        }
+
+        var validateEachRow = execution.HasElapsedTimeLimit
+            || execution.Observations is not null
+            || execution.RemainingTransitions is not null
+            || execution.RemainingRetainedRecords is not null;
+
+        while (true)
+        {
+            var pending = AdvanceAsync(owner, native, cancellationToken);
+            var buffered = pending.IsCompletedSuccessfully;
+
+            if (!await pending.ConfigureAwait(false))
+            {
+                RequireNativeStream();
+
+                return;
+            }
+
+            // WHY: Charge every physical row, even those excluded by a later participation filter.
+            execution.AcquireTransition();
+            execution.Checkpoint(cancellationToken);
+
+            // WHY: No Host callback or suspension separates buffered rows on the ordinary path.
+            // Revalidate ownership across I/O and at EOF, and per row for clock, budget or observation scopes.
+            if (!buffered || validateEachRow)
+            {
+                RequireNativeStream();
+            }
+        }
+    }
+
+    private async ValueTask<bool> AdvanceAsync(
+        RelationalDataReader owner,
+        MySqlDataReader native,
+        CancellationToken cancellationToken
+    )
+    {
         try
         {
             return await native

@@ -2,6 +2,8 @@ namespace Doka.Graph.Tests;
 
 public sealed partial class GraphJourneyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Fact]
     public async Task ExploreAsync_CertifiedCycleClosure_IsAProofWhileABudgetStoppedReferenceRemainsUnknown()
     {
@@ -21,18 +23,7 @@ public sealed partial class GraphJourneyComparisonTests
         var referenceCounters = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var reducedCounters = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var unobservedCounters = new GraphJourneyDiagnostics();
-        var input = new
-        {
-            nodes = 3,
-            edges = 2,
-            constantDurationEdges = 2,
-            unboundedNodeAndEdgeAvailability = true,
-            selfLoop = true,
-            firstDurationTicks = 0,
-            loopDurationTicks = 1,
-            proofContrast = "Bounded None stays unknown; certified reduced modes prove NoRoute. "
-                + "These counts describe different proof completion, not equal completed proofs.",
-        };
+        var input = CyclicClosureInput();
 
         var options = new GraphQueryOptions
         {
@@ -77,8 +68,6 @@ public sealed partial class GraphJourneyComparisonTests
         var referenceReport = firstIo.Capture();
         var reducedReport = secondIo.Capture();
         var plainReport = thirdIo.Capture();
-
-        // Assert
         Write(
             "observed-bounded-reference",
             4,
@@ -120,6 +109,7 @@ public sealed partial class GraphJourneyComparisonTests
                 plain.IsOptimal,
             });
 
+        // Assert
         AssertObserved(first, referenceCounters, referenceReport, GraphJourneyFootprintFixtures.Mode.ObservedNone);
         AssertObserved(second, reducedCounters, reducedReport, GraphJourneyFootprintFixtures.Mode.ObservedAll);
         AssertObserved(third, unobservedCounters, plainReport, GraphJourneyFootprintFixtures.Mode.UnobservedAll);
@@ -137,4 +127,17 @@ public sealed partial class GraphJourneyComparisonTests
         Assert.Equal(0, third.LastExecution!.RetainedRecords);
         Assert.Equal(0, third.LiveJourneyCursors);
     }
+
+    private static object CyclicClosureInput() => new
+    {
+        nodes = 3,
+        edges = 2,
+        constantDurationEdges = 2,
+        unboundedNodeAndEdgeAvailability = true,
+        selfLoop = true,
+        firstDurationTicks = 0,
+        loopDurationTicks = 1,
+        proofContrast = "Bounded None stays unknown; certified reduced modes prove NoRoute. "
+            + "These counts describe different proof completion, not equal completed proofs.",
+    };
 }

@@ -88,11 +88,7 @@ internal static class GraphJourneyReconstruction
             }
 
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    execution,
-                    length,
-                    primary,
-                    GraphRetainedRole.TimedOutputStep));
+                GraphReadCleanup.Release(execution, length, primary, GraphRetainedRole.TimedOutputStep));
 
             throw;
         }

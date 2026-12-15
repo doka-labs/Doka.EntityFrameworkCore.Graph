@@ -15,7 +15,7 @@ internal sealed class GraphQueryPlan<TResult>
     private readonly Func<IQueryable, GraphQueryReadContext, CancellationToken, ValueTask>? _prepareHost;
     private readonly Func<IQueryable, GraphQueryReadContext, CancellationToken, ValueTask>? _prepareResult;
     private readonly string _rootPositionBinding;
-    private readonly Action _validate;
+    private readonly Action<bool> _validate;
 
     // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
     internal GraphQueryPlan(
@@ -24,7 +24,7 @@ internal sealed class GraphQueryPlan<TResult>
         IQueryProvider hostProvider,
         string rootPositionBinding,
         IReadOnlyList<LambdaExpression> positionExpressions,
-        Action validate,
+        Action<bool> validate,
         Func<SetQueryOperation, GraphSupport> inspect,
         Func<GraphQueryReadContext, CancellationToken, ValueTask<GraphQueryRelation<TResult>>> open,
         Lazy<string>? mappingFingerprint = null,
@@ -66,7 +66,10 @@ internal sealed class GraphQueryPlan<TResult>
         + (_keyFingerprint?.Invoke() ?? "");
 
     internal IReadOnlyList<LambdaExpression> PositionExpressions { get; }
-    internal void Validate() => _validate();
+    internal void Validate() => _validate(false);
+
+    /// <summary>Checks every contributing result root before referencing a relation twice in one statement.</summary>
+    internal void RequireRepeatedReferences() => _validate(true);
 
     internal GraphSupport InspectSupport(
         SetQueryOperation operation
@@ -141,8 +144,8 @@ internal sealed class GraphQueryPlan<TResult>
         expressions);
 
     internal GraphQueryPlan<T> Compose<T>(
-        Func<GraphQueryRelation<TResult>, GraphQueryReadContext, CancellationToken,
-            ValueTask<GraphQueryRelation<T>>> transform,
+        Func<GraphQueryRelation<TResult>, GraphQueryReadContext, CancellationToken, ValueTask<GraphQueryRelation<T>>>
+            transform,
         Func<GraphQueryRelation<TResult>, GraphQueryRelation<T>> describeTransform,
         params LambdaExpression[] expressions
     )
@@ -182,10 +185,12 @@ internal sealed class GraphQueryPlan<TResult>
         GraphQueryPlan<T> dependency
     )
     {
-        void ValidateDependency()
+        void ValidateDependency(
+            bool repeated
+        )
         {
-            Validate();
-            dependency.Validate();
+            _validate(repeated);
+            dependency._validate(repeated);
         }
 
         var fingerprint = new Lazy<string>(() => (_mappingFingerprint?.Value ?? "")

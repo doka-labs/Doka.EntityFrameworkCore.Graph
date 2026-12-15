@@ -189,8 +189,7 @@ public sealed class GraphFailureAttachmentTests
     {
         public ThrowingDataException(
             Exception? cause
-        )
-            : base(cause) { }
+        ) : base(cause) { }
 
         public override IDictionary Data
         {
@@ -208,12 +207,10 @@ public sealed class GraphFailureAttachmentTests
     {
         public ReadOnlyDataException(
             Exception? cause
-        )
-            : base(cause) { }
+        ) : base(cause) { }
 
         internal IDictionary HostData { get; } =
-            new ReadOnlyDictionary<string, object>(
-                new Dictionary<string, object> { ["host"] = "retained" });
+            new ReadOnlyDictionary<string, object>(new Dictionary<string, object> { ["host"] = "retained" });
 
         public override IDictionary Data
         {

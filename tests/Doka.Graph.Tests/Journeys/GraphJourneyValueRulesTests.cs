@@ -20,8 +20,8 @@ public sealed class GraphJourneyValueRulesTests
             : null;
 
         // Act
-        var scalarFailure = Record.Exception(() =>
-            GraphJourneyValueRules.ValidateOptionalNonnegative(value, parameterName));
+        var scalarFailure =
+            Record.Exception(() => GraphJourneyValueRules.ValidateOptionalNonnegative(value, parameterName));
 
         var actual = ReadConsumer(parameterName, value);
 
@@ -44,8 +44,7 @@ public sealed class GraphJourneyValueRulesTests
         var value = TimeSpan.FromTicks(-1);
 
         // Act
-        var scalar = Record.Exception(() =>
-            GraphJourneyValueRules.ValidateOptionalNonnegative(value, parameterName));
+        var scalar = Record.Exception(() => GraphJourneyValueRules.ValidateOptionalNonnegative(value, parameterName));
 
         var consumer = Record.Exception(() => ReadConsumer(parameterName, value));
 
@@ -100,8 +99,7 @@ public sealed class GraphJourneyValueRulesTests
             false);
 
         // Act
-        var scalar = Record.Exception(() =>
-            GraphJourneyValueRules.ValidateAvailabilityRule(rule, "availabilityRule"));
+        var scalar = Record.Exception(() => GraphJourneyValueRules.ValidateAvailabilityRule(rule, "availabilityRule"));
 
         var edge = new GraphJourneyEdgeFacts<int, int>(arc, default, null, availabilityRule: rule);
         var request = Request(edgeAvailabilityRule: rule);
@@ -155,8 +153,7 @@ public sealed class GraphJourneyValueRulesTests
             : "availabilityRule";
 
         // Act
-        var scalar = Record.Exception(() =>
-            GraphJourneyValueRules.ValidateAvailabilityRule(rule, parameterName));
+        var scalar = Record.Exception(() => GraphJourneyValueRules.ValidateAvailabilityRule(rule, parameterName));
 
         var consumer = Record.Exception(() => ConstructAvailabilityConsumer(request, rule));
 

@@ -12,6 +12,8 @@ public sealed class GraphVersionIdentityTests
         _fixture = fixture;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Imports pure typed values from actual token coordinates and rejects another initialized instance.
     /// </summary>
@@ -91,8 +93,9 @@ public sealed class GraphVersionIdentityTests
         var exportedAgain = imported.Export();
         Array.Clear(exported);
         imported.NodeKey.Id.Value[0] = 99;
-        await using var outer =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var outer = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var crossInstance = await Record.ExceptionAsync(() => otherWriter
             .Node(key)
@@ -155,6 +158,17 @@ public sealed class GraphVersionIdentityTests
         var scope = new ValueConverter<ScopeCode, string>(value => value.Value, value => new ScopeCode(value));
         var binary = new ValueConverter<BinaryId, byte[]>(value => value.Value, value => new BinaryId(value));
         var family = new ValueConverter<string, string>(value => value, value => value.ToLowerInvariant());
+        ConfigureInstances(model, scope);
+        ConfigureNodes(model, scope, binary, family);
+        ConfigureEdges(model, scope, binary, family);
+        model.HasGraph<CompositeGraph>(ConfigureGraph);
+    }
+
+    private static void ConfigureInstances(
+        ModelBuilder model,
+        ValueConverter<ScopeCode, string> scope
+    )
+    {
         model
             .Entity<CompositeInstance>()
             .ToTable("IdentityInstances")
@@ -175,7 +189,15 @@ public sealed class GraphVersionIdentityTests
             .Property(row => row.Scope)
             .HasConversion(scope)
             .HasMaxLength(64);
+    }
 
+    private static void ConfigureNodes(
+        ModelBuilder model,
+        ValueConverter<ScopeCode, string> scope,
+        ValueConverter<BinaryId, byte[]> binary,
+        ValueConverter<string, string> family
+    )
+    {
         model
             .Entity<CompositeNode>()
             .ToTable("IdentityNodes")
@@ -206,7 +228,15 @@ public sealed class GraphVersionIdentityTests
             .Property(row => row.Id)
             .HasConversion(binary)
             .HasColumnType("varbinary(16)");
+    }
 
+    private static void ConfigureEdges(
+        ModelBuilder model,
+        ValueConverter<ScopeCode, string> scope,
+        ValueConverter<BinaryId, byte[]> binary,
+        ValueConverter<string, string> family
+    )
+    {
         model
             .Entity<CompositeEdge>()
             .ToTable("IdentityEdges")
@@ -247,7 +277,12 @@ public sealed class GraphVersionIdentityTests
             .Property(row => row.ToId)
             .HasConversion(binary)
             .HasColumnType("varbinary(16)");
+    }
 
+    private static void ConfigureGraph(
+        GraphModelBuilder<CompositeGraph> graph
+    )
+    {
         var graphKey = GraphKey.Components(
             (CompositeGraphKey value) => new
             {
@@ -265,74 +300,70 @@ public sealed class GraphVersionIdentityTests
             },
             value => new CompositeNodeKey(value.Kind, value.Family, value.Id));
 
-        model.HasGraph<CompositeGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("IdentityInstanceProofs"));
+        graph
+            .IsDirected()
+            .PrivateInstanceProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("IdentityInstanceProofs"));
 
-            graph.Instances<CompositeInstance>(instance => instance
-                .HasGraphKey(
-                    graphKey,
-                    row => new
-                    {
-                        row.Tenant,
-                        row.Scope,
-                    }));
+        graph.Instances<CompositeInstance>(instance => instance.HasGraphKey(
+            graphKey,
+            row => new
+            {
+                row.Tenant,
+                row.Scope,
+            }));
 
-            graph.HostNodes<CompositeNode>(node => node
-                .HasGraphKey(
-                    graphKey,
-                    row => new
-                    {
-                        row.Tenant,
-                        row.Scope,
-                    })
-                .HasNodeKey(
-                    nodeKey,
-                    row => new
-                    {
-                        row.Kind,
-                        row.Family,
-                        row.Id,
-                    })
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("IdentityNodeProofs")));
+        graph.HostNodes<CompositeNode>(node => node
+            .HasGraphKey(
+                graphKey,
+                row => new
+                {
+                    row.Tenant,
+                    row.Scope,
+                })
+            .HasNodeKey(
+                nodeKey,
+                row => new
+                {
+                    row.Kind,
+                    row.Family,
+                    row.Id,
+                })
+            .PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("IdentityNodeProofs")));
 
-            graph.Edges<CompositeEdge>(edge => edge
-                .HasGraphKey(
-                    graphKey,
-                    row => new
-                    {
-                        row.Tenant,
-                        row.Scope,
-                    })
-                .HasSource(
-                    nodeKey,
-                    row => new
-                    {
-                        Kind = row.FromKind,
-                        Family = row.FromFamily,
-                        Id = row.FromId,
-                    })
-                .HasTarget(
-                    nodeKey,
-                    row => new
-                    {
-                        Kind = row.ToKind,
-                        Family = row.ToFamily,
-                        Id = row.ToId,
-                    })
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("IdentityEdgeProofs")));
-        });
+        graph.Edges<CompositeEdge>(edge => edge
+            .HasGraphKey(
+                graphKey,
+                row => new
+                {
+                    row.Tenant,
+                    row.Scope,
+                })
+            .HasSource(
+                nodeKey,
+                row => new
+                {
+                    Kind = row.FromKind,
+                    Family = row.FromFamily,
+                    Id = row.FromId,
+                })
+            .HasTarget(
+                nodeKey,
+                row => new
+                {
+                    Kind = row.ToKind,
+                    Family = row.ToFamily,
+                    Id = row.ToId,
+                })
+            .PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("IdentityEdgeProofs")));
     }
 
     /// <summary>Uses converted composite graph and node identities.</summary>

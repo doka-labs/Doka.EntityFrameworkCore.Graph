@@ -27,13 +27,7 @@ internal static class GraphAdjacencyOnlineState
     internal static GraphOnlineRebuildObservation NoOperation(
         GraphOnlineRebuildOperation? operation
     ) => operation is null
-        ? new GraphOnlineRebuildObservation(
-            true,
-            0,
-            0,
-            GraphOnlineRebuildStage.Cleaned,
-            null,
-            null)
+        ? new GraphOnlineRebuildObservation(true, 0, 0, GraphOnlineRebuildStage.Cleaned, null, null)
         : default;
 
     /// <summary>Accepts only all-null uninitialized ownership or a completely typed nonzero durable tuple.</summary>

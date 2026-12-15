@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Changes capture and context values after each preceding awaited execution completes.</summary>
     [Theory]
     [MemberData(nameof(RootKinds))]
@@ -30,11 +32,7 @@ public sealed partial class GraphWriterReadBasisTests
         var query = named
             ? WriterReadBasisFixture.ProjectNodes(
                 WriterReadBasisFixture
-                    .CurrentNamedRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId,
-                        WriterReadLock.Share)
+                    .CurrentNamedRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId, WriterReadLock.Share)
 
                     // WHY: The test deliberately changes this capture between separate executions to verify fresh
                     // parameter binding.
@@ -42,11 +40,7 @@ public sealed partial class GraphWriterReadBasisTests
                     .Where(row => row.Enabled && row.Version >= minimumVersion))
             : WriterReadBasisFixture.ProjectNodes(
                 WriterReadBasisFixture
-                    .CurrentRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId,
-                        WriterReadLock.Share)
+                    .CurrentRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId, WriterReadLock.Share)
 
                     // WHY: The test deliberately changes this capture between separate executions to verify fresh
                     // parameter binding.
@@ -108,28 +102,8 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(BeforeRow(), restoredContext);
         Assert.Equal(4, reads.Length);
         Assert.All(reads, read => Assert.Equal(reads[0].Sql, read.Sql));
-        Assert.Contains(
-            reads[0].Parameters,
-
-            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
-            // ReSharper disable once MergeIntoPattern
-            parameter => parameter.Name.Contains(
-                    "minimumVersion",
-                    StringComparison.Ordinal)
-                && parameter.DbType is DbType.Int64
-                && Equals(parameter.Value, 1L));
-
-        Assert.Contains(
-            reads[1].Parameters,
-
-            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
-            // ReSharper disable once MergeIntoPattern
-            parameter => parameter.Name.Contains(
-                    "minimumVersion",
-                    StringComparison.Ordinal)
-                && parameter.DbType is DbType.Int64
-                && Equals(parameter.Value, 2L));
-
+        AssertMinimumVersionParameter(reads[0].Parameters, 1L);
+        AssertMinimumVersionParameter(reads[1].Parameters, 2L);
         Assert.True(afterFacts.InTransaction);
         Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
         Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
@@ -138,5 +112,17 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, host.NativeOpenReaders);
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
+    }
+
+    private static void AssertMinimumVersionParameter(
+        IReadOnlyList<NativeParameterObservation> parameters,
+        long expected
+    )
+    {
+        Assert.Contains(
+            parameters,
+            parameter => parameter.Name.Contains("minimumVersion", StringComparison.Ordinal)
+                && parameter.DbType is DbType.Int64
+                && Equals(parameter.Value, expected));
     }
 }

@@ -24,10 +24,11 @@ internal sealed partial class GraphRelationalDbMutationStore
         if (source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
         {
             role = GraphAdjacencyTableRole.CompactNode;
-            var endpoint = adjacency.Endpoints.FirstOrDefault(item => item.Side is GraphAdjacencyEndpointSide.Node
-                    && item.NodeSourcePath == source.Path)
-                ?? adjacency.Endpoints.Single(item => item.Side is
-                        GraphAdjacencyEndpointSide.Node
+            var endpoint =
+                adjacency.Endpoints.FirstOrDefault(item
+                    => item.Side is GraphAdjacencyEndpointSide.Node && item.NodeSourcePath == source.Path)
+                ?? adjacency.Endpoints.Single(item
+                    => item.Side is GraphAdjacencyEndpointSide.Node
                     && GraphRelationalAdjacencyIdentity.SameCanonicalShape(
                         source,
                         Binding.Descriptor.Sources.Single(candidate => candidate.Path == item.NodeSourcePath)));

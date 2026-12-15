@@ -18,4 +18,7 @@ public enum GraphEdgeMutationOperation
 
     /// <summary>Inspects atomic replacement with a newly generated independent edge.</summary>
     ReplaceWithNew,
+
+    /// <summary>Inspects removal with an explicit Host feature cleanup callback.</summary>
+    RemoveUsingHost,
 }

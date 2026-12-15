@@ -114,8 +114,8 @@ internal sealed partial class MySqlGraphWriteProtection
             return ValueTask.FromResult(true);
         }
 
-        var creation = source.CreationProperties.SingleOrDefault(item =>
-            ReferenceEquals(item.Property.Metadata, discriminator));
+        var creation =
+            source.CreationProperties.SingleOrDefault(item => ReferenceEquals(item.Property.Metadata, discriminator));
 
         if (creation?.Property.NativeFacts is not { Count: 1 } facts)
         {
@@ -211,6 +211,13 @@ internal sealed partial class MySqlGraphWriteProtection
 
         await RequireOriginalAddressAsync(source, row.Root, row.Values, cancellationToken)
             .ConfigureAwait(false);
+
+        // WHY: Only the actual post-insert primary-key comparison proves that the stored
+        // directed edge references the held principals. The requested key alone is insufficient.
+        if (HasJournalAddress)
+        {
+            _verifiedInsertion = row;
+        }
 
         await RequireClaimedStructureAsync(row, creation.Kind, cancellationToken)
             .ConfigureAwait(false);

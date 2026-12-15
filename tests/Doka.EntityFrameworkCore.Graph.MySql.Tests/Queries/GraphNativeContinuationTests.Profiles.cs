@@ -211,6 +211,34 @@ public sealed partial class GraphNativeContinuationTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
+        ConfigureSeekNodes(model);
+        ConfigureSeekEdges(model, profile, nativeUuid);
+        model.HasGraph<SeekGraph>(graph =>
+        {
+            graph
+                .HasIdentity("native.seek." + profile)
+                .IsDirected()
+                .IsMultigraph()
+                .AllowSelfEdges();
+
+            graph.Instances<SeekInstance>(source => source.HasGraphKey(row => row.Id));
+            graph.Nodes<SeekNode>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<SeekEdge>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.Id)
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.Keep));
+        });
+    }
+
+    private static void ConfigureSeekNodes(
+        ModelBuilder model
+    )
+    {
         var instance = model.Entity<SeekInstance>();
         instance
             .ToTable("SeekGraphs")
@@ -230,7 +258,14 @@ public sealed partial class GraphNativeContinuationTests
         node
             .Property(row => row.StorageId)
             .ValueGeneratedNever();
+    }
 
+    private static void ConfigureSeekEdges(
+        ModelBuilder model,
+        string profile,
+        bool nativeUuid
+    )
+    {
         var edge = model.Entity<SeekEdge>();
         edge
             .ToTable("SeekEdges")
@@ -297,26 +332,6 @@ public sealed partial class GraphNativeContinuationTests
         }
 
         edge.HasQueryFilter(row => row.Visible);
-        model.HasGraph<SeekGraph>(graph =>
-        {
-            graph
-                .HasIdentity("native.seek." + profile)
-                .IsDirected()
-                .IsMultigraph()
-                .AllowSelfEdges();
-
-            graph.Instances<SeekInstance>(source => source.HasGraphKey(row => row.Id));
-            graph.Nodes<SeekNode>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id));
-
-            graph.Edges<SeekEdge>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasEdgeKey(row => row.Id)
-                .HasSource(row => row.From)
-                .HasTarget(row => row.To)
-                .WhereSource(row => row.Keep));
-        });
     }
 
     private static async Task SeedAsync(

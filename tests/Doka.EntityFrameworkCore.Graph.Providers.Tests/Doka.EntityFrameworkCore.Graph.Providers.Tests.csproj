@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphPathWindowScenario.cs" Link="Queries/GraphPathWindowScenario.cs" />
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
 
@@ -24,6 +25,9 @@
     <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
+    <Compile Include="../Shared/GraphCyclicSelfPairDeltaScenario.cs" Link="Mutations/GraphCyclicSelfPairDeltaScenario.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaAccess.cs" Link="Mutations/GraphCyclicDeltaAccess.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaObservation.cs" Link="Mutations/GraphCyclicDeltaObservation.cs" />
   </ItemGroup>
 
   <ItemGroup Label="Shared comparison workload choices">
@@ -69,6 +73,10 @@
 
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="ProviderCyclicSelfPairTests.*.cs">
+      <DependentUpon>ProviderCyclicSelfPairTests.cs</DependentUpon>
+    </Compile>
+
     <Compile Update="NodeIndexes/ProviderNodeIndexTests.*.cs">
       <DependentUpon>ProviderNodeIndexTests.cs</DependentUpon>
     </Compile>

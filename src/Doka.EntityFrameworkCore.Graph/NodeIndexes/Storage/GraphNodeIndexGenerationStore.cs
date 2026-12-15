@@ -92,9 +92,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
         if (!_readQualified)
         {
             await _session
-                .RequireReadViewAsync(
-                    [_header.Metadata, _generations.Metadata, _nodes.Metadata],
-                    cancellationToken)
+                .RequireReadViewAsync([_header.Metadata, _generations.Metadata, _nodes.Metadata], cancellationToken)
                 .ConfigureAwait(false);
 
             _readQualified = true;
@@ -215,9 +213,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
 
         if (root is { } ordinal
             && !await QueryNodes(generation)
-                .AnyAsync(
-                    row => EF.Property<long>(row, "Ordinal") == ordinal,
-                    cancellationToken)
+                .AnyAsync(row => EF.Property<long>(row, "Ordinal") == ordinal, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Invalid("The staged index root does not identify a stored node.");
@@ -259,10 +255,7 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             throw Invalid("The native parameter budget cannot carry one complete index node.");
         }
 
-        return (int)Math.Clamp(
-            _session.Execution.RemainingRetainedRecords ?? nativeCapacity,
-            1,
-            nativeCapacity);
+        return (int)Math.Clamp(_session.Execution.RemainingRetainedRecords ?? nativeCapacity, 1, nativeCapacity);
     }
 
     /// <summary>Atomically replaces the expected active generation without committing the Host transaction.</summary>
@@ -344,7 +337,8 @@ internal sealed partial class GraphNodeIndexGenerationStore<TNodeKey>
             .ConfigureAwait(false);
     }
 
-    private void Validate(
+    /// <summary>Revalidates the borrowed session before returning a buffered row.</summary>
+    internal void Validate(
         CancellationToken cancellationToken
     )
     {

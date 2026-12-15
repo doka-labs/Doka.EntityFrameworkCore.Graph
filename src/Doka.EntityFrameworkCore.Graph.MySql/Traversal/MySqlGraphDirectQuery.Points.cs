@@ -65,11 +65,7 @@ internal sealed partial class MySqlGraphDirectQuery
                 cancellationToken);
 
             var nativeParameters = MySqlGraphSourceQuery.NativeParameters(frame.Lease, parameters);
-            var addresses = MySqlGraphSourceQuery.SqlRoot(
-                frame.Lease.Context,
-                metadata,
-                sql,
-                nativeParameters);
+            var addresses = MySqlGraphSourceQuery.SqlRoot(frame.Lease.Context, metadata, sql, nativeParameters);
 
             relation = new PointRelation(
                 frame,
@@ -96,11 +92,7 @@ internal sealed partial class MySqlGraphDirectQuery
             if (relation is null)
             {
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        retained,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, retained, primary));
             }
             else
             {
@@ -156,8 +148,7 @@ internal sealed partial class MySqlGraphDirectQuery
 
         sql
             .Append("ELSE -1 END AS SIGNED) AS ")
-            .Append(
-                MySqlGraphSourceQuery.SqlRootLiteral(helper.DelimitIdentifier(sequence.Name)));
+            .Append(MySqlGraphSourceQuery.SqlRootLiteral(helper.DelimitIdentifier(sequence.Name)));
 
         // WHY: Append original locator columns and their copied aliases in physical key order.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -172,18 +163,14 @@ internal sealed partial class MySqlGraphDirectQuery
                 .Append(", ")
                 .Append(PointColumnSql(helper, table, fields, current, property))
                 .Append(" AS ")
-                .Append(
-                    MySqlGraphSourceQuery.SqlRootLiteral(
-                        helper.DelimitIdentifier(carrier.Name)));
+                .Append(MySqlGraphSourceQuery.SqlRootLiteral(helper.DelimitIdentifier(carrier.Name)));
         }
 
         if (currentSql is null)
         {
             sql
                 .Append(" FROM ")
-                .Append(
-                    MySqlGraphSourceQuery.SqlRootLiteral(
-                        helper.DelimitIdentifier(table.Name, table.Schema)));
+                .Append(MySqlGraphSourceQuery.SqlRootLiteral(helper.DelimitIdentifier(table.Name, table.Schema)));
         }
         else
         {

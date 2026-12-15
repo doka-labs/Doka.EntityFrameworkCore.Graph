@@ -31,8 +31,10 @@ public sealed partial class GraphExtendedEdgeMutationTests
 
         // Act
         var first = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("first", 11), cancellationToken);
-        var second =
-            await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("second", 22), cancellationToken);
+        var second = await writer.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
+            new Values("second", 22),
+            cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()
@@ -98,8 +100,10 @@ public sealed partial class GraphExtendedEdgeMutationTests
         using var observed = database.Probe.Observe();
 
         // Act
-        var created =
-            await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("generated", 11), cancellationToken);
+        var created = await writer.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
+            new Values("generated", 11),
+            cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()

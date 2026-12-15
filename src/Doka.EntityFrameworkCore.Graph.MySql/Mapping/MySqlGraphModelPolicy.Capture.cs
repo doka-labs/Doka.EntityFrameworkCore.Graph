@@ -192,20 +192,17 @@ internal sealed partial class MySqlGraphModelPolicy
                 .ToArray();
 
             requiresQualification |= tables.Length == 0
-                || tables.Any(table =>
-                    !MySqlGraphIdentityFacts.IsInnoDb(entity.Model, table));
+                || tables.Any(table => !MySqlGraphIdentityFacts.IsInnoDb(entity.Model, table));
 
             // WHY: Candidate suffix columns are physical width facts, not another seed for index selection.
             var candidates = entity
                 .GetIndexes()
-                .Where(index => index.Properties.Count > 0
-                    && selected.Contains(index.Properties[0]))
+                .Where(index => index.Properties.Count > 0 && selected.Contains(index.Properties[0]))
                 .ToArray();
 
             var keys = entity
                 .GetKeys()
-                .Where(key => key.Properties.Count > 0
-                    && selected.Contains(key.Properties[0]))
+                .Where(key => key.Properties.Count > 0 && selected.Contains(key.Properties[0]))
                 .ToArray();
 
             var physical = new HashSet<IReadOnlyProperty>(selected);
@@ -217,10 +214,7 @@ internal sealed partial class MySqlGraphModelPolicy
                 .Where(physical.Contains))
             {
                 properties.AddRange(
-                    CapturePropertyCore(
-                        entity,
-                        property,
-                        stagedProperties?.Contains(property) is true));
+                    CapturePropertyCore(entity, property, stagedProperties?.Contains(property) is true));
             }
 
             // WHY: CaptureEntities appends candidates entries directly in their existing traversal order.

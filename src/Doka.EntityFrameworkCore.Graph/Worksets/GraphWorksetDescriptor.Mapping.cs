@@ -15,8 +15,8 @@ internal sealed partial class GraphWorksetDescriptor
             throw Invalid("A physical address carrier has no actual source table.");
         }
 
-        var facts = definition.NativeFacts?.Properties.SingleOrDefault(candidate =>
-            candidate.EntityName == origin.DeclaringType.Name
+        var facts = definition.NativeFacts?.Properties.SingleOrDefault(candidate
+            => candidate.EntityName == origin.DeclaringType.Name
             && candidate.PropertyName == origin.Name
             && candidate.TableName == table.Name
             && candidate.Schema == table.Schema);
@@ -69,8 +69,7 @@ internal sealed partial class GraphWorksetDescriptor
         {
             var characterSets = carrier
                 .GetAnnotations()
-                .Where(annotation =>
-                    annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                     || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
                 .ToArray();
 
@@ -124,8 +123,7 @@ internal sealed partial class GraphWorksetDescriptor
         {
             var first = origin
                 .GetAnnotations()
-                .Where(annotation =>
-                    annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                     || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
                 .Select(annotation => (annotation.Name, Value: annotation.Value as string))
                 .OrderBy(item => item.Name, StringComparer.Ordinal)
@@ -133,8 +131,7 @@ internal sealed partial class GraphWorksetDescriptor
 
             var second = carrier
                 .GetAnnotations()
-                .Where(annotation =>
-                    annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                     || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
                 .Select(annotation => (annotation.Name, Value: annotation.Value as string))
                 .OrderBy(item => item.Name, StringComparer.Ordinal)
@@ -203,9 +200,7 @@ internal sealed partial class GraphWorksetDescriptor
         : actual is not null
         && expected.ModelClrType == actual.ModelClrType
         && expected.ProviderClrType == actual.ProviderClrType
-        && GraphDeclarationMerge.Equivalent(
-            expected.ConvertToProviderExpression,
-            actual.ConvertToProviderExpression)
+        && GraphDeclarationMerge.Equivalent(expected.ConvertToProviderExpression, actual.ConvertToProviderExpression)
         && GraphDeclarationMerge.Equivalent(
             expected.ConvertFromProviderExpression,
             actual.ConvertFromProviderExpression);

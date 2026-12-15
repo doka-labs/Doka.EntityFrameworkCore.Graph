@@ -87,8 +87,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
     )
         where TGraphKey : notnull
     {
-        var descriptor = binding.Descriptor.Adjacency?.Tables.Single(table =>
-                table.Role is GraphAdjacencyTableRole.Scope)
+        var descriptor =
+            binding.Descriptor.Adjacency?.Tables.Single(table => table.Role is GraphAdjacencyTableRole.Scope)
             ?? throw Invalid("Online observation requires its explicitly installed adjacency scope.");
 
         var metadata = binding.Context.Model.FindEntityType(descriptor.EntityName)

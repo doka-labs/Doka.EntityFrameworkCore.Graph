@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphOnlineRebuildTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private static async Task<FailureResult> FailureAsync<TEdgeKey>(
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
@@ -54,8 +56,9 @@ public sealed partial class GraphOnlineRebuildTests
 
                     if (scenario is "wrong-bind" or "swallowed-failure")
                     {
-                        caught = await Record.ExceptionAsync(() =>
-                            phase.ExecuteAsync(scope(host, 99L), phaseCancellationToken));
+                        caught = await Record.ExceptionAsync(() => phase.ExecuteAsync(
+                            scope(host, 99L),
+                            phaseCancellationToken));
 
                         await transaction.RollbackAsync(phaseCancellationToken);
 
@@ -82,9 +85,6 @@ public sealed partial class GraphOnlineRebuildTests
                     {
                         if (scenario is "cancel")
                         {
-                            // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources
-                            // leave scope.
-                            // ReSharper disable once AccessToDisposedClosure
                             await cancellation.CancelAsync();
                         }
 
@@ -135,8 +135,7 @@ public sealed partial class GraphOnlineRebuildTests
     /// <summary>Owns one fixture fault without retaining a request or context in a singleton interceptor.</summary>
     private sealed class ObservationFault : DbCommandInterceptor
     {
-        private static readonly ConditionalWeakTable<DbContext, FaultState>
-            s_states = new();
+        private static readonly ConditionalWeakTable<DbContext, FaultState> s_states = new();
 
         internal static ObservationFault Shared { get; } = new();
 

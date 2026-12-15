@@ -20,11 +20,7 @@ internal sealed partial class GraphDurationContributionCursor
             _execution.Retain(1, GraphRetainedRole.TemporalContinuation);
             _cutsReserved = true;
             _cuts = await GraphRecurrenceCutCursor
-                .OpenAsync(
-                    _exceptions,
-                    _demand,
-                    _execution,
-                    cancellationToken)
+                .OpenAsync(_exceptions, _demand, _execution, cancellationToken)
                 .ConfigureAwait(false);
 
             await _cuts

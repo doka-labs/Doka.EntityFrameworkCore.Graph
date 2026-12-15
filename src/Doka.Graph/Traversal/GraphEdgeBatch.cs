@@ -1,8 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Owns structural projections using the same lifetime authority as weighted batches.</summary>
-internal sealed class GraphEdgeBatch<TNodeKey, TEdgeKey>
-    : GraphProjectionBatch<GraphArc<TNodeKey, TEdgeKey>>
+internal sealed class GraphEdgeBatch<TNodeKey, TEdgeKey> : GraphProjectionBatch<GraphArc<TNodeKey, TEdgeKey>>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {

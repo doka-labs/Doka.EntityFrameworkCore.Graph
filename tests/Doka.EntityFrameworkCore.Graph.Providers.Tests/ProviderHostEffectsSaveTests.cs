@@ -139,23 +139,14 @@ public sealed class ProviderHostEffectsSaveTests
                 {
                     _ = await effects.DirectEdges!.LongCountAsync(currentCancellationToken);
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     var original = await host.Edges.SingleAsync(row => row.Id == 11, currentCancellationToken);
                     original.Target = 3;
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     await host.SaveGraphHostChangesAsync(
                         async saveCancellationToken =>
                         {
                             callbacks++;
 
-                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
-                            // the captured Host.
-                            // ReSharper disable once AccessToDisposedClosure
                             return await host.SaveChangesAsync(saveCancellationToken);
                         },
                         currentCancellationToken);
@@ -197,14 +188,7 @@ public sealed class ProviderHostEffectsSaveTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        host.Journal.Add(
-            new ConsumerJournal
-            {
-                Id = 99,
-                EdgeId = 11,
-                Revision = 7,
-            });
-
+        host.Journal.Add(CreateJournal(99, 11, 7));
         await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
         var expected = new InvalidOperationException("consumer-after-save");
@@ -228,34 +212,16 @@ public sealed class ProviderHostEffectsSaveTests
                 {
                     _ = await effects.DirectEdges!.LongCountAsync(currentCancellationToken);
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     var node = await host.Nodes.SingleAsync(row => row.Id == 2, currentCancellationToken);
                     node.Revision++;
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
-                    host.Journal.Add(
-                        new ConsumerJournal
-                        {
-                            Id = 1,
-                            EdgeId = 12,
-                            Revision = node.Revision,
-                        });
+                    host.Journal.Add(CreateJournal(1, 12, node.Revision));
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     await host.SaveGraphHostChangesAsync(
                         async saveCancellationToken =>
                         {
                             callbacks++;
 
-                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
-                            // the captured Host.
-                            // ReSharper disable once AccessToDisposedClosure
                             await host.SaveChangesAsync(saveCancellationToken);
 
                             throw expected;
@@ -293,6 +259,17 @@ public sealed class ProviderHostEffectsSaveTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    private static ConsumerJournal CreateJournal(
+        long id,
+        long edgeId,
+        long revision
+    ) => new()
+    {
+        Id = id,
+        EdgeId = edgeId,
+        Revision = revision,
+    };
+
     private static async Task InitializeAsync(
         ConsumerContext host,
         CancellationToken cancellationToken
@@ -320,8 +297,7 @@ public sealed class ProviderHostEffectsSaveTests
     {
         public ConsumerContext(
             DbContextOptions<ConsumerContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<ConsumerNode> Nodes => Set<ConsumerNode>();
         internal DbSet<ConsumerEdge> Edges => Set<ConsumerEdge>();

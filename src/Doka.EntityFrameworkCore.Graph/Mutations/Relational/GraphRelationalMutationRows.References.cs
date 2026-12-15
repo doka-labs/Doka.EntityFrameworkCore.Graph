@@ -5,13 +5,13 @@ namespace Doka.EntityFrameworkCore.Graph;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal static partial class GraphRelationalMutationRows
 {
-    internal static async ValueTask<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ReferenceAsync
-        <TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphMutationBinding<TGraphKey> binding,
-            GraphRelationalMutationRow row,
-            CancellationToken cancellationToken
-        )
+    internal static async ValueTask<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ReferenceAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphRelationalMutationRow row,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

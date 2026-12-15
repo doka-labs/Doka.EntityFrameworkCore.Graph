@@ -26,8 +26,10 @@ public static class ScimMembershipDemo
     {
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var options = new DbContextOptionsBuilder<ScimGraphContext>()
-            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+        var options = new DbContextOptionsBuilder<ScimGraphContext>().UseMySql(
+                connectionString,
+                version,
+                provider => provider.UseGraphs())
             .Options;
 
         var directory = Guid.NewGuid();
@@ -39,7 +41,11 @@ public static class ScimMembershipDemo
         await using (var host = new ScimGraphContext(options))
         {
             await using var transaction = await host.Database.BeginTransactionAsync(
-                IsolationLevel.RepeatableRead,
+                host
+                    .Graph<ScimMembershipGraph>()
+                    .InGraph(directory)
+                    .Mutations()
+                    .RequiredIsolation,
                 cancellationToken);
 
             var service = new ScimMembershipService(host);
@@ -68,7 +74,11 @@ public static class ScimMembershipDemo
 
         await using var fresh = new ScimGraphContext(options);
         await using var read = await fresh.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            fresh
+                .Graph<ScimMembershipGraph>()
+                .InGraph(directory)
+                .Mutations()
+                .RequiredIsolation,
             cancellationToken);
 
         await output.WriteLineAsync("After Host rollback:".AsMemory(), cancellationToken);
@@ -92,7 +102,11 @@ public static class ScimMembershipDemo
         await using var host = new ScimGraphContext(options);
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            host
+                .Graph<ScimMembershipGraph>()
+                .InGraph(directory)
+                .Mutations()
+                .RequiredIsolation,
             cancellationToken);
 
         host.Directories.Add(
@@ -160,8 +174,7 @@ public static class ScimMembershipDemo
             ("All groups: "
                 + string.Join(
                     ", ",
-                    inherited.Select(group =>
-                        group.Display
+                    inherited.Select(group => group.Display
                         + (group.IsDirect
                             ? " (direct)"
                             : " (inherited)")))).AsMemory(),

@@ -19,9 +19,8 @@ internal sealed partial class GraphRelationalHostSaveTargets : IDisposable
         _plan = plan;
         _bindings = new Dictionary<GraphModelDescriptor, GraphBinding>(ReferenceEqualityComparer.Instance);
         _targets = [];
-        _entries =
-            new Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphRelationalMutationStoreBinding>>(
-                ReferenceEqualityComparer.Instance);
+        _entries = new Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphRelationalMutationStoreBinding>>(
+            ReferenceEqualityComparer.Instance);
     }
 
     internal IReadOnlyList<GraphRelationalMutationStoreBinding> Targets => _targets;
@@ -82,10 +81,7 @@ internal sealed partial class GraphRelationalHostSaveTargets : IDisposable
 
                 var session = active?.ReadSession
                     ?? (owner ??= await platform
-                        .OpenSessionAsync(
-                            binding,
-                            _plan.Execution,
-                            cancellationToken)
+                        .OpenSessionAsync(binding, _plan.Execution, cancellationToken)
                         .ConfigureAwait(false));
 
                 await ResolveParentAsync(session, platform, domain, cancellationToken)
@@ -111,10 +107,7 @@ internal sealed partial class GraphRelationalHostSaveTargets : IDisposable
                         // Auxiliary feature/adjacency owners are resolved from their actual parent below.
                         var session = active?.ReadSession
                             ?? (owner ??= await platform
-                                .OpenSessionAsync(
-                                    binding,
-                                    _plan.Execution,
-                                    cancellationToken)
+                                .OpenSessionAsync(binding, _plan.Execution, cancellationToken)
                                 .ConfigureAwait(false));
 
                         await ResolveInheritedEntryAsync(session, platform, binding, mapped, entry, cancellationToken)
@@ -232,8 +225,9 @@ internal sealed partial class GraphRelationalHostSaveTargets : IDisposable
             var projection = Expression.NewArrayInit(
                 typeof(object),
                 values.Concat(
-                    locator.Select(property =>
-                        Expression.Convert(GraphRelationalProjection.Property(row, property), typeof(object)))));
+                    locator.Select(property => Expression.Convert(
+                        GraphRelationalProjection.Property(row, property),
+                        typeof(object)))));
 
             using var page = await GraphRelationalRows<object?[]>
                 .ReadAsync(

@@ -8,8 +8,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TSortKey">The declared scalar or composite sort key.</typeparam>
 /// <remarks>Results contain captured index values and references, not historical Host entities.</remarks>
 [PublicAPI]
-public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
-    : IDisposable, IGraphNodeIndexProcessGeneration
+public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey> : IDisposable,
+    IGraphNodeIndexProcessGeneration
     where TGraphKey : notnull
     where TNodeKey : notnull
 {
@@ -204,11 +204,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> LowerBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
-    ) => FirstAsync(
-        new Selection(false, Capture(sortKey), true),
-        Navigation.LowerBound,
-        default,
-        cancellationToken);
+    ) => FirstAsync(new Selection(false, Capture(sortKey), true), Navigation.LowerBound, default, cancellationToken);
 
     // WHY: A process-local index completes synchronously. Measured in Release on .NET 10.0.15,
     // ValueTask allocates 112 bytes less per completed call than Task.
@@ -219,11 +215,7 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     public ValueTask<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?> UpperBoundAsync(
         TSortKey sortKey,
         CancellationToken cancellationToken
-    ) => FirstAsync(
-        new Selection(false, Capture(sortKey)),
-        Navigation.UpperBound,
-        default,
-        cancellationToken);
+    ) => FirstAsync(new Selection(false, Capture(sortKey)), Navigation.UpperBound, default, cancellationToken);
 
     private GraphNodeIndexQuery<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>> Query(
         Selection selection,
@@ -252,7 +244,8 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
                 ? new GraphNodeIndexStreams<GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>(
                     processRead(process, execution, cancellationToken))
                 : ReadNativeAsync(selection, execution, cancellationToken),
-            projection);
+            projection,
+            Window(selection, positionBinding));
     }
 
     private object?[] Capture(

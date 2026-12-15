@@ -49,10 +49,7 @@ public sealed partial class ProviderConsumerTests
         var revisions = await host
             .Resources
             .AsNoTracking()
-            .ToDictionaryAsync(
-                row => row.Id,
-                row => row.Revision,
-                cancellationToken);
+            .ToDictionaryAsync(row => row.Id, row => row.Revision, cancellationToken);
 
         // Assert
         Assert.True(receipt.HasDirectChanges);
@@ -100,14 +97,7 @@ public sealed partial class ProviderConsumerTests
             Guid.NewGuid(),
             async callbackCancellationToken =>
             {
-                // WHY: ChangeAsync awaits this save hook and the mutation group before the captured Host is disposed.
-                // ReSharper disable once AccessToDisposedClosure
-                await host.SaveGraphHostChangesAsync(
-
-                    // WHY: ChangeAsync awaits this save callback before the captured Host is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    host.SaveChangesAsync,
-                    callbackCancellationToken);
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
                 throw failure;
             },

@@ -17,10 +17,7 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
     {
         var database = await _servers.CreateDatabaseAsync(
             target,
-            model => Configure(
-                model,
-                charset,
-                collation),
+            model => Configure(model, charset, collation),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -40,9 +37,7 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
             context.GetService<ISqlGenerationHelper>());
 
         var facts = policy
-            .CaptureProperty(
-                (IConventionEntityType)entity,
-                (IConventionProperty)property)
+            .CaptureProperty((IConventionEntityType)entity, (IConventionProperty)property)
             .Single();
 
         var mapping = property.GetRelationalTypeMapping();
@@ -92,25 +87,8 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
             var checkedTable = domain.Helper.DelimitIdentifier($$"""CheckedDomain{{index}}""");
             var selectedTable = domain.Helper.DelimitIdentifier($$"""SelectedDomain{{index}}""");
             var checkName = $$"""CandidateCheck{{index}}""";
-            var definition = $$"""
-                 (`Id` int NOT NULL PRIMARY KEY, `Value` {{domain.Mapping.StoreType}} CHARACTER SET
-                {{domain.Facts.CharacterSet!.Value}} COLLATE {{domain.Facts.Collation}} NOT NULL
-                """;
-
-            var literal = domain.Mapping.GenerateSqlLiteral(domain.Values[index]);
-            var selected = domain.Policy.ComponentLiteralCheckSql(
-                (IConventionEntityType)domain.Entity,
-                (IConventionProperty)domain.Property,
-                new GraphConstantValue(typeof(string), domain.Values[index]));
-
-            var selectedCharacter = character && literal.StartsWith('_');
-            var candidate = selectedCharacter
-                ? CharacterLiteral(literal, true)
-                : null;
-
-            var candidateCheck = candidate is null
-                ? selected
-                : $$"""`Value` IS NOT NULL AND `Value` = {{candidate}}""";
+            var definition = DomainColumnDefinition(domain);
+            var (literal, selected, selectedCharacter, candidateCheck) = CandidateCheck(domain, character, index);
 
             await MaintenanceFixture.ExecuteAsync(
                 domain.Context,
@@ -140,17 +118,7 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
                 false,
                 cancellationToken);
 
-            var spellings = index == domain.Values.Length - 1
-                ? new[]
-                {
-                    domain.Values[index],
-                    "\\a",
-                    "\\A",
-                    "\\\u00c5",
-                    "\\\u00e4",
-                    domain.Values[index] + "!",
-                }
-                : new[] { domain.Values[index], domain.Values[index] + "!" };
+            var spellings = DomainSpellings(domain, index);
 
             for (var row = 0; row < spellings.Length; row++)
             {
@@ -205,6 +173,55 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
         return observations;
     }
 
+    private static (string Literal, string Selected, bool SelectedCharacter, string CandidateCheck) CandidateCheck(
+        LiteralDomain domain,
+        bool character,
+        int index
+    )
+    {
+        var literal = domain.Mapping.GenerateSqlLiteral(domain.Values[index]);
+        var selected = domain.Policy.ComponentLiteralCheckSql(
+            (IConventionEntityType)domain.Entity,
+            (IConventionProperty)domain.Property,
+            new GraphConstantValue(typeof(string), domain.Values[index]));
+
+        var selectedCharacter = character && literal.StartsWith('_');
+        var candidate = selectedCharacter
+            ? CharacterLiteral(literal, true)
+            : null;
+
+        var candidateCheck = candidate is null
+            ? selected
+            : $$"""`Value` IS NOT NULL AND `Value` = {{candidate}}""";
+
+        return (literal, selected, selectedCharacter, candidateCheck);
+    }
+
+    private static string DomainColumnDefinition(
+        LiteralDomain domain
+    ) => $$"""
+         (`Id` int NOT NULL PRIMARY KEY, `Value` {{domain.Mapping.StoreType}} CHARACTER SET
+        {{domain.Facts.CharacterSet!.Value}} COLLATE {{domain.Facts.Collation}} NOT NULL
+        """;
+
+    private static string[] DomainSpellings(
+        LiteralDomain domain,
+        int index
+    )
+    {
+        return index == domain.Values.Length - 1
+            ?
+            [
+                domain.Values[index],
+                "\\a",
+                "\\A",
+                "\\\u00c5",
+                "\\\u00e4",
+                domain.Values[index] + "!",
+            ]
+            : [domain.Values[index], domain.Values[index] + "!"];
+    }
+
     private static void AssertSpellings(
         LiteralDomain domain,
         bool character,
@@ -253,10 +270,7 @@ public sealed partial class GraphPrivateProofLiteralDomainTests
             {
                 var installed = observed.Catalog.Replace(" ", string.Empty, StringComparison.Ordinal);
                 var printed = CharacterLiteral(observed.Literal, domain.MariaDb)
-                    .Replace(
-                        " ",
-                        string.Empty,
-                        StringComparison.Ordinal);
+                    .Replace(" ", string.Empty, StringComparison.Ordinal);
 
                 Assert.Contains(printed, installed, StringComparison.OrdinalIgnoreCase);
 

@@ -42,8 +42,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
         MariaDbGraphServer.ConfigureWaitPolicy();
         var selected = _configuredTargets ?? MariaDbTarget.Selected();
 
-        _targets = selected
-            .ToDictionary(target => target.Alias, StringComparer.Ordinal);
+        _targets = selected.ToDictionary(target => target.Alias, StringComparer.Ordinal);
 
         return ValueTask.CompletedTask;
     }
@@ -125,8 +124,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
     {
         // WHY: xUnit replaces and disposes its initialization context before running cases.
         // Capture the live assembly-running token so cancellation still reaches shared startup.
-        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         _lifetimeToken = _lifetimeCancellation.Token;
     }
@@ -148,6 +146,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
             configure ?? NativeGraphDefinitions.ConfigureScalar,
             hostFilters,
             accessRuleFilter,
+            false,
             cancellationToken);
 
         try
@@ -180,7 +179,13 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
     internal Task<NativeDatabase> CreateEmptyDatabaseAsync(
         string targetName,
         CancellationToken cancellationToken
-    ) => ClaimDatabaseAsync(targetName, NativeGraphDefinitions.ConfigureScalar, false, false, cancellationToken);
+    ) => ClaimDatabaseAsync(targetName, NativeGraphDefinitions.ConfigureScalar, false, false, false, cancellationToken);
+
+    /// <summary>Shares a server with native default foreign keys across the SQL-layer cases.</summary>
+    internal Task<NativeDatabase> CreateSqlLayerDatabaseAsync(
+        string targetName,
+        CancellationToken cancellationToken
+    ) => ClaimDatabaseAsync(targetName, NativeGraphDefinitions.ConfigureScalar, false, false, true, cancellationToken);
 
     /// <summary>Keeps one unconditional creation and registration authority for both host schema paths.</summary>
     private async Task<NativeDatabase> ClaimDatabaseAsync(
@@ -188,6 +193,7 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
         Action<ModelBuilder> configure,
         bool hostFilters,
         bool accessRuleFilter,
+        bool sqlLayer,
         CancellationToken cancellationToken
     )
     {
@@ -206,9 +212,14 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
         // WHY: A canceled case stops waiting without canceling the assembly-owned shared startup.
         var server = await _servers
             .GetOrAdd(
-                targetName,
+                sqlLayer
+                    ? targetName + ":sql"
+                    : targetName,
                 _ => new Lazy<Task<MariaDbGraphServer>>(
-                    () => MariaDbGraphServer.StartAsync(target, _lifetimeToken),
+                    () => MariaDbGraphServer.StartAsync(
+                        target,
+                        !sqlLayer && target.HasSqlLayerForeignKeys,
+                        _lifetimeToken),
                     LazyThreadSafetyMode.ExecutionAndPublication))
             .Value
             .WaitAsync(cancellationToken);
@@ -249,6 +260,6 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
 
     private void RemoveDatabase(
         NativeDatabase database
-    ) => ((ICollection<KeyValuePair<string, NativeDatabase>>)_databases)
-        .Remove(new KeyValuePair<string, NativeDatabase>(database.Name, database));
+    ) => ((ICollection<KeyValuePair<string, NativeDatabase>>)_databases).Remove(
+        new KeyValuePair<string, NativeDatabase>(database.Name, database));
 }

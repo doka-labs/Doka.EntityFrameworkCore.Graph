@@ -35,9 +35,7 @@ internal sealed partial class GraphRelationalConfiguredValues
                 _store.Execution.AcquireTransition();
                 _windows.Add(
                     _policy.NormalizeWindow(
-                        GraphRelationalFeatureDecoding.DecodeWindow(
-                            values.Values[0],
-                            values.Values[1])));
+                        GraphRelationalFeatureDecoding.DecodeWindow(values.Values[0], values.Values[1])));
             }
         }
 
@@ -173,8 +171,7 @@ internal sealed partial class GraphRelationalConfiguredValues
             using var sections = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
 
             foreach (var source in Children(_owner.Source)
-                .Where(source =>
-                    source.Kind is GraphSourceKind.DurationSection
+                .Where(source => source.Kind is GraphSourceKind.DurationSection
                     && GraphSourceScope.OwnerRole(source)
                         .Name
                     == role.Name))
@@ -213,11 +210,7 @@ internal sealed partial class GraphRelationalConfiguredValues
             profile.RequireCoverage(Windows);
 
             if (!await GraphTemporalCoverage
-                .HasRecurringCoverageAsync(
-                    profile,
-                    _recurrences,
-                    _store.Execution,
-                    cancellationToken)
+                .HasRecurringCoverageAsync(profile, _recurrences, _store.Execution, cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw GraphRelationalMutationRows.Invariant("A selected duration profile leaves departures undefined.");

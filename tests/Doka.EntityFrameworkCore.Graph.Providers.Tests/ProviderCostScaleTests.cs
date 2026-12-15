@@ -70,7 +70,9 @@ public sealed class ProviderCostScaleTests
         }
     }
 
-    /// <summary>A requested value that the stored rounded value only equals after rounding is never unchanged.</summary>
+    /// <summary>
+    /// A requested value that the stored rounded value only equals after rounding is never unchanged.
+    /// </summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
     public async Task SetAsync_ValueRoundingToTheStoredValue_IsNotUnchanged(
@@ -193,8 +195,7 @@ public sealed class ProviderCostScaleTests
     {
         public ScaleContext(
             DbContextOptions<ScaleContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<ScaleNode> Nodes => Set<ScaleNode>();
         internal DbSet<ScaleEdge> Edges => Set<ScaleEdge>();

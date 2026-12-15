@@ -68,10 +68,9 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
             _compose = s_composers.GetValue(
                     Key,
-                    static key =>
-                        new Lazy<Func<object?[], TNodeKey>>(
-                            () => CreateComposer(key),
-                            LazyThreadSafetyMode.ExecutionAndPublication))
+                    static key => new Lazy<Func<object?[], TNodeKey>>(
+                        () => CreateComposer(key),
+                        LazyThreadSafetyMode.ExecutionAndPublication))
                 .Value;
         }
         catch

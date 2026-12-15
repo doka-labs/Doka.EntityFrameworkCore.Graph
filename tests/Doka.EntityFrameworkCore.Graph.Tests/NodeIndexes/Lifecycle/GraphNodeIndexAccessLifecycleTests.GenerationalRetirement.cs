@@ -37,8 +37,7 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
             node.Rank++;
             await fixture.Context.SaveChangesAsync(cancellationToken);
             observed.Add(
-                (
-                    await GenerationCountAsync(fixture, kdTable, cancellationToken),
+                (await GenerationCountAsync(fixture, kdTable, cancellationToken),
                     await GenerationCountAsync(fixture, orderedTable, cancellationToken)));
         }
 
@@ -52,15 +51,13 @@ public sealed partial class GraphNodeIndexAccessLifecycleTests
         // WHY: The old reader pin is released before the next publication; the using covers earlier failures.
         // ReSharper disable once DisposeOnUsingVariable
         oldOrdered.Dispose();
-        var beforeNextPublication = (
-            await GenerationCountAsync(fixture, kdTable, cancellationToken),
+        var beforeNextPublication = (await GenerationCountAsync(fixture, kdTable, cancellationToken),
             await GenerationCountAsync(fixture, orderedTable, cancellationToken));
 
         node.X++;
         node.Rank++;
         await fixture.Context.SaveChangesAsync(cancellationToken);
-        var afterRelease = (
-            await GenerationCountAsync(fixture, kdTable, cancellationToken),
+        var afterRelease = (await GenerationCountAsync(fixture, kdTable, cancellationToken),
             await GenerationCountAsync(fixture, orderedTable, cancellationToken));
 
         var spatialRows = await fixture

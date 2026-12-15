@@ -36,8 +36,8 @@ public sealed partial class GraphSessionLeaseTests
         // Act
         await held.CloseOpenReferenceAsync();
         await held.CloseOpenReferenceAsync();
-        var blocked = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(rental, execution, transaction, cancellationToken));
+        var blocked = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(rental, execution, transaction, cancellationToken));
 
         var afterReferenceClose = context.Database.GetDbConnection()
             .State;
@@ -90,6 +90,8 @@ public sealed partial class GraphSessionLeaseTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(OverlapCases))]
     public async Task CloseOpenReferenceAsync_AnIncompleteExplicit_CloseRejectsAnotherCloseOrDisposalWithoutUnlocking(
@@ -127,8 +129,7 @@ public sealed partial class GraphSessionLeaseTests
         var closeWasImmediate = false;
 
         // Act
-        var closing = lease
-            .CloseOpenReferenceAsync();
+        var closing = lease.CloseOpenReferenceAsync();
 
         Task<Exception?>? disposing = null;
         Task<Exception?>? repeatedClose = null;
@@ -315,8 +316,7 @@ public sealed partial class GraphSessionLeaseTests
         Exception? scheduleError = null;
 
         // Act
-        var closing = lease
-            .CloseOpenReferenceAsync();
+        var closing = lease.CloseOpenReferenceAsync();
 
         try
         {
@@ -372,6 +372,27 @@ public sealed partial class GraphSessionLeaseTests
         GraphReadCleanup.Throw(scheduleError);
 
         // Assert
+        AssertReentryRejected(interceptor, caught, attemptError, gateError, closingError, disposalError);
+
+        Assert.Equal(1, attemptsBeforeFreshOwner);
+        Assert.Equal(2, interceptor.CloseAttempts);
+        Assert.Equal(
+            ConnectionState.Closed,
+            context.Database.GetDbConnection()
+                .State);
+
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void AssertReentryRejected(
+        AsyncCloseReentry interceptor,
+        bool caught,
+        Exception? attemptError,
+        Exception? gateError,
+        Exception? closingError,
+        Exception? disposalError
+    )
+    {
         Assert.True(interceptor.AttemptWasImmediate);
         var rejection = Assert.IsType<InvalidOperationException>(interceptor.ReentryError);
         Assert.NotSame(interceptor.CycleFailure, rejection);
@@ -391,14 +412,5 @@ public sealed partial class GraphSessionLeaseTests
             Assert.Same(rejection, closingError);
             Assert.Same(rejection, disposalError);
         }
-
-        Assert.Equal(1, attemptsBeforeFreshOwner);
-        Assert.Equal(2, interceptor.CloseAttempts);
-        Assert.Equal(
-            ConnectionState.Closed,
-            context.Database.GetDbConnection()
-                .State);
-
-        Assert.Equal(0, database.Probe.OpenReaders);
     }
 }

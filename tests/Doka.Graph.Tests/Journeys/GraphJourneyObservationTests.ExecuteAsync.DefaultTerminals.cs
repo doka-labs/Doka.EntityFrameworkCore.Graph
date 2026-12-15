@@ -48,8 +48,7 @@ public sealed partial class GraphJourneyObservationTests
         // Arrange
         var objective = (GraphJourneyObjective)objectiveValue;
         var available = new AvailabilityRecorder(
-            new GraphRecurrenceAvailabilitySource(
-                GraphDurationContributionTests.Rule(0, 10, 20, 1)));
+            new GraphRecurrenceAvailabilitySource(GraphDurationContributionTests.Rule(0, 10, 20, 1)));
 
         var source = TwoHop(available);
         var request = Exact(objective);
@@ -72,63 +71,7 @@ public sealed partial class GraphJourneyObservationTests
         Assert.Equal(0, available.LiveCursors);
         Assert.Equal(2, source.JourneyInspectCalls);
         AssertTwoHopResult(result, objective);
-        Assert.True(
-            final.Role(GraphRetainedRole.LabelPayload)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.StateKeyEntry)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.StateWork)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.DiscoveryWork)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.DepartureWork)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.IntervalWork)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.AgendaTicket)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.TemporalContinuation)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.DominanceBucket)
-                .Acquired
-            > 0);
-
-        Assert.True(
-            final.Role(GraphRetainedRole.DominanceEntry)
-                .Acquired
-            > 0);
-
-        Assert.True(final.Work(GraphObservationMetric.AvailabilitySourceReads) > 0);
-        Assert.True(final.Work(GraphObservationMetric.AvailabilityRowsCopied) > 0);
-        Assert.True(
-            final.Capacity(GraphObservationStorage.ArenaSlots)
-                .Peak
-            > 0);
-
+        AssertOwnerProgramAcquisitions(final);
         Assert.Equal(GraphJourneyOwnershipBoundary.BeforeCleanup, diagnostics.LastOwnership.Boundary);
 
         if (objective is GraphJourneyObjective.Existence)
@@ -205,12 +148,7 @@ public sealed partial class GraphJourneyObservationTests
         var cutProbe = new ContributionCutProbe([new GraphJourneyTemporalRange(0, 2)]);
         var cuts = new AvailabilityRecorder(cutProbe);
         var template = GraphDurationContributionTests.Template(
-            new GraphDurationSection.Affine(
-                new GraphTimeWindow(Utc(0), Utc(10)),
-                TimeSpan.FromTicks(1),
-                Utc(0),
-                1,
-                2));
+            new GraphDurationSection.Affine(new GraphTimeWindow(Utc(0), Utc(10)), TimeSpan.FromTicks(1), Utc(0), 1, 2));
 
         var duration = new GraphRecurringDurationSource(template, rule, cuts);
         var target = new AvailabilityRecorder(new JourneyLiteralAvailability([new GraphJourneyTemporalRange(4, 5)]));
@@ -272,9 +210,7 @@ public sealed partial class GraphJourneyObservationTests
         Assert.True(final.Work(GraphObservationMetric.DurationRowsCopied) > 0);
         Assert.True(final.Work(GraphObservationMetric.DurationSourceReads) > 0);
         Assert.True(
-            final.Work(GraphObservationMetric.AvailabilitySourceOpens)
-            > availability.OpenCalls
-            + target.OpenCalls);
+            final.Work(GraphObservationMetric.AvailabilitySourceOpens) > availability.OpenCalls + target.OpenCalls);
 
         Assert.Equal(
             final.Work(GraphObservationMetric.ProjectionRowsCommitted),
@@ -373,5 +309,67 @@ public sealed partial class GraphJourneyObservationTests
             0,
             final.Role(GraphRetainedRole.TimedOutputStep)
                 .Acquired);
+    }
+
+    private static void AssertOwnerProgramAcquisitions(
+        GraphExecutionObservations.Snapshot final
+    )
+    {
+        Assert.True(
+            final.Role(GraphRetainedRole.LabelPayload)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.StateKeyEntry)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.StateWork)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.DiscoveryWork)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.DepartureWork)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.IntervalWork)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.AgendaTicket)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.TemporalContinuation)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.DominanceBucket)
+                .Acquired
+            > 0);
+
+        Assert.True(
+            final.Role(GraphRetainedRole.DominanceEntry)
+                .Acquired
+            > 0);
+
+        Assert.True(final.Work(GraphObservationMetric.AvailabilitySourceReads) > 0);
+        Assert.True(final.Work(GraphObservationMetric.AvailabilityRowsCopied) > 0);
+        Assert.True(
+            final.Capacity(GraphObservationStorage.ArenaSlots)
+                .Peak
+            > 0);
     }
 }

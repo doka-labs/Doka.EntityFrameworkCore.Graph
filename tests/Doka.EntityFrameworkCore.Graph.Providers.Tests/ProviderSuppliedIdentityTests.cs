@@ -12,13 +12,17 @@ public sealed class ProviderSuppliedIdentityTests
         _fixture = fixture;
     }
 
-    /// <summary>Gets a SQL Server IDENTITY and a PostgreSQL GENERATED ALWAYS key, which refuse a supplied value.</summary>
+    /// <summary>
+    /// Gets a SQL Server IDENTITY and a PostgreSQL GENERATED ALWAYS key, which refuse a supplied value.
+    /// </summary>
     public static TheoryData<string, string> RefusingKeys => Keys("identity", "always");
 
     /// <summary>Gets node key columns that refuse a supplied value on SQL Server and PostgreSQL.</summary>
     public static TheoryData<string, string> RefusingNodeKeys => Keys("node-identity", "node-always");
 
-    /// <summary>Gets a SQL Server sequence default and a PostgreSQL BY DEFAULT identity, which take a supplied value.</summary>
+    /// <summary>
+    /// Gets a SQL Server sequence default and a PostgreSQL BY DEFAULT identity, which take a supplied value.
+    /// </summary>
     public static TheoryData<string, string> AcceptingKeys => Keys("sequence", "by-default");
 
     /// <summary>
@@ -234,8 +238,7 @@ public sealed class ProviderSuppliedIdentityTests
         private protected SuppliedKeyContext(
             DbContextOptions<SuppliedKeyContext> options,
             string key
-        )
-            : base(options)
+        ) : base(options)
         {
             _key = key;
         }
@@ -336,48 +339,42 @@ public sealed class ProviderSuppliedIdentityTests
     {
         public IdentityKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "identity") { }
+        ) : base(options, "identity") { }
     }
 
     private sealed class SequenceKeyContext : SuppliedKeyContext
     {
         public SequenceKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "sequence") { }
+        ) : base(options, "sequence") { }
     }
 
     private sealed class AlwaysKeyContext : SuppliedKeyContext
     {
         public AlwaysKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "always") { }
+        ) : base(options, "always") { }
     }
 
     private sealed class ByDefaultKeyContext : SuppliedKeyContext
     {
         public ByDefaultKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "by-default") { }
+        ) : base(options, "by-default") { }
     }
 
     private sealed class NodeIdentityKeyContext : SuppliedKeyContext
     {
         public NodeIdentityKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "node-identity") { }
+        ) : base(options, "node-identity") { }
     }
 
     private sealed class NodeAlwaysKeyContext : SuppliedKeyContext
     {
         public NodeAlwaysKeyContext(
             DbContextOptions<SuppliedKeyContext> options
-        )
-            : base(options, "node-always") { }
+        ) : base(options, "node-always") { }
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

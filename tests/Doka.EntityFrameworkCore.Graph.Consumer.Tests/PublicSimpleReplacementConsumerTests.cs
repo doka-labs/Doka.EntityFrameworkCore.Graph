@@ -45,12 +45,13 @@ public sealed class PublicSimpleReplacementConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
-            database.CreateContext<PublicSimpleReplacementContext>(options =>
-                new PublicSimpleReplacementContext(options));
+            database.CreateContext<PublicSimpleReplacementContext>(options
+                => new PublicSimpleReplacementContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<PublicSimpleReplacementGraph>()
@@ -117,8 +118,9 @@ public sealed class PublicSimpleReplacementConsumerTests
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await host
             .Graph<PublicSimpleReplacementGraph>()

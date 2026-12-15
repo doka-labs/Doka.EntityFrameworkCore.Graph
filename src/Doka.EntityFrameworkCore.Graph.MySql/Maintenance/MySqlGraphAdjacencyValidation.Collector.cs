@@ -118,8 +118,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             var identity = source.Key is { } keyDescriptor
                 ? MySqlGraphProjection.Compose<TEdgeKey>(
                     keyDescriptor,
-                    namedParts
-                    ?? throw Invalid("A named finding lost its complete actual key coordinates."))
+                    namedParts ?? throw Invalid("A named finding lost its complete actual key coordinates."))
                 : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, actualKind);
 
             return new GraphIssueTarget<TGraphKey, TNodeKey, TEdgeKey>.Edge(
@@ -138,9 +137,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                 if (_counts[index] != 0)
                 {
                     counts.Add(
-                        new GraphValidationIssueCount(
-                            (GraphValidationCode)index,
-                            GraphCount.Exact(_counts[index])));
+                        new GraphValidationIssueCount((GraphValidationCode)index, GraphCount.Exact(_counts[index])));
                 }
             }
 

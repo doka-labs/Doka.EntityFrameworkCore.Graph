@@ -67,11 +67,7 @@ internal sealed class GraphRecurrenceCursor : IAsyncDisposable
     private GraphTickRange RequestedCoverage { get; }
 
     /// <summary>Gets coverage committed only when output or complete EOF was successfully handed off.</summary>
-    internal GraphRecurrenceCoverage Coverage => new(
-        RequestedCoverage,
-        _provenUntil,
-        _complete
-    );
+    internal GraphRecurrenceCoverage Coverage => new(RequestedCoverage, _provenUntil, _complete);
 
     /// <summary>Gets whether cleanup failed, independently of whether its exception happens to name a budget.</summary>
     internal bool CleanupFailed { get; private set; }

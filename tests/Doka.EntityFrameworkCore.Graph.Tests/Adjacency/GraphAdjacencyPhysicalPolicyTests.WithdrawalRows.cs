@@ -37,9 +37,7 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
             _probe.ProvedBefore = true;
 
             return ValueTask.FromResult(
-                new GraphAdjacencyContributionProof(
-                    2,
-                    new GraphAdjacencyContributionEvidence(true, 2, 3)));
+                new GraphAdjacencyContributionProof(2, new GraphAdjacencyContributionEvidence(true, 2, 3)));
         }
 
         public bool HasOriginalMap(

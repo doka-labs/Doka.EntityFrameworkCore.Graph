@@ -33,34 +33,33 @@ public sealed partial class GraphNativeMarkerBoundaryTests
 
         // Act
         var read = await ReadClosedAsync(scope, context, cancellationToken);
-        var error = await Record.ExceptionAsync(async () =>
-            await scope.EstablishRollbackMarkerAsync(read, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await scope.EstablishRollbackMarkerAsync(read, cancellationToken));
+
+        var protectionEstablished = facts.ProtectionEstablished;
+        var markerCreationAttempted = facts.MarkerCreationAttempted;
+        var hasQualifiedRollbackMarker = facts.HasQualifiedRollbackMarker;
+        var effectsMayHaveDispatched = facts.EffectsMayHaveDispatched;
+
+        // WHY: This control deliberately leaves its closed producer uncompleted. The rejection facts are captured
+        // before returning that exact abandoned owner for scope compensation.
+        var primary = error ?? new InvalidOperationException("Close the unqualified marker control.");
+        primary = await MySqlGraphMutationCleanup.DisposeAsync(facts, read, primary) ?? primary;
+        await scope.CompensateAsync(primary, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and
+        // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
+        await scope.DisposeAsync();
+        await host.RollbackAsync(cancellationToken);
 
         // Assert
-        try
-        {
-            Assert.IsType<GraphMutationRejectedException>(error);
-            Assert.False(facts.ProtectionEstablished);
-            Assert.False(facts.MarkerCreationAttempted);
-            Assert.False(facts.HasQualifiedRollbackMarker);
-            Assert.False(facts.EffectsMayHaveDispatched);
-        }
-        finally
-        {
-            // WHY: This control deliberately leaves its closed producer uncompleted. Assert
-            // rejection before returning that exact abandoned owner for scope compensation.
-            var primary = error ?? new InvalidOperationException("Close the unqualified marker control.");
-            primary = await MySqlGraphMutationCleanup.DisposeAsync(facts, read, primary) ?? primary;
-            await scope.CompensateAsync(primary, cancellationToken);
-
-            // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and
-            // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
-            // the Act phase throws.
-            // ReSharper disable once DisposeOnUsingVariable
-            await scope.DisposeAsync();
-            await host.RollbackAsync(cancellationToken);
-        }
-
+        Assert.IsType<GraphMutationRejectedException>(error);
+        Assert.False(protectionEstablished);
+        Assert.False(markerCreationAttempted);
+        Assert.False(hasQualifiedRollbackMarker);
+        Assert.False(effectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 

@@ -51,12 +51,12 @@
 
 | Setting | Value | Reason |
 | --- | --- | --- |
-| Policy owner on nuget.org | `doka-labs` | the owner of every Doka Labs package on nuget.org; the first publication creates the six packages under it |
+| Policy owner on nuget.org | `doka-labs` | the owner of every Doka Labs package on nuget.org; the six packages belong to it |
 | Repository owner | `doka-labs` | the owner in the token of the publish job |
 | Repository | `Doka.EntityFrameworkCore.Graph` | the repository in the token |
 | Workflow file | `release-candidate.yml` | the file that defines the publish job |
 | Environment | `nuget` | the environment of the publish job |
-| Scopes | publishing new packages and new versions of existing packages | `10.0.0-rc.1` creates the six package IDs on nuget.org; every later release adds a version |
+| Scopes | publishing new packages and new versions of existing packages | every release adds a version; a new package needs the first scope |
 | State | active, and still active when the release run starts | a policy can start [temporarily active for 7 days](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) and becomes inactive if nothing is published in that time; the first successful publication makes it permanently active |
 
 ## Release settings

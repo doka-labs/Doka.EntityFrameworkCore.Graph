@@ -44,12 +44,11 @@ public sealed partial class GraphHostReadProofQualificationTests
         {
             columns.Add(
                 reader.GetString(0),
-                (reader.GetString(1),
-                    reader.IsDBNull(2)
-                        ? null
-                        : reader.GetString(2), reader.IsDBNull(3)
-                        ? null
-                        : reader.GetString(3)));
+                (reader.GetString(1), reader.IsDBNull(2)
+                    ? null
+                    : reader.GetString(2), reader.IsDBNull(3)
+                    ? null
+                    : reader.GetString(3)));
         }
 
         // Assert

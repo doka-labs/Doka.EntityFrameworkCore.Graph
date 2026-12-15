@@ -114,10 +114,7 @@ public sealed class ProviderSplitNodeCoordinateTests
             var details = script.IndexOf("CREATE TABLE \"SplitNodeDetails\"", StringComparison.Ordinal);
             var drifted = script[..details]
                 + script[details..]
-                    .Replace(
-                        "\"Code\" TEXT COLLATE NOCASE",
-                        "\"Code\" TEXT",
-                        StringComparison.Ordinal);
+                    .Replace("\"Code\" TEXT COLLATE NOCASE", "\"Code\" TEXT", StringComparison.Ordinal);
 
             Assert.NotEqual(script, drifted);
 
@@ -192,8 +189,7 @@ public sealed class ProviderSplitNodeCoordinateTests
     {
         public SplitContext(
             DbContextOptions<SplitContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<SplitNode> Nodes => Set<SplitNode>();
         internal DbSet<SplitEdge> Edges => Set<SplitEdge>();

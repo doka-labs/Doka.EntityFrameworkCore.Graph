@@ -60,8 +60,7 @@ internal static partial class GraphModelFactSelection
         AddPrincipals(entity);
         var nonKey = entity
             .GetProperties()
-            .Where(property => !property.IsPrimaryKey()
-                && property.GetColumnName(table) is not null)
+            .Where(property => !property.IsPrimaryKey() && property.GetColumnName(table) is not null)
             .ToArray();
 
         var unshared = nonKey
@@ -101,8 +100,7 @@ internal static partial class GraphModelFactSelection
                 .ToArray();
 
             var result = links.Length > 0
-                && links.All(key => !key.IsRequiredDependent
-                    || IsOptional(key.PrincipalEntityType));
+                && links.All(key => !key.IsRequiredDependent || IsOptional(key.PrincipalEntityType));
 
             optional[current] = result;
 

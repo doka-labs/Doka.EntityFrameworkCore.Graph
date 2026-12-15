@@ -21,9 +21,7 @@ public sealed partial class GraphHostProofRegistrationTests
         // WHY: Erase nullable annotations only at this deliberately malformed external DI boundary.
         // The product must reject the actual factory result without invoking it during installation.
         services.Add(
-            ServiceDescriptor.Scoped(
-                typeof(ICommandBatchPreparer),
-                (Func<IServiceProvider, object>)invalidFactory));
+            ServiceDescriptor.Scoped(typeof(ICommandBatchPreparer), (Func<IServiceProvider, object>)invalidFactory));
 
         services.AddScoped<IBatchExecutor, HostProofTestExecutor>();
         GraphHostProofServiceRegistration.WrapServices(services, typeof(TestRegistration), "Test.Provider");

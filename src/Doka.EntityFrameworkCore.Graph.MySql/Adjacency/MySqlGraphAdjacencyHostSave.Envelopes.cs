@@ -157,10 +157,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             if (_captureDirect)
             {
                 var before = await MySqlGraphEdgeWriter
-                    .CaptureHostBeforeAsync(
-                        envelope.Protection,
-                        row,
-                        cancellationToken)
+                    .CaptureHostBeforeAsync(envelope.Protection, row, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (before is not null)

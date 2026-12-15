@@ -164,8 +164,7 @@ public sealed partial class GraphNativeInputPayloadTests
 
     private static int ValueOffset(
         byte[] payload
-    ) => 40
-        + BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(32)) * 2;
+    ) => 40 + BinaryPrimitives.ReadInt32LittleEndian(payload.AsSpan(32)) * 2;
 
     private static void PutInt32(
         byte[] payload,

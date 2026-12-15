@@ -29,17 +29,13 @@ public sealed class GraphNativeTableEpochTests
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (701)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (701)", cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (702)", cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
@@ -53,8 +49,8 @@ public sealed class GraphNativeTableEpochTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphMutationBoundaryRunner.RunAsync(unit, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await MySqlGraphMutationBoundaryRunner.RunAsync(unit, cancellationToken));
 
         await using var independent = database.CreateContext();
         await independent.Database.OpenConnectionAsync(cancellationToken);

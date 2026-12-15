@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Rejects rolled-back target authority even when a fresh actual bootstrap reissues its internal number.
     /// </summary>
@@ -28,8 +30,11 @@ public sealed partial class GraphAdjacencySchemaTests
             firstFacts,
             cancellationToken);
 
-        using var stale =
-            await MySqlGraphWriteProtection.BootstrapAsync(firstFrame, binding, s_scope, cancellationToken);
+        using var stale = await MySqlGraphWriteProtection.BootstrapAsync(
+            firstFrame,
+            binding,
+            s_scope,
+            cancellationToken);
 
         await SeedTargetNodesAsync(stale, cancellationToken);
         var source = binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
@@ -267,9 +272,30 @@ public sealed partial class GraphAdjacencySchemaTests
             FixtureBatch(rows)
                 .Rows);
 
+        var unsignedReferences = UnsignedReferenceCountSql(host, binding.Descriptor, layout, named);
+
+        // Act
+        await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, row, cancellationToken);
+        var actual = await ScalarAsync(host, unsignedReferences, cancellationToken);
+
+        await frame.CompleteAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(2, actual);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(facts.CleanupFailures);
+    }
+
+    private static string UnsignedReferenceCountSql(
+        NativeContext host,
+        GraphModelDescriptor descriptor,
+        string layout,
+        bool named
+    )
+    {
         var arc = Table(
             host,
-            binding.Descriptor,
+            descriptor,
             named
                 ? GraphAdjacencyTableRole.MultiArc
                 : GraphAdjacencyTableRole.SimpleArc);
@@ -288,7 +314,7 @@ public sealed partial class GraphAdjacencySchemaTests
             {
                 from += $$"""
                      JOIN {{
-                         Table(host, binding.Descriptor, GraphAdjacencyTableRole.MultiOwner)
+                         Table(host, descriptor, GraphAdjacencyTableRole.MultiOwner)
                      }} AS o USING (`S0`,`S1`,`S2`,`Generation`,`L0`,`L1`)
                     """;
 
@@ -300,18 +326,6 @@ public sealed partial class GraphAdjacencySchemaTests
             }
         }
 
-        // Act
-        await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, row, cancellationToken);
-        var actual = await ScalarAsync(
-            host,
-            $$"""SELECT COUNT(*) FROM {{from}} WHERE {{string.Join(" AND ", predicates)}}""",
-            cancellationToken);
-
-        await frame.CompleteAsync(cancellationToken);
-
-        // Assert
-        Assert.Equal(2, actual);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(facts.CleanupFailures);
+        return $$"""SELECT COUNT(*) FROM {{from}} WHERE {{string.Join(" AND ", predicates)}}""";
     }
 }

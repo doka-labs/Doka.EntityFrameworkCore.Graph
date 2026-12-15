@@ -86,6 +86,58 @@ public sealed partial class GraphNativeAdmittedStageDomainTests
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_bin");
 
+        ConfigureNodesAndEdges(model);
+        ConfigureValidityRows(model);
+
+        model.HasGraph<AdmittedGraph>(graph =>
+        {
+            graph
+                .HasIdentity("stage.admitted.domains")
+                .IsMixed()
+                .FixedInstance(7L);
+
+            graph.HostNodes<AdmittedNode>(source => source.HasNodeKey(row => row.Id));
+            graph.Edges<AdmittedEdge>(edge => edge
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .HasKind(row => row.Kind, "outbound", "mutual")
+                .Validity(validity => validity
+                    .MultipleIntervals()
+                    .Intervals<AdmittedWindow>(window => window
+                        .HasEdgeKey(row => row.Owner)
+                        .HasWindow(row => row.Start, row => row.End))
+                    .Recurring<AdmittedRule>(rule => rule
+                        .HasEdgeKey(row => row.Owner)
+                        .HasRuleKey(row => row.RuleKey)
+                        .OnClearDeleteRow()
+                        .Read(row => new GraphRecurrence.UtcPeriodic(
+                            new GraphTimeWindow(row.Start, row.End),
+                            row.Period,
+                            new GraphRecurrenceBounds(null, null, null)))
+                        .Exceptions<AdmittedException>(window => window
+                            .HasRuleKey(row => row.RuleKey)
+                            .HasWindow(row => row.Start, row => row.End))))
+                .Durations(
+                    AdmittedGraph.Travel,
+                    duration => duration.Segments<AdmittedDuration>(section => section
+                        .HasEdgeKey(row => row.Owner)
+                        .HasWindow(row => row.Start, row => row.End)
+                        .HasKind(row => row.Kind)
+                        .HasBaseDuration(row => row.Base)
+                        .HasLinearOrigin(row => row.Origin)
+                        .HasLinearRate(row => row.Change, row => row.Elapsed))));
+
+            if (installed)
+            {
+                graph.UseInstalledWorksets("AdmittedStage");
+            }
+        });
+    }
+
+    private static void ConfigureNodesAndEdges(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<AdmittedNode>()
             .ToTable("AdmittedNodes")
@@ -112,7 +164,12 @@ public sealed partial class GraphNativeAdmittedStageDomainTests
             .Entity<AdmittedEdge>()
             .Property(row => row.Kind)
             .HasMaxLength(16);
+    }
 
+    private static void ConfigureValidityRows(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<AdmittedWindow>()
             .ToTable("AdmittedWindows")
@@ -179,50 +236,6 @@ public sealed partial class GraphNativeAdmittedStageDomainTests
             .Entity<AdmittedDuration>()
             .Property(row => row.Kind)
             .HasConversion<byte>();
-
-        model.HasGraph<AdmittedGraph>(graph =>
-        {
-            graph
-                .HasIdentity("stage.admitted.domains")
-                .IsMixed()
-                .FixedInstance(7L);
-
-            graph.HostNodes<AdmittedNode>(source => source.HasNodeKey(row => row.Id));
-            graph.Edges<AdmittedEdge>(edge => edge
-                .HasSource(row => row.From)
-                .HasTarget(row => row.To)
-                .HasKind(row => row.Kind, "outbound", "mutual")
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<AdmittedWindow>(window => window
-                        .HasEdgeKey(row => row.Owner)
-                        .HasWindow(row => row.Start, row => row.End))
-                    .Recurring<AdmittedRule>(rule => rule
-                        .HasEdgeKey(row => row.Owner)
-                        .HasRuleKey(row => row.RuleKey)
-                        .OnClearDeleteRow()
-                        .Read(row => new GraphRecurrence.UtcPeriodic(
-                            new GraphTimeWindow(row.Start, row.End),
-                            row.Period,
-                            new GraphRecurrenceBounds(null, null, null)))
-                        .Exceptions<AdmittedException>(window => window
-                            .HasRuleKey(row => row.RuleKey)
-                            .HasWindow(row => row.Start, row => row.End))))
-                .Durations(
-                    AdmittedGraph.Travel,
-                    duration => duration.Segments<AdmittedDuration>(section => section
-                        .HasEdgeKey(row => row.Owner)
-                        .HasWindow(row => row.Start, row => row.End)
-                        .HasKind(row => row.Kind)
-                        .HasBaseDuration(row => row.Base)
-                        .HasLinearOrigin(row => row.Origin)
-                        .HasLinearRate(row => row.Change, row => row.Elapsed))));
-
-            if (installed)
-            {
-                graph.UseInstalledWorksets("AdmittedStage");
-            }
-        });
     }
 
     private static ValueConverter<SimpleEdgeKey<long>, string> OwnerConverter() => new(

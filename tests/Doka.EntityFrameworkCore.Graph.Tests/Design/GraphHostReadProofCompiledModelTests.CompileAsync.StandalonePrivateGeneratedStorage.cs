@@ -41,24 +41,7 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        var names = expected
-            .Sources
-            .Where(source => source.PrivateProofs is not null)
-            .Select(source => GraphConstraintReconciler.ProofEntityName(expected.Identity, source.Path))
-            .Concat(
-                expected.PrivateInstanceProofs is null
-                    ? []
-                    : new[] { GraphConstraintReconciler.ProofEntityName(expected.Identity, null) })
-            .ToArray();
-
-        var expectedChecks = names.ToDictionary(
-            name => name,
-            name => design.FindEntityType(name)!
-                .GetCheckConstraints()
-                .Select(check => check.Sql)
-                .Order(StringComparer.Ordinal)
-                .ToArray(),
-            StringComparer.Ordinal);
+        var expectedChecks = ExpectedStorageChecks(expected, design);
 
         var files = Generate(ordinary, services);
 
@@ -105,6 +88,49 @@ public sealed partial class GraphHostReadProofCompiledModelTests
                     .Converter!.ConvertToProvider("alpha"));
         }
 
+        AssertStorageChecks(expectedChecks, actual, actual.StorageShape.Document, restored.Model, mode);
+
+        if (scalarCarrier)
+        {
+            AssertScalarCarrierStorage(actual, mode, ddl!, migration!);
+        }
+
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static Dictionary<string, string[]> ExpectedStorageChecks(
+        GraphModelDescriptor expected,
+        IModel design
+    )
+    {
+        var names = expected
+            .Sources
+            .Where(source => source.PrivateProofs is not null)
+            .Select(source => GraphConstraintReconciler.ProofEntityName(expected.Identity, source.Path))
+            .Concat(
+                expected.PrivateInstanceProofs is null
+                    ? []
+                    : new[] { GraphConstraintReconciler.ProofEntityName(expected.Identity, null) })
+            .ToArray();
+
+        return names.ToDictionary(
+            name => name,
+            name => design.FindEntityType(name)!
+                .GetCheckConstraints()
+                .Select(check => check.Sql)
+                .Order(StringComparer.Ordinal)
+                .ToArray(),
+            StringComparer.Ordinal);
+    }
+
+    private static void AssertStorageChecks(
+        Dictionary<string, string[]> expectedChecks,
+        GraphModelDescriptor actual,
+        string storageDocument,
+        IModel restoredModel,
+        string mode
+    )
+    {
         Assert.All(
             expectedChecks,
             entry =>
@@ -113,8 +139,8 @@ public sealed partial class GraphHostReadProofCompiledModelTests
 
                 Assert.Equal(entry.Value, captured.Sql);
                 Assert.Null(
-                    restored.Model.FindEntityType(entry.Key)!
-                        .FindAnnotation(RelationalAnnotationNames.CheckConstraints));
+                    restoredModel.FindEntityType(entry.Key)!.FindAnnotation(
+                        RelationalAnnotationNames.CheckConstraints));
             });
 
         if (mode is not ("fixed" or "auxiliary" or "deep"))
@@ -130,118 +156,128 @@ public sealed partial class GraphHostReadProofCompiledModelTests
 
         if (mode is "deep")
         {
-            Assert.True(StorageDocumentDepth(actual.StorageShape.Document) > 64);
+            Assert.True(StorageDocumentDepth(storageDocument) > 64);
         }
+    }
 
-        if (scalarCarrier)
+    private static void AssertScalarCarrierStorage(
+        GraphModelDescriptor actual,
+        string mode,
+        string ddl,
+        IReadOnlyList<MigrationOperation> migration
+    )
+    {
+        var edge = actual.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
+        var literal = edge.Key!.Components.Single(component => component.Literal is not null);
+        var carrier = GraphWorksetDescriptor.LiteralAnchor(actual, edge.Key, literal);
+        List<string> tables =
+        [
+            "RetainedPrivateInstances",
+            "RetainedPrivateNodes",
+            "RetainedPrivateEdges",
+            mode is "instance-source"
+                ? "RetainedInstanceProofs"
+                : "RetainedGlobalProofs",
+        ];
+
+        if (mode is "family")
         {
-            var edge = actual.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
-            var literal = edge.Key!.Components.Single(component => component.Literal is not null);
-            var carrier = GraphWorksetDescriptor.LiteralAnchor(actual, edge.Key, literal);
-            List<string> tables =
-            [
-                "RetainedPrivateInstances",
-                "RetainedPrivateNodes",
-                "RetainedPrivateEdges",
-                mode is "instance-source"
-                    ? "RetainedInstanceProofs"
-                    : "RetainedGlobalProofs",
-            ];
-
-            if (mode is "family")
-            {
-                tables.Add("RetainedOtherInstances");
-            }
-
-            Assert.NotNull(carrier);
-            Assert.Equal(typeof(byte), carrier.ClrType);
-            Assert.Equal(
-                literal.NativeValue!.ColumnType,
-                carrier.GetRelationalTypeMapping()
-                    .StoreType);
-
-            var entity = Assert.IsType<IEntityType>(carrier.DeclaringType, exactMatch: false);
-
-            Assert.Null(entity.GetTableName());
-            Assert.Null(entity.GetViewName());
-            Assert.Null(entity.FindPrimaryKey());
-            Assert.Empty(entity.GetKeys());
-            Assert.DoesNotContain(entity.Name, ddl!, StringComparison.Ordinal);
-            Assert.Equal(
-                tables.Order(StringComparer.Ordinal),
-                migration!
-                    .OfType<CreateTableOperation>()
-                    .Select(operation => operation.Name)
-                    .Order(StringComparer.Ordinal));
-
-            Assert.Equal(
-                s_namesEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExists,
-                actual.Workset.Model.FindEntityType(actual.Workset.HeaderEntityName)!
-                    .GetProperties()
-                    .Select(property => property.Name)
-                    .Order(StringComparer.Ordinal));
-
-            Assert.Equal(
-                s_namesG0G1K0OperationIdSequence,
-                actual.Workset.Model.FindEntityType(actual.Workset.NodeEntityName)!
-                    .GetProperties()
-                    .Select(property => property.Name)
-                    .Order(StringComparer.Ordinal));
-
-            var address = actual.Workset.Model.FindEntityType(
-                actual.Workset.AddressEntityName(edge.Metadata.Name))!;
-
-            var origins = new[]
-            {
-                (nameof(RetainedPrivateEdge.Storage), "L0"),
-                (nameof(RetainedPrivateEdge.Code), "P0"),
-                (nameof(RetainedPrivateEdge.From), "P1"),
-                (nameof(RetainedPrivateEdge.GraphId), "P2"),
-                (nameof(RetainedPrivateEdge.To), "P3"),
-            };
-
-            Assert.Equal(
-                new[] { nameof(RetainedPrivateEdge.Storage) },
-                edge.Metadata.FindPrimaryKey()!.Properties.Select(property => property.Name));
-
-            Assert.Equal(
-                s_namesL0ObservedInputMatch0ObservedInputMatch1P0P1P2P3Sequence,
-                address
-                    .GetProperties()
-                    .Select(property => property.Name)
-                    .Order(StringComparer.Ordinal));
-
-            foreach (var name in new[] { "ObservedInputMatch0", "ObservedInputMatch1" })
-            {
-                var flag = address.FindProperty(name)!;
-                Assert.Equal(typeof(bool), flag.ClrType);
-                Assert.False(flag.IsNullable);
-                Assert.True(
-                    flag.FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
-                        ?.Value is true);
-            }
-
-            foreach (var (originName, alias) in origins)
-            {
-                var origin = edge.Metadata.FindProperty(originName)!;
-                var field = address.FindProperty(alias)!;
-                var originalMapping = origin.GetRelationalTypeMapping();
-                var fieldMapping = field.GetRelationalTypeMapping();
-
-                Assert.Equal(origin.ClrType, field.ClrType);
-                Assert.Equal(originalMapping.StoreType, fieldMapping.StoreType);
-                Assert.True(
-                    GraphDeclarationMerge.Equivalent(
-                        originalMapping.Converter?.ConvertToProviderExpression,
-                        fieldMapping.Converter?.ConvertToProviderExpression));
-
-                Assert.True(
-                    GraphDeclarationMerge.Equivalent(
-                        originalMapping.Converter?.ConvertFromProviderExpression,
-                        fieldMapping.Converter?.ConvertFromProviderExpression));
-            }
+            tables.Add("RetainedOtherInstances");
         }
 
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
+        Assert.NotNull(carrier);
+        Assert.Equal(typeof(byte), carrier.ClrType);
+        Assert.Equal(
+            literal.NativeValue!.ColumnType,
+            carrier.GetRelationalTypeMapping()
+                .StoreType);
+
+        var entity = Assert.IsType<IEntityType>(carrier.DeclaringType, exactMatch: false);
+
+        Assert.Null(entity.GetTableName());
+        Assert.Null(entity.GetViewName());
+        Assert.Null(entity.FindPrimaryKey());
+        Assert.Empty(entity.GetKeys());
+        Assert.DoesNotContain(entity.Name, ddl, StringComparison.Ordinal);
+        Assert.Equal(
+            tables.Order(StringComparer.Ordinal),
+            migration
+                .OfType<CreateTableOperation>()
+                .Select(operation => operation.Name)
+                .Order(StringComparer.Ordinal));
+
+        Assert.Equal(
+            s_namesEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExists,
+            actual.Workset.Model.FindEntityType(actual.Workset.HeaderEntityName)!
+                .GetProperties()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal));
+
+        Assert.Equal(
+            s_namesG0G1K0OperationIdSequence,
+            actual.Workset.Model.FindEntityType(actual.Workset.NodeEntityName)!
+                .GetProperties()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal));
+
+        var address = actual.Workset.Model.FindEntityType(actual.Workset.AddressEntityName(edge.Metadata.Name))!;
+
+        AssertLiteralAddress(edge, address);
+    }
+
+    private static void AssertLiteralAddress(
+        GraphSourceDescriptor edge,
+        IEntityType address
+    )
+    {
+        var origins = new[]
+        {
+            (nameof(RetainedPrivateEdge.Storage), "L0"),
+            (nameof(RetainedPrivateEdge.Code), "P0"),
+            (nameof(RetainedPrivateEdge.From), "P1"),
+            (nameof(RetainedPrivateEdge.GraphId), "P2"),
+            (nameof(RetainedPrivateEdge.To), "P3"),
+        };
+
+        Assert.Equal(
+            new[] { nameof(RetainedPrivateEdge.Storage) },
+            edge.Metadata.FindPrimaryKey()!.Properties.Select(property => property.Name));
+
+        Assert.Equal(
+            s_namesL0ObservedInputMatch0ObservedInputMatch1P0P1P2P3Sequence,
+            address
+                .GetProperties()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal));
+
+        foreach (var name in new[] { "ObservedInputMatch0", "ObservedInputMatch1" })
+        {
+            var flag = address.FindProperty(name)!;
+            Assert.Equal(typeof(bool), flag.ClrType);
+            Assert.False(flag.IsNullable);
+            Assert.True(
+                flag.FindAnnotation(GraphWorksetDescriptor.OperationalAnnotationName)
+                    ?.Value is true);
+        }
+
+        foreach (var (originName, alias) in origins)
+        {
+            var origin = edge.Metadata.FindProperty(originName)!;
+            var field = address.FindProperty(alias)!;
+            var originalMapping = origin.GetRelationalTypeMapping();
+            var fieldMapping = field.GetRelationalTypeMapping();
+
+            Assert.Equal(origin.ClrType, field.ClrType);
+            Assert.Equal(originalMapping.StoreType, fieldMapping.StoreType);
+            Assert.True(
+                GraphDeclarationMerge.Equivalent(
+                    originalMapping.Converter?.ConvertToProviderExpression,
+                    fieldMapping.Converter?.ConvertToProviderExpression));
+
+            Assert.True(
+                GraphDeclarationMerge.Equivalent(
+                    originalMapping.Converter?.ConvertFromProviderExpression,
+                    fieldMapping.Converter?.ConvertFromProviderExpression));
+        }
     }
 }

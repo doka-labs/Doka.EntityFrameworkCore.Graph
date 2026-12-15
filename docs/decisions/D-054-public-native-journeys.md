@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -263,6 +263,7 @@ away from the Host.
 - 2026-11-29: Status changed from accepted to implemented.
 - 2026-11-29: Wrote the reproduction commands for the Microsoft Testing Platform;
   the decision is unchanged.
+- 2026-12-15: Corrected the implementation references to the implemented state; the decision is unchanged.
 
 ### Implementation References
 
@@ -284,9 +285,8 @@ away from the Host.
   [Core oracle](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyOracle.cs) and
   [Core ownership tests](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyOwnershipTests.cs).
 
-These files establish the implementation boundaries, not a completed runtime
-acceptance result. Full public/native integration and regression confirmation
-remain pending. Individual provider/engine profiles retain their own actual
+These files establish the implementation boundaries; the CI and the release
+candidates run the tests on every engine of the platform matrix. Individual provider/engine profiles retain their own actual
 qualification; this record grants no additional provider capability.
 
 ### Sources

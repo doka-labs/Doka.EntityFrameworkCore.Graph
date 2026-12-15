@@ -48,8 +48,11 @@ public sealed partial class GraphPathTests
         clock.Arm(execution, ownedBeforeProjection);
 
         // Act
-        var failure = Record.Exception(() =>
-            GraphPathReconstruction.Create(new GraphReference<string>("fixture"), state, targetIndex, execution));
+        var failure = Record.Exception(() => GraphPathReconstruction.Create(
+            new GraphReference<string>("fixture"),
+            state,
+            targetIndex,
+            execution));
 
         var ownedAfterProjectionFailure = execution.RetainedRecords;
         var reconstructionFailure = failure;

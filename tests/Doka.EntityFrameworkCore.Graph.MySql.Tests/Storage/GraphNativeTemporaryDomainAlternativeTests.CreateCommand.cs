@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeTemporaryDomainAlternativeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reports absent native defaults while complete explicit native copy supplies every field.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
@@ -190,8 +192,13 @@ public sealed partial class GraphNativeTemporaryDomainAlternativeTests
             Assert.False(await native.NextResultAsync(cancellationToken));
         }
 
+        var transactionActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(
+            connection,
+            transaction,
+            cancellationToken);
+
         // Assert
-        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(connection, transaction, cancellationToken));
+        Assert.True(transactionActive);
         Assert.Equal(2, inserted);
         Assert.Equal(members.Skip(1), actual);
         Assert.Same(connection, transaction.Connection);

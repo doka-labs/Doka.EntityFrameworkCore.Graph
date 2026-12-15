@@ -25,11 +25,7 @@ public sealed partial class GraphHostReadProofIndexTests
         Assert.Equal(2, definitions.Count);
         var index = Assert.Single(indexes);
         Assert.False(index.IsUnique);
-        Assert.Equal(
-            [nameof(Rule.ScopeId)],
-            index
-                .Properties
-                .Select(property => property.Name));
+        Assert.Equal([nameof(Rule.ScopeId)], index.Properties.Select(property => property.Name));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

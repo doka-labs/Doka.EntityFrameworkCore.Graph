@@ -85,10 +85,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
 
         var query = parents.Query.Provider.CreateQuery(
             Expression.Call(
-                method.MakeGenericMethod(
-                    parent.Type,
-                    childRow.Type,
-                    pairType),
+                method.MakeGenericMethod(parent.Type, childRow.Type, pairType),
                 parents.Query.Expression,
                 Expression.Quote(collection),
                 Expression.Quote(result)));
@@ -160,9 +157,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
 
                 match = Expression.OrElse(
                     match,
-                    Expression.AndAlso(
-                        Expression.Equal(ownerOrdinal, Expression.Constant(index)),
-                        owned));
+                    Expression.AndAlso(Expression.Equal(ownerOrdinal, Expression.Constant(index)), owned));
             }
         }
         else
@@ -181,11 +176,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
         {
             match = Expression.AndAlso(
                 match,
-                GraphRelationalNativeGraphDomains.EqualScopes(
-                    childScope,
-                    feature,
-                    parentScope,
-                    owner));
+                GraphRelationalNativeGraphDomains.EqualScopes(childScope, feature, parentScope, owner));
         }
 
         return match;

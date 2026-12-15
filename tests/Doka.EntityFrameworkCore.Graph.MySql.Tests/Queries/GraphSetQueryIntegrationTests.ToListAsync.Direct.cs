@@ -135,8 +135,9 @@ public sealed partial class GraphSetQueryIntegrationTests
             database.Probe.Commands.Count(command => command.Sql.StartsWith(
                 "CREATE TEMPORARY TABLE",
                 StringComparison.Ordinal)),
-            database.Probe.Commands.Count(command =>
-                command.Sql.StartsWith("DROP TEMPORARY TABLE", StringComparison.Ordinal)));
+            database.Probe.Commands.Count(command => command.Sql.StartsWith(
+                "DROP TEMPORARY TABLE",
+                StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -228,8 +229,8 @@ public sealed partial class GraphSetQueryIntegrationTests
             model =>
             {
                 NativeGraphDefinitions.ConfigureScalar(model);
-                model.HasGraph<NativeDirectedGraph>(graph =>
-                    graph.Nodes<NativeNode>(node => node.HasEntity(row => row)));
+                model.HasGraph<NativeDirectedGraph>(graph
+                    => graph.Nodes<NativeNode>(node => node.HasEntity(row => row)));
             },
             hostFilters: false,
             accessRuleFilter: false,

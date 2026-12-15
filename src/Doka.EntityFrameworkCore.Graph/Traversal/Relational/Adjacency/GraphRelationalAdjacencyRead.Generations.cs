@@ -26,17 +26,10 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
                 Expression.AndAlso(
                     Expression.Equal(
                         Expression.ArrayLength(
-                            Value(
-                                generationRow,
-                                GraphAdjacencyTableRole.Generation,
-                                "ShapeDocument")),
+                            Value(generationRow, GraphAdjacencyTableRole.Generation, "ShapeDocument")),
                         Expression.Constant(shape.Document.Length)),
                     Expression.Equal(
-                        Expression.ArrayLength(
-                            Value(
-                                generationRow,
-                                GraphAdjacencyTableRole.Generation,
-                                "ShapeDigest")),
+                        Expression.ArrayLength(Value(generationRow, GraphAdjacencyTableRole.Generation, "ShapeDigest")),
                         Expression.Constant(shape.Digest.Length))),
                 generationRow));
 
@@ -63,19 +56,11 @@ internal sealed partial class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, 
             headerRoot.Expression,
             generationRoot.Expression,
             Expression.Quote(
-                Expression.Lambda(
-                    Value(
-                        headerRow,
-                        GraphAdjacencyTableRole.Scope,
-                        "ActiveGeneration"),
-                    headerRow)),
+                Expression.Lambda(Value(headerRow, GraphAdjacencyTableRole.Scope, "ActiveGeneration"), headerRow)),
             Expression.Quote(
                 Expression.Lambda(
                     Expression.Convert(
-                        Value(
-                            generationRow,
-                            GraphAdjacencyTableRole.Generation,
-                            "Generation"),
+                        Value(generationRow, GraphAdjacencyTableRole.Generation, "Generation"),
                         typeof(ulong?)),
                     generationRow)),
             Expression.Quote(Expression.Lambda(projection, headerRow, generationRow)));

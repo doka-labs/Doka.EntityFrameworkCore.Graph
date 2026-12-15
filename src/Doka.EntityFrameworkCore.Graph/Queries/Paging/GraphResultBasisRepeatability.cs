@@ -36,8 +36,8 @@ internal static class GraphResultBasisRepeatability
                 Value: >= 0 and <= 1 or >= 0L and <= 1L,
             }
             || (select.GroupBy.Count == 0
-                && select.Projection.Any(projection =>
-                    projection.Expression is SqlFunctionExpression { IsBuiltIn: true } function
+                && select.Projection.Any(projection
+                    => projection.Expression is SqlFunctionExpression { IsBuiltIn: true } function
                     && function.Name.ToUpperInvariant() is "COUNT" or "MIN" or "MAX"));
 
         protected override Expression VisitExtension(
@@ -69,11 +69,7 @@ internal static class GraphResultBasisRepeatability
                         or ExpressionType.AndAlso
                         or ExpressionType.OrElse,
                     SqlFunctionExpression function => function is { IsBuiltIn: true, Schema: null, Instance: null }
-                        && function.Name.ToUpperInvariant() is "MIN"
-                            or "MAX"
-                            or "COUNT"
-                            or "COALESCE"
-                            or "IFNULL",
+                        && function.Name.ToUpperInvariant() is "MIN" or "MAX" or "COUNT" or "COALESCE" or "IFNULL",
                     ScalarSubqueryExpression subquery => AtMostOne(subquery.Subquery),
                     SqlFragmentExpression fragment => fragment.Sql == "*",
                     _ => false,
@@ -171,8 +167,7 @@ internal static class GraphResultBasisRepeatability
 
         private static bool KnownFunction(
             string name
-        ) => name.ToUpperInvariant() is
-            "ABS"
+        ) => name.ToUpperInvariant() is "ABS"
             or "CEILING"
             or "CEIL"
             or "FLOOR"

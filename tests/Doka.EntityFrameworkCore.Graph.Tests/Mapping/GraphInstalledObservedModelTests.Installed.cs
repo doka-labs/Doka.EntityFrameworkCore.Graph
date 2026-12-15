@@ -25,8 +25,8 @@ public sealed partial class GraphInstalledObservedModelTests
             .index;
 
         var field = stored.StoredFields[ordinal];
-        var fact = definition.NativeFacts!.Properties.Single(value =>
-            value.EntityName == stored.Rows.Name && value.PropertyName == field.Name);
+        var fact = definition.NativeFacts!.Properties.Single(value
+            => value.EntityName == stored.Rows.Name && value.PropertyName == field.Name);
 
         // Assert
         Assert.Equal(mode is "nullable-timestamp", field.IsNullable);

@@ -116,11 +116,7 @@ internal sealed partial class GraphRelationalSetTable : GraphRelationalSetStorag
             {
                 var native = Coordinate(property.Name) is { } component
                     ? await _session
-                        .QualifyWorkspaceCoordinateAsync(
-                            _binding.Descriptor,
-                            component,
-                            cancellationToken,
-                            property)
+                        .QualifyWorkspaceCoordinateAsync(_binding.Descriptor, component, cancellationToken, property)
                         .ConfigureAwait(false)
                     : null;
 

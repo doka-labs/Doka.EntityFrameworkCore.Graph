@@ -225,11 +225,10 @@ public sealed partial class GraphJourneyRangeTests
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
         var k = (BigInteger)maximum + 1;
-        var target =
-            new QualifiedTail(
-                [new GraphJourneyTemporalRange(maximum, k), new GraphJourneyTemporalRange(k, k + 10)],
-                rowsPerRead: 1,
-                partialCertificate: true);
+        var target = new QualifiedTail(
+            [new GraphJourneyTemporalRange(maximum, k), new GraphJourneyTemporalRange(k, k + 10)],
+            rowsPerRead: 1,
+            partialCertificate: true);
 
         var source = new GraphJourneyReadSourceFixture<string>(
             [Node("S"), Node("T", target)],
@@ -272,9 +271,7 @@ public sealed partial class GraphJourneyRangeTests
         var duration = new JourneyLiteralDurations(
         [
             new GraphDurationContribution(
-                new GraphJourneyTemporalRange(
-                    maximum - 2,
-                    (BigInteger)maximum + 1),
+                new GraphJourneyTemporalRange(maximum - 2, (BigInteger)maximum + 1),
                 new GraphDurationFunction(5, -2, 1),
                 maximum - 2),
         ]);

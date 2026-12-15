@@ -25,9 +25,7 @@ public sealed partial class GraphAdjacencyModelTests
             .Single();
 
         var definition = GraphModelCompiler
-            .Bind(
-                (IConventionModel)model.Model,
-                GraphDeclarationStore.Get(model.Model))
+            .Bind((IConventionModel)model.Model, GraphDeclarationStore.Get(model.Model))
             .Single();
 
         GraphAdjacencyModelConvention.Apply((IConventionModel)model.Model, [definition], native);

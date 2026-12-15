@@ -14,6 +14,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
 {
     private readonly GraphJourneyAgenda<TNodeKey, TEdgeKey> _agenda;
     private readonly GraphJourneyRangeObligations _boundaries;
+    private readonly DateTime? _delayDeadline;
     private readonly GraphJourneyDiagnostics? _diagnostics;
     private readonly GraphTraversalDirection _direction;
     private readonly GraphExecutionScope _execution;
@@ -25,6 +26,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
     private int _best = -1;
     private Action<int>? _candidateChanged;
     private bool _cleanupFailed;
+    private bool _delayUnproved;
     private BigInteger? _targetArrivalFloor;
     private bool _targetArrivalQualificationAttempted;
 
@@ -35,7 +37,8 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
         GraphTraversalDirection direction,
         GraphExecutionScope execution,
         GraphJourneyReduction reductions,
-        GraphJourneyDiagnostics? diagnostics
+        GraphJourneyDiagnostics? diagnostics,
+        DateTime? delayDeadline = null
     )
     {
         _source = source;
@@ -43,6 +46,7 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
         _request = request;
         _direction = direction;
         _execution = execution;
+        _delayDeadline = delayDeadline;
         _reductions = reductions;
         _diagnostics = diagnostics;
         _translation = (reductions & GraphJourneyReduction.R4) != 0 && source.IsTimeTranslationInvariant;
@@ -150,15 +154,15 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
                         .ConfigureAwait(false),
                     DiscoveryWork discovery => await DiscoverAsync(discovery, cancellationToken)
                         .ConfigureAwait(false),
-                    GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> departure
-                        => await PrepareAsync(departure, cancellationToken)
-                            .ConfigureAwait(false),
+                    GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> departure => await PrepareAsync(
+                            departure,
+                            cancellationToken)
+                        .ConfigureAwait(false),
                     IntervalWork interval => await TraverseAsync(interval, cancellationToken)
                         .ConfigureAwait(false),
-                    GraphJourneyWideWork<TNodeKey, TEdgeKey> wide
-                        => await wide
-                            .ReadAsync(cancellationToken)
-                            .ConfigureAwait(false),
+                    GraphJourneyWideWork<TNodeKey, TEdgeKey> wide => await wide
+                        .ReadAsync(cancellationToken)
+                        .ConfigureAwait(false),
                     _ => throw new InvalidOperationException("The journey agenda contains an unknown work owner."),
                 };
             }
@@ -184,10 +188,10 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> 
     {
         result = -1;
 
-        if (TargetArrivalExcluded)
+        if (_delayUnproved || TargetArrivalExcluded)
         {
-            // WHY: A complete negative incoming proof excludes every nonempty journey in the
-            // requested domain. The traversal already handled zero-edge membership and usability.
+            // WHY: The restricted attempt cannot publish its incumbent after losing its delay proof.
+            // A negative incoming proof excludes all nonempty journeys in the current request.
             return true;
         }
 

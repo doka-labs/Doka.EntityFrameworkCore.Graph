@@ -7,8 +7,7 @@ public sealed partial class GraphWriterSourceShapeTests
     private static readonly string[] s_expectedStringGraphIdToStorageId = ["GraphId", "ToStorageId"];
     private static readonly string[] s_expectedStringGraphIdStorageId = ["GraphId", "StorageId"];
 
-    private static readonly string[] s_expectedStringTenantIdGraphIdStorageId =
-        ["TenantId", "GraphId", "StorageId"];
+    private static readonly string[] s_expectedStringTenantIdGraphIdStorageId = ["TenantId", "GraphId", "StorageId"];
 
     private static readonly string[] s_expectedStringTenantIdGraphId = ["TenantId", "GraphId"];
 

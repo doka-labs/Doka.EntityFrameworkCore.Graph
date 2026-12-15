@@ -44,8 +44,11 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         var probe = new CompactProbe { Reads = new Queue<ulong?>([null]) };
 
         // Act
-        var capturedException = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.ResolveCompactAsync(new CompactRows(probe), false, CancellationToken.None));
+        var capturedException = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.ResolveCompactAsync(
+                new CompactRows(probe),
+                false,
+                CancellationToken.None));
 
         // Assert
         Assert.IsType<InvalidOperationException>(capturedException);
@@ -69,8 +72,11 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         };
 
         // Act
-        var capturedException = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.ResolveCompactAsync(new CompactRows(probe), true, CancellationToken.None));
+        var capturedException = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.ResolveCompactAsync(
+                new CompactRows(probe),
+                true,
+                CancellationToken.None));
 
         // Assert
         Assert.IsType<InvalidOperationException>(capturedException);

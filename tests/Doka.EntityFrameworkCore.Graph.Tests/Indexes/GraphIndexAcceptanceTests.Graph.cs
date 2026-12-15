@@ -26,8 +26,7 @@ public sealed partial class GraphIndexAcceptanceTests
         var parent = design.FindEntityType(typeof(OwnerFixedEdge))!;
         var constraints = window
             .GetCheckConstraints()
-            .Where(constraint =>
-                constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal))
+            .Where(constraint => constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal))
             .ToArray();
 
         // Assert
@@ -78,8 +77,7 @@ public sealed partial class GraphIndexAcceptanceTests
         var descriptor = GraphModelMapping.Get(context.Model, typeof(OwnerMixedGraph));
         var constraint = window
             .GetCheckConstraints()
-            .Single(check =>
-                check.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
+            .Single(check => check.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
 
         // Assert
         Assert.DoesNotContain(window.GetForeignKeys(), key => key.PrincipalEntityType == parent);
@@ -145,8 +143,7 @@ public sealed partial class GraphIndexAcceptanceTests
             relationships,
             key => Assert.All(
                 key.Properties.Zip(key.PrincipalKey.Properties),
-                pair =>
-                    Assert.Equal(pair.First.ClrType, pair.Second.ClrType)));
+                pair => Assert.Equal(pair.First.ClrType, pair.Second.ClrType)));
 
         Assert.DoesNotContain(relationships, key => key.Properties.Any(property => property.Name == "PublicId"));
         Assert.True(
@@ -219,9 +216,8 @@ public sealed partial class GraphIndexAcceptanceTests
         // Assert
         Assert.DoesNotContain(
             node.GetKeys(),
-            key =>
-                Names(key.Properties)
-                    .SequenceEqual(s_namesGraphIdId));
+            key => Names(key.Properties)
+                .SequenceEqual(s_namesGraphIdId));
 
         Assert.Contains(
             node.GetIndexes(),

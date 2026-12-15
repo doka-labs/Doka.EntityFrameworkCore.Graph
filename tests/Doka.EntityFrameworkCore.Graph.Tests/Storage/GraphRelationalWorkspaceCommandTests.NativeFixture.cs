@@ -38,8 +38,9 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
             CancellationToken cancellationToken
         )
         {
-            var options = new DbContextOptionsBuilder<CountContext>()
-                .UseSqlite("Data Source=:memory:", provider => provider.UseGraphs())
+            var options = new DbContextOptionsBuilder<CountContext>().UseSqlite(
+                    "Data Source=:memory:",
+                    provider => provider.UseGraphs())
                 .Options;
 
             var context = new CountContext(options);
@@ -54,8 +55,9 @@ public sealed partial class GraphRelationalWorkspaceCommandTests
                     "INSERT INTO \"CountRows\" (\"Id\") VALUES (1),(2),(3)",
                     cancellationToken);
 
-                transaction =
-                    await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+                transaction = await context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable,
+                    cancellationToken);
 
                 var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
                 var platform = SqliteGraphReadPlatform.Instance;

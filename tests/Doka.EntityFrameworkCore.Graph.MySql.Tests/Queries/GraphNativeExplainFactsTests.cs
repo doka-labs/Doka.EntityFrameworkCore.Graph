@@ -69,13 +69,17 @@ public sealed class GraphNativeExplainFactsTests
         command.CommandText = "EXPLAIN FORMAT=JSON SELECT __doka_graph_missing_explain_column";
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken));
 
         var after = await GraphSetLookupTests.RowsAsync(
             context,
             "SHOW SESSION VARIABLES LIKE 'explain_json_format_version'",
             [],
+            cancellationToken);
+
+        var transactionActiveAfterFailure = await MySqlTestSessionFacts.ReadTransactionActiveAsync(
+            context,
             cancellationToken);
 
         // Assert
@@ -87,7 +91,7 @@ public sealed class GraphNativeExplainFactsTests
         Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(after));
         Assert.Same(connection, command.Connection);
         Assert.Same(transaction, context.Database.CurrentTransaction);
-        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken));
+        Assert.True(transactionActiveAfterFailure);
         Assert.Equal(ConnectionState.Open, connection.State);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());

@@ -20,11 +20,7 @@ internal sealed class GraphSourceDeclaration
 
     /// <summary>Keeps ordinary paths stable while distinguishing explicitly selected EF roots.</summary>
     internal string Identity => EntityTypeName is { } name
-        ? EntityType.FullName
-        + "#"
-        + name.Length.ToString(CultureInfo.InvariantCulture)
-        + ":"
-        + name
+        ? EntityType.FullName + "#" + name.Length.ToString(CultureInfo.InvariantCulture) + ":" + name
         : EntityType.FullName ?? EntityType.Name;
 
     internal bool GraphOwned { get; set; }

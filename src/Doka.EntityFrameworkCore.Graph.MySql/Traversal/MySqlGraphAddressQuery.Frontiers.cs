@@ -93,9 +93,7 @@ internal sealed partial class MySqlGraphAddressQuery
         var address = Expression.Parameter(typeof(Dictionary<string, object>), "address");
         List<MySqlGraphParameter> parameters = [];
         var physical = Root($$"""{{Select("0")}} FROM {{From(parameters)}} AS {{Quote("p")}}""", parameters);
-        var predicate = MySqlGraphSourceQuery.Any(
-            physical,
-            Expression.Lambda(Match(original, address), address));
+        var predicate = MySqlGraphSourceQuery.Any(physical, Expression.Lambda(Match(original, address), address));
 
         if (_after is not null)
         {

@@ -35,8 +35,8 @@ internal sealed class PostgresGraphWorksetModelPolicy : GraphRelationalWorksetMo
             return conventionSet;
         }
 
-        var capture = conventionSet.ModelFinalizingConventions.FindIndex(convention =>
-            convention is GraphModelCaptureConvention);
+        var capture =
+            conventionSet.ModelFinalizingConventions.FindIndex(convention => convention is GraphModelCaptureConvention);
 
         if (capture < 0)
         {

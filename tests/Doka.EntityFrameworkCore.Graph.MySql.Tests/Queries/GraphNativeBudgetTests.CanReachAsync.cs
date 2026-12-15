@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeBudgetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ProofCases))]
     public async Task CanReachAsync_RejectedAndDuplicateCandidates_StillConsumeTheirNativeTransitionExaminations(
@@ -106,6 +108,8 @@ public sealed partial class GraphNativeBudgetTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ProofCases))]
     public async Task CanReachAsync_EarlyPositivePublicReachability_CleansTemporaryOrInstalledRowsWithoutHostCommit(
@@ -183,11 +187,10 @@ public sealed partial class GraphNativeBudgetTests
                     .Groups["table"].Value;
 
                 missingTemporary.Add(
-                    await Record.ExceptionAsync(async () =>
-                        await GraphTemporaryWorksetTests.ScalarAsync(
-                            context,
-                            $$"""SELECT COUNT(*) FROM {{table}}""",
-                            cancellationToken)));
+                    await Record.ExceptionAsync(async () => await GraphTemporaryWorksetTests.ScalarAsync(
+                        context,
+                        $$"""SELECT COUNT(*) FROM {{table}}""",
+                        cancellationToken)));
             }
         }
 
@@ -209,9 +212,7 @@ public sealed partial class GraphNativeBudgetTests
         {
             Assert.Contains(
                 commands,
-                command => command.Sql.StartsWith(
-                    "DELETE FROM `BudgetWorkOwner`",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("DELETE FROM `BudgetWorkOwner`", StringComparison.Ordinal));
         }
         else
         {
@@ -228,10 +229,7 @@ public sealed partial class GraphNativeBudgetTests
             commands,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"\b(COMMIT|TRUNCATE|ALTER)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"\b(COMMIT|TRUNCATE|ALTER)\b", RegexOptions.IgnoreCase));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -273,8 +271,8 @@ public sealed partial class GraphNativeBudgetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            answer = await query.CanReachAsync(1, 2, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => answer = await query.CanReachAsync(1, 2, cancellationToken));
 
         // Assert
         Assert.True(interceptor.Triggered);

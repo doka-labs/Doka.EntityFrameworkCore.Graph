@@ -46,8 +46,9 @@ public sealed partial class RoutingJourneyConsumerTests
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 120),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 600));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // Act
         var result = await new RoutingService(host).EarliestAsync(

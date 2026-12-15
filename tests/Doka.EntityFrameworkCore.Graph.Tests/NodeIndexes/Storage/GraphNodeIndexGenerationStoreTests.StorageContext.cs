@@ -31,9 +31,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             modelBuilder
                 .Entity<Node>()
                 .Property(row => row.Id)
-                .HasConversion(
-                    value => "n" + value.ToString(CultureInfo.InvariantCulture),
-                    value => DecodeKey(value));
+                .HasConversion(value => "n" + value.ToString(CultureInfo.InvariantCulture), value => DecodeKey(value));
 
             modelBuilder.HasGraph<StorageGraph>(graph =>
             {

@@ -249,7 +249,6 @@ internal sealed partial class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey>
             GraphJourneyStateStore<TNodeKey, TEdgeKey> state,
             int parent,
             GraphJourneyPriority priority
-        )
-            : base(execution, state, parent, priority, GraphRetainedRole.StateWork) { }
+        ) : base(execution, state, parent, priority, GraphRetainedRole.StateWork) { }
     }
 }

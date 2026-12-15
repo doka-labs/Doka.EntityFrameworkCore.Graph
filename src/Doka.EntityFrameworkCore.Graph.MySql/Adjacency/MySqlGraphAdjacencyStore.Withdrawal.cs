@@ -58,18 +58,10 @@ internal static partial class MySqlGraphAdjacencyStore
             {
                 original = retiring
                     ? await MySqlGraphCompactReferences
-                        .FindRetiringOriginalAsync(
-                            _protection,
-                            _generation,
-                            _captured,
-                            cancellationToken)
+                        .FindRetiringOriginalAsync(_protection, _generation, _captured, cancellationToken)
                         .ConfigureAwait(false)
                     : await MySqlGraphCompactReferences
-                        .FindBeforeOriginalAsync(
-                            _protection,
-                            _generation,
-                            _captured,
-                            cancellationToken)
+                        .FindBeforeOriginalAsync(_protection, _generation, _captured, cancellationToken)
                         .ConfigureAwait(false);
             }
 

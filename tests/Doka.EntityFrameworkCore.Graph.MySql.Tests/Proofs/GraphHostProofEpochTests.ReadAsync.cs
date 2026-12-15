@@ -87,6 +87,8 @@ public sealed partial class GraphHostProofEpochTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task ReadAsync_AnActualNativeAbort_RetiresTheEpochFromFreshActivityNotItsErrorNumber(

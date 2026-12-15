@@ -6,8 +6,7 @@ public sealed partial class ProviderHostDependencyTests
     {
         public DependencyContext(
             DbContextOptions<DependencyContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<DependencyNode> Nodes => Set<DependencyNode>();
         internal DbSet<DependencyPrincipal> Principals => Set<DependencyPrincipal>();
@@ -15,6 +14,16 @@ public sealed partial class ProviderHostDependencyTests
         internal DbSet<DependencyEdge> Edges => Set<DependencyEdge>();
 
         protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            ConfigureNodeRows(model);
+            ConfigureRules(model);
+            ConfigureEdges(model);
+            ConfigureGraph(model);
+        }
+
+        private static void ConfigureNodeRows(
             ModelBuilder model
         )
         {
@@ -78,7 +87,12 @@ public sealed partial class ProviderHostDependencyTests
             principals
                 .Navigation(row => row.Graph)
                 .IsRequired();
+        }
 
+        private static void ConfigureRules(
+            ModelBuilder model
+        )
+        {
             var rules = model.Entity<DependencyRule>();
             rules
                 .ToTable("DependencyRules")
@@ -93,7 +107,12 @@ public sealed partial class ProviderHostDependencyTests
                 .WithMany(row => row.Rules)
                 .HasForeignKey(row => row.NodeStorageId)
                 .OnDelete(DeleteBehavior.Restrict);
+        }
 
+        private static void ConfigureEdges(
+            ModelBuilder model
+        )
+        {
             var edges = model.Entity<DependencyEdge>();
             edges
                 .ToTable("DependencyEdges")
@@ -118,7 +137,12 @@ public sealed partial class ProviderHostDependencyTests
                 .WithMany()
                 .HasForeignKey(row => row.ToStorageId)
                 .OnDelete(DeleteBehavior.Restrict);
+        }
 
+        private static void ConfigureGraph(
+            ModelBuilder model
+        )
+        {
             model.HasGraph<DependencyGraph>(graph =>
             {
                 graph

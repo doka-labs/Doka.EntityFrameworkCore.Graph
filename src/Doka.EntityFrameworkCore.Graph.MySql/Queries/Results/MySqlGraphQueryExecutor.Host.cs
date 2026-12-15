@@ -2,6 +2,22 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphQueryExecutor
 {
+    /// <inheritdoc />
+    internal override void RequireRepeatedReferences(
+        GraphBinding binding
+    )
+    {
+        // WHY: MySQL cannot reopen one temporary table for two aliases in the same statement.
+        // Re-running the closure would consume the search budget twice and could change the result.
+        if (!binding.Descriptor.Workset.IsInstalled
+            && !binding.Context.Database.IsMariaDb())
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
+                "MySQL requires installed worksets to reference a graph relation twice in one Host query.");
+        }
+    }
+
     internal override GraphSupport QualifyHost<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         IQueryable source
@@ -76,9 +92,7 @@ internal sealed partial class MySqlGraphQueryExecutor
     {
         request.Binding.Validate();
 
-        if (!ReferenceEquals(
-            source.Provider,
-            request.Binding.Context.GetService<IAsyncQueryProvider>()))
+        if (!ReferenceEquals(source.Provider, request.Binding.Context.GetService<IAsyncQueryProvider>()))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
@@ -105,9 +119,8 @@ internal sealed partial class MySqlGraphQueryExecutor
 
         protected override Expression VisitExtension(
             Expression node
-        ) => _owner.OwnsRoot(node)
-            && node is EntityQueryRootExpression root
-                ? new EntityQueryRootExpression(root.EntityType)
-                : base.VisitExtension(node);
+        ) => _owner.OwnsRoot(node) && node is EntityQueryRootExpression root
+            ? new EntityQueryRootExpression(root.EntityType)
+            : base.VisitExtension(node);
     }
 }

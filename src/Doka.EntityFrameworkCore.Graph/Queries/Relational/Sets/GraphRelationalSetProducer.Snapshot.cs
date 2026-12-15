@@ -11,6 +11,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
     // that type.
     // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reconstructs initial pairs from captured admitted nodes and oriented one-hop facts.</summary>
     /// <remarks>
     /// The old facts retain native complete key domains and admission at the group beginning. No live
@@ -21,9 +23,69 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> steps,
         Action<CancellationToken> validate,
         bool supportsLongOffset,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
     )
     {
+        // WHY: The portable recursive engines deduplicate complete pairs without a session depth limit.
+        // Only unrestricted comparisons pass both snapshots. Other requests keep their accounting path.
+        if (finalFacts is not null
+            && Tables is GraphRelationalSetTable { SupportsRecursiveClosure: true })
+        {
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
+            PublishPairedDelta(_visited);
+
+            return;
+        }
+
+        var recursive = nodes.Request.Kind is GraphSetKind.OrientedEdges
+            && NodeKey.Components.Count is 1
+            && await steps
+                .Tables
+                .CanCloseSnapshotAsync(steps._visited, cancellationToken)
+                .ConfigureAwait(false);
+
+        // WHY: Only private scalar snapshots omit the candidate role. A paired result needs both
+        // depth proofs before allocating any output. Other captures keep independent lifetimes.
+        if (recursive
+            && nodes._privatePairs
+            && finalFacts is { _privatePairs: true }
+            && await finalFacts
+                .Tables
+                .CanCloseSnapshotAsync(finalFacts._visited, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            await CloseDeltaAsync(nodes, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
+            PublishPairedDelta(_visited);
+
+            return;
+        }
+
+        // WHY: Only the old owner needs a reverse frontier. A private endpoint capture
+        // does not allocate the otherwise unused candidate role on the final owner.
+        if (finalFacts is not null
+            && nodes._next is null)
+        {
+            nodes._next = await nodes
+                .Tables
+                .CreateLookupAsync([Columns("K")], cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (recursive)
+        {
+            await CloseSnapshotAsync(nodes, steps, finalFacts, validate, cancellationToken)
+                .ConfigureAwait(false);
+
+            Tables.Publish();
+
+            return;
+        }
+
         await CreateProductionRolesAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -31,9 +93,35 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .Concat(Columns("K"))
             .ToArray();
 
+        if (nodes.Request.Kind is GraphSetKind.OrientedEdges)
+        {
+            if (finalFacts is not null)
+            {
+                await PrepareOriginsAsync(nodes, finalFacts, validate, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (nodes._restrictedOrigins is 0
+                    && Tables is GraphRelationalSetTable)
+                {
+                    // WHY: Equal one-hop sets imply equal positive closures. Both directions can
+                    // borrow the same empty result, including after a parallel edge was removed.
+                    PublishPairedDelta(_visited);
+
+                    return;
+                }
+            }
+
+            await ExpandOriginsAsync(nodes, steps, pairs, validate, cancellationToken)
+                .ConfigureAwait(false);
+
+            Tables.Publish();
+
+            return;
+        }
+
         var seeded = await AppendSnapshotAsync(
                 SeedQuery(nodes),
-                _next,
+                Next,
                 pairs,
                 false,
                 validate,
@@ -42,11 +130,11 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .ConfigureAwait(false);
 
         _currentCount = await Tables
-            .CompactAsync(_next, CurrentAddress, pairs, seeded, cancellationToken)
+            .CompactAsync(Next, CurrentAddress, pairs, seeded, cancellationToken)
             .ConfigureAwait(false);
 
         await Tables
-            .ClearAsync(_next, seeded, cancellationToken)
+            .ClearAsync(Next, seeded, cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: A cyclic self pair must come from an expansion. Seeds stay out of the visited pairs, so a path that
@@ -65,7 +153,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             validate(cancellationToken);
             var count = await AppendSnapshotAsync(
                     StepQuery(steps),
-                    _next,
+                    Next,
                     pairs
                         .Append("Direct")
                         .ToArray(),
@@ -78,7 +166,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             if (first)
             {
                 await Tables
-                    .MergeDirectAsync(_next, _visited, pairs, cancellationToken)
+                    .MergeDirectAsync(Next, _visited, pairs, cancellationToken)
                     .ConfigureAwait(false);
 
                 first = false;
@@ -88,12 +176,20 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 .ClearAsync(CurrentAddress, _currentCount, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (count == 0)
+            {
+                _currentCount = 0;
+                Execution.Checkpoint(cancellationToken);
+
+                break;
+            }
+
             _currentCount = await Tables
-                .CompactAsync(_next, CurrentAddress, pairs, count, cancellationToken, _visited)
+                .CompactAsync(Next, CurrentAddress, pairs, count, cancellationToken, _visited)
                 .ConfigureAwait(false);
 
             await Tables
-                .ClearAsync(_next, count, cancellationToken)
+                .ClearAsync(Next, count, cancellationToken)
                 .ConfigureAwait(false);
 
             await Tables
@@ -115,8 +211,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         // WHY: The selected old origins were already materialized before the Host callback.
         // Reapplying their predicate here could consume changed Host attributes or a volatile SQL value.
-        var originals = nodes.Query;
-        originals = (IQueryable<Dictionary<string, object>>)Order(originals, row, Field(row, "Sequence"), false);
+        var originals = (IQueryable<Dictionary<string, object>>)Order(nodes.Query, row, Field(row, "Sequence"), false);
         var seeds = Columns("K")
             .Select(column => Field(row, column));
 
@@ -154,11 +249,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             carrier.GetProperty("Current")!,
             carrier.GetProperty("Original")!);
 
-        var collection = Expression.Lambda<Func<Dictionary<string, object>,
-            IEnumerable<Dictionary<string, object>>>>(steps.Query.Expression, frontier);
+        var collection =
+            Expression.Lambda<Func<Dictionary<string, object>, IEnumerable<Dictionary<string, object>>>>(
+                steps.Query.Expression,
+                frontier);
 
-        var selector = Expression.Lambda<Func<Dictionary<string, object>, Dictionary<string, object>,
-            GraphRelationalSetJoin<Dictionary<string, object>>>>(joined, frontier, step);
+        var selector =
+            Expression
+                .Lambda<Func<Dictionary<string, object>, Dictionary<string, object>,
+                    GraphRelationalSetJoin<Dictionary<string, object>>>>(joined, frontier, step);
 
         var root = current.SelectMany(collection, selector);
         var pair = Expression.Parameter(carrier, "oldPair");
@@ -193,10 +292,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     Expression.Constant(0)));
 
         var projection = Expression.Lambda(
-            Expression.NewArrayInit(
-                typeof(object),
-                cells.Select(value =>
-                    Expression.Convert(value, typeof(object)))),
+            Expression.NewArrayInit(typeof(object), cells.Select(value => Expression.Convert(value, typeof(object)))),
             pair);
 
         return GraphRelationalSourceQuery.Select<object?[]>(root, projection);
@@ -235,10 +331,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 capacity = (int)Math.Min(capacity, Math.Max(0, (retained - 3) / 2));
             }
 
-            var page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(
-                query,
-                offset,
-                supportsLongOffset);
+            var page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(query, offset, supportsLongOffset);
 
             if (capacity == 0)
             {
@@ -256,11 +349,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             }
 
             using var rows = await GraphRelationalRows<object?[]>
-                .ReadAsync(
-                    page,
-                    Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(page, Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             validate(cancellationToken);

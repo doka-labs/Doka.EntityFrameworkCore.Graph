@@ -75,8 +75,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                             declared
                                 .GetDerivedTypesInclusive()
                                 .Where(type => !type.ClrType.IsAbstract)
-                                .Select(type =>
-                                    MySqlGraphProjection.Snapshot(expected, type.GetDiscriminatorValue()))
+                                .Select(type => MySqlGraphProjection.Snapshot(expected, type.GetDiscriminatorValue()))
                                 .ToArray());
                     }
                 }
@@ -84,11 +83,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
             catch (Exception primary)
             {
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        scope.Boundary,
-                        scope.Execution,
-                        _reserved,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(scope.Boundary, scope.Execution, _reserved, primary));
 
                 throw;
             }

@@ -21,18 +21,7 @@ public sealed partial class GraphMutationGroupTests
         await using (var setup = database.CreateContext())
         {
             setup.Add(new NativeGraphInstance { Id = 7L });
-            setup.AddRange(
-                new NativeConvertedNode
-                {
-                    GraphId = 7L,
-                    Id = new NativeCode("Caf\u00e9"),
-                },
-                new NativeConvertedNode
-                {
-                    GraphId = 7L,
-                    Id = new NativeCode("Fin"),
-                });
-
+            setup.AddRange(CafeAndFinNodes());
             await setup.SaveChangesAsync(cancellationToken);
         }
 
@@ -100,12 +89,24 @@ public sealed partial class GraphMutationGroupTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "EffectOperation",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("EffectOperation", StringComparison.Ordinal)
                 && command.Sql.Contains("WHERE", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
+
+    private static IReadOnlyList<NativeConvertedNode> CafeAndFinNodes() =>
+    [
+        new()
+        {
+            GraphId = 7L,
+            Id = new NativeCode("Caf\u00e9"),
+        },
+        new()
+        {
+            GraphId = 7L,
+            Id = new NativeCode("Fin"),
+        },
+    ];
 }

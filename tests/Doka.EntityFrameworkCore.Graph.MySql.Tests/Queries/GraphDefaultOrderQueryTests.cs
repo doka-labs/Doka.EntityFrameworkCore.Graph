@@ -180,8 +180,8 @@ public sealed class GraphDefaultOrderQueryTests
             .Property(row => row.Payload)
             .HasMaxLength(64);
 
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(source => source
-            .DefaultOrder(order => order.Descending(row => row.Payload))));
+        model.HasGraph<NativeDirectedGraph>(graph
+            => graph.Nodes<NativeNode>(source => source.DefaultOrder(order => order.Descending(row => row.Payload))));
     }
 
     private static async Task SeedAsync(

@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphAdjacencySchemaTests
 {
     /// <summary>Releases a real native reader before exposing an independent cleanup failure.</summary>
-    private sealed class RemovalFaultReader
-        : ForwardingDbDataReader
+    private sealed class RemovalFaultReader : ForwardingDbDataReader
     {
         private readonly Exception? _cleanupFailure;
         private readonly Exception? _readFailure;
@@ -13,8 +12,7 @@ public sealed partial class GraphAdjacencySchemaTests
             DbDataReader inner,
             Exception? readFailure,
             Exception? cleanupFailure
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _readFailure = readFailure;
             _cleanupFailure = cleanupFailure;

@@ -285,8 +285,7 @@ internal static partial class MySqlGraphAdjacencyStore
                 null);
 
             await GraphAdjacencyMaintenance
-                .WithdrawOriginalAsync<NativeWithdrawalRows,
-                    NativeOriginalAddress>(
+                .WithdrawOriginalAsync<NativeWithdrawalRows, NativeOriginalAddress>(
                     new NativeWithdrawalRows(protection, generation, captured, shape),
                     participation,
                     GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,

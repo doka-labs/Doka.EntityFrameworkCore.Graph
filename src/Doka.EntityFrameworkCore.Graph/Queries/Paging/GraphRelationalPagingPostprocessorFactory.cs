@@ -29,8 +29,7 @@ internal sealed class GraphRelationalPagingPostprocessorFactory : IQueryTranslat
             IServiceProvider services,
             QueryTranslationPostprocessor native,
             QueryCompilationContext compilation
-        )
-            : base(services.GetRequiredService<QueryTranslationPostprocessorDependencies>(), compilation)
+        ) : base(services.GetRequiredService<QueryTranslationPostprocessorDependencies>(), compilation)
         {
             _native = native;
             _compilation = compilation;

@@ -151,8 +151,7 @@ public sealed partial class ProviderNodeIndexTests
         Assert.NotEmpty(observation.Commands);
         Assert.DoesNotContain(
             observation.Commands,
-            command =>
-                command.Contains("Generation", StringComparison.OrdinalIgnoreCase)
+            command => command.Contains("Generation", StringComparison.OrdinalIgnoreCase)
                 || command.Contains("Revision", StringComparison.OrdinalIgnoreCase)
                 || command.Contains("IndexSlot", StringComparison.OrdinalIgnoreCase));
     }

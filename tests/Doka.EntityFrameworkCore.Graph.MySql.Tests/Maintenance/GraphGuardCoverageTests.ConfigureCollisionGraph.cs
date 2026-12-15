@@ -391,7 +391,8 @@ public sealed partial class GraphGuardCoverageTests
         await graph.RebuildAsync(cancellationToken);
         var after = await graph.ValidateAsync(cancellationToken);
 
-        return (before.IsValid, before.TotalFindingCount.Value
+        return (before.IsValid,
+            before.TotalFindingCount.Value
             ?? throw new InvalidOperationException("Completed native validation must report its actual finding count."),
             after.IsValid,
             before.Findings.Any(finding => finding.Target is GraphIssueTarget<long, string, TEdgeKey>.Node),

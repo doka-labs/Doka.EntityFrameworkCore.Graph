@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativePhysicalNullTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Retains native NULL while proving supported tinyint transport and rejecting unsupported datetime.
     /// </summary>
@@ -71,9 +73,7 @@ public sealed partial class GraphNativePhysicalNullTests
                         """;
 
                         command.Parameters.Add(
-                            MySqlGraphCommand.BindNativeParameter(
-                                command,
-                                operand.Parameter(property, "nativeFlag")));
+                            MySqlGraphCommand.BindNativeParameter(command, operand.Parameter(property, "nativeFlag")));
 
                         var id = metadata.FindProperty(nameof(NullRow.Id))!;
                         command.Parameters.Add(
@@ -145,21 +145,15 @@ public sealed partial class GraphNativePhysicalNullTests
         var physical = database
             .Probe
             .Commands
-            .Where(command => command.Sql.Contains(
-                "FROM `PhysicalNulls`",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("FROM `PhysicalNulls`", StringComparison.Ordinal))
             .ToArray();
 
         var maximumReads = physical
-            .Where(command => command.Sql.StartsWith(
-                "SELECT `maximum`.*",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("SELECT `maximum`.*", StringComparison.Ordinal))
             .ToArray();
 
         var payloadReads = physical
-            .Where(command => command.Sql.StartsWith(
-                "SELECT `bounded`.*",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("SELECT `bounded`.*", StringComparison.Ordinal))
             .ToArray();
 
         Assert.Equal(3, maximumReads.Length);
@@ -174,10 +168,7 @@ public sealed partial class GraphNativePhysicalNullTests
 
         Assert.All(
             payloadReads,
-            command => Assert.Contains(
-                $$"""`p`.`{{column}}`""",
-                command.Sql,
-                StringComparison.Ordinal));
+            command => Assert.Contains($$"""`p`.`{{column}}`""", command.Sql, StringComparison.Ordinal));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0L, execution.RetainedRecords);
@@ -190,6 +181,8 @@ public sealed partial class GraphNativePhysicalNullTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects NULL inspection outside the retained page's actual property and native owners.</summary>
     [Theory]
     [MemberData(nameof(Owners))]

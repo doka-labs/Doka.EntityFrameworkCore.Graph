@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphBroadWorksetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Executes the public DB-workset route against native CI keys, cycles and foreign graph scopes.</summary>
     /// <param name="target">The native database target.</param>
     /// <param name="installed">Whether public traversal uses installed worksets.</param>
@@ -34,8 +36,9 @@ public sealed partial class GraphBroadWorksetTests
 
         if (broadScope)
         {
-            var scopeMapping = context.Model.FindEntityType(typeof(BroadInstance))!
-                .FindProperty(nameof(BroadInstance.Scope))!.GetRelationalTypeMapping();
+            var scopeMapping =
+                context.Model.FindEntityType(typeof(BroadInstance))!.FindProperty(nameof(BroadInstance.Scope))!
+                    .GetRelationalTypeMapping();
 
             graphEquality = await GraphSetLookupTests.RowsAsync(
                 context,
@@ -85,9 +88,8 @@ public sealed partial class GraphBroadWorksetTests
         {
             Assert.Equal(
                 new[] { (1L, true), (2L, false) },
-                graphEquality.Select(row =>
-                    (Convert.ToInt64(row["StorageId"], CultureInfo.InvariantCulture),
-                        Convert.ToBoolean(row["Equal"], CultureInfo.InvariantCulture))));
+                graphEquality.Select(row => (Convert.ToInt64(row["StorageId"], CultureInfo.InvariantCulture),
+                    Convert.ToBoolean(row["Equal"], CultureInfo.InvariantCulture))));
         }
 
         Assert.True(result.Forward);
@@ -105,9 +107,7 @@ public sealed partial class GraphBroadWorksetTests
 
         Assert.Contains(
             result.Commands,
-            command => command.Sql.StartsWith(
-                    "SELECT EXISTS (SELECT 1 FROM",
-                    StringComparison.Ordinal)
+            command => command.Sql.StartsWith("SELECT EXISTS (SELECT 1 FROM", StringComparison.Ordinal)
                 && command.Sql.Contains(") OR EXISTS (SELECT 1 FROM", StringComparison.Ordinal));
 
         Assert.Equal(
@@ -118,9 +118,7 @@ public sealed partial class GraphBroadWorksetTests
 
         Assert.Equal(
             !installed,
-            result.Commands.Any(command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.Ordinal)));
+            result.Commands.Any(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE", StringComparison.Ordinal)));
 
         Assert.Equal(0, remaining);
         Assert.Equal(0, database.Probe.HostMaterializations);

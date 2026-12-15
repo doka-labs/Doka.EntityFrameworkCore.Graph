@@ -28,8 +28,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             null,
             null);
 
-        if (binding.Descriptor.Sources.All(source =>
-            source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
+        if (binding.Descriptor.Sources.All(source
+            => source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode)))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,
@@ -37,10 +37,10 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         }
 
         if (dataName is not null
-            && binding.Descriptor.Sources.All(source =>
-                !(source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
-                    && source.Roles.Any(role =>
-                        role.Kind is GraphRoleKind.DataAssignment
+            && binding.Descriptor.Sources.All(source
+                => !(source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
+                    && source.Roles.Any(role
+                        => role.Kind is GraphRoleKind.DataAssignment
                         && role.Name == dataName
                         && role.ValueType == dataType))))
         {
@@ -86,8 +86,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         }
 
         if (operation is GraphInstanceMutationOperation.End
-            && binding.Descriptor.Sources.All(source =>
-                !(source.Kind is GraphSourceKind.Instance && source.GraphOwned)))
+            && binding.Descriptor.Sources.All(source
+                => !(source.Kind is GraphSourceKind.Instance && source.GraphOwned)))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,

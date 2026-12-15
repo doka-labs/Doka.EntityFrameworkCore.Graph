@@ -17,8 +17,9 @@ public sealed partial class RoutingTemporalConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         var edge = writer.Edge(11);
@@ -29,9 +30,7 @@ public sealed partial class RoutingTemporalConsumerTests
         var noop = await edge
             .IfVersion(before)
             .Availability
-            .ExtendAsync(
-                RoutingConsumerSeed.Windows(epoch.AddMinutes(10), epoch.AddMinutes(20)),
-                cancellationToken);
+            .ExtendAsync(RoutingConsumerSeed.Windows(epoch.AddMinutes(10), epoch.AddMinutes(20)), cancellationToken);
 
         var same = await edge.ReadVersionAsync(cancellationToken);
         await edge.Availability.ExtendAsync(
@@ -67,6 +66,11 @@ public sealed partial class RoutingTemporalConsumerTests
             .Availability
             .ReplaceAsync(GraphWindowSet.Empty, cancellationToken));
 
+        var visibleEdges = await RoutingConsumerSeed
+            .Scope(host)
+            .Edges
+            .LongCountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, noop.Outcome);
         Assert.Equal(before.Export(), same.Export());
@@ -80,11 +84,6 @@ public sealed partial class RoutingTemporalConsumerTests
         Assert.Equal("link-11", retained.Label);
         Assert.NotEqual(before.Export(), after.Export());
         Assert.IsType<GraphMutationRejectedException>(stale);
-        Assert.Equal(
-            1L,
-            await RoutingConsumerSeed
-                .Scope(host)
-                .Edges
-                .LongCountAsync(cancellationToken));
+        Assert.Equal(1L, visibleEdges);
     }
 }

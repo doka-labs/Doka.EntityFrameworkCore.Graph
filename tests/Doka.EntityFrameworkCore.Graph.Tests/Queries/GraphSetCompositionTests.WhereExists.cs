@@ -18,9 +18,7 @@ public sealed partial class GraphSetCompositionTests
 
         // Act
         var result = outer
-            .WhereExists(
-                inner,
-                (left, right) => left.Key.Kind == right.Key.Kind && left.Key.Id == right.Key.Id)
+            .WhereExists(inner, (left, right) => left.Key.Kind == right.Key.Kind && left.Key.Id == right.Key.Id)
             .Query
             .ToArray();
 

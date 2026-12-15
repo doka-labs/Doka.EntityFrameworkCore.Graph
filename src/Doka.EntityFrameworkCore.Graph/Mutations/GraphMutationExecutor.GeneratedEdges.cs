@@ -16,8 +16,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeCreate,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteCreateCoreAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteCreateCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -39,12 +39,11 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeCreate,
             ProviderName,
             (Executor: this, Request: request, Mapping: mapping, Values: values),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteCreateCoreAsync(
-                    state.Request,
-                    state.Mapping,
-                    state.Values,
-                    operationCancellationToken),
+            static (state, operationCancellationToken) => state.Executor.ExecuteCreateCoreAsync(
+                state.Request,
+                state.Mapping,
+                state.Values,
+                operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -63,10 +62,7 @@ internal abstract partial class GraphMutationExecutor
         request.Binding.HostBinding.ValidateReferenceAddress();
         _ = request.Binding.ResolveKind(request.Structure);
         GraphQueryQualification.EnsureExecutable(
-            InspectGenerated<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                dataName,
-                dataType));
+            InspectGenerated<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, dataName, dataType));
 
         if (!request.Binding.Descriptor.IsMultigraph)
         {
@@ -76,22 +72,22 @@ internal abstract partial class GraphMutationExecutor
         }
     }
 
-    protected abstract Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteCreateCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ExecuteCreateCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
-    protected abstract Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteCreateCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphData<TData> mapping,
-            TData values,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ExecuteCreateCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphData<TData> mapping,
+        TData values,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;

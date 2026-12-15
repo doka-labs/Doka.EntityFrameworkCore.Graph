@@ -22,66 +22,16 @@ internal sealed record ProviderTarget(
 
     private static readonly ProviderTarget[] s_sqlServer =
     [
-        new(
-            "sqlserver2019-db150-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2019"),
-            15,
-            150,
-            150),
-        new(
-            "sqlserver2022-db150-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2022"),
-            16,
-            150,
-            150),
-        new(
-            "sqlserver2022-db160-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2022"),
-            16,
-            160,
-            150),
-        new(
-            "sqlserver2022-db160-ef160",
-            GraphDatabaseImages.Resolve("sqlserver2022"),
-            16,
-            160,
-            160),
-        new(
-            "sqlserver2025-db150-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            150,
-            150),
-        new(
-            "sqlserver2025-db160-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            160,
-            150),
-        new(
-            "sqlserver2025-db160-ef160",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            160,
-            160),
-        new(
-            "sqlserver2025-db170-ef150",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            170,
-            150),
-        new(
-            "sqlserver2025-db170-ef160",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            170,
-            160),
-        new(
-            "sqlserver2025-db170-ef170",
-            GraphDatabaseImages.Resolve("sqlserver2025"),
-            17,
-            170,
-            170),
+        new("sqlserver2019-db150-ef150", GraphDatabaseImages.Resolve("sqlserver2019"), 15, 150, 150),
+        new("sqlserver2022-db150-ef150", GraphDatabaseImages.Resolve("sqlserver2022"), 16, 150, 150),
+        new("sqlserver2022-db160-ef150", GraphDatabaseImages.Resolve("sqlserver2022"), 16, 160, 150),
+        new("sqlserver2022-db160-ef160", GraphDatabaseImages.Resolve("sqlserver2022"), 16, 160, 160),
+        new("sqlserver2025-db150-ef150", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 150, 150),
+        new("sqlserver2025-db160-ef150", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 160, 150),
+        new("sqlserver2025-db160-ef160", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 160, 160),
+        new("sqlserver2025-db170-ef150", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 170, 150),
+        new("sqlserver2025-db170-ef160", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 170, 160),
+        new("sqlserver2025-db170-ef170", GraphDatabaseImages.Resolve("sqlserver2025"), 17, 170, 170),
     ];
 
     internal bool IsSqlite => Alias is "sqlite" or "sqlite-memory";

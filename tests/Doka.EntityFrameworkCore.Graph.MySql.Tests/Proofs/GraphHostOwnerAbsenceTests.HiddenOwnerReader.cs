@@ -10,8 +10,7 @@ public sealed partial class GraphHostOwnerAbsenceTests
         public HiddenOwnerReader(
             DbDataReader inner,
             string mode
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _mode = mode;
         }

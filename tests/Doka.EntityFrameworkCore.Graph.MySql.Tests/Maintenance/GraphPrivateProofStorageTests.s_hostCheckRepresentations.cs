@@ -20,18 +20,15 @@ public sealed partial class GraphPrivateProofStorageTests
         ("`OwnerAddress0` <> 'a\\\\b'", "`OwnerAddress0` <> 'ab'", false),
         ("`OwnerAddress0` <> 'a''b'", "`OwnerAddress0` <> 'ab'", false),
         ("`HostNumber` /*!100000 + 1 */ > 0", "`HostNumber` > 0", false),
-        ("`HostNumber` > 0 AND (`TRUE` > 0 OR `NULL` > 0)",
-            "(`HostNumber` > 0 AND `TRUE` > 0) OR `NULL` > 0", false),
+        ("`HostNumber` > 0 AND (`TRUE` > 0 OR `NULL` > 0)", "(`HostNumber` > 0 AND `TRUE` > 0) OR `NULL` > 0", false),
         ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
-            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_unicode_ci",
-            true),
+            "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_unicode_ci", true),
         ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
             "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_bin", false),
         ("""
             `OwnerAddress0` = CONVERT(CONVERT(X'6163636570746564' USING utf8mb3) USING utf8mb4)
             COLLATE utf8mb4_unicode_ci
-            """,
-            """
+            """, """
             `OwnerAddress0` = CONVERT(CONVERT(0x6163636570746564 USING utf8mb3) USING
             utf8mb4) COLLATE utf8mb4_unicode_ci
             """, true),

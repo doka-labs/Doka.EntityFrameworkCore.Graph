@@ -94,6 +94,31 @@ public sealed partial class GraphHostAuxiliaryProofTests
         bool includeAuxiliary
     )
     {
+        ConfigureTables(model);
+        model.HasGraph<AuxiliaryGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .IsMultigraph();
+
+            graph.Instances<AuxiliaryInstance>(source => source
+                .HasGraphKey(row => row.Id)
+                .HasVersion(row => row.Version)
+                .HasIncarnation(row => row.Incarnation));
+
+            graph.Nodes<AuxiliaryNode>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<AuxiliaryEdge>(source => ConfigureEdges(source, ownScope));
+            graph.HasHostReadProof<long>("aux-proof", proof => ConfigureReadProof(proof, includeAuxiliary));
+        });
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -113,101 +138,6 @@ public sealed partial class GraphHostAuxiliaryProofTests
         Map<AuxiliaryRecurrence>("AuxProofRecurrences");
         Map<AuxiliaryDuration>("AuxProofDurations");
 
-        model.HasGraph<AuxiliaryGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .IsMultigraph();
-
-            graph.Instances<AuxiliaryInstance>(source => source
-                .HasGraphKey(row => row.Id)
-                .HasVersion(row => row.Version)
-                .HasIncarnation(row => row.Incarnation));
-
-            graph.Nodes<AuxiliaryNode>(source => source
-                .HasGraphKey(row => row.GraphId)
-                .HasNodeKey(row => row.Id));
-
-            graph.Edges<AuxiliaryEdge>(source =>
-            {
-                source
-                    .HasGraphKey(row => row.GraphId)
-                    .HasEdgeKey(row => row.LogicalId)
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To);
-
-                source.Validity(validity =>
-                {
-                    validity
-                        .MultipleIntervals()
-                        .Intervals<AuxiliaryWindow>(window =>
-                        {
-                            if (ownScope)
-                            {
-                                window.HasGraphKey(row => row.GraphId);
-                            }
-
-                            window
-                                .HasEdgeKey(row => row.EdgeId)
-                                .HasWindow(row => row.Start, row => row.End);
-                        });
-
-                    validity.Recurring<AuxiliaryRecurrence>(recurrence =>
-                    {
-                        if (ownScope)
-                        {
-                            recurrence.HasGraphKey(row => row.GraphId);
-                        }
-
-                        recurrence
-                            .HasEdgeKey(row => row.EdgeId)
-                            .HasRuleKey(row => row.Id)
-                            .OnClearDeleteRow()
-                            .Read(row => new GraphRecurrence.UtcPeriodic(
-                                new GraphTimeWindow(row.Start, row.End),
-                                TimeSpan.FromTicks(row.PeriodTicks),
-                                default));
-                    });
-                });
-
-                source.Durations(
-                    new GraphDurations("aux-profile"),
-                    durations =>
-                        durations.Segments<AuxiliaryDuration>(section =>
-                        {
-                            if (ownScope)
-                            {
-                                section.HasGraphKey(row => row.GraphId);
-                            }
-
-                            section
-                                .HasEdgeKey(row => row.EdgeId)
-                                .HasWindow(row => row.Start, row => row.End)
-                                .HasKind(row => row.Kind)
-                                .HasBaseDuration(row => row.Duration);
-                        }));
-            });
-
-            graph.HasHostReadProof<long>(
-                "aux-proof",
-                proof =>
-                {
-                    proof
-                        .FromInstance<AuxiliaryInstance>()
-                        .Nodes<AuxiliaryNode>()
-                        .Edges<AuxiliaryEdge>();
-
-                    if (includeAuxiliary)
-                    {
-                        proof
-                            .Windows<AuxiliaryWindow>()
-                            .Windows<AuxiliaryWindow>()
-                            .Recurrences<AuxiliaryRecurrence>()
-                            .DurationSections<AuxiliaryDuration>();
-                    }
-                });
-        });
-
         return;
 
         void Map<TEntity>(
@@ -225,6 +155,88 @@ public sealed partial class GraphHostAuxiliaryProofTests
                 .Entity<TEntity>()
                 .Property<long>("Id")
                 .ValueGeneratedNever();
+        }
+    }
+
+    private static void ConfigureEdges(
+        EdgeBuilder<AuxiliaryEdge> source,
+        bool ownScope
+    )
+    {
+        source
+            .HasGraphKey(row => row.GraphId)
+            .HasEdgeKey(row => row.LogicalId)
+            .HasSource(row => row.From)
+            .HasTarget(row => row.To);
+
+        source.Validity(validity =>
+        {
+            validity
+                .MultipleIntervals()
+                .Intervals<AuxiliaryWindow>(window =>
+                {
+                    if (ownScope)
+                    {
+                        window.HasGraphKey(row => row.GraphId);
+                    }
+
+                    window
+                        .HasEdgeKey(row => row.EdgeId)
+                        .HasWindow(row => row.Start, row => row.End);
+                });
+
+            validity.Recurring<AuxiliaryRecurrence>(recurrence =>
+            {
+                if (ownScope)
+                {
+                    recurrence.HasGraphKey(row => row.GraphId);
+                }
+
+                recurrence
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasRuleKey(row => row.Id)
+                    .OnClearDeleteRow()
+                    .Read(row => new GraphRecurrence.UtcPeriodic(
+                        new GraphTimeWindow(row.Start, row.End),
+                        TimeSpan.FromTicks(row.PeriodTicks),
+                        default));
+            });
+        });
+
+        source.Durations(
+            new GraphDurations("aux-profile"),
+            durations => durations.Segments<AuxiliaryDuration>(section =>
+            {
+                if (ownScope)
+                {
+                    section.HasGraphKey(row => row.GraphId);
+                }
+
+                section
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.Start, row => row.End)
+                    .HasKind(row => row.Kind)
+                    .HasBaseDuration(row => row.Duration);
+            }));
+    }
+
+    private static void ConfigureReadProof(
+        GraphHostReadProofBuilder<long> proof,
+        bool includeAuxiliary
+    )
+    {
+        proof
+            .FromInstance<AuxiliaryInstance>()
+            .Nodes<AuxiliaryNode>()
+            .Edges<AuxiliaryEdge>();
+
+        if (includeAuxiliary)
+        {
+            proof
+                .Windows<AuxiliaryWindow>()
+                .Windows<AuxiliaryWindow>()
+                .Recurrences<AuxiliaryRecurrence>()
+                .DurationSections<AuxiliaryDuration>();
         }
     }
 

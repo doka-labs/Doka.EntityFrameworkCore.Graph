@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeFaultOriginTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains the actual later abort, rather than a handled duplicate or marker-cleanup failure.</summary>
     [Theory]
     [MemberData(nameof(NativeProfiles))]
@@ -70,8 +72,7 @@ public sealed partial class GraphNativeFaultOriginTests
                 // ReSharper disable once AccessToDisposedClosure
                 var query = context
                     .Set<OriginRow>()
-                    .FromSqlRaw(
-                        "SELECT `Id`,`Value` FROM `OriginRows` WHERE `Id` = 1 FOR UPDATE")
+                    .FromSqlRaw("SELECT `Id`,`Value` FROM `OriginRows` WHERE `Id` = 1 FOR UPDATE")
                     .Select(row => row.Value);
 
                 using var rows = await MySqlGraphRows<long>.ReadAsync(

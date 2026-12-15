@@ -22,8 +22,9 @@ public sealed partial class RoutingTemporalConsumerTests
             RoutingConsumerSeed.Link(11, 1, 2),
             RoutingConsumerSeed.Link(12, 2, 4));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = RoutingConsumerSeed.Writer(host);
         List<(long Source, long Target)> removed = [];

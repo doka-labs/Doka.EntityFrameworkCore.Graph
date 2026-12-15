@@ -77,10 +77,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             if (_dialect.RequiresPhysicalOutputDomain)
             {
                 var facts = await _session
-                    .CapturePhysicalCoordinateAsync(
-                        Binding.Descriptor,
-                        property,
-                        cancellationToken)
+                    .CapturePhysicalCoordinateAsync(Binding.Descriptor, property, cancellationToken)
                     .ConfigureAwait(false);
 
                 declaration = OutputDeclaration(facts.Value);

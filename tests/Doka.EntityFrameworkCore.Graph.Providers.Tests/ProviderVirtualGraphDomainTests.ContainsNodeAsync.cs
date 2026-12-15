@@ -14,8 +14,9 @@ public sealed partial class ProviderVirtualGraphDomainTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DomainContext>(options => new DomainContext(options));
         await InitializeAsync(host, database.Target, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = host
             .Graph<DomainGraph>()

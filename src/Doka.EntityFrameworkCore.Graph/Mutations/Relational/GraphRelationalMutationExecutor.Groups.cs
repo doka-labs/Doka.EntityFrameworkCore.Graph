@@ -28,10 +28,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         ArgumentNullException.ThrowIfNull(work);
         delta?.RequireBinding(writer.Binding);
         GraphQueryQualification.EnsureExecutable(
-            InspectGroup<TGraphKey, TNodeKey, TEdgeKey>(
-                writer.Binding,
-                delta,
-                direct));
+            InspectGroup<TGraphKey, TNodeKey, TEdgeKey>(writer.Binding, delta, direct));
 
         if (_active is not null)
         {
@@ -113,7 +110,11 @@ internal abstract partial class GraphRelationalMutationExecutor
                                 .ConfigureAwait(false);
 
                         await consume(
-                                new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(receipt, reachable, changes),
+                                new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(
+                                    receipt,
+                                    reachable,
+                                    changes,
+                                    lifetime),
                                 callbackCancellationToken)
                             .ConfigureAwait(false);
                     }

@@ -89,11 +89,7 @@ internal static partial class GraphRelationalMaintenance
         }
 
         var reference = await GraphRelationalMutationRows
-            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                store,
-                binding,
-                row,
-                cancellationToken)
+            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, row, cancellationToken)
             .ConfigureAwait(false);
 
         using var logical = await GraphRelationalMutationRows
@@ -107,30 +103,19 @@ internal static partial class GraphRelationalMaintenance
             ?? throw GraphRelationalAdjacencyState.Invalid("A participating edge is absent from its own identity.");
 
         using var from = await GraphRelationalAdjacencyState
-                .FindParticipatingNodeAsync(
-                    store,
-                    GraphSourceKey.Of(reference.Source),
-                    cancellationToken)
+                .FindParticipatingNodeAsync(store, GraphSourceKey.Of(reference.Source), cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
                 "An original source endpoint is outside the graph population.");
 
         using var to = await GraphRelationalAdjacencyState
-                .FindParticipatingNodeAsync(
-                    store,
-                    GraphSourceKey.Of(reference.Target),
-                    cancellationToken)
+                .FindParticipatingNodeAsync(store, GraphSourceKey.Of(reference.Target), cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
                 "An original target endpoint is outside the graph population.");
 
         var self = await GraphRelationalMutationRows
-            .KeyMatchesAsync(
-                store,
-                to,
-                to.Source.Key!,
-                GraphSourceKey.Of(reference.Source),
-                cancellationToken)
+            .KeyMatchesAsync(store, to, to.Source.Key!, GraphSourceKey.Of(reference.Source), cancellationToken)
             .ConfigureAwait(false);
 
         store.Binding.Descriptor.Rules.ValidateEdge(reference.Kind, self);
@@ -147,11 +132,7 @@ internal static partial class GraphRelationalMaintenance
     {
         var table = GraphRelationalAdjacencyState.Table(store, GraphAdjacencyTableRole.Scope);
         using var header = await GraphRelationalAdjacencyState
-            .FindAsync(
-                store,
-                table,
-                GraphRelationalAdjacencyState.Scope(store, table),
-                cancellationToken)
+            .FindAsync(store, table, GraphRelationalAdjacencyState.Scope(store, table), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -186,8 +167,8 @@ internal static partial class GraphRelationalMaintenance
                 }
             }
         }
-        catch (GraphMutationRejectedException failure) when (
-            failure.Reason is GraphMutationRejectionReason.StateInvariantViolation)
+        catch (GraphMutationRejectedException failure) when (failure.Reason is GraphMutationRejectionReason
+            .StateInvariantViolation)
         {
             findings.Add(
                 GraphValidationCode.DerivedState,
@@ -336,8 +317,7 @@ internal static partial class GraphRelationalMaintenance
 
     private static bool IsDataFailure(
         Exception failure
-    ) => failure is
-            GraphMutationRejectedException { Reason: GraphMutationRejectionReason.StateInvariantViolation }
+    ) => failure is GraphMutationRejectedException { Reason: GraphMutationRejectionReason.StateInvariantViolation }
             or GraphReferenceException
             or GraphTimeException
             or GraphRecurrenceException

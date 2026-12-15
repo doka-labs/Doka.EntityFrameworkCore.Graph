@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeProtectionReadLifetimeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps cleanup and its closed-reader handoff under the same actual pending producer.</summary>
     [Theory]
     [MemberData(nameof(CleanupCases))]

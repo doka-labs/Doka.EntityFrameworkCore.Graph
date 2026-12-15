@@ -132,8 +132,7 @@ internal static partial class GraphCompiledModelBindings
                             ?.Value is true)
                     || (Enum
                             .GetValues<GraphAdjacencyTableRole>()
-                            .Any(role =>
-                                name == GraphAdjacencyModelConvention.EntityName(_identity, role))
+                            .Any(role => name == GraphAdjacencyModelConvention.EntityName(_identity, role))
                         && entity.FindAnnotation(GraphAdjacencyDescriptor.AnnotationName)
                             ?.Value is string marker
                         && marker == name)))

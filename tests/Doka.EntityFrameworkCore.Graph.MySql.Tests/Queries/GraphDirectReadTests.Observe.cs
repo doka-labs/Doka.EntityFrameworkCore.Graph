@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphDirectReadTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(SelectedTargets))]
     public async Task Observe_CorrespondingContainsQueries_KeepSqlShapeAndTypedParametersForDistinctAndEqualKeys(
@@ -55,8 +57,9 @@ public sealed partial class GraphDirectReadTests
             cancellationToken);
 
         var inputs = new (long Graph, long Node, bool Expected)[] { (7, 11, true), (8, 22, false), (33, 33, true) };
-        var observed = new List<(long Graph, long Node, bool Expected, bool Actual,
-            IReadOnlyList<NativeCommandObservation> Commands)>();
+        var observed =
+            new List<(long Graph, long Node, bool Expected, bool Actual, IReadOnlyList<NativeCommandObservation>
+                Commands)>();
 
         // Act
         foreach (var input in inputs)
@@ -74,13 +77,11 @@ public sealed partial class GraphDirectReadTests
         // Assert
         var firstGraph = Assert.Single(
             observed[0].Commands,
-            command =>
-                command.Sql.Contains("`NativeGraphs`", StringComparison.Ordinal));
+            command => command.Sql.Contains("`NativeGraphs`", StringComparison.Ordinal));
 
         var firstNode = Assert.Single(
             observed[0].Commands,
-            command =>
-                command.Sql.Contains("`NativeNodes`", StringComparison.Ordinal));
+            command => command.Sql.Contains("`NativeNodes`", StringComparison.Ordinal));
 
         // WHY: Assert each captured graph and node observation against its paired commands.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -89,13 +90,11 @@ public sealed partial class GraphDirectReadTests
             var item = observed[observationIndex];
             var graph = Assert.Single(
                 item.Commands,
-                command =>
-                    command.Sql.Contains("`NativeGraphs`", StringComparison.Ordinal));
+                command => command.Sql.Contains("`NativeGraphs`", StringComparison.Ordinal));
 
             var node = Assert.Single(
                 item.Commands,
-                command =>
-                    command.Sql.Contains("`NativeNodes`", StringComparison.Ordinal));
+                command => command.Sql.Contains("`NativeNodes`", StringComparison.Ordinal));
 
             var graphParameter = Assert.Single(graph.Parameters, parameter => parameter.DbType == DbType.Int64);
             var nodeParameters = node

@@ -72,9 +72,7 @@ internal static class GraphKdDistance
 
         var maximum = Math.Max(Math.Abs(a), Math.Abs(b));
 
-        return new Bounds(
-            Math.Max(0, double.BitDecrement(minimum * minimum)),
-            double.BitIncrement(maximum * maximum));
+        return new Bounds(Math.Max(0, double.BitDecrement(minimum * minimum)), double.BitIncrement(maximum * maximum));
     }
 
     /// <summary>Compares two distances using cheap disjoint intervals and exact arithmetic only when needed.</summary>

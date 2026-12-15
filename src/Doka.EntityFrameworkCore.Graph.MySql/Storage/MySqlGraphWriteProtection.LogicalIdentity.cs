@@ -101,18 +101,12 @@ internal sealed partial class MySqlGraphWriteProtection
                 {
                     values.Add(
                         table.Property("FromNode"),
-                        await FindCompactNodeAsync(
-                                from,
-                                generation,
-                                cancellationToken)
+                        await FindCompactNodeAsync(from, generation, cancellationToken)
                             .ConfigureAwait(false));
 
                     values.Add(
                         table.Property("ToNode"),
-                        await FindCompactNodeAsync(
-                                to,
-                                generation,
-                                cancellationToken)
+                        await FindCompactNodeAsync(to, generation, cancellationToken)
                             .ConfigureAwait(false));
 
                     reverse = SwappedCompact(table, values);
@@ -124,11 +118,7 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             var guardIndex = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    Frame,
-                    table,
-                    values.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             // WHY: Both undirected addresses enter one native primary-index range query. No CLR
@@ -154,9 +144,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         for (var component = 0; component < parts.Length; component++)
         {
-            values.Add(
-                table.Property("L" + component.ToString(CultureInfo.InvariantCulture)),
-                parts[component]);
+            values.Add(table.Property("L" + component.ToString(CultureInfo.InvariantCulture)), parts[component]);
         }
     }
 

@@ -1,7 +1,7 @@
 ---
 id: D-006
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -214,12 +214,15 @@ contract. The sources establish no new dependency on Java or Noda Time.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed GAP acceptance tests exist.
-Concrete references will follow only for standalone repository artifacts
-that actually exist. Proposed signatures are no execution evidence.
+- [GraphClockGap](../../src/Doka.Graph/Recurrences/GraphClockGap.cs),
+  [CalendarClockResolver](../../src/Doka.Graph/Recurrences/CalendarClockResolver.cs),
+  [CalendarClockMap](../../src/Doka.Graph/Recurrences/CalendarClockMap.cs)
+  implement the gap strategies and their resolution.
+- [CalendarClockGapTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarClockGapTests.cs) check it against the cases above.
 
 ### Sources
 

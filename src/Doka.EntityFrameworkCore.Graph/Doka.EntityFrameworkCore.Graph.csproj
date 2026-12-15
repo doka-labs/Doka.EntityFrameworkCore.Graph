@@ -115,6 +115,10 @@
       <DependentUpon>GraphRelationalDbMutationStore.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Traversal/Relational/GraphPathWindow.*.cs">
+      <DependentUpon>GraphPathWindow.cs</DependentUpon>
+    </Compile>
+
     <Compile Update="Traversal/Relational/GraphRelationalReadSource.*.cs">
       <DependentUpon>GraphRelationalReadSource.cs</DependentUpon>
     </Compile>

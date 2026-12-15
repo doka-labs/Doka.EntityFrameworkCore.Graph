@@ -1,10 +1,11 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Continues bounded set scans through their unique, unchanged physical integer order.</summary>
+/// <summary>Continues bounded set scans through their unique, unchanged physical key order.</summary>
 /// <remarks>Other coordinate domains retain their qualified native-address or offset reference path.</remarks>
 internal sealed class GraphRelationalSetScanPosition : IDisposable
 {
     private static readonly ConditionalWeakTable<GraphSourceDescriptor, Qualification> s_qualifications = new();
+    private static readonly ConditionalWeakTable<GraphSourceDescriptor, Qualification> s_textQualifications = new();
     private readonly Expression[] _coordinates;
     private readonly GraphExecutionScope _execution;
     private readonly bool _joined;
@@ -49,15 +50,18 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
-    /// <summary>Qualifies exact integer round trips without requiring optional graph-owned storage facts.</summary>
+    /// <summary>Qualifies exact coordinate round trips without requiring optional graph-owned storage facts.</summary>
     internal static GraphRelationalSetScanPosition? TryCreate(
         GraphSourceDescriptor source,
         LambdaExpression projection,
         IEntityType currentMetadata,
-        GraphExecutionScope execution
+        GraphExecutionScope execution,
+        bool supportsTextSeeks = false
     )
     {
-        var qualification = s_qualifications.GetValue(source, static key => new Qualification(Qualify(key)));
+        var qualification = supportsTextSeeks
+            ? s_textQualifications.GetValue(source, static key => new Qualification(Qualify(key, true)))
+            : s_qualifications.GetValue(source, static key => new Qualification(Qualify(key, false)));
 
         if (qualification.Locator is not { } locator
             || projection.Body is not NewArrayExpression payload
@@ -151,9 +155,15 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         {
             var column = _coordinates[index];
             var value = GraphRelationalProjection.Parameter(_after[index], column.Type);
-            greater = Expression.OrElse(
-                greater,
-                Expression.AndAlso(prefix, Expression.GreaterThan(column, value)));
+
+            // WHY: EF translates the comparison against zero to native column ordering, including its collation.
+            var comparison = column.Type == typeof(string)
+                ? Expression.GreaterThan(
+                    Expression.Call(typeof(string), nameof(string.Compare), null, column, value),
+                    Expression.Constant(0))
+                : Expression.GreaterThan(column, value);
+
+            greater = Expression.OrElse(greater, Expression.AndAlso(prefix, comparison));
 
             prefix = Expression.AndAlso(prefix, GraphRelationalProjection.Equal(column, value));
         }
@@ -227,7 +237,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
     }
 
     private static IProperty[]? Qualify(
-        GraphSourceDescriptor source
+        GraphSourceDescriptor source,
+        bool supportsTextSeeks
     )
     {
         var metadata = source.Metadata;
@@ -258,12 +269,21 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
             var property = key.Properties[index];
             var mapping = property.GetRelationalTypeMapping();
 
+            if (supportsTextSeeks
+                && !property.IsNullable
+                && property.ClrType == typeof(string)
+                && mapping.ClrType == typeof(string)
+                && mapping.Converter is null
+                && mapping.StoreTypeNameBase.Equals("TEXT", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (property.IsNullable
                 || property.ClrType != mapping.ClrType
                 || mapping.Converter is not null
                 || property.ClrType.IsEnum
-                || Type.GetTypeCode(property.ClrType) is not
-                    (TypeCode.SByte
+                || Type.GetTypeCode(property.ClrType) is not (TypeCode.SByte
                     or TypeCode.Byte
                     or TypeCode.Int16
                     or TypeCode.UInt16
@@ -271,8 +291,7 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
                     or TypeCode.UInt32
                     or TypeCode.Int64
                     or TypeCode.UInt64)
-                || mapping.StoreTypeNameBase.ToLowerInvariant() is not
-                    ("tinyint"
+                || mapping.StoreTypeNameBase.ToLowerInvariant() is not ("tinyint"
                     or "smallint"
                     or "mediumint"
                     or "int"
@@ -292,8 +311,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
         // coordinates in a lexicographic OR hides the remaining PK range from native planners.
         var varying = key
             .Properties
-            .Where(property => source.GraphKey?.Properties.Any(scope =>
-                ReferenceEquals(scope.Metadata, property)) is not true)
+            .Where(property
+                => source.GraphKey?.Properties.Any(scope => ReferenceEquals(scope.Metadata, property)) is not true)
             .ToArray();
 
         return varying.Length == 0

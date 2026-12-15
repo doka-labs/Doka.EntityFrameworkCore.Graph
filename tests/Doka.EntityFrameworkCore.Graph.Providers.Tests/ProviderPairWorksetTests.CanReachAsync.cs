@@ -114,8 +114,7 @@ public sealed partial class ProviderPairWorksetTests
 
         // Act
         var bounded = workset.Graph.WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1 });
-        var failure = await Record.ExceptionAsync(() =>
-            bounded.CanReachAsync("alpha", "omega", cancellationToken));
+        var failure = await Record.ExceptionAsync(() => bounded.CanReachAsync("alpha", "omega", cancellationToken));
 
         var exploration = await bounded
             .ReachabilityBetween("alpha", "omega")
@@ -188,8 +187,8 @@ public sealed partial class ProviderPairWorksetTests
 
         // Act
         var self = await workset.Graph.CanReachAsync("alpha", "alpha", cancellationToken);
-        var failure = await Record.ExceptionAsync(() =>
-            workset.Graph.CanReachAsync("missing", "delta", cancellationToken));
+        var failure =
+            await Record.ExceptionAsync(() => workset.Graph.CanReachAsync("missing", "delta", cancellationToken));
 
         workset.Probe.Enabled = false;
         var remaining = await workset.RemainingAsync(cancellationToken);
@@ -219,11 +218,9 @@ public sealed partial class ProviderPairWorksetTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var probe = new PairProbe(database.Target, installed: false);
-        await using var host = database.CreateContext<JoinedIdentityContext>(options =>
-            new JoinedIdentityContext(
-                new DbContextOptionsBuilder<JoinedIdentityContext>(options)
-                    .AddInterceptors(probe)
-                    .Options));
+        await using var host = database.CreateContext<JoinedIdentityContext>(options => new JoinedIdentityContext(
+            new DbContextOptionsBuilder<JoinedIdentityContext>(options).AddInterceptors(probe)
+                .Options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         var first = new JoinedIdentityKey(
@@ -271,8 +268,9 @@ public sealed partial class ProviderPairWorksetTests
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = host
             .Graph<JoinedIdentityGraph>()

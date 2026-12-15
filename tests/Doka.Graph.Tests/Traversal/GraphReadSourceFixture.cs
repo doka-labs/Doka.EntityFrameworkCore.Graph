@@ -186,39 +186,8 @@ internal sealed class GraphReadSourceFixture<TNodeKey> : IGraphReadSource<string
                     var edge = _owner._edges[_edgeIndex++];
                     var source = _owner._nodes[edge.Source].CanonicalKey;
                     var target = _owner._nodes[edge.Target].CanonicalKey;
-                    TNodeKey neighbor;
-                    bool reversed;
 
-                    if (edge.Kind is EdgeKind.Undirected)
-                    {
-                        if (_owner.NodeComparer.Equals(_current, source))
-                        {
-                            neighbor = target;
-                            reversed = false;
-                        }
-                        else if (_owner.NodeComparer.Equals(_current, target))
-                        {
-                            neighbor = source;
-                            reversed = true;
-                        }
-                        else
-                        {
-                            continue;
-                        }
-                    }
-                    else if (_direction is GraphTraversalDirection.Forward
-                        && _owner.NodeComparer.Equals(_current, source))
-                    {
-                        neighbor = target;
-                        reversed = false;
-                    }
-                    else if (_direction is GraphTraversalDirection.Reverse
-                        && _owner.NodeComparer.Equals(_current, target))
-                    {
-                        neighbor = source;
-                        reversed = true;
-                    }
-                    else
+                    if (Orient(edge.Kind, source, target) is not { } orientation)
                     {
                         continue;
                     }
@@ -231,11 +200,11 @@ internal sealed class GraphReadSourceFixture<TNodeKey> : IGraphReadSource<string
                     }
 
                     batch.Append(
-                        neighbor,
+                        orientation.Neighbor,
                         edge.Key,
                         edge.Kind,
-                        reversed,
-                        _owner._nodes[neighbor].IsAdmitted,
+                        orientation.Reversed,
+                        _owner._nodes[orientation.Neighbor].IsAdmitted,
                         edge.IsAdmitted,
                         _owner.ChargeInSource);
 
@@ -291,6 +260,42 @@ internal sealed class GraphReadSourceFixture<TNodeKey> : IGraphReadSource<string
             {
                 throw failure;
             }
+        }
+
+        private (TNodeKey Neighbor, bool Reversed)? Orient(
+            EdgeKind kind,
+            TNodeKey source,
+            TNodeKey target
+        )
+        {
+            if (kind is EdgeKind.Undirected)
+            {
+                if (_owner.NodeComparer.Equals(_current, source))
+                {
+                    return (target, false);
+                }
+
+                if (_owner.NodeComparer.Equals(_current, target))
+                {
+                    return (source, true);
+                }
+
+                return null;
+            }
+
+            if (_direction is GraphTraversalDirection.Forward
+                && _owner.NodeComparer.Equals(_current, source))
+            {
+                return (target, false);
+            }
+
+            if (_direction is GraphTraversalDirection.Reverse
+                && _owner.NodeComparer.Equals(_current, target))
+            {
+                return (source, true);
+            }
+
+            return null;
         }
     }
 }

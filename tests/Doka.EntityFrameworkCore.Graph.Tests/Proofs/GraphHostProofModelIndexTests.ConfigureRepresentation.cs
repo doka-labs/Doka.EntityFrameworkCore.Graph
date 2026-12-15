@@ -12,6 +12,74 @@ public sealed partial class GraphHostProofModelIndexTests
     )
         where T : notnull
     {
+        ConfigureRepresentationTables<T>(model, firstType, secondType, nodeType);
+
+        var key = GraphKey.Components(
+            (RangeKey<T> value) => new
+            {
+                value.Kind,
+                value.Id,
+            },
+            parts => new RangeKey<T>(parts.Kind, parts.Id));
+
+        model.HasGraph<RangeGraph<T>>(graph =>
+        {
+            graph.IsDirected();
+
+            void A() => graph.Instances<RangeA<T>>(source => source.HasGraphKey(
+                key,
+                row => new
+                {
+                    Kind = (byte)0,
+                    row.Id,
+                }));
+
+            void B() => graph.Instances<RangeB<T>>(source => source.HasGraphKey(
+                key,
+                row => new
+                {
+                    Kind = (byte)1,
+                    row.Id,
+                }));
+
+            if (reverse)
+            {
+                B();
+                A();
+            }
+            else
+            {
+                A();
+                B();
+            }
+
+            graph.Nodes<RangeNode<T>>(source => source
+                .HasGraphKey(
+                    key,
+                    row => new
+                    {
+                        row.Kind,
+                        Id = row.GraphId,
+                    })
+                .HasNodeKey(row => row.Id));
+
+            if (globalProof)
+            {
+                graph.PrivateInstanceProofs(proof => proof
+                    .Version()
+                    .ToTable("RepresentationProofs"));
+            }
+        });
+    }
+
+    private static void ConfigureRepresentationTables<T>(
+        ModelBuilder model,
+        string firstType,
+        string secondType,
+        string nodeType
+    )
+        where T : notnull
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -51,65 +119,6 @@ public sealed partial class GraphHostProofModelIndexTests
             .Property(row => row.GraphId)
             .HasColumnType(nodeType)
             .IsRequired();
-
-        var key = GraphKey.Components(
-            (RangeKey<T> value) => new
-            {
-                value.Kind,
-                value.Id,
-            },
-            parts => new RangeKey<T>(parts.Kind, parts.Id));
-
-        model.HasGraph<RangeGraph<T>>(graph =>
-        {
-            graph.IsDirected();
-
-            void A() => graph.Instances<RangeA<T>>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        Kind = (byte)0,
-                        row.Id,
-                    }));
-
-            void B() => graph.Instances<RangeB<T>>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        Kind = (byte)1,
-                        row.Id,
-                    }));
-
-            if (reverse)
-            {
-                B();
-                A();
-            }
-            else
-            {
-                A();
-                B();
-            }
-
-            graph.Nodes<RangeNode<T>>(source => source
-                .HasGraphKey(
-                    key,
-                    row => new
-                    {
-                        row.Kind,
-                        Id = row.GraphId,
-                    })
-                .HasNodeKey(row => row.Id));
-
-            if (globalProof)
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .ToTable("RepresentationProofs"));
-            }
-        });
     }
 
     private sealed record ProofBoundaryFact(
@@ -237,9 +246,7 @@ public sealed partial class GraphHostProofModelIndexTests
         public static bool BytesEqual(
             byte[]? left,
             byte[]? right
-        ) => StructuralComparisons.StructuralEqualityComparer.Equals(
-            left,
-            right);
+        ) => StructuralComparisons.StructuralEqualityComparer.Equals(left, right);
 
         /// <summary>Hashes the complete bytes with the same structural equality contract.</summary>
         public static int BytesHash(

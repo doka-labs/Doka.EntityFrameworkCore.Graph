@@ -7,8 +7,7 @@ public sealed partial class PublicMaintenanceConsumerTests
     {
         public MaintenanceContext(
             DbContextOptions<MaintenanceContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <summary>Gets authoritative node rows.</summary>
         public DbSet<MaintenanceNode> Nodes => Set<MaintenanceNode>();

@@ -2,39 +2,14 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public static partial class MappingDefinitions
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     public static void ConfigureComponentOwners(
         ModelBuilder model
     )
     {
         ConfigureScim(model);
-        model
-            .Entity<ComponentWindow>()
-            .ToTable("ComponentWindows")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<ComponentRule>()
-            .ToTable("ComponentRules")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<ComponentExclusion>()
-            .ToTable("ComponentExceptions")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<ComponentDuration>()
-            .ToTable("ComponentDurations")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<ComponentDuration>()
-            .Property(row => row.SectionKind)
-            .HasConversion<byte>();
+        ConfigureComponentOwnerTables(model);
 
         var scope = GraphKey.Components(
             (ScopeKey key) => new
@@ -58,14 +33,13 @@ public static partial class MappingDefinitions
                 .IsDirected()
                 .IsMultigraph();
 
-            graph.Instances<SourceScope>(instance => instance
-                .HasGraphKey(
-                    scope,
-                    row => new
-                    {
-                        row.TenantId,
-                        row.SourceId,
-                    }));
+            graph.Instances<SourceScope>(instance => instance.HasGraphKey(
+                scope,
+                row => new
+                {
+                    row.TenantId,
+                    row.SourceId,
+                }));
 
             graph.Nodes<ResourceRow>(node => node
                 .HasGraphKey(
@@ -223,28 +197,61 @@ public static partial class MappingDefinitions
                             .HasWindow(row => row.FromUtc, row => row.UntilUtc))))
                 .Durations(
                     new GraphDurations("component-profile"),
-                    duration => duration
-                        .Segments<ComponentDuration>(section => section
-                            .GraphOwnedRows()
-                            .HasGraphKey(
-                                scope,
-                                row => new
-                                {
-                                    row.TenantId,
-                                    row.SourceId,
-                                })
-                            .HasEdgeKey(
-                                key,
-                                row => new
-                                {
-                                    row.Kind,
-                                    row.LocalId,
-                                })
-                            .HasWindow(row => row.FromUtc, row => row.UntilUtc)
-                            .HasKind(row => row.SectionKind)
-                            .HasBaseDuration(row => row.BaseDuration)
-                            .HasLinearOrigin(row => row.OriginUtc)
-                            .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks))));
+                    duration => duration.Segments<ComponentDuration>(section => section
+                        .GraphOwnedRows()
+                        .HasGraphKey(
+                            scope,
+                            row => new
+                            {
+                                row.TenantId,
+                                row.SourceId,
+                            })
+                        .HasEdgeKey(
+                            key,
+                            row => new
+                            {
+                                row.Kind,
+                                row.LocalId,
+                            })
+                        .HasWindow(row => row.FromUtc, row => row.UntilUtc)
+                        .HasKind(row => row.SectionKind)
+                        .HasBaseDuration(row => row.BaseDuration)
+                        .HasLinearOrigin(row => row.OriginUtc)
+                        .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks))));
         });
+    }
+
+    private static void ConfigureComponentOwnerTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<ComponentWindow>()
+            .ToTable("ComponentWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<ComponentRule>()
+            .ToTable("ComponentRules")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<ComponentExclusion>()
+            .ToTable("ComponentExceptions")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<ComponentDuration>()
+            .ToTable("ComponentDurations")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<ComponentDuration>()
+            .Property(row => row.SectionKind)
+            .HasConversion<byte>();
     }
 }

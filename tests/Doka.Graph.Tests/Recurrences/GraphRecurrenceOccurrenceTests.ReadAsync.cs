@@ -9,9 +9,7 @@ public sealed partial class GraphRecurrenceOccurrenceTests
         var source = new GraphRecurringDurationSource(
             GraphDurationContributionTests.Template(
                 new GraphDurationSection.Constant(
-                    new GraphTimeWindow(
-                        GraphDurationContributionTests.Utc(0),
-                        GraphDurationContributionTests.Utc(1)),
+                    new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
                     TimeSpan.FromTicks(2))),
             GraphDurationContributionTests.Rule(0, 1, 100, 1_000_000));
 
@@ -123,14 +121,10 @@ public sealed partial class GraphRecurrenceOccurrenceTests
         // Arrange
         var template = GraphDurationContributionTests.Template(
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(0),
-                    GraphDurationContributionTests.Utc(2)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(2)),
                 TimeSpan.FromTicks(1)),
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(1),
-                    GraphDurationContributionTests.Utc(3)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(1), GraphDurationContributionTests.Utc(3)),
                 TimeSpan.FromTicks(2)));
 
         var source = new GraphRecurringDurationSource(template, GraphDurationContributionTests.Rule(0, 3, 10, 1));
@@ -148,8 +142,9 @@ public sealed partial class GraphRecurrenceOccurrenceTests
         var row = first![0];
         var before = cursor.Coverage;
         first.Dispose();
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1);
@@ -175,14 +170,10 @@ public sealed partial class GraphRecurrenceOccurrenceTests
         var profile = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(0),
-                    GraphDurationContributionTests.Utc(1)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
                 TimeSpan.FromTicks(2)),
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(100),
-                    GraphDurationContributionTests.Utc(101)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(100), GraphDurationContributionTests.Utc(101)),
                 TimeSpan.FromTicks(3)),
         ]);
 

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReadScopeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ReadOnlyStores))]
     public async Task Observe_NativeReadOnlyHostTransaction_AllowsCTEReadsAndNeverUpgradesForWorkspaceExecution(
@@ -53,8 +55,8 @@ public sealed partial class GraphReadScopeTests
         bool? answer = null;
         using var observation = database.Probe.Observe();
 
-        var error = await Record.ExceptionAsync(async () =>
-            answer = await workspace.CanReachAsync(1, 4, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => answer = await workspace.CanReachAsync(1, 4, cancellationToken));
 
         var workspaceCommands = database.Probe.Commands;
         List<Exception?> absentTables = [];
@@ -84,11 +86,10 @@ public sealed partial class GraphReadScopeTests
                     .Groups["table"].Value;
 
                 absentTables.Add(
-                    await Record.ExceptionAsync(async () =>
-                        await GraphTemporaryWorksetTests.ScalarAsync(
-                            context,
-                            $$"""SELECT COUNT(*) FROM {{table}}""",
-                            cancellationToken)));
+                    await Record.ExceptionAsync(async () => await GraphTemporaryWorksetTests.ScalarAsync(
+                        context,
+                        $$"""SELECT COUNT(*) FROM {{table}}""",
+                        cancellationToken)));
             }
         }
 
@@ -96,8 +97,8 @@ public sealed partial class GraphReadScopeTests
         write.Transaction = nativeTransaction;
         write.CommandText = "INSERT INTO `NativeGraphs` (`Id`) VALUES (@id)";
         write.Parameters.Add(new MySqlParameter("id", MySqlDbType.Int64) { Value = 1234567L });
-        var stillReadOnly = await Record.ExceptionAsync(async () =>
-            await write.ExecuteNonQueryAsync(cancellationToken));
+        var stillReadOnly =
+            await Record.ExceptionAsync(async () => await write.ExecuteNonQueryAsync(cancellationToken));
 
         _output.WriteLine(error?.ToString() ?? "Read-only workspace returned without an exception.");
 
@@ -168,15 +169,11 @@ public sealed partial class GraphReadScopeTests
             Assert.Equal(0, installedRows);
             Assert.Single(
                 workspaceCommands,
-                command => command.Sql.StartsWith(
-                    "INSERT INTO `ReadOnlyWorkOwner` ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO `ReadOnlyWorkOwner` ", StringComparison.Ordinal));
 
             Assert.DoesNotContain(
                 workspaceCommands,
-                command => command.Sql.StartsWith(
-                        "INSERT ",
-                        StringComparison.Ordinal)
+                command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
                     && !command.Sql.StartsWith("INSERT INTO `ReadOnlyWorkOwner` ", StringComparison.Ordinal));
         }
         else
@@ -188,9 +185,7 @@ public sealed partial class GraphReadScopeTests
 
             Assert.DoesNotContain(
                 workspaceCommands,
-                command => command.Sql.StartsWith(
-                    "INSERT ",
-                    StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal));
         }
 
         Assert.DoesNotContain(

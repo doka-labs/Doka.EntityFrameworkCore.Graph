@@ -39,10 +39,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             // WHY: A native direct-column projection retains ENUM/SET's ordered TYPELIB. Replaying
             // catalog literals would depend on SQL mode and result encoding; no Host rows are copied.
             var copied = await workspace
-                .CreateProjectedRoleAsync(
-                    "finite",
-                    projection,
-                    cancellationToken)
+                .CreateProjectedRoleAsync("finite", projection, cancellationToken)
                 .ConfigureAwait(false);
 
             await RequireMySqlFiniteCopyAsync(owner, copied.Address, column, count, set, cancellationToken)

@@ -12,10 +12,11 @@ public sealed partial class GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSort
     // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
     private IQueryable<Dictionary<string, object>> Select(
         GraphNodeIndexGenerationStore<TNodeKey> store,
-        Selection selection
+        Selection selection,
+        bool backward = false
     )
     {
-        var source = store.QueryOrdered(Generation, selection.Reverse);
+        var source = store.QueryOrdered(Generation, selection.Reverse != backward);
         var row = Expression.Parameter(typeof(Dictionary<string, object>), "orderedIndexNode");
         Expression predicate = Expression.Constant(true);
 

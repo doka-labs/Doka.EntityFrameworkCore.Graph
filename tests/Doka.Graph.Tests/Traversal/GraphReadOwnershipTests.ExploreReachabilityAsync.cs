@@ -149,13 +149,12 @@ public sealed partial class GraphReadOwnershipTests
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 100 };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.ExploreReachabilityAsync(
-                0,
-                target,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.ExploreReachabilityAsync(
+            0,
+            target,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(cleanup, failure);
@@ -194,8 +193,7 @@ public sealed partial class GraphReadOwnershipTests
 
             // WHY: OnDispose precedes this fixture's release finally; propagate the error through DisposePause.
             DisposePause = () => ValueTask.FromException(
-                cleanupFailure
-                ?? throw new InvalidOperationException("The cleanup acquire unexpectedly succeeded.")),
+                cleanupFailure ?? throw new InvalidOperationException("The cleanup acquire unexpectedly succeeded.")),
         };
 
         var traversal = new GraphTraversal<string, int, int>(source);
@@ -250,13 +248,12 @@ public sealed partial class GraphReadOwnershipTests
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.ExploreReachabilityAsync(
-                0,
-                1,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.ExploreReachabilityAsync(
+            0,
+            1,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var aggregate = Assert.IsType<AggregateException>(failure);
@@ -276,13 +273,12 @@ public sealed partial class GraphReadOwnershipTests
         var options = new GraphQueryOptions { MaxElapsedTime = TimeSpan.Zero };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.ExploreReachabilityAsync(
-                0,
-                2,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: cancellation.Token));
+        var failure = await Record.ExceptionAsync(async () => await traversal.ExploreReachabilityAsync(
+            0,
+            2,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: cancellation.Token));
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure, exactMatch: false);

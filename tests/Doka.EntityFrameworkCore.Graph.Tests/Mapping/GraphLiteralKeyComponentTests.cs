@@ -17,6 +17,8 @@ public sealed partial class GraphLiteralKeyComponentTests
 
     private static readonly string[] s_namesKind = ["Kind"];
 
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     internal static void Configure(
         ModelBuilder model,
         bool adjacency = false,
@@ -26,117 +28,8 @@ public sealed partial class GraphLiteralKeyComponentTests
         bool installed = false
     )
     {
-        model
-            .Entity<LiteralScope>()
-            .ToTable("LiteralScopes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-            });
-
-        model
-            .Entity<LiteralUser>()
-            .ToTable("LiteralUsers")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.StorageId,
-            });
-
-        model
-            .Entity<LiteralGroup>()
-            .ToTable("LiteralGroups")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.StorageId,
-            });
-
-        model
-            .Entity<LiteralUser>()
-            .Property(row => row.StorageId)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<LiteralGroup>()
-            .Property(row => row.StorageId)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<LiteralUserGroup>()
-            .ToTable("LiteralUserGroups")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.StorageId,
-            });
-
-        model
-            .Entity<LiteralGroupGroup>()
-            .ToTable("LiteralGroupGroups")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.StorageId,
-            });
-
-        model
-            .Entity<LiteralUserGroup>()
-            .HasOne(row => row.From)
-            .WithMany()
-            .HasForeignKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.FromStorageId,
-            })
-            .OnDelete(DeleteBehavior.Restrict);
-
-        model
-            .Entity<LiteralUserGroup>()
-            .HasOne(row => row.To)
-            .WithMany()
-            .HasForeignKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.ToStorageId,
-            })
-            .OnDelete(DeleteBehavior.Restrict);
-
-        model
-            .Entity<LiteralGroupGroup>()
-            .HasOne(row => row.From)
-            .WithMany()
-            .HasForeignKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.FromStorageId,
-            })
-            .OnDelete(DeleteBehavior.Restrict);
-
-        model
-            .Entity<LiteralGroupGroup>()
-            .HasOne(row => row.To)
-            .WithMany()
-            .HasForeignKey(row => new
-            {
-                row.Tenant,
-                row.Source,
-                row.ToStorageId,
-            })
-            .OnDelete(DeleteBehavior.Restrict);
+        ConfigureLiteralTables(model);
+        ConfigureLiteralEdgeReferences(model);
 
         if (shadow)
         {
@@ -276,6 +169,128 @@ public sealed partial class GraphLiteralKeyComponentTests
                 });
             }
         });
+    }
+
+    private static void ConfigureLiteralTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<LiteralScope>()
+            .ToTable("LiteralScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+            });
+
+        model
+            .Entity<LiteralUser>()
+            .ToTable("LiteralUsers")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.StorageId,
+            });
+
+        model
+            .Entity<LiteralGroup>()
+            .ToTable("LiteralGroups")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.StorageId,
+            });
+
+        model
+            .Entity<LiteralUser>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<LiteralGroup>()
+            .Property(row => row.StorageId)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<LiteralUserGroup>()
+            .ToTable("LiteralUserGroups")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.StorageId,
+            });
+
+        model
+            .Entity<LiteralGroupGroup>()
+            .ToTable("LiteralGroupGroups")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.StorageId,
+            });
+    }
+
+    private static void ConfigureLiteralEdgeReferences(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<LiteralUserGroup>()
+            .HasOne(row => row.From)
+            .WithMany()
+            .HasForeignKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.FromStorageId,
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model
+            .Entity<LiteralUserGroup>()
+            .HasOne(row => row.To)
+            .WithMany()
+            .HasForeignKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.ToStorageId,
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model
+            .Entity<LiteralGroupGroup>()
+            .HasOne(row => row.From)
+            .WithMany()
+            .HasForeignKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.FromStorageId,
+            })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        model
+            .Entity<LiteralGroupGroup>()
+            .HasOne(row => row.To)
+            .WithMany()
+            .HasForeignKey(row => new
+            {
+                row.Tenant,
+                row.Source,
+                row.ToStorageId,
+            })
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static GraphKeyShape<LiteralKey, LiteralParts> PartsShape() => GraphKey.Components(

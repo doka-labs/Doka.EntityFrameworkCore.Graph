@@ -76,17 +76,17 @@ public sealed partial class GraphTemporalMutationTests
             .AsNoTracking()
             .SingleAsync(row => row.Id == 1, cancellationToken);
 
+        var nodeCount = await context
+            .Set<Node>()
+            .AsNoTracking()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
         Assert.False(node.Present);
         Assert.Null(node.Start);
         Assert.Null(node.End);
-        Assert.Equal(
-            2,
-            await context
-                .Set<Node>()
-                .AsNoTracking()
-                .CountAsync(cancellationToken));
+        Assert.Equal(2, nodeCount);
     }
 
     [Theory]

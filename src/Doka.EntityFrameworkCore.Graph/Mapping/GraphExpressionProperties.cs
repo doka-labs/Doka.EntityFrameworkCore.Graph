@@ -43,8 +43,7 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
         {
             var property = entity
                     .GetProperties()
-                    .FirstOrDefault(item => item.PropertyInfo == node.Member
-                        || item.FieldInfo == node.Member)
+                    .FirstOrDefault(item => item.PropertyInfo == node.Member || item.FieldInfo == node.Member)
                 ?? entity.FindProperty(node.Member.Name);
 
             if (property is not null)
@@ -111,8 +110,8 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
             MemberExpression member => (member.Expression, member.Member.Name),
             MethodCallExpression call when call.Method.DeclaringType == typeof(EF)
                 && call.Method.Name == nameof(EF.Property)
-                && call.Arguments[1] is ConstantExpression { Value: string propertyName }
-                => (call.Arguments[0], propertyName),
+                && call.Arguments[1] is ConstantExpression { Value: string propertyName } => (call.Arguments[0],
+                    propertyName),
             _ => (null, null),
         };
 

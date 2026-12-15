@@ -51,14 +51,15 @@ internal sealed partial class MySqlGraphDirectQuery
                 or "set"
                 or "json"
                 or "uuid" => (Carrier.Text, typeof(string)),
-            "binary" or "varbinary" or "tinyblob" or "blob" or "mediumblob" or "longblob" =>
-                (Carrier.Native, provider == typeof(Guid)
+            "binary" or "varbinary" or "tinyblob" or "blob" or "mediumblob" or "longblob" => (Carrier.Native,
+                provider == typeof(Guid)
                     ? typeof(Guid)
                     : typeof(byte[])),
             "date" or "datetime" or "timestamp" => (Carrier.Native, typeof(DateTime)),
             "time" => (Carrier.Native, typeof(TimeSpan)),
             "float" => (Carrier.Native, typeof(float)),
             "double" => (Carrier.Native, typeof(double)),
+            "year" => (Carrier.Native, typeof(int)),
             "bit" => (Carrier.Native, typeof(ulong)),
             _ => throw Invalid("The actual native source field has no closed wire carrier qualification."),
         };

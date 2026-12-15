@@ -17,156 +17,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 var target = selectedTargets[targetIndex];
                 foreach (var noEscapes in new[] { false, true })
                 {
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "case-only",
-                        "enum('a')",
-                        "enum('A')",
-                        "a",
-                        "A",
-                        1);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "doubled-quote",
-                        "enum('O''Brien')",
-                        "enum('D''Angelo')",
-                        "O'Brien",
-                        "D'Angelo",
-                        8);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "backslash",
-                        "enum('x\\\\y')",
-                        "enum('z')",
-                        noEscapes
-                            ? "x\\\\y"
-                            : "x\\y",
-                        "z",
-                        4);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "percent",
-                        "enum('x\\%')",
-                        "enum('z')",
-                        "x\\%",
-                        "z",
-                        3);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "underscore",
-                        "enum('x\\_')",
-                        "enum('z')",
-                        "x\\_",
-                        "z",
-                        3);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "unicode",
-                        "enum('\u00E9')",
-                        "enum('\U0001F600')",
-                        "\u00E9",
-                        "\U0001F600",
-                        1);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "trailing-space",
-                        "enum('a   ')",
-                        "enum('bb ')",
-                        "a",
-                        "bb",
-                        2);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "empty-set",
-                        "set('a')",
-                        "set('b')",
-                        "",
-                        "b",
-                        1);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "comma-enum",
-                        "enum('a,b')",
-                        "enum('c')",
-                        "a,b",
-                        "c",
-                        3);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "double-quote",
-                        "enum(\"a\")",
-                        "enum(\"b\")",
-                        "a",
-                        "b",
-                        1);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "inline-bin",
-                        "enum('a') COLLATE utf8mb4_bin",
-                        "enum('A') COLLATE utf8mb4_bin",
-                        "a",
-                        "A",
-                        1);
-
-                    cases.Add(
-                        target.Alias,
-                        noEscapes,
-                        "inline-charset",
-                        "enum('a') CHARACTER SET latin1 COLLATE latin1_bin",
-                        "enum('A') CHARACTER SET latin1 COLLATE latin1_bin",
-                        "a",
-                        "A",
-                        1);
-
-                    if (target.IsMariaDb)
-                    {
-                        var wide = new string('a', CompleteKeyLabelLength);
-                        cases.Add(
-                            target.Alias,
-                            noEscapes,
-                            "complete-key-boundary",
-                            $$"""enum('{{wide}}')""",
-                            "enum('b')",
-                            wide,
-                            "b",
-                            CompleteKeyLabelLength);
-                    }
-                    else
-                    {
-                        // WHY: MySQL limits each ENUM label to 255 characters. The wider MariaDB boundary is a
-                        // native negative there, and the actual MySQL maximum is exercised too.
-                        var nativeMaximum = new string('a', 255);
-                        cases.Add(
-                            target.Alias,
-                            noEscapes,
-                            "native-enum-boundary",
-                            $$"""enum('{{nativeMaximum}}')""",
-                            "enum('b')",
-                            nativeMaximum,
-                            "b",
-                            255);
-                    }
+                    AddCaseAndEscapeCases(cases, target.Alias, noEscapes);
+                    AddLabelShapeCases(cases, target.Alias, noEscapes);
+                    AddInlineCollationCases(cases, target.Alias, noEscapes);
+                    AddLabelLengthBoundaryCase(cases, target.Alias, target.IsMariaDb, noEscapes);
                 }
 
                 cases.Add(
@@ -184,6 +38,186 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
     }
 
+    private static void AddCaseAndEscapeCases(
+        TheoryData<string, bool, string, string, string, string, string, int> cases,
+        string target,
+        bool noEscapes
+    )
+    {
+        cases.Add(
+            target,
+            noEscapes,
+            "case-only",
+            "enum('a')",
+            "enum('A')",
+            "a",
+            "A",
+            1);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "doubled-quote",
+            "enum('O''Brien')",
+            "enum('D''Angelo')",
+            "O'Brien",
+            "D'Angelo",
+            8);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "backslash",
+            "enum('x\\\\y')",
+            "enum('z')",
+            noEscapes
+                ? "x\\\\y"
+                : "x\\y",
+            "z",
+            4);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "percent",
+            "enum('x\\%')",
+            "enum('z')",
+            "x\\%",
+            "z",
+            3);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "underscore",
+            "enum('x\\_')",
+            "enum('z')",
+            "x\\_",
+            "z",
+            3);
+    }
+
+    private static void AddLabelShapeCases(
+        TheoryData<string, bool, string, string, string, string, string, int> cases,
+        string target,
+        bool noEscapes
+    )
+    {
+        cases.Add(
+            target,
+            noEscapes,
+            "unicode",
+            "enum('\u00E9')",
+            "enum('\U0001F600')",
+            "\u00E9",
+            "\U0001F600",
+            1);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "trailing-space",
+            "enum('a   ')",
+            "enum('bb ')",
+            "a",
+            "bb",
+            2);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "empty-set",
+            "set('a')",
+            "set('b')",
+            "",
+            "b",
+            1);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "comma-enum",
+            "enum('a,b')",
+            "enum('c')",
+            "a,b",
+            "c",
+            3);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "double-quote",
+            "enum(\"a\")",
+            "enum(\"b\")",
+            "a",
+            "b",
+            1);
+    }
+
+    private static void AddInlineCollationCases(
+        TheoryData<string, bool, string, string, string, string, string, int> cases,
+        string target,
+        bool noEscapes
+    )
+    {
+        cases.Add(
+            target,
+            noEscapes,
+            "inline-bin",
+            "enum('a') COLLATE utf8mb4_bin",
+            "enum('A') COLLATE utf8mb4_bin",
+            "a",
+            "A",
+            1);
+
+        cases.Add(
+            target,
+            noEscapes,
+            "inline-charset",
+            "enum('a') CHARACTER SET latin1 COLLATE latin1_bin",
+            "enum('A') CHARACTER SET latin1 COLLATE latin1_bin",
+            "a",
+            "A",
+            1);
+    }
+
+    private static void AddLabelLengthBoundaryCase(
+        TheoryData<string, bool, string, string, string, string, string, int> cases,
+        string target,
+        bool isMariaDb,
+        bool noEscapes
+    )
+    {
+        if (isMariaDb)
+        {
+            var wide = new string('a', CompleteKeyLabelLength);
+            cases.Add(
+                target,
+                noEscapes,
+                "complete-key-boundary",
+                $$"""enum('{{wide}}')""",
+                "enum('b')",
+                wide,
+                "b",
+                CompleteKeyLabelLength);
+        }
+        else
+        {
+            // WHY: MySQL limits each ENUM label to 255 characters. The wider MariaDB boundary is a
+            // native negative there, and the actual MySQL maximum is exercised too.
+            var nativeMaximum = new string('a', 255);
+            cases.Add(
+                target,
+                noEscapes,
+                "native-enum-boundary",
+                $$"""enum('{{nativeMaximum}}')""",
+                "enum('b')",
+                nativeMaximum,
+                "b",
+                255);
+        }
+    }
+
     private static MySqlGraphNativeColumnFacts.Address ColumnAddress(
         IProperty property
     )
@@ -192,8 +226,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             ?? throw new InvalidOperationException("The finite field has no actual entity owner.");
 
         var table = StoreObjectIdentifier.Table(
-            entity.GetTableName()
-            ?? throw new InvalidOperationException("The finite field has no actual table."),
+            entity.GetTableName() ?? throw new InvalidOperationException("The finite field has no actual table."),
             entity.GetSchema());
 
         return new MySqlGraphNativeColumnFacts.Address(

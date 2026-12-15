@@ -11,8 +11,7 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
             DbDataReader inner,
             ReaderFault fault,
             string schedule
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _fault = fault;
             _schedule = schedule;

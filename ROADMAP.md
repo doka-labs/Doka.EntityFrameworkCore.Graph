@@ -2,13 +2,16 @@
 
 This roadmap describes intent, not a commitment. Items can change or be dropped; commitments are made only in [Support and qualification](docs/support-and-qualification.md).
 
+Last reviewed on 2026-12-15. The direction and the non-goals cover at least the twelve months after that date.
+
 ## Direction
 
-- **A line for .NET 11 and EF Core 11:** follows when the Doka packages that
-  Graph depends on and is tested with offer such a line.
-- **Native SQL Server qualification:** native runs of the routes that
-  [D-015](docs/decisions/D-015-secondary-sql-server-investment.md) qualifies,
-  on an x64 container host.
+### A line for .NET 11 and EF Core 11
+
+Version 11.0 targets .NET 11 and EF Core 11. Every provider and Doka package
+that Graph depends on has a stable version for them; what remains is the
+qualification of Graph on that line, with `10.x` continuing on a maintenance
+branch.
 
 ## Explicit non-goals
 
@@ -32,7 +35,5 @@ This roadmap describes intent, not a commitment. Items can change or be dropped;
 ## Review triggers
 
 - A new major version of .NET or of EF Core.
-- A .NET 11 line of a Doka package that Graph depends on.
 - A request for one of the non-goals with a use case the current packages
   cannot serve.
-- The release of the first stable version.

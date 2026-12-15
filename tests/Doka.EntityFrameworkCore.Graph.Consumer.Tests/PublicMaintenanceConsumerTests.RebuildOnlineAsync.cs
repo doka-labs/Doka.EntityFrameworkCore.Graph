@@ -22,8 +22,12 @@ public sealed partial class PublicMaintenanceConsumerTests
         var receipt = await Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, callbackCancellationToken) =>
-                    RunHostPhaseAsync(database, phase, phases, retainedTransactions, callbackCancellationToken),
+                (phase, callbackCancellationToken) => RunHostPhaseAsync(
+                    database,
+                    phase,
+                    phases,
+                    retainedTransactions,
+                    callbackCancellationToken),
                 cancellationToken);
 
         var status = await Scope(caller)
@@ -34,8 +38,9 @@ public sealed partial class PublicMaintenanceConsumerTests
         await using var inspection =
             database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
 
-        await using var read =
-            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var read = await inspection.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var validation = await Scope(inspection)
             .Maintenance()
@@ -90,9 +95,6 @@ public sealed partial class PublicMaintenanceConsumerTests
                         throw expected;
                     }
 
-                    // WHY: The awaited rebuild completes its phase callbacks and failure cleanup before the database is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await RunHostPhaseAsync(
                         database,
                         phase,
@@ -118,16 +120,21 @@ public sealed partial class PublicMaintenanceConsumerTests
         var recovered = await Scope(recovery)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                (phase, callbackCancellationToken) =>
-                    RunHostPhaseAsync(database, phase, recoveryPhases, retainedTransactions, callbackCancellationToken),
+                (phase, callbackCancellationToken) => RunHostPhaseAsync(
+                    database,
+                    phase,
+                    recoveryPhases,
+                    retainedTransactions,
+                    callbackCancellationToken),
                 cancellationToken);
 
         var after = await ReadReachabilityAsync(database, cancellationToken);
         await using var inspection =
             database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
 
-        await using var read =
-            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var read = await inspection.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var validation = await Scope(inspection)
             .Maintenance()

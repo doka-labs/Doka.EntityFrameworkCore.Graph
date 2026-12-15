@@ -44,8 +44,9 @@ public sealed partial class GraphPublicVersionTests
         }
 
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = host
             .Graph<VersionGraph>()
@@ -123,8 +124,9 @@ public sealed partial class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -149,15 +151,14 @@ public sealed partial class GraphPublicVersionTests
 
         var current = await writer.ReadVersionAsync(cancellationToken);
 
+        var edgeCount = await host
+            .Set<VersionEdge>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
         Assert.NotEqual(before.Export(), current.Export());
-        Assert.Equal(
-            2,
-            await host
-                .Set<VersionEdge>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(2, edgeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -179,8 +180,9 @@ public sealed partial class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -216,10 +218,9 @@ public sealed partial class GraphPublicVersionTests
             .Node("Alpha")
             .IfVersion(imported)
             .RemoveUsingHostAsync(
-                callbackCancellationToken =>
-                    host.Database.ExecuteSqlRawAsync(
-                        "DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'",
-                        callbackCancellationToken),
+                callbackCancellationToken => host.Database.ExecuteSqlRawAsync(
+                    "DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'",
+                    callbackCancellationToken),
                 cancellationToken);
 
         var staleAbsent = await Record.ExceptionAsync(() => writer
@@ -230,10 +231,9 @@ public sealed partial class GraphPublicVersionTests
         await writer
             .Node("Alpha")
             .AddUsingHostAsync(
-                callbackCancellationToken =>
-                    host.Database.ExecuteSqlRawAsync(
-                        "INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')",
-                        callbackCancellationToken),
+                callbackCancellationToken => host.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')",
+                    callbackCancellationToken),
                 cancellationToken);
 
         var after = await writer
@@ -245,18 +245,17 @@ public sealed partial class GraphPublicVersionTests
             .IfVersion(imported)
             .EnsureAsync(cancellationToken));
 
+        var nodeCount = await host
+            .Set<VersionNode>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphAddOutcome.AlreadyPresent, noop.Outcome);
         Assert.Equal(before.Export(), unchanged.Export());
         Assert.IsType<GraphMutationRejectedException>(staleAbsent);
         Assert.IsType<GraphMutationRejectedException>(staleReadded);
         Assert.NotEqual(before.Export(), after.Export());
-        Assert.Equal(
-            2,
-            await host
-                .Set<VersionNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(2, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

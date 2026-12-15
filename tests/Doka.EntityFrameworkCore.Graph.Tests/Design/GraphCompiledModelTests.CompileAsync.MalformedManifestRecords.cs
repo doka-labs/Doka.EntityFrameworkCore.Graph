@@ -50,27 +50,7 @@ public sealed partial class GraphCompiledModelTests
         var root = JsonNode.Parse(manifest)!;
         var definition = root[1]![0]!.AsArray();
 
-        switch (variant)
-        {
-            case "version":
-                root[0] = 999;
-                break;
-            case "arity":
-                definition.RemoveAt(definition.Count - 1);
-                break;
-            case "missing-property":
-                var node = definition[12]!
-                    .AsArray()
-                    .Single(source =>
-                        source![1]!.GetValue<string>() == typeof(BasicNode).FullName)!;
-
-                var mapped = node[6]![1]!;
-                mapped[1]![0]![1] = "UnmappedNodeIdentifier";
-                break;
-            case "unknown-type":
-                definition[6] = "AbsentGraphHost:Missing.NodeIdentity";
-                break;
-        }
+        CorruptManifestRecord(variant, root, definition);
 
         var helper = services.GetRequiredService<ICSharpHelper>();
         var originalLiteral = helper.Literal(manifest);
@@ -81,8 +61,7 @@ public sealed partial class GraphCompiledModelTests
 
         var alteredSources = generated.ToDictionary(
             file => file.Path,
-            file =>
-                file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal));
+            file => file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal));
 
         // Act
         var alteredResult = await compiler.CompileAsync(
@@ -93,8 +72,6 @@ public sealed partial class GraphCompiledModelTests
 
         await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(altered.Graph<BasicGraph>);
         _output.WriteLine(
             variant
@@ -115,6 +92,8 @@ public sealed partial class GraphCompiledModelTests
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Fact]
     public async Task CompileAsync_AmbiguousActualClrIdentities_CannotResolveAManifestTypeAfterANativeBaseline()
     {
@@ -151,22 +130,7 @@ public sealed partial class GraphCompiledModelTests
                 .Load(secondLoad)
                 .GetType("GraphAcceptance.KnownIdentity.MappedRow")!;
 
-            await using var ordinary = fixture.Create(model =>
-            {
-                MappingDefinitions.ConfigureBasic(model);
-                foreach (var name in s_namesKnownAlphaKnownBeta)
-                {
-                    var entity = model.SharedTypeEntity(name, firstType);
-                    entity
-                        .ToTable(name)
-                        .UseStorageEngine("InnoDB");
-
-                    entity.HasKey("Id");
-                    entity
-                        .Property<long>("Id")
-                        .ValueGeneratedNever();
-                }
-            });
+            await using var ordinary = fixture.Create(model => ConfigureKnownIdentityRows(model, firstType));
 
             await using var services = GraphModelParityTests.DesignServices(ordinary);
             var design = ordinary.GetService<IDesignTimeModel>()
@@ -186,9 +150,7 @@ public sealed partial class GraphCompiledModelTests
                 .GenerateModel(design, options);
 
             var baselineResult = await compiler.CompileAsync(
-                generated.ToDictionary(
-                    file => file.Path,
-                    file => file.Code),
+                generated.ToDictionary(file => file.Path, file => file.Code),
                 [hostResult.AssemblyPath],
                 assemblyName: null,
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -201,9 +163,7 @@ public sealed partial class GraphCompiledModelTests
                 .Reference;
 
             var identityFiles = generated
-                .Where(file => file.Code.Contains(
-                        "\"KnownBeta\"",
-                        StringComparison.Ordinal)
+                .Where(file => file.Code.Contains("\"KnownBeta\"", StringComparison.Ordinal)
                     && KnownMappedRowType()
                         .IsMatch(file.Code))
                 .ToArray();
@@ -227,19 +187,11 @@ public sealed partial class GraphCompiledModelTests
                 .Where(file => file.Code.Contains(originalLiteral, StringComparison.Ordinal))
                 .ToArray();
 
-            var alteredSources = generated.ToDictionary(
-                file => file.Path,
-                file =>
-                {
-                    var code = file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal);
-
-                    return file.Path == identityFilePath
-                        ? KnownMappedRowType()
-                            .Replace(
-                                code,
-                                "global::Doka.EntityFrameworkCore.Graph.Tests.AmbiguousKnownTypeProbe.ClrType")
-                        : code;
-                });
+            var alteredSources = RewriteAmbiguousIdentitySources(
+                generated,
+                originalLiteral,
+                alteredLiteral,
+                identityFilePath);
 
             // Act
             var alteredResult = await compiler.CompileAsync(
@@ -252,8 +204,6 @@ public sealed partial class GraphCompiledModelTests
             var alteredModel = ReadGeneratedModel(alteredResult.Load(firstLoad));
             await using var altered = fixture.Create(model: alteredModel);
 
-            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-            // ReSharper disable once AccessToDisposedClosure
             var error = Record.Exception(altered.Graph<BasicGraph>);
             var alpha = alteredModel.FindEntityType("KnownAlpha")!;
             var beta = alteredModel.FindEntityType("KnownBeta")!;
@@ -268,27 +218,7 @@ public sealed partial class GraphCompiledModelTests
             Assert.Single(identityFiles);
             Assert.IsType<string>(manifestValue);
             Assert.Single(manifestFiles);
-            Assert.Same(firstType, baselineModel.FindEntityType("KnownAlpha")!.ClrType);
-            Assert.Same(firstType, baselineModel.FindEntityType("KnownBeta")!.ClrType);
-            Assert.Equal(firstType.FullName, secondType.FullName);
-            Assert.Equal(
-                firstType.Assembly.GetName()
-                    .FullName,
-                secondType.Assembly.GetName()
-                    .FullName);
-
-            Assert.NotSame(firstType, secondType);
-            Assert.Same(firstType, alpha.ClrType);
-            Assert.Same(secondType, beta.ClrType);
-            Assert.Same(firstType, alpha.FindProperty("Id")!.PropertyInfo!.DeclaringType);
-            Assert.Same(secondType, beta.FindProperty("Id")!.PropertyInfo!.DeclaringType);
-            Assert.All(
-                beta
-                    .GetProperties()
-                    .Where(property => property.FieldInfo is not null),
-                property =>
-                    Assert.Same(secondType, property.FieldInfo!.DeclaringType));
-
+            AssertAmbiguousClrTypes(firstType, secondType, baselineModel, alpha, beta);
             var mapping = Assert.IsType<GraphMappingException>(error);
             Assert.Equal(GraphMappingFailureReason.InvalidManifest, mapping.Reason);
             Assert.Contains("known type", mapping.Message, StringComparison.Ordinal);
@@ -300,5 +230,99 @@ public sealed partial class GraphCompiledModelTests
             firstLoad.Unload();
             secondLoad.Unload();
         }
+    }
+
+    private static void CorruptManifestRecord(
+        string variant,
+        JsonNode root,
+        JsonArray definition
+    )
+    {
+        switch (variant)
+        {
+            case "version":
+                root[0] = 999;
+                break;
+            case "arity":
+                definition.RemoveAt(definition.Count - 1);
+                break;
+            case "missing-property":
+                var node = definition[12]!
+                    .AsArray()
+                    .Single(source => source![1]!.GetValue<string>() == typeof(BasicNode).FullName)!;
+
+                var mapped = node[6]![1]!;
+                mapped[1]![0]![1] = "UnmappedNodeIdentifier";
+                break;
+            case "unknown-type":
+                definition[6] = "AbsentGraphHost:Missing.NodeIdentity";
+                break;
+        }
+    }
+
+    private static void ConfigureKnownIdentityRows(
+        ModelBuilder model,
+        Type rowType
+    )
+    {
+        MappingDefinitions.ConfigureBasic(model);
+        foreach (var name in s_namesKnownAlphaKnownBeta)
+        {
+            var entity = model.SharedTypeEntity(name, rowType);
+            entity
+                .ToTable(name)
+                .UseStorageEngine("InnoDB");
+
+            entity.HasKey("Id");
+            entity
+                .Property<long>("Id")
+                .ValueGeneratedNever();
+        }
+    }
+
+    private static Dictionary<string, string> RewriteAmbiguousIdentitySources(
+        IReadOnlyCollection<ScaffoldedFile> generated,
+        string originalLiteral,
+        string alteredLiteral,
+        string? identityFilePath
+    ) => generated.ToDictionary(
+        file => file.Path,
+        file =>
+        {
+            var code = file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal);
+
+            return file.Path == identityFilePath
+                ? KnownMappedRowType()
+                    .Replace(code, "global::Doka.EntityFrameworkCore.Graph.Tests.AmbiguousKnownTypeProbe.ClrType")
+                : code;
+        });
+
+    private static void AssertAmbiguousClrTypes(
+        Type firstType,
+        Type secondType,
+        IModel baselineModel,
+        IEntityType alpha,
+        IEntityType beta
+    )
+    {
+        Assert.Same(firstType, baselineModel.FindEntityType("KnownAlpha")!.ClrType);
+        Assert.Same(firstType, baselineModel.FindEntityType("KnownBeta")!.ClrType);
+        Assert.Equal(firstType.FullName, secondType.FullName);
+        Assert.Equal(
+            firstType.Assembly.GetName()
+                .FullName,
+            secondType.Assembly.GetName()
+                .FullName);
+
+        Assert.NotSame(firstType, secondType);
+        Assert.Same(firstType, alpha.ClrType);
+        Assert.Same(secondType, beta.ClrType);
+        Assert.Same(firstType, alpha.FindProperty("Id")!.PropertyInfo!.DeclaringType);
+        Assert.Same(secondType, beta.FindProperty("Id")!.PropertyInfo!.DeclaringType);
+        Assert.All(
+            beta
+                .GetProperties()
+                .Where(property => property.FieldInfo is not null),
+            property => Assert.Same(secondType, property.FieldInfo!.DeclaringType));
     }
 }

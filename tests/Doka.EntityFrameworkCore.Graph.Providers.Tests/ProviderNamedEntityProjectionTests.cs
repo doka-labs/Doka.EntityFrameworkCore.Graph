@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Qualifies source-owned navigation projections and hidden identity ordering on native providers.</summary>
 public sealed class ProviderNamedEntityProjectionTests
 {
-    private static readonly string[] s_expectedProviderNamedEntityProjection1 =
-        ["ProjectionFirst", "ProjectionSecond"];
+    private static readonly string[] s_expectedProviderNamedEntityProjection1 = ["ProjectionFirst", "ProjectionSecond"];
 
     private readonly ProviderDatabaseFixture _fixture;
 
@@ -63,8 +62,9 @@ public sealed class ProviderNamedEntityProjectionTests
             observation));
 
         await InitializeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = host
             .Graph<ProjectionGraph>()
@@ -106,8 +106,9 @@ public sealed class ProviderNamedEntityProjectionTests
             observation));
 
         await InitializeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = host
             .Graph<CompositeProjectionGraph>()
@@ -170,17 +171,11 @@ public sealed class ProviderNamedEntityProjectionTests
 
         host
             .Set<ProjectionSource>("ProjectionFirst")
-            .AddRange(
-                Source(2, 11),
-                Source(3, 33, projects: false),
-                Source(4, 44, visible: false));
+            .AddRange(Source(2, 11), Source(3, 33, projects: false), Source(4, 44, visible: false));
 
         host
             .Set<ProjectionSource>("ProjectionSecond")
-            .AddRange(
-                Source(1, 92),
-                Source(5, 55),
-                Source(1, 66, graph: 8));
+            .AddRange(Source(1, 92), Source(5, 55), Source(1, 66, graph: 8));
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
@@ -203,14 +198,12 @@ public sealed class ProviderNamedEntityProjectionTests
         GraphId = graph,
     };
 
-    private sealed class ProjectionContext
-        : DbContext
+    private sealed class ProjectionContext : DbContext
     {
         public ProjectionContext(
             DbContextOptions<ProjectionContext> options,
             HostObservation observation
-        )
-            : base(options)
+        ) : base(options)
         {
             Observation = observation;
         }
@@ -218,6 +211,16 @@ public sealed class ProviderNamedEntityProjectionTests
         internal HostObservation Observation { get; }
 
         protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            ConfigureHostRows(model);
+            ConfigureSources(model);
+            ConfigureProjectionGraph(model);
+            ConfigureCompositeGraph(model);
+        }
+
+        private static void ConfigureHostRows(
             ModelBuilder model
         )
         {
@@ -244,7 +247,12 @@ public sealed class ProviderNamedEntityProjectionTests
             model
                 .Entity<ProjectedHost>()
                 .HasQueryFilter(row => row.Enabled);
+        }
 
+        private static void ConfigureSources(
+            ModelBuilder model
+        )
+        {
             foreach (var name in s_expectedProviderNamedEntityProjection1)
             {
                 var source = model.SharedTypeEntity<ProjectionSource>(name);
@@ -276,7 +284,12 @@ public sealed class ProviderNamedEntityProjectionTests
 
                 source.HasQueryFilter(row => row.Visible);
             }
+        }
 
+        private static void ConfigureProjectionGraph(
+            ModelBuilder model
+        )
+        {
             model.HasGraph<ProjectionGraph>(graph =>
             {
                 graph
@@ -296,7 +309,12 @@ public sealed class ProviderNamedEntityProjectionTests
                             .HasEntity(row => row.Host, row => row.Projects));
                 }
             });
+        }
 
+        private static void ConfigureCompositeGraph(
+            ModelBuilder model
+        )
+        {
             var key = GraphKey.Components(
                 (ProjectionKey value) => new
                 {

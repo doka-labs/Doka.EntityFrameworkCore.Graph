@@ -27,8 +27,8 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
     private GraphJourneyBoundaryFamily BoundaryFamily()
     {
-        var throughout = (_edge.AvailabilityRule ?? _request.EdgeAvailabilityRule)
-            is GraphEdgeAvailabilityRule.Throughout;
+        var throughout =
+            (_edge.AvailabilityRule ?? _request.EdgeAvailabilityRule) is GraphEdgeAvailabilityRule.Throughout;
 
         return BoundaryFamily(BoundaryThrough(throughout, _edgeWindow));
     }

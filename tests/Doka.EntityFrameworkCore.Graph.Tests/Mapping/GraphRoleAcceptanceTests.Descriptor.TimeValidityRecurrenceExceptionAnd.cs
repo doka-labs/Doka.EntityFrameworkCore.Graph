@@ -69,23 +69,14 @@ public sealed partial class GraphRoleAcceptanceTests
                 .Properties
                 .Select(value => value.Name));
 
-        Assert.Equal(
-            "datetime(6)",
-            exception.Metadata
-                .FindProperty("FromUtc")!
-                .GetColumnType());
+        Assert.Equal("datetime(6)", exception.Metadata.FindProperty("FromUtc")!.GetColumnType());
 
         Assert.IsType<UtcDateTimeConverter>(
-            exception.Metadata
-                .FindProperty("FromUtc")!
-                .GetTypeMapping()
+            exception.Metadata.FindProperty("FromUtc")!.GetTypeMapping()
                 .Converter);
 
         Assert.IsType<DurationTicksConverter>(
-            context.Model
-                .FindEntityType(typeof(RouteEdge))!
-                .FindProperty("FixedDuration")!
-                .GetTypeMapping()
+            context.Model.FindEntityType(typeof(RouteEdge))!.FindProperty("FixedDuration")!.GetTypeMapping()
                 .Converter);
     }
 
@@ -136,30 +127,19 @@ public sealed partial class GraphRoleAcceptanceTests
         Assert.IsType<FamilyIdConverter>(facts.FixedInstanceKey.Converter);
         Assert.Equal(
             s_namesGraphAddress0OwnerAddress0,
-            nodeProof
-                .FindPrimaryKey()!
-                .Properties
-                .Select(property => property.Name));
+            nodeProof.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.Equal(
             s_namesGraphAddress0,
-            instanceProof
-                .FindPrimaryKey()!
-                .Properties
-                .Select(property => property.Name));
+            instanceProof.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.IsType<FamilyIdConverter>(
-            nodeProof
-                .FindProperty("GraphAddress0")!
-                .GetTypeMapping()
+            nodeProof.FindProperty("GraphAddress0")!.GetTypeMapping()
                 .Converter);
 
         Assert.Equal(typeof(long), nodeProof.FindProperty("OwnerAddress0")!.ClrType);
         Assert.Equal(ValueGenerated.Never, instanceProof.FindProperty("PrivateVersion")!.ValueGenerated);
-        Assert.Null(
-            instanceProof
-                .FindProperty("PrivateVersion")!
-                .GetDefaultValueSql());
+        Assert.Null(instanceProof.FindProperty("PrivateVersion")!.GetDefaultValueSql());
 
         Assert.Contains(
             facts.Properties,
@@ -168,7 +148,6 @@ public sealed partial class GraphRoleAcceptanceTests
 
         Assert.Contains(
             shadow.IntegrityObligations,
-            obligation =>
-                obligation == GraphSchemaIntegrityObligation.UndirectedSimpleIdentity);
+            obligation => obligation == GraphSchemaIntegrityObligation.UndirectedSimpleIdentity);
     }
 }

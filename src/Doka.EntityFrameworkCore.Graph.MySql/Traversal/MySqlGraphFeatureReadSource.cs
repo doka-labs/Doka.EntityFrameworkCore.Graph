@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Projects explicit feature roles from the actual initialized structural read session.</summary>
-internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
-    : IGraphFeatureReadSource<TNodeKey>
+internal sealed partial class
+    MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey> : IGraphFeatureReadSource<TNodeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

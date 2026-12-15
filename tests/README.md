@@ -8,7 +8,7 @@ images are pinned in the shared
 ## Dependency update policy
 
 [Dependabot](../.github/dependabot.yml) maintains existing NuGet dependencies,
-the SDK and the shared Dockerfile catalog. Framework-aligned package families
+the SDK, the GitHub Actions and the images of the Compose catalog. Framework-aligned package families
 and the SDK remain on the .NET 10 line; .NET 11 prereleases and stable versions
 are excluded. Independently versioned test tools and analyzers are not globally
 capped at package major 10. The .NET 10 SDK remains pinned without roll-forward.
@@ -29,13 +29,14 @@ without range overrides or suppressed diagnostics.
 
 ```sh
 dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
-dotnet test Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build
+dotnet test --solution Doka.EntityFrameworkCore.Graph.slnx --configuration Release --no-build
 ```
 
-This runs every test project of the solution, including the stress and tooling
-projects described under [Test groups](#test-groups). To run only the ordinary
-functional, failure, ownership, rollback and small online rebuild cases, pass
-the ordinary test projects to `dotnet test --project` one at a time.
+The solution discovers every test project. With standard xUnit settings,
+Run All in Rider and the command above leave the stress and tooling workloads
+and explicit scale cases unexecuted. They can appear as skipped in the local
+report. Select a workload directly in Rider or use the commands under
+[Test groups](#test-groups) to execute it.
 
 The MySQL/MariaDB suite, consumer suite and NestedSet coexistence suite select
 MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset. This default belongs to
@@ -65,10 +66,7 @@ allocation while all six engines run concurrently. A single-engine run uses
 the shared four-worker database-runner limit; an operator can request fewer
 workers through the explicit runner option.
 The child runner's exit code reaches `xargs`; a failed test makes this command
-fail, with per-engine logs and TRX results retained. The transport qualification
-below distinguishes repaired driver/provider behavior from historical failures.
-The separately reproduced MariaDB trigger-DDL cleanup defect is not a Connector
-GUID failure; updating the driver does not establish a server-side repair.
+fail, with per-engine logs and TRX results retained.
 
 The complete native suite includes legitimate public `ReplaceService` and
 automatic EF-cache contracts. Combining all engine profiles in one process can
@@ -100,7 +98,7 @@ these two controls create no additional server container.
 
 The tests run on the Microsoft Testing Platform with xUnit v3. `coverlet.MTP`
 is part of every test application, and `tests/Shared/testconfig.json` names
-the six shipping assemblies and the Cobertura format; ordinary runs collect no
+the seven shipping assemblies and the Cobertura format; ordinary runs collect no
 coverage. It records each location on its first hit only (`singleHit`), which
 is all the coverage gate reads; counting every hit made concurrent cases of
 one hot code path many times slower. Coverage starts only with the
@@ -126,8 +124,6 @@ Inspect the resulting report to identify meaningful behavior gaps; a coverage
 percentage does not establish correctness or replace the independent numerical,
 native SQL, rollback, cancellation, and ownership controls.
 
-
-
 ## Migration qualification
 
 The ordinary and optional integration projects run real scaffolded, compiled
@@ -146,11 +142,38 @@ DOKA_GRAPH_MIGRATION_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCor
 
 `DOKA_GRAPH_MIGRATION_TARGET` accepts comma-separated existing native/portable
 aliases. `all` selects the six MySQL/MariaDB profiles, both SQLite forms, and
-PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
+PostgreSQL 15 through 19; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
-The optional project references the four SafeMigrations 10.7.4 adapters only for
+After a SafeMigrations package change, run `dotnet build -c Release --no-incremental`
+before using `--no-build`. Deterministic package timestamps and equal file sizes
+can leave an older adapter in an existing incremental output directory.
+
+The [journal integration suite](Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests)
+checks guarded installation, replay, drift and removal on MySQL and MariaDB. It
+selects the MariaDB and MySQL profiles only and uses the design-time
+registration supplied by the package. The separate raw SQL rejection test runs
+without the companion.
+
+```sh
+DOKA_GRAPH_MIGRATION_TARGET=all dotnet test \
+  --project tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests \
+  -c Release
+```
+
+Run the package check after packing all six packages to an absolute directory,
+using the version from the feed (the local default is shown here).
+
+```sh
+bash eng/verify-journal-package.sh /path/to/packages 10.0.0-dev
+```
+
+The check publishes ordinary and guarded consumers from an isolated NuGet
+cache and verifies that rebuilding repairs stale adapter bytes even with the
+same file size and timestamp.
+
+The optional project references the four SafeMigrations 10.8.0 adapters only for
 qualification. Its registration tests inspect actual package-generated design
 references, and native cases use real runtime registration and generated
 migrations. Script-generation assertions do not claim to have executed a script.
@@ -161,7 +184,7 @@ The ordinary suite explicitly stages host-owned principal keys before populated
 SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
 negative control. The ordinary EF generator's rejection of cyclic private-table
 retirement is a separate exact boundary control. Positive SQLite lifecycle
-checks use SafeMigrations 10.7.4 for that optional cyclic schema and retain
+checks use SafeMigrations 10.8.0 for that optional cyclic schema and retain
 populated adjacency, host data, catalogs, history and registration-order checks.
 An expected ordinary-EF rejection does not qualify a successful retirement. See
 the [migration
@@ -171,108 +194,58 @@ boundaries](../docs/guides/migrations.md#current-provider-limits).
 
 ## External transport qualification
 
-The selected dependency baseline uses Doka.EntityFrameworkCore.MySql 10.7.1 and
-MySqlConnector 3.0.0. A dependency edit alone is not native qualification.
-The earlier fixed `BINARY(16)`/`byte[]` provider mapping defect is repaired in
-Doka. Graph now requires exact-byte success for host and private-proof
-materialization, including tracking and retry-buffered
-queries. A separate public Graph scenario covers a composite graph-instance
-key with a fixed-binary component, user conversion, coordinated Host save and
-actual generated-model execution. It does not claim binary node/edge-key or
-compact-storage qualification.
+The tests run with Doka.EntityFrameworkCore.MySql 10.7.1 and MySqlConnector
+3.0.0. They require exact-byte success for `byte[]` properties stored in
+`BINARY(16)`, for Host rows and private proofs, with tracking and with
+retry-buffered queries; a separate public scenario covers a composite
+graph-instance key with a fixed-binary component, a converter, a coordinated
+Host save and a generated model. Binary node or edge keys and compact storage
+of such keys are not qualified by it.
 
 The binary GUID probe calls ADO.NET directly rather than a Graph operation.
 `ExecuteNonQueryAsync_AlignedNoBackslashEscapesGuidParameters_PreserveBytes`
 requires exact-byte success for prepared and unprepared commands with aligned
-server/driver `NO_BACKSLASH_ESCAPES` settings. Both cases must insert one row,
-return the expected stored bytes and preserve the actual requested wire path.
-An arbitrary exception, an accepted rejection, or either outcome interchangeably
-does not satisfy the updated contract. Both cases remain ordinary executed tests.
+server and driver `NO_BACKSLASH_ESCAPES` settings.
 
-[Issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692) was fixed by
-[PR 1695](https://github.com/mysql-net/MySqlConnector/pull/1695) and is included
-in the published MySqlConnector 3.0.0 release. The former 2.6.2 unprepared
-error-1406 characterization remains historical evidence, not an acceptable result
-for the selected driver. The test change consumes that published correction;
-it is not a Graph workaround or a driver patch.
+Reports from before these versions name two known external transport failures
+per MariaDB and MySQL engine: the `BINARY(16)` read of
+Doka.EntityFrameworkCore.MySql before 10.6.4, and the unprepared GUID
+parameter of MySqlConnector before 3.0.0
+([issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692), fixed by
+[PR 1695](https://github.com/mysql-net/MySqlConnector/pull/1695)). Both are
+fixed in the versions above, and both cases now have to pass.
 
 The driver's [3.0.0 version history](https://mysqlconnector.net/overview/version-history/#300)
 also changes `VARBINARY(16)` raw-value materialization under `Binary16` GUID
-formatting and removes experimental telemetry conventions. Fixed-binary,
-variable-binary, explicit typed-reader and Graph materialization checks retain
-their distinct contracts; a prepared GUID success alone does not qualify them.
-
-### Historical Doka 10.6.3 attribution
-
-Cause attribution corrected on 2026-11-05 for the retained qualification using
-Doka.EntityFrameworkCore.MySql 10.6.3 and MySqlConnector 2.6.2. These are two
-distinct failing controls per native profile: one provider mapping failure and
-one Connector escaping failure. Across the six MySQL/MariaDB profiles, the
-recorded pre-update matrix therefore contains six Doka failures and six Connector
-failures. No test was rerun, skipped, weakened or reclassified as passing by
-this documentation correction. Both controls remain ordinary tests.
-
-| Control | Confirmed ownership and behavior |
-| --- | --- |
-| `GraphPrivateInstanceProofSchemaTests.InsertRangeAsync_Char36ModelOption_PreservesByteKeysUnderTheRequiredBinary16DriverTransport` | Doka provider mapping/transport defect: an accepted `byte[]` property explicitly mapped to `BINARY(16)` uses `GetFieldValue<byte[]>()` while Doka requires connection `GuidFormat=Binary16`. The ordinary EF read throws `InvalidCastException`; the expectation of the actual stored bytes is valid. |
-| `GraphPrivateInstanceProofSchemaTests.AlignedNoBackslashEscapesGuidParametersPreserveBytesOnBothNativeWirePaths`, `prepared: false` | MySqlConnector escaping defect: unprepared binary GUID parameters fail with aligned server/driver `NO_BACKSLASH_ESCAPES` settings. The prepared control passes. See [issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692). |
-
-The provider's `DefaultGuidFormat(Char36)` selects the model's GUID store
-mapping; it does not change the required Binary16 connection transport or
-repair the `byte[]` read expression. Connector's documented
-[Binary16 contract](https://mysqlconnector.net/api/mysqlconnector/mysqlguidformattype/)
-interprets fixed `BINARY(16)` as `Guid`. The failure chain is visible in the
-qualified provider's immutable
-[connection contract](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/0372df8dd0c77b6f04e72fa94adae837e4deba7a/src/Doka.EntityFrameworkCore.MySql/Internal/Infrastructure/MySqlConnectionContract.cs#L38)
-and [byte-array mapping](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/0372df8dd0c77b6f04e72fa94adae837e4deba7a/src/Doka.EntityFrameworkCore.MySql/Internal/Storage/TypeMappings/MySqlTypeMappingSource.cs#L703).
-An isolated ordinary-EF reproduction with the unchanged published provider and
-Connector confirms the failure. Replacing only the diagnostic model's byte
-read expression with `GetBytes` succeeds with exact stored bytes, mixed GUID
-properties, tracking and no tracking. This localizes the mapping defect; it
-does not qualify a production fix.
-
-[Issue 1691](https://github.com/mysql-net/MySqlConnector/issues/1691) concerns
-`VARBINARY(16)` inference, especially short values. It is separate from this
-fixed `BINARY(16)` mapping failure, as clarified in the
-[public investigation follow-up](https://github.com/mysql-net/MySqlConnector/issues/1691#issuecomment-6659803195).
-It must not be cited as the cause or a fix for these six Doka cases. Generic
-`GetFieldValue<byte[]>()` is not required to convert a `Guid` into raw bytes.
-
-Historical execution counts, selections, dependency versions and failures in
-the coverage and delivery ledgers remain unchanged. Their earlier blanket
-Connector attribution is superseded by this provider/driver distinction;
-historical test names may retain their earlier spelling. The passing
-`DefaultBinary16TransportReproducesTheInheritedTypedByteArrayReaderLimit`
-characterizes the old provider behavior, rather than proving Connector fault.
-The later 10.6.4 integration replaces that old EF failure expectation with
-`InsertRangeAsync_DefaultBinary16Transport_PreservesHostAndProofByteArrays`; the ordinary success
-controls remain required. Its execution is recorded separately from the
-historical investigation and matrices above. No change to `VARBINARY(16)`
-inference is implied by the provider's fixed-binary reader correction.
+formatting. Fixed-binary, variable-binary, explicit typed-reader and Graph
+materialization checks keep their distinct contracts; a prepared GUID success
+alone does not qualify them.
 
 ## Test groups
 
-Each test project runs completely in the jobs that select it; no case is marked
-explicit, so every result in a TRX file is a case that ran. The project decides
-what is checked, the workflow decides when it runs:
+The [shared test action](../.github/actions/run-tests/action.yml) passes
+`--explicit on` to xUnit in every selected project. This includes ordinary
+and explicit cases together. The release qualification still checks the TRX
+results. Never use `--explicit only` to qualify a mixed project.
 
 | Project | Checks | Runs |
 | --- | --- | --- |
 | Ordinary suites (`Doka.Graph.Tests`, `Doka.EntityFrameworkCore.Graph.Tests`, MySQL, consumer, coexistence, portable, migration and benchmark tests) | Product behavior, including the adjacency layout comparisons and the internal reference/candidate comparisons | Every pull request and release candidate, once per target |
 | `Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | Public operations on graphs with 10,000 and 100,000 edges, with exact results and no time thresholds | `.github/workflows/tests-stress.yml`, once per MySQL/MariaDB engine and PostgreSQL version; the provider cases select PostgreSQL only |
-| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Every pull request that is not documentation-only, and the weekly CI run of `main` |
+| `Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Container startup of the test fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | Every pull request that changes more than documentation, scheduled and manual CI, and release candidates |
 
 The release candidate runs `tests-stress.yml` and the tooling workflow too,
 because the release qualification requires results of every test project. Run
 one stress target locally:
 
 ```sh
-DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build
-DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests --configuration Release --no-build -- --explicit on
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests --configuration Release --no-build -- --explicit on
 ```
 
-A target selection that finds no cases is not a successful run: the Microsoft
-Testing Platform fails an assembly without an executed test.
+A target selection that discovers no cases is a failed qualification.
+An assembly containing only unselected explicit cases can exit successfully
+with all cases skipped. Verify the executed counts in the TRX report.
 
 ## Benchmark execution and local packages
 
@@ -282,7 +255,8 @@ jobs. Its test project checks declarations, model qualification and command
 policy without Docker. Actual generated-process Dry execution runs in the tooling
 test project, and a Dry result is execution evidence rather than steady-state timing.
 
-All six shipping projects are locally packable as `10.0.0-rc.2`. After a Release
+All six packages are locally packable; a local pack carries the version
+`10.0.0-dev` from `src/Directory.Build.props`. After a Release
 build, pack each selected `src/<package>/<package>.csproj` using `dotnet pack`
 with `--no-build --no-restore --configuration Release --output <directory>`.
 The package check of `doka-labs/workflows` compares every package with
@@ -292,7 +266,7 @@ ABI boundaries use exact package-version dependencies. NuGet reports an
 incompatible direct override as a dependency diagnostic; exact ranges do not
 make an explicit override technically impossible. Validate a consumer with
 warnings as errors. Without an actual source revision, local packages retain the
-approved repository URL and portable debug symbols but claim no repository
+repository URL and portable debug symbols but claim no repository
 commit or SourceLink mapping. Local packaging performs no publication or
 release workflow.
 
@@ -328,9 +302,8 @@ See xUnit's [parallel execution documentation](https://xunit.net/docs/running-te
 
 The [shared runner configuration](Shared/xunit.runner.json) contains
 ordinary theory and parallel settings without an implicit long-running-test
-signal. Review 04 found that the previous sixty-second diagnostics mostly
-reported queued cases under concurrent execution. Enable such diagnostics
-explicitly for an investigation through the runner's documented options; they
+signal, because such a signal mostly reports queued cases under concurrent
+execution. Enable such diagnostics explicitly for an investigation through the runner's documented options; they
 do not cancel a test or establish a pass/fail time budget.
 The shared file is linked by native, portable, public consumer, coexistence
 and benchmark-test projects. Benchmark smoke theory rows additionally use
@@ -352,10 +325,6 @@ DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet artifacts/bin/Doka.EntityFrameworkCore.
 `-longRunning 60` opts into reporting and implies diagnostics; it is not a
 deadline. Omit it for an ordinary run. `-diagnostics` can also be selected
 explicitly when runner diagnostics are needed without a long-running threshold.
-
-The study child uses the same optional watchdog policy and is built and copied
-through its project reference; Debug/Release and output-layout differences do
-not select a stale helper binary.
 
 ## Timeouts and cancellation
 
@@ -412,7 +381,7 @@ This distinction matters when collecting evidence from a slow Docker host.
 
 The startup checks of the tooling test project run one genuine entry point per fresh
 xUnit process: the portable PostgreSQL fixture, both benchmark database branches
-and each of the three console samples. All processes first require an empty
+and each of the four console samples. All processes first require an empty
 client cache. Samples execute their actual `Main` with no external-connection
 override. A deliberately premature builder exercises the same real provider
 startup and must be rejected specifically for its retained finite client timer.
@@ -425,7 +394,7 @@ these controls use the same test-only cache observation.
 Run them with the tooling test project:
 
 ```sh
-dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests --configuration Release --no-build
+dotnet test --project tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests --configuration Release --no-build -- --explicit on
 ```
 
 The cases cover independent startup owners rather than duplicating the
@@ -451,8 +420,8 @@ transaction deadlines. External sample connections are never reconfigured.
 Engine-internal health watchdogs remain enabled. In particular, MariaDB's
 dictionary-latch monitor can abort the whole server after an internal semaphore
 wait; it is separate from SQL row-lock or query deadlines. See the pinned
-[11.4.13 implementation](https://github.com/MariaDB/server/blob/mariadb-11.4.13/storage/innobase/srv/srv0srv.cc#L967)
-and [12.3.3 implementation](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/srv/srv0srv.cc#L966).
+[11.4.14 implementation](https://github.com/MariaDB/server/blob/mariadb-11.4.14/storage/innobase/srv/srv0srv.cc#L967)
+and [12.3.4 implementation](https://github.com/MariaDB/server/blob/mariadb-12.3.4/storage/innobase/srv/srv0srv.cc#L966).
 Keep the host and Docker VM awake during native qualification. Suspending a VM
 is not an ordinary slow query, and removing a client timer cannot make that
 environment interruption transparent. Preserve its server logs and repeat the
@@ -472,6 +441,21 @@ The fixture does not fork those dependencies, patch private state, or silently
 retry operations to hide their outcomes. Public readiness timeout configuration
 does not disable these separate upstream boundaries. Driver, daemon and runner
 limits are not claimed to have disappeared.
+
+For coverage on a saturated Docker host, start one test module at a time.
+This keeps per-module case parallelism and the resource reaper enabled:
+
+```sh
+dotnet test --solution Doka.EntityFrameworkCore.Graph.slnx -c Release --no-build --max-parallel-test-modules 1 -- --coverlet
+```
+
+In Testcontainers 4.17.0, even calling
+[`GetAndStartDefaultAsync`](https://github.com/testcontainers/testcontainers-dotnet/blob/4.17.0/src/Testcontainers/Containers/ResourceReaper.cs#L110-L135)
+before creating any database uses the same
+[private handshake timer](https://github.com/testcontainers/testcontainers-dotnet/blob/4.17.0/src/Testcontainers/Containers/ResourceReaper.cs#L243-L264).
+The timer starts after the Ryuk container starts. A resource reaper initialization
+failure is an infrastructure failure. Serial module startup limits simultaneous
+handshakes but cannot extend this deadline. Keep the failed run visible.
 
 Primary implementation references: [Docker request options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
 [request cancellation](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs),
@@ -495,7 +479,7 @@ preparation SQL text. A separately blocked ballast row proves that this observer
 actually detects a premature wait and drains cancellation. On MariaDB, readers
 of `INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
 the pinned [MySQL cache](https://github.com/mysql/mysql-server/blob/mysql-8.4.13/storage/innobase/trx/trx0i_s.cc#L627)
-and [MariaDB cache](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/trx/trx0i_s.cc)
+and [MariaDB cache](https://github.com/MariaDB/server/blob/mariadb-12.3.4/storage/innobase/trx/trx0i_s.cc)
 require more than 100 ms since the last read before refreshing. This is cache
 coordination, without an elapsed-time failure condition. On MySQL, every lock
 observer reads the live `performance_schema` wait rows directly. Measured on
@@ -697,26 +681,18 @@ elapsed time is not the assertion.
 
 ## Shared cleanup profile
 
-The repository `Built-in: Custom` profile is versioned in the solution's
-[team-shared settings](../Doka.EntityFrameworkCore.Graph.sln.DotSettings).
-It derives from the saved personal Custom profile and deliberately disables
-Markdown reformatting for repository cleanup. It contains only the profile entry,
-not personal machine paths or other global Rider settings. Field-to-auto-property conversion remains disabled; making
-existing auto-properties getter-only is a separate retained profile operation.
-Rider combines this team layer with the repository EditorConfig.
-
-With an available approved JetBrains CLI, the source-controlled profile can be
-selected explicitly without depending on a maintainer's personal settings:
+The cleanup profile `Doka-Rider-Cleanup` is versioned in the solution's
+[team-shared settings](../Doka.EntityFrameworkCore.Graph.sln.DotSettings); Rider
+combines it with the repository EditorConfig. The JetBrains command-line tools
+select it without personal settings:
 
 ```sh
-cleanupcode Doka.EntityFrameworkCore.Graph.slnx \
+jb cleanupcode Doka.EntityFrameworkCore.Graph.slnx \
   --settings=Doka.EntityFrameworkCore.Graph.sln.DotSettings \
-  --profile="Built-in: Custom" \
+  --profile="Doka-Rider-Cleanup" \
   --exclude="**/*.md"
 ```
 
-This is not a global tool installation instruction. Check the diff and actual
-solution build after cleanup; the profile also performs supported code
-transformations and is not proof of behavior preservation.
-See [JetBrains team-shared settings](https://www.jetbrains.com/help/rider/Sharing_Configuration_Options.html)
-(primary source; retrieved 2026-11-06).
+Check the diff and build the solution after a cleanup; the profile also
+performs supported code transformations and is no proof of unchanged behavior.
+See [JetBrains team-shared settings](https://www.jetbrains.com/help/rider/Sharing_Configuration_Options.html).

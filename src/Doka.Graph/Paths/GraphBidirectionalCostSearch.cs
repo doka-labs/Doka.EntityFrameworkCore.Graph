@@ -194,9 +194,7 @@ internal static class GraphBidirectionalCostSearch
                         continue;
                     }
 
-                    var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
-                        in projection,
-                        true);
+                    var cost = GraphCostRules.Cost<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(in projection, true);
 
                     var improved = state.Improve(parent, in projection, cost, true);
 
@@ -282,11 +280,7 @@ internal static class GraphBidirectionalCostSearch
             TExact cost,
             long hops
         ) => _first >= 0
-            && GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>.Compare(
-                cost,
-                hops,
-                _cost,
-                _hops)
+            && GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>.Compare(cost, hops, _cost, _hops)
             >= 0;
 
         internal void Offer(

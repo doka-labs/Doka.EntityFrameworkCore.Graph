@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks wide frontiers, a deep cycle and an isolated node without a quadratic request matrix.</summary>
     /// <param name="target">The selected MariaDB target.</param>
     /// <param name="profile">The actual recursive, temporary or installed route.</param>
@@ -61,8 +63,7 @@ public sealed partial class GraphReachabilityBackendTests
                 database,
                 scope,
                 composite,
-                static key =>
-                    long.Parse(key.Local, NumberStyles.None, CultureInfo.InvariantCulture),
+                static key => long.Parse(key.Local, NumberStyles.None, CultureInfo.InvariantCulture),
                 cancellationToken);
         }
         else
@@ -128,8 +129,7 @@ public sealed partial class GraphReachabilityBackendTests
             Assert.All(frontierReads, command => Assert.InRange(PaginationValue(command, "LIMIT"), 1L, 128L));
             Assert.Contains(
                 frontierReads,
-                command => command.Parameters
-                    .Any(parameter => parameter.Value is long and > 128));
+                command => command.Parameters.Any(parameter => parameter.Value is long and > 128));
         }
 
         var originalPages = result
@@ -142,15 +142,12 @@ public sealed partial class GraphReachabilityBackendTests
         Assert.All(originalPages, command => Assert.InRange(PaginationValue(command, "LIMIT"), 1L, 128L));
         Assert.All(
             originalPages,
-            command => Assert.DoesNotContain(
-                "OFFSET",
-                command.Sql,
-                StringComparison.OrdinalIgnoreCase));
+            command => Assert.DoesNotContain("OFFSET", command.Sql, StringComparison.OrdinalIgnoreCase));
 
         Assert.Contains(
             originalPages,
-            command => command.Parameters.Any(parameter =>
-                parameter.Name.TrimStart('@') == "seek_l0"
+            command => command.Parameters.Any(parameter
+                => parameter.Name.TrimStart('@') == "seek_l0"
                 && parameter is { DbType: DbType.Int64, NativeType: "Int64", Value: 128000L }));
 
         Assert.Empty(context.ChangeTracker.Entries());

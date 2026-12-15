@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed partial class GraphRelationalMutationBoundaryTests
 {
-    private sealed class Unit
-        : IGraphRelationalMutationUnit<Scope, TestWitness, int>
+    private sealed class Unit : IGraphRelationalMutationUnit<Scope, TestWitness, int>
     {
         private readonly Probe _probe;
 

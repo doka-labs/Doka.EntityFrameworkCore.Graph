@@ -83,6 +83,10 @@ internal static class GraphDockerStartupProcess
         start.ArgumentList.Add(testType.Assembly.Location);
         start.ArgumentList.Add("-noLogo");
         start.ArgumentList.Add("-noColor");
+
+        // WHY: The fresh process does not inherit the parent's explicit-test selection.
+        start.ArgumentList.Add("-explicit");
+        start.ArgumentList.Add("on");
         start.ArgumentList.Add("-method");
         start.ArgumentList.Add(method);
         start.ArgumentList.Add("-result-xml");

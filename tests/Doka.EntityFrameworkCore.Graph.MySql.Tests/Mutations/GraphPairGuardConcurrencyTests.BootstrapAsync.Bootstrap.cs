@@ -204,6 +204,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.True(facts.CompletionValidated);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task BootstrapAsync_ARolledBackUnpublishedTargetNumber_RequiresFreshAuthorityEvenWhenReissued(

@@ -109,8 +109,7 @@ public sealed class GraphRules
         bool isSelf
     )
     {
-        if (!AllowSelfLoops
-            && isSelf)
+        if (!AllowSelfLoops && isSelf)
         {
             throw new GraphException(
                 GraphErrorCode.InvalidData,

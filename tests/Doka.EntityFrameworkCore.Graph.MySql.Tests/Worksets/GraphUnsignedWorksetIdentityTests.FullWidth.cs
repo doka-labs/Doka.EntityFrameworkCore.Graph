@@ -41,9 +41,7 @@ public sealed partial class GraphUnsignedWorksetIdentityTests
         var mapping = property.GetRelationalTypeMapping();
 
         // Act
-        var width = MySqlGraphIdentityFacts.FullWidth(
-            [property],
-            context.GetService<IRelationalTypeMappingSource>());
+        var width = MySqlGraphIdentityFacts.FullWidth([property], context.GetService<IRelationalTypeMappingSource>());
 
         // Assert
         Assert.Equal(nativeType, mapping.StoreTypeNameBase);

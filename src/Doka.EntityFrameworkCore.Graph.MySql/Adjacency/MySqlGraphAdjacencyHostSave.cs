@@ -27,8 +27,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     private MySqlGraphNativeProofGuard? _guard;
 
     private Dictionary<(Envelope, GraphSourceDescriptor),
-            MySqlGraphWriteProtection.LifecycleEvidence.NodeSourceBaseline>?
-        _nodeBirthBaselines;
+        MySqlGraphWriteProtection.LifecycleEvidence.NodeSourceBaseline>? _nodeBirthBaselines;
 
     private long _reserved;
     private List<(Envelope Envelope, MySqlGraphWriteProtection.ProtectedRow Node)>? _retiringNodes;
@@ -145,8 +144,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         {
             var definition = envelope.Binding.Descriptor;
             var slot = definition.Adjacency is { } adjacency
-                ? adjacency.Originals.Single(value =>
-                        value.SourcePaths.Contains(source.Path, StringComparer.Ordinal))
+                ? adjacency.Originals.Single(value => value.SourcePaths.Contains(source.Path, StringComparer.Ordinal))
                     .Slot
                 : definition
                     .Sources

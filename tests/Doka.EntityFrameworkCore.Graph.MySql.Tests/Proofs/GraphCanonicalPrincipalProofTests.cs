@@ -97,21 +97,18 @@ public sealed partial class GraphCanonicalPrincipalProofTests
 
     private static GraphSourceDescriptor Node(
         GraphBinding binding
-    ) => binding.Descriptor.Sources.Single(source =>
-        source.Kind is GraphSourceKind.HostNode);
+    ) => binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode);
 
     private static GraphSourceDescriptor Edge(
         GraphBinding binding
-    ) => binding.Descriptor.Sources.Single(source =>
-        source.Kind is GraphSourceKind.Edge);
+    ) => binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
 
     private static MySqlGraphHostDomainProtection.DomainRequest[] Requests(
         GraphBinding binding
     ) => binding
         .Descriptor
         .HostReadProofs
-        .Select(proof =>
-            new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), []))
+        .Select(proof => new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, GraphInstanceKey.Of(7L), []))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
@@ -196,6 +193,14 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         bool proofs
     )
     {
+        ConfigureTables(model);
+        ConfigureGraph(model, proofs);
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Owner>()
             .ToTable("CanonicalOwners")
@@ -276,7 +281,13 @@ public sealed partial class GraphCanonicalPrincipalProofTests
                 row.Alternate,
             })
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model,
+        bool proofs
+    )
+    {
         model.HasGraph<CanonicalGraph>(graph =>
         {
             graph

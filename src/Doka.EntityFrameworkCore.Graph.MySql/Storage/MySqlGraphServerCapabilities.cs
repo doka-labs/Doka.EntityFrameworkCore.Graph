@@ -27,8 +27,7 @@ internal readonly struct MySqlGraphServerCapabilities
     /// <summary>Gets whether recursive truncation has the diagnostics required for an exact result.</summary>
     internal bool HasCompleteRecursiveDiagnostics => HasSupportedBaseline
         && (!IsMariaDb
-            || _version is
-                { Major: > 11 }
+            || _version is { Major: > 11 }
                 or { Major: 11, Minor: > 0 }
                 or { Major: 11, Minor: 0, Build: >= 3 }
                 or { Major: 10, Minor: > 11 }

@@ -100,7 +100,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
     )
     {
         GraphLocalEdgeMutationTests.Configure(model);
-        model.HasGraph<GraphLocalEdgeMutationTests.LocalGraph>(graph =>
-            graph.Adjacency(storage => storage.ToTables("HostAdj_")));
+        model.HasGraph<GraphLocalEdgeMutationTests.LocalGraph>(graph
+            => graph.Adjacency(storage => storage.ToTables("HostAdj_")));
     }
 }

@@ -24,16 +24,16 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: One extra row proves multiplicity instead of trusting result order or silently truncating
         // an ambiguous native locator. The complete reader closes before a caller maintains derived state.
         using var read = await GraphRelationalRows<object?[]>
-            .ReadAsync(
-                query,
-                Execution,
-                locators.Count + 1,
-                cancellationToken)
+            .ReadAsync(query, Execution, locators.Count + 1, cancellationToken)
             .ConfigureAwait(false);
 
         Validate(cancellationToken);
 
         var page = GeneratedPage(read, locators.Count);
+
+        await _dialect
+            .ProtectReadPageAsync(Lease, Table(source), properties, page.Rows, cancellationToken)
+            .ConfigureAwait(false);
 
         var seen = new HashSet<long>();
         var reserved = 0L;
@@ -57,19 +57,6 @@ internal sealed partial class GraphRelationalDbMutationStore
                     source,
                     GeneratedValues(properties, page[index]),
                     Execution);
-
-                try
-                {
-                    await _dialect
-                        .ProtectReadRowAsync(Lease, original, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                catch
-                {
-                    original.Dispose();
-
-                    throw;
-                }
 
                 yield return new GraphGeneratedOriginal(ordinal, original);
             }
@@ -102,9 +89,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         return GraphRelationalSourceQuery
-            .Select<object?[]>(
-                root,
-                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .Select<object?[]>(root, Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
             .TagWith("doka-graph-generated-batch");
     }
 

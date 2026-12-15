@@ -66,9 +66,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     var dependent = key.DependentForeignKey[index].Metadata;
                     joined.Add(
                         dependent,
-                        GraphRelationalProjection.Snapshot(
-                            dependent,
-                            found.Value(key.PrincipalKey[index].Metadata)));
+                        GraphRelationalProjection.Snapshot(dependent, found.Value(key.PrincipalKey[index].Metadata)));
                 }
 
                 return joined;
@@ -142,12 +140,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
             try
             {
-                await foreach (var candidate in ReadRowsAsync(
-                        principal,
-                        null,
-                        null,
-                        claims,
-                        cancellationToken)
+                await foreach (var candidate in ReadRowsAsync(principal, null, null, claims, cancellationToken)
 
                     // WHY: ReadRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -219,11 +212,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .KindAsync(this, row, cancellationToken)
             .ConfigureAwait(false);
 
-        return GraphRelationalCanonicalIdentity.CreateSimpleKey(
-            Binding.Descriptor.EdgeKeyType,
-            source,
-            target,
-            kind);
+        return GraphRelationalCanonicalIdentity.CreateSimpleKey(Binding.Descriptor.EdgeKeyType, source, target, kind);
     }
 
     // WHY: A mapped column value carries the CLR type of its EF Core property; EF Core and ADO.NET exchange it as
@@ -236,10 +225,7 @@ internal sealed partial class GraphRelationalDbMutationStore
     {
         var mapping = component.NativeMapping ?? throw Invariant("A virtual key has no native comparison mapping.");
         var facts = await ReadSession
-            .QualifyWorkspaceCoordinateAsync(
-                Binding.Descriptor,
-                component,
-                cancellationToken)
+            .QualifyWorkspaceCoordinateAsync(Binding.Descriptor, component, cancellationToken)
             .ConfigureAwait(false);
 
         var command = Lease.CreateCommand(string.Empty, cancellationToken);

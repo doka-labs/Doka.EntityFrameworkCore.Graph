@@ -45,9 +45,7 @@ internal static partial class MySqlGraphEdgeWriter
                 ? GraphSupportStatus.Undetermined
                 : GraphSupportStatus.Unsupported;
 
-            return new GraphSupport(
-                status,
-                [new GraphSupportRequirement("QualifiedCurrentWriterSourcesRequired")]);
+            return new GraphSupport(status, [new GraphSupportRequirement("QualifiedCurrentWriterSourcesRequired")]);
         }
 
         if (requireOriginalSource && edges == 0)
@@ -81,26 +79,22 @@ internal static partial class MySqlGraphEdgeWriter
     }
 
     /// <summary>Runs a structure-only ensure without fabricating a typed data claim.</summary>
-    internal static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        EnsureAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    internal static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> EnsureAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            null,
-            cancellationToken),
+        new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(request, null, cancellationToken),
         cancellationToken);
 
     /// <summary>Runs a typed ensure with one actual input object and explicitly declared assignments.</summary>
-    internal static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        EnsureAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
-            CancellationToken cancellationToken
-        )
+    internal static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> EnsureAsync<TGraphKey, TNodeKey, TEdgeKey,
+        TData>(
+        GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
@@ -111,23 +105,21 @@ internal static partial class MySqlGraphEdgeWriter
         cancellationToken);
 
     /// <summary>Runs removal through the same original/derived boundary and exact no-op checks.</summary>
-    internal static Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        RemoveAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    internal static Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> RemoveAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            cancellationToken),
+        new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(request, cancellationToken),
         cancellationToken);
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
     /// <summary>Verifies actual physical withdrawal rather than trusting an interceptor's affected count.</summary>
-    private static async Task RequireDeletedAsync(
+    private static Task RequireDeletedAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphMutationTable table,
         IReadOnlyDictionary<IProperty, object?> address,
@@ -137,6 +129,19 @@ internal static partial class MySqlGraphEdgeWriter
         protection.Validate();
         var parameters = new List<MySqlGraphParameter>(address.Count);
         var predicate = table.Match(address, parameters);
+
+        return RequireDeletedAsync(protection, table, predicate, parameters, cancellationToken);
+    }
+
+    private static async Task RequireDeletedAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphMutationTable table,
+        string predicate,
+        List<MySqlGraphParameter> parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        protection.Validate();
         RelationalDataReader? reader = null;
         Exception? failure = null;
 

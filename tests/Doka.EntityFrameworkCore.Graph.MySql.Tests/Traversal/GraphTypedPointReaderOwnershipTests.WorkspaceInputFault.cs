@@ -83,7 +83,6 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
 
         private bool Matches(
             DbCommand command
-        ) => Armed
-            && command.CommandText.StartsWith($$"""INSERT INTO `{{_name}}`""", StringComparison.Ordinal);
+        ) => Armed && command.CommandText.StartsWith($$"""INSERT INTO `{{_name}}`""", StringComparison.Ordinal);
     }
 }

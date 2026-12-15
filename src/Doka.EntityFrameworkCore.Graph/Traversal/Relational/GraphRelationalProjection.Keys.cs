@@ -57,8 +57,7 @@ internal static partial class GraphRelationalProjection
         var components = SnapshotComponents(key, values);
 
         return key.Compose is null
-            ? components[0]
-            ?? throw Invariant("A required scalar canonical key cannot be null.")
+            ? components[0] ?? throw Invariant("A required scalar canonical key cannot be null.")
             : KeyComposer
                 .Cache
                 .GetValue(key, static shape => new KeyComposer(shape))
@@ -146,8 +145,7 @@ internal static partial class GraphRelationalProjection
             GraphKeyDescriptor key
         )
         {
-            var compose = key.Compose
-                ?? throw Invariant("A composite canonical key has no qualified constructor.");
+            var compose = key.Compose ?? throw Invariant("A composite canonical key has no qualified constructor.");
 
             if (!typeof(TKey).IsAssignableFrom(key.CanonicalType))
             {
@@ -177,8 +175,7 @@ internal static partial class GraphRelationalProjection
             GraphKeyDescriptor key
         )
         {
-            var compose = key.Compose
-                ?? throw Invariant("A composite canonical key has no qualified constructor.");
+            var compose = key.Compose ?? throw Invariant("A composite canonical key has no qualified constructor.");
 
             var values = Expression.Parameter(typeof(object[]), "components");
             var body = Apply(compose, values);

@@ -61,8 +61,8 @@ public sealed partial class CalendarOwnershipTests
         first!.Dispose();
         var before = cursor.Coverage;
         clock.Ticks = 10;
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
 
@@ -171,8 +171,8 @@ public sealed partial class CalendarOwnershipTests
         var cursor = new GraphRecurrenceCursor(source, request, request, execution, cuts);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         var failures = Assert

@@ -19,12 +19,21 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             return Database.CreateContext<UnindexedContext>(options => new UnindexedContext(Options(options)));
         }
 
-        return Storage switch
+        // WHY: Distinct closed context types keep EF model caches independent across qualification cases.
+        return Indexes switch
         {
-            GraphNodeIndexStorage.Process => Database.CreateContext<ProcessContext>(options
-                => new ProcessContext(Options(options))),
-            GraphNodeIndexStorage.Database => Database.CreateContext<PersistentContext>(options
-                => new PersistentContext(Options(options))),
+            "Kd" => CreateIndexed<SpatialOnly>(),
+            "Ordered" => CreateIndexed<OrderedOnly>(),
+            "Both" => CreateIndexed<Combined>(),
+            _ => throw new InvalidOperationException("The maintenance profile is unknown."),
+        };
+
+        MaintenanceContext CreateIndexed<TProfile>() => Storage switch
+        {
+            GraphNodeIndexStorage.Process => Database.CreateContext<ProcessContext<TProfile>>(options
+                => new ProcessContext<TProfile>(Options(options))),
+            GraphNodeIndexStorage.Database => Database.CreateContext<PersistentContext<TProfile>>(options
+                => new PersistentContext<TProfile>(Options(options))),
             _ => throw new InvalidOperationException("The native index storage profile is unknown."),
         };
     }
@@ -32,7 +41,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
     private static void ConfigureModel(
         ModelBuilder model,
         GraphNodeIndexStorage? storage,
-        bool mysql
+        bool mysql,
+        string indexes
     )
     {
         var instance = model
@@ -69,20 +79,25 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                     .HasGraphKey(row => row.GraphId)
                     .HasNodeKey(row => row.Id);
 
-                if (storage is { } selected)
+                if (storage is { } spatial
+                    && indexes is "Kd" or "Both")
                 {
                     source.HasKdIndex(
                         "spatial",
                         index => index
-                            .UseStorage(selected)
+                            .UseStorage(spatial)
                             .WithVisibility(GraphNodeIndexVisibility.Synchronous)
                             .Where(row => row.Active)
                             .Axis(row => row.X));
+                }
 
+                if (storage is { } ordered
+                    && indexes is "Ordered" or "Both")
+                {
                     source.HasOrderedIndex<long>(
                         "ordered",
                         index => index
-                            .UseStorage(selected)
+                            .UseStorage(ordered)
                             .WithVisibility(GraphNodeIndexVisibility.Synchronous)
                             .Where(row => row.Active)
                             .Key(row => row.Rank));
@@ -90,6 +105,12 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             });
         });
     }
+
+    private sealed class SpatialOnly;
+
+    private sealed class OrderedOnly;
+
+    private sealed class Combined;
 
     private abstract class MaintenanceContext : DbContext
     {
@@ -99,9 +120,15 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
         protected abstract GraphNodeIndexStorage? IndexStorage { get; }
 
+        protected virtual string IndexProfile => "Both";
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder
-        ) => ConfigureModel(modelBuilder, IndexStorage, Database.ProviderName is "Doka.EntityFrameworkCore.MySql");
+        ) => ConfigureModel(
+            modelBuilder,
+            IndexStorage,
+            Database.ProviderName is "Doka.EntityFrameworkCore.MySql",
+            IndexProfile);
     }
 
     private sealed class UnindexedContext : MaintenanceContext
@@ -113,19 +140,34 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
         protected override GraphNodeIndexStorage? IndexStorage => null;
     }
 
-    private sealed class ProcessContext : MaintenanceContext
+    private abstract class IndexedContext<TProfile> : MaintenanceContext
+    {
+        protected IndexedContext(
+            DbContextOptions options
+        ) : base(options) { }
+
+        protected override string IndexProfile => typeof(TProfile) switch
+        {
+            var profile when profile == typeof(SpatialOnly) => "Kd",
+            var profile when profile == typeof(OrderedOnly) => "Ordered",
+            var profile when profile == typeof(Combined) => "Both",
+            _ => throw new InvalidOperationException("The maintenance profile is unknown."),
+        };
+    }
+
+    private sealed class ProcessContext<TProfile> : IndexedContext<TProfile>
     {
         internal ProcessContext(
-            DbContextOptions<ProcessContext> options
+            DbContextOptions<ProcessContext<TProfile>> options
         ) : base(options) { }
 
         protected override GraphNodeIndexStorage? IndexStorage => GraphNodeIndexStorage.Process;
     }
 
-    private sealed class PersistentContext : MaintenanceContext
+    private sealed class PersistentContext<TProfile> : IndexedContext<TProfile>
     {
         internal PersistentContext(
-            DbContextOptions<PersistentContext> options
+            DbContextOptions<PersistentContext<TProfile>> options
         ) : base(options) { }
 
         protected override GraphNodeIndexStorage? IndexStorage => GraphNodeIndexStorage.Database;

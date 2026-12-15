@@ -19,8 +19,7 @@ public sealed class GraphEffectLifetimeTests
         // settling it.
         // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
-        var closing = lifetime
-            .CloseAsync();
+        var closing = lifetime.CloseAsync();
 
         var trackWaited = !tracked.IsCompleted;
         var closeWaited = !closing.IsCompleted;
@@ -56,8 +55,7 @@ public sealed class GraphEffectLifetimeTests
         // settling it.
         // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
-        var closing = lifetime
-            .CloseAsync();
+        var closing = lifetime.CloseAsync();
 
         var closeWaited = !closing.IsCompleted;
         operation.SetException(primary);
@@ -87,8 +85,7 @@ public sealed class GraphEffectLifetimeTests
             using var cancellation = new CancellationTokenSource();
             var tracked = lifetime.TrackAsync(operation.Task, cancellation.Token);
             await cancellation.CancelAsync();
-            var closing = lifetime
-                .CloseAsync();
+            var closing = lifetime.CloseAsync();
 
             operation.SetException(primary);
             _ = await Record.ExceptionAsync(() => tracked);

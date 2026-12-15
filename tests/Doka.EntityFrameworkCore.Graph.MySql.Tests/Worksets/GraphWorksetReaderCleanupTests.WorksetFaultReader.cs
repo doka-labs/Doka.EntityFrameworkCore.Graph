@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphWorksetReaderCleanupTests
 {
     /// <summary>Retains the actual native reader and releases it before independently failing cleanup.</summary>
-    private sealed class WorksetFaultReader
-        : ForwardingDbDataReader
+    private sealed class WorksetFaultReader : ForwardingDbDataReader
     {
         private readonly Exception _cleanup;
         private readonly bool _empty;
@@ -15,8 +14,7 @@ public sealed partial class GraphWorksetReaderCleanupTests
             Exception? primary,
             Exception cleanup,
             bool empty
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _primary = primary;
             _cleanup = cleanup;

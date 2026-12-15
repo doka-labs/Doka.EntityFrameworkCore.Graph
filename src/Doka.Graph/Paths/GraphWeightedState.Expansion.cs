@@ -218,6 +218,13 @@ internal sealed partial class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExa
         TExact cost
     )
     {
+        // WHY: Every ancestor already has a current label, even when that label superseded the ancestor.
+        // A first visit cannot close a cycle and must not walk the entire prefix of a linear path.
+        if (!_current.ContainsKey(neighbor))
+        {
+            return false;
+        }
+
         var accumulated = TArithmetic.Add(Cost(parent), cost);
 
         for (var ancestor = parent; ancestor >= 0; ancestor = Parent(ancestor))

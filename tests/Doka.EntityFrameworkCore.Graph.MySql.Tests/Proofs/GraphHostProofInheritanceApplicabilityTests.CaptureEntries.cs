@@ -59,8 +59,7 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
                 Assert.Equal(7L, Assert.Single(domain.Components));
                 Assert.Same(
                     actualAlias.FindProperty(nameof(SplitAlias.GraphId)),
-                    domain.Binding.Properties[
-                        principal.FindProperty(nameof(SplitPrincipal.GraphId))
+                    domain.Binding.Properties[principal.FindProperty(nameof(SplitPrincipal.GraphId))
                         ?? throw new InvalidOperationException("The principal graph coordinate is missing.")]);
 
                 Assert.Contains(

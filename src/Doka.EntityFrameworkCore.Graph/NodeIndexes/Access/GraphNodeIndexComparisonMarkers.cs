@@ -8,8 +8,7 @@ internal static class GraphNodeIndexComparisonMarkers
             BindingFlags.Static | BindingFlags.NonPublic)
         ?? throw new InvalidOperationException("The qualified native comparison marker is missing.");
 
-    internal static readonly MethodInfo LessThan = typeof(GraphPagingQuery).GetMethod(
-            "NativeLessThan",
-            BindingFlags.Static | BindingFlags.NonPublic)
+    internal static readonly MethodInfo LessThan =
+        typeof(GraphPagingQuery).GetMethod("NativeLessThan", BindingFlags.Static | BindingFlags.NonPublic)
         ?? throw new InvalidOperationException("The qualified native comparison marker is missing.");
 }

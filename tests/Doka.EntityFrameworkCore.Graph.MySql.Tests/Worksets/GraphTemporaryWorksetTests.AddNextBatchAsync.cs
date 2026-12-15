@@ -72,9 +72,7 @@ public sealed partial class GraphTemporaryWorksetTests
         Assert.All(batchCommands, command => Assert.InRange(command.Parameters.Count, 0, 258));
         Assert.DoesNotContain(
             batchCommands,
-            command => command.Sql.Contains(
-                "EXISTS",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("EXISTS", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -199,8 +197,8 @@ public sealed partial class GraphTemporaryWorksetTests
 
         // Act
         var duplicateCount = await workset.AddNextBatchAsync(new long[] { 1 }, cancellationToken);
-        var error = await Record.ExceptionAsync(async () =>
-            await workset.AddNextBatchAsync(new long[] { 2 }, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await workset.AddNextBatchAsync(new long[] { 2 }, cancellationToken));
 
         var commandsBeforeCleanup = database.Probe.Commands;
         var retainedRows = await ScalarAsync(
@@ -224,15 +222,14 @@ public sealed partial class GraphTemporaryWorksetTests
             commandsBeforeCleanup,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(INSERT|UPDATE|DELETE)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"^\s*(INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase));
 
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task AddNextBatchAsync_ZeroRoom_UnionProofPreservesLatin1BinaryIdentityForEachUnseenInput(
@@ -301,8 +298,8 @@ public sealed partial class GraphTemporaryWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await workset.AddNextBatchAsync(s_caseDistinctInputs, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await workset.AddNextBatchAsync(s_caseDistinctInputs, cancellationToken));
 
         var commands = database.Probe.Commands;
         var rows = await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""", cancellationToken);
@@ -326,10 +323,7 @@ public sealed partial class GraphTemporaryWorksetTests
             commands,
 
             // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(INSERT|UPDATE|DELETE)\b",
-                RegexOptions.IgnoreCase));
+            command => Regex.IsMatch(command.Sql, @"^\s*(INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase));
 
         Assert.Equal(1, Convert.ToInt32(rows, CultureInfo.InvariantCulture));
         Assert.Equal(0, execution.RetainedRecords);

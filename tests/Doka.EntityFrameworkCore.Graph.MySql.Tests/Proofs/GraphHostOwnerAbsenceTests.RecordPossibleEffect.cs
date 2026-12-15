@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostOwnerAbsenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rechecks the original absence shape after effects rather than creating a late baseline.</summary>
     [Theory]
     [MemberData(nameof(EffectCases))]
@@ -21,8 +23,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, false, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -30,14 +33,15 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
-        using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
-                frame,
-                Request(binding),
-                cancellationToken)
+        using var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, Request(binding), cancellationToken)
             ?? throw new InvalidOperationException("The actual owner was expected absent.");
 
         // Act
@@ -127,8 +131,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, false, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -136,14 +141,15 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
-        using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
-                frame,
-                Request(binding),
-                cancellationToken)
+        using var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, Request(binding), cancellationToken)
             ?? throw new InvalidOperationException("The actual owner was expected absent.");
 
         var primary = new InvalidOperationException("Original unrelated Host effect failure.");

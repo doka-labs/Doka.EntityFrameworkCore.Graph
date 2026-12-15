@@ -28,8 +28,7 @@ internal static class GraphDeclarationMerge
         object? right
     ) => (left, right) switch
     {
-        (LambdaExpression first, LambdaExpression second) =>
-            ExpressionEqualityComparer.Instance.Equals(first, second),
+        (LambdaExpression first, LambdaExpression second) => ExpressionEqualityComparer.Instance.Equals(first, second),
         (GraphSelection first, GraphSelection second) => first.EquivalentTo(second),
         _ => Equals(left, right),
     };

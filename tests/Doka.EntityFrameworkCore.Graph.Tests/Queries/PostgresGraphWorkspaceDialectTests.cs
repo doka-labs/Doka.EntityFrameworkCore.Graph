@@ -120,8 +120,9 @@ public sealed class PostgresGraphWorkspaceDialectTests
     {
         // Arrange
         using var context = new DbContext(
-            new DbContextOptionsBuilder()
-                .UseNpgsql("Host=127.0.0.1;Database=GraphAcceptance", provider => provider.UseGraphs())
+            new DbContextOptionsBuilder().UseNpgsql(
+                    "Host=127.0.0.1;Database=GraphAcceptance",
+                    provider => provider.UseGraphs())
                 .Options);
 
         // Act
@@ -156,7 +157,6 @@ public sealed class PostgresGraphWorkspaceDialectTests
     }
 
     private static DbContext CreateContext() => new(
-        new DbContextOptionsBuilder()
-            .UseNpgsql("Host=127.0.0.1;Database=GraphAcceptance")
+        new DbContextOptionsBuilder().UseNpgsql("Host=127.0.0.1;Database=GraphAcceptance")
             .Options);
 }

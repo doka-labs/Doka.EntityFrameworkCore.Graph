@@ -93,8 +93,7 @@ internal static class GraphRelationalResultLookupLayout
         var eligible = properties
             .Select(tuple => dialect.CanIndexLookup(
                 tuple
-                    .Select(property =>
-                        Value(property.GetRelationalTypeMapping(), null, property.GetMaxLength()))
+                    .Select(property => Value(property.GetRelationalTypeMapping(), null, property.GetMaxLength()))
                     .ToArray()))
             .ToArray();
 
@@ -125,13 +124,10 @@ internal static class GraphRelationalResultLookupLayout
                         "; ",
                         row
                             .GetIndexes()
-                            .Select(actual =>
-                                actual.GetDatabaseName()
+                            .Select(actual
+                                => actual.GetDatabaseName()
                                 + "("
-                                + string.Join(
-                                    ",",
-                                    actual.Properties.Select(property =>
-                                        property.Name))
+                                + string.Join(",", actual.Properties.Select(property => property.Name))
                                 + "), unique="
                                 + actual.IsUnique))
                     + "].");
@@ -172,9 +168,7 @@ internal static class GraphRelationalResultLookupLayout
     )
     {
         var digest = Convert.ToHexString(
-            SHA256.HashData(
-                Encoding.UTF8.GetBytes(
-                    row.GetSchema() + ":" + row.GetTableName() + ":" + row.Name)));
+            SHA256.HashData(Encoding.UTF8.GetBytes(row.GetSchema() + ":" + row.GetTableName() + ":" + row.Name)));
 
         return string.Concat(
             "DokaLookup_".AsSpan(),

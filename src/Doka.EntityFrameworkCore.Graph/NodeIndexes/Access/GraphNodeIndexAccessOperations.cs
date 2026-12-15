@@ -10,8 +10,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
     internal static async Task<TSnapshot> RefreshAsync<TSnapshot>(
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
         GraphMutationBinding<TGraphKey> mutation,
-        Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphRelationalReadSession,
-            CancellationToken, ValueTask<TSnapshot>> build,
+        Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphRelationalReadSession, CancellationToken,
+            ValueTask<TSnapshot>> build,
         Action<TSnapshot> invalidate,
         CancellationToken cancellationToken
     )
@@ -104,8 +104,8 @@ internal static class GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>
     // async helper would allocate that helper's state machine on every suspending call.
     internal static async Task<TSnapshot> OpenAsync<TSnapshot>(
         GraphNodeIndexBinding<TGraphKey, TNodeKey> binding,
-        Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphRelationalReadSession,
-            CancellationToken, ValueTask<TSnapshot>> build,
+        Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphRelationalReadSession, CancellationToken,
+            ValueTask<TSnapshot>> build,
         Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, GraphNodeIndexStoredGeneration, TSnapshot> stored,
         Func<GraphNodeIndexBinding<TGraphKey, TNodeKey>, TSnapshot, TSnapshot> rebind,
         CancellationToken cancellationToken

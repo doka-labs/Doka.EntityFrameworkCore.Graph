@@ -72,8 +72,7 @@ internal sealed partial class GraphHostProofModelIndex
 
     private static bool HasFeatures(
         GraphSourceDescriptor source
-    ) => source.Roles.Any(role => role.Kind is
-        GraphRoleKind.CostRead
+    ) => source.Roles.Any(role => role.Kind is GraphRoleKind.CostRead
         or GraphRoleKind.DurationConstant
         or GraphRoleKind.DurationRead
         or GraphRoleKind.MinimumTransfer

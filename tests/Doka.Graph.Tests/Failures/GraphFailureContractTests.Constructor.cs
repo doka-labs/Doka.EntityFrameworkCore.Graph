@@ -205,8 +205,8 @@ public sealed partial class GraphFailureContractTests
             : "Budget failure.";
 
         // Act
-        var error = Record.Exception(() =>
-            new GraphBudgetExceededException(GraphBudgetKind.ExaminedTransitions, limits!, message!));
+        var error = Record.Exception(()
+            => new GraphBudgetExceededException(GraphBudgetKind.ExaminedTransitions, limits!, message!));
 
         // Assert
         var failure = Assert.IsType<ArgumentNullException>(error);
@@ -231,8 +231,10 @@ public sealed partial class GraphFailureContractTests
         };
 
         // Act
-        var error = Record.Exception(() =>
-            new GraphBudgetExceededException(GraphBudgetKind.ExaminedTransitions, limits, "Invalid limits."));
+        var error = Record.Exception(() => new GraphBudgetExceededException(
+            GraphBudgetKind.ExaminedTransitions,
+            limits,
+            "Invalid limits."));
 
         // Assert
         var failure = Assert.IsType<ArgumentOutOfRangeException>(error);

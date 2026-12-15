@@ -57,12 +57,7 @@ internal static partial class MySqlGraphCheckGrammar
             if (_catalog && Word("_utf8mb4"))
             {
                 return "string:"
-                    + Encode(
-                        CheckLexical.CatalogQuoted(
-                            _sql,
-                            ref _position,
-                            _execution,
-                            _cancellationToken));
+                    + Encode(CheckLexical.CatalogQuoted(_sql, ref _position, _execution, _cancellationToken));
             }
 
             if (Word("CHAR"))

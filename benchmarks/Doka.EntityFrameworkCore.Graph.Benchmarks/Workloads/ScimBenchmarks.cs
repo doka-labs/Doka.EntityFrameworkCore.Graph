@@ -80,8 +80,7 @@ public class ScimBenchmarks
             host,
             "Directories",
             [("Id", directory), ("Tenant", "tenant"), ("Source", "source"), ("IsActive", true)],
-            cancellationToken
-        );
+            cancellationToken);
 
         var resources = new[]
         {
@@ -101,8 +100,7 @@ public class ScimBenchmarks
                     ("DirectoryId", directory), ("Kind", resource.Kind), ("Id", resource.Id),
                     ("DisplayName", resource.Id), ("Revision", 1L),
                 ],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         for (var index = 0; index < BackgroundMemberships; index++)
@@ -112,15 +110,13 @@ public class ScimBenchmarks
                 host,
                 "Resources",
                 [("DirectoryId", directory), ("Kind", (byte)0), ("Id", id), ("DisplayName", id), ("Revision", 1L)],
-                cancellationToken
-            );
+                cancellationToken);
 
             await BenchmarkSeed.InsertAsync(
                 host,
                 "Memberships",
                 [("DirectoryId", directory), ("SubjectKind", (byte)0), ("SubjectId", id), ("GroupId", "A")],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         foreach (var group in new[] { "A", "B" })
@@ -132,8 +128,7 @@ public class ScimBenchmarks
                     ("DirectoryId", directory), ("SubjectKind", s_subject.Kind), ("SubjectId", s_subject.Id),
                     ("GroupId", group),
                 ],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         await using var transaction = await host.Database.BeginTransactionAsync(Database.Isolation, cancellationToken);

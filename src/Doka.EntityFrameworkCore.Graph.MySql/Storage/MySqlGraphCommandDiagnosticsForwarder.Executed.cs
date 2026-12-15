@@ -20,8 +20,7 @@ internal abstract partial class MySqlGraphCommandDiagnosticsForwarder
     )
     {
         var observer = ExecutionObservation;
-        using var observation = observer?.BeforeReaderExecuted(this, command, commandId, methodResult)
-            ?? default;
+        using var observation = observer?.BeforeReaderExecuted(this, command, commandId, methodResult) ?? default;
 
         var result = methodResult;
 

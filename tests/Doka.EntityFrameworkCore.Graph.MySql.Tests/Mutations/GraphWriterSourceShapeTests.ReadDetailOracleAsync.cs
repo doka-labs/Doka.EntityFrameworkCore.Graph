@@ -133,8 +133,7 @@ public sealed partial class GraphWriterSourceShapeTests
         string name
     ) => settings
         .Split(',')
-        .Single(setting => setting.StartsWith($$"""{{name}}=""", StringComparison.Ordinal))
-        [(name.Length + 1)..];
+        .Single(setting => setting.StartsWith($$"""{{name}}=""", StringComparison.Ordinal))[(name.Length + 1)..];
 
     private static void AssertSession(
         WriterSessionFacts before,
@@ -225,11 +224,9 @@ public sealed partial class GraphWriterSourceShapeTests
         var expected = WriterReadBasisFixture.NodeParameters(context, 7, s_primaryId, named);
         var command = Assert.Single(
             commands,
-            candidate => candidate.Sql.Contains(
-                    "LOCK IN SHARE MODE",
-                    StringComparison.Ordinal)
-                && candidate.Parameters.Any(parameter =>
-                    parameter.Name.TrimStart('@') == "graph" && Equals(parameter.Value, 7L)));
+            candidate => candidate.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal)
+                && candidate.Parameters.Any(parameter
+                    => parameter.Name.TrimStart('@') == "graph" && Equals(parameter.Value, 7L)));
 
         foreach (var parameter in expected)
         {

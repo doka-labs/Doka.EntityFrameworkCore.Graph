@@ -36,13 +36,7 @@ public sealed partial class GraphNodeIndexCanonicalPopulationTests
         var failure = await Record.ExceptionAsync(async () =>
         {
             await foreach (var _ in GraphNodeIndexSourceReader
-                .ReadAsync<string>(
-                    binding,
-                    GraphInstanceKey.Of(1),
-                    descriptor,
-                    platform,
-                    session,
-                    cancellationToken)
+                .ReadAsync<string>(binding, GraphInstanceKey.Of(1), descriptor, platform, session, cancellationToken)
 
                 // WHY: Source capture and demand share this same token without allocating a linked token source.
                 // ReSharper disable once RedundantWithCancellation

@@ -172,6 +172,8 @@ public sealed partial class GraphRawSourceLineageTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Joint model reads preserve optional presence and actual TPH scope before physical projection.</summary>
     [Theory]
     [MemberData(nameof(ModelShapes))]

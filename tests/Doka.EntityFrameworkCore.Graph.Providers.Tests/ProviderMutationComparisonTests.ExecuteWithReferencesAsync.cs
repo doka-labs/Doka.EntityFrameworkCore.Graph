@@ -28,14 +28,13 @@ public sealed partial class ProviderMutationComparisonTests
         var query = host
             .Inputs
             .OrderByDescending(row => row.Id)
-            .Select(row =>
-                new CorrelatedEdgeInput<EdgeInput<long>, string>(
-                    row.Correlation,
-                    new EdgeInput<long>(
-                        1L,
-                        row.Id == 1
-                            ? 2L
-                            : 3L)));
+            .Select(row => new CorrelatedEdgeInput<EdgeInput<long>, string>(
+                row.Correlation,
+                new EdgeInput<long>(
+                    1L,
+                    row.Id == 1
+                        ? 2L
+                        : 3L)));
 
         var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch

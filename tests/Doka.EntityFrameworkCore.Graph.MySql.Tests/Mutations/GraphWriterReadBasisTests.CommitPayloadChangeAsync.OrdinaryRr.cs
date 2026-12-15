@@ -25,14 +25,7 @@ public sealed partial class GraphWriterReadBasisTests
 
         await WriteHostSentinelAsync(host, cancellationToken);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
-        var before = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var before = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         // Act
@@ -44,14 +37,7 @@ public sealed partial class GraphWriterReadBasisTests
 
         using var observation = fixture.Probe.Observe();
 
-        var repeated = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var repeated = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         var afterFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
@@ -97,20 +83,8 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal("committed-before", externalSentinel);
         Assert.True(afterFacts.InTransaction);
         Assert.Equal("REPEATABLE-READ", afterFacts.SessionIsolation);
-        Assert.Equal(
-            profile == "Default"
-                ? owned.Original.SnapshotIsolation
-                : owned.Original.IsMariaDb && profile == "On",
-            owned.Applied.SnapshotIsolation);
-
-        Assert.Equal(beforeFacts.Autocommit, afterFacts.Autocommit);
-        Assert.Equal(beforeFacts.SnapshotIsolation, afterFacts.SnapshotIsolation);
-        Assert.Equal(beforeFacts.OptimizerSwitch, afterFacts.OptimizerSwitch);
-        Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
-        Assert.Same(beforeFacts.Connection, afterFacts.Connection);
-        Assert.Equal(beforeFacts.ContextRental, afterFacts.ContextRental);
-        Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
-        Assert.Same(beforeFacts.NativeTransaction, afterFacts.NativeTransaction);
+        AssertAppliedSnapshotProfile(owned, profile);
+        AssertSessionIdentityRetained(beforeFacts, afterFacts);
         Assert.Equal(owned.Original.SnapshotIsolation, restored.SnapshotIsolation);
         Assert.Equal(0, afterFacts.TrackedEntries);
         Assert.Equal(0, fixture.Probe.OpenReaders);
@@ -122,15 +96,16 @@ public sealed partial class GraphWriterReadBasisTests
                 || command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Visits the changed physical row independently of EF filter composition.</summary>
     [Theory]
     [MemberData(nameof(PhysicalLocks))]
-    public async Task
-        CommitPayloadChangeAsync_DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
-            string target,
-            string profile,
-            bool update
-        )
+    public async Task CommitPayloadChangeAsync_DirectPhysicalLock_ReportsCurrentValuesOrTheExactSnapshotConflict(
+        string target,
+        string profile,
+        bool update
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -147,14 +122,7 @@ public sealed partial class GraphWriterReadBasisTests
 
         await WriteHostSentinelAsync(host, cancellationToken);
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
-        var before = await WriterReadBasisFixture
-            .ProjectNodes(
-                WriterReadBasisFixture
-                    .OrdinaryRoot(
-                        host,
-                        7,
-                        WriterReadBasisFixture.PrimaryNodeId)
-                    .Where(row => row.Enabled))
+        var before = await EnabledPrimaryOrdinaryNodes(host)
             .SingleAsync(cancellationToken);
 
         // Act
@@ -246,29 +214,24 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Null(cleanup);
         Assert.Equal("committed-before", externalSentinel);
         Assert.Equal("REPEATABLE-READ", afterFacts.SessionIsolation);
-        Assert.Equal(
-            profile == "Default"
-                ? owned.Original.SnapshotIsolation
-                : owned.Original.IsMariaDb && profile == "On",
-            owned.Applied.SnapshotIsolation);
-
-        Assert.Equal(beforeFacts.Autocommit, afterFacts.Autocommit);
-        Assert.Equal(beforeFacts.SnapshotIsolation, afterFacts.SnapshotIsolation);
-        Assert.Equal(beforeFacts.OptimizerSwitch, afterFacts.OptimizerSwitch);
-        Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
-        Assert.Same(beforeFacts.Connection, afterFacts.Connection);
-        Assert.Equal(beforeFacts.ContextRental, afterFacts.ContextRental);
-        Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
-        Assert.Same(beforeFacts.NativeTransaction, afterFacts.NativeTransaction);
+        AssertAppliedSnapshotProfile(owned, profile);
+        AssertSessionIdentityRetained(beforeFacts, afterFacts);
         Assert.Equal(0, afterFacts.TrackedEntries);
         Assert.Equal(0, host.NativeOpenReaders);
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
+        AssertPhysicalLockCommand(nativeCommands, update);
+        AssertNoTransactionControl(commands);
+    }
+
+    private static void AssertPhysicalLockCommand(
+        IReadOnlyList<NativeCommandObservation> nativeCommands,
+        bool update
+    )
+    {
         var physical = Assert.Single(
             nativeCommands,
-            command => command.Sql.Contains(
-                "`WriterNodes`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`WriterNodes`", StringComparison.Ordinal));
 
         Assert.Contains(
             update
@@ -281,18 +244,7 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(
             7L,
             Assert.IsType<long>(
-                Assert.Single(
-                        physical.Parameters,
-                        parameter => parameter.Name.TrimStart('@') == "graph")
+                Assert.Single(physical.Parameters, parameter => parameter.Name.TrimStart('@') == "graph")
                     .Value));
-
-        Assert.DoesNotContain(
-            commands,
-
-            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
-            command => Regex.IsMatch(
-                command.Sql,
-                @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
-                RegexOptions.IgnoreCase));
     }
 }

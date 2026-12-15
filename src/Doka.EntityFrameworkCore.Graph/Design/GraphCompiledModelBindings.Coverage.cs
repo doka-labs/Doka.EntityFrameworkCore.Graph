@@ -85,8 +85,7 @@ internal static partial class GraphCompiledModelBindings
         var expected = document
             .RootElement
             .EnumerateArray()
-            .Select(item => item.GetString()
-                ?? throw Invalid("A host-read inventory name cannot be null."))
+            .Select(item => item.GetString() ?? throw Invalid("A host-read inventory name cannot be null."))
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression

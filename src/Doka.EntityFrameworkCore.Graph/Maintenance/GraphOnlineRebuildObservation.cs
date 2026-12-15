@@ -25,14 +25,11 @@ internal readonly record struct GraphOnlineRebuildObservation(
         && Token is { Length: 32 }
         && Stage switch
         {
-            GraphOnlineRebuildStage.Capturing or GraphOnlineRebuildStage.Built =>
-                ActiveGeneration == PreviousGeneration && TargetGeneration == Generation,
-            GraphOnlineRebuildStage.Activated
-                or GraphOnlineRebuildStage.Cleaning
-                or GraphOnlineRebuildStage.Cleaned =>
+            GraphOnlineRebuildStage.Capturing or GraphOnlineRebuildStage.Built => ActiveGeneration == PreviousGeneration
+                && TargetGeneration == Generation,
+            GraphOnlineRebuildStage.Activated or GraphOnlineRebuildStage.Cleaning or GraphOnlineRebuildStage.Cleaned =>
                 ActiveGeneration == Generation && TargetGeneration is null,
-            GraphOnlineRebuildStage.Aborted =>
-                ActiveGeneration == PreviousGeneration && TargetGeneration is null,
+            GraphOnlineRebuildStage.Aborted => ActiveGeneration == PreviousGeneration && TargetGeneration is null,
             _ => false,
         };
 

@@ -107,9 +107,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
             var ordered = Ordered(root, _parameter, _row, _ownerOrdinal, locator);
 
             var coordinates = locator
-                .Select(property => Expression.Convert(
-                    MySqlGraphProjection.Property(_row, property),
-                    typeof(object)))
+                .Select(property => Expression.Convert(MySqlGraphProjection.Property(_row, property), typeof(object)))
                 .ToList();
 
             if (_parents is not null)
@@ -140,11 +138,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
             }
 
             using var candidates = await MySqlGraphRows<MySqlGraphCandidate>
-                .ReadAsync(
-                    query,
-                    session.Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(query, session.Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             session.Validate(cancellationToken);

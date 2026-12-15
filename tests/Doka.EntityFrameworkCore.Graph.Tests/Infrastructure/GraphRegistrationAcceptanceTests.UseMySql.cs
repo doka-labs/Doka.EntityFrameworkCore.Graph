@@ -94,8 +94,8 @@ public sealed partial class GraphRegistrationAcceptanceTests
         var capturedError = Record.Exception(() => builder.UseMySql(
             "Server=127.0.0.1;Database=Offline;UserID=offline;",
             MySqlServerVersion.MariaDb(new Version(11, 8, 0)),
-            provider => provider.UseGraphs(graph =>
-                graph.QueryLimits(new GraphQueryOptions { MaxExaminedTransitions = -1 }))));
+            provider => provider.UseGraphs(graph
+                => graph.QueryLimits(new GraphQueryOptions { MaxExaminedTransitions = -1 }))));
 
         // Assert
         var error = Assert.IsType<ArgumentOutOfRangeException>(capturedError);

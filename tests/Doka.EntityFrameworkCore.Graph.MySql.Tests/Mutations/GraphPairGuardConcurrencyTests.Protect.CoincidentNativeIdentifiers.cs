@@ -144,6 +144,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Empty(facts.CleanupFailures);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(DerivedGuards))]
     public async Task Protect_EveryRetainedPairOrOwnerRow_IsLockedIndependentlyOfTheOriginalTable(
@@ -176,7 +178,6 @@ public sealed partial class GraphPairGuardConcurrencyTests
             ? "Kind"
             : "Orientation";
 
-        var metadata = writer.Model.FindEntityType(table.EntityName)!;
         var root = writer
             .Set<Dictionary<string, object>>(table.EntityName)
             .AsNoTracking()
@@ -188,33 +189,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
         }
 
         var selected = await root.SingleAsync(cancellationToken);
-        var store = StoreObjectIdentifier.Table(table.TableName, table.Schema);
-        var helper = writer.GetService<ISqlGenerationHelper>();
-        List<MySqlGraphParameter> parameters = [];
-        List<string> predicates = [];
-
-        var keyProperties = metadata.FindPrimaryKey()!.Properties;
-
-        // WHY: Build native key predicates in the declared primary-key tuple order.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var propertyIndex = 0; propertyIndex < keyProperties.Count; propertyIndex++)
-        {
-            var property = keyProperties[propertyIndex];
-            var name = "key" + parameters.Count.ToString(CultureInfo.InvariantCulture);
-            parameters.Add(
-                new MySqlGraphParameter(
-                    name,
-                    property.GetRelationalTypeMapping(),
-                    selected[property.Name],
-                    false));
-
-            predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
-        }
-
-        var sql = $$"""
-            UPDATE {{Table(writer, descriptor, role)}} FORCE INDEX (`PRIMARY`) SET `{{column}}` = `{{column}}`
-            WHERE {{string.Join(" AND ", predicates)}}
-            """;
+        var (sql, parameters) = KeyedNoOpUpdate(writer, descriptor, table, role, column, selected);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -302,8 +277,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         await OpenAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var operation = Operation(host, named: false, self: false);
-        var table = operation.Binding.Descriptor.Adjacency!.Tables
-            .Single(table => table.Role is GraphAdjacencyTableRole.CompactNode);
+        var table = operation.Binding.Descriptor.Adjacency!.Tables.Single(table
+            => table.Role is GraphAdjacencyTableRole.CompactNode);
 
         var metadata = host.Model.FindEntityType(table.EntityName)!;
         var nodeKey = operation.Binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
@@ -320,8 +295,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
             .Set<Dictionary<string, object>>(table.EntityName)
             .AsNoTracking()
             .SingleAsync(
-                row => EF.Property<ulong>(row, "Generation") == 1UL
-                    && EF.Property<string>(row, name) == FirstName,
+                row => EF.Property<ulong>(row, "Generation") == 1UL && EF.Property<string>(row, name) == FirstName,
                 cancellationToken);
 
         var old = (ulong)selected["Node"];
@@ -380,5 +354,42 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.Same(failure, facts.PrimaryFailure);
         Assert.True(facts.MarkerRolledBack);
         Assert.Empty(facts.CleanupFailures);
+    }
+
+    private static (string Sql, List<MySqlGraphParameter> Parameters) KeyedNoOpUpdate(
+        NativeContext writer,
+        GraphModelDescriptor descriptor,
+        GraphAdjacencyTableDescriptor table,
+        GraphAdjacencyTableRole role,
+        string column,
+        Dictionary<string, object> selected
+    )
+    {
+        var metadata = writer.Model.FindEntityType(table.EntityName)!;
+        var store = StoreObjectIdentifier.Table(table.TableName, table.Schema);
+        var helper = writer.GetService<ISqlGenerationHelper>();
+        List<MySqlGraphParameter> parameters = [];
+        List<string> predicates = [];
+
+        var keyProperties = metadata.FindPrimaryKey()!.Properties;
+
+        // WHY: Build native key predicates in the declared primary-key tuple order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < keyProperties.Count; propertyIndex++)
+        {
+            var property = keyProperties[propertyIndex];
+            var name = "key" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            parameters.Add(
+                new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), selected[property.Name], false));
+
+            predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
+        }
+
+        var sql = $$"""
+            UPDATE {{Table(writer, descriptor, role)}} FORCE INDEX (`PRIMARY`) SET `{{column}}` = `{{column}}`
+            WHERE {{string.Join(" AND ", predicates)}}
+            """;
+
+        return (sql, parameters);
     }
 }

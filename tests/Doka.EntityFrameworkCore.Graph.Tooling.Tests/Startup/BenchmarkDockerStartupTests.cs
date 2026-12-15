@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tooling.Tests;
 public sealed class BenchmarkDockerStartupTests
 {
     /// <summary>A skipped child cannot provide startup evidence through a successful runner exit.</summary>
-    [Fact]
+    [Fact(Explicit = true)]
     public void RequireExecutedResult_SkippedChild_CannotPassAsAStartup()
     {
         // Arrange
@@ -18,7 +18,7 @@ public sealed class BenchmarkDockerStartupTests
     }
 
     /// <summary>A child matching no facts is rejected even if its ordinary runner exits successfully.</summary>
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task RunAsync_EmptyChildSelection_CannotPassAsAStartup()
     {
         // Arrange
@@ -40,7 +40,7 @@ public sealed class BenchmarkDockerStartupTests
     }
 
     /// <summary>Already canceled calls cannot launch or execute an owned startup.</summary>
-    [Fact]
+    [Fact(Explicit = true)]
     public async Task RunAsync_CanceledCall_IsRejectedBeforeStartingTheChild()
     {
         // Arrange
@@ -63,14 +63,14 @@ public sealed class BenchmarkDockerStartupTests
     }
 
     /// <summary>The native benchmark branch configures the first real cached client in a fresh process.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public Task CheckAsync_NativeBenchmarkStartup_UsesTheUnlimitedClient() => CheckAsync(
         "mariadb123",
         nameof(CheckAsync_NativeBenchmarkStartup_UsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     /// <summary>The independent PostgreSQL benchmark branch cannot rely on an earlier native startup.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public Task CheckAsync_PostgresBenchmarkStartup_UsesTheUnlimitedClient() => CheckAsync(
         "postgres18",
         nameof(CheckAsync_PostgresBenchmarkStartup_UsesTheUnlimitedClient),
@@ -94,8 +94,10 @@ public sealed class BenchmarkDockerStartupTests
             false,
             async currentCancellationToken =>
             {
-                await using var database =
-                    await GraphBenchmarkDatabase.OpenAsync(engine, Configure, currentCancellationToken);
+                await using var database = await GraphBenchmarkDatabase.OpenAsync(
+                    engine,
+                    Configure,
+                    currentCancellationToken);
             },
             cancellationToken);
 

@@ -155,9 +155,7 @@ public sealed class ProviderSqliteWriterTransactionTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        var transaction = await host.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable,
-            cancellationToken);
+        var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync("COMMIT", cancellationToken);
 

@@ -25,9 +25,7 @@ public sealed partial class SharedTableReadBasisTests
 
         var decoded = await context
             .Set<Detail>()
-            .Where(row => row.GraphId == 7
-                && row.Id == 11
-                && row.Partition == "ALPHA")
+            .Where(row => row.GraphId == 7 && row.Id == 11 && row.Partition == "ALPHA")
             .OrderBy(row => row.Storage)
             .Select(row => row.Storage)
             .ToArrayAsync(cancellationToken);
@@ -44,9 +42,7 @@ public sealed partial class SharedTableReadBasisTests
 
         var ownerRole = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiOwner);
         var ownerType = context.Model.FindEntityType(ownerRole.EntityName)!;
-        var owner = new MySqlGraphMutationTable(
-            ownerType,
-            context.GetService<ISqlGenerationHelper>());
+        var owner = new MySqlGraphMutationTable(ownerType, context.GetService<ISqlGenerationHelper>());
 
         var physical = owner.Column(original.WitnessTuple[storage].Metadata);
         var identity = $$"""{{owner.Column(owner.Property("S0"))}}=7 AND {{owner.Column(owner.Property("L0"))}}=11""";
@@ -73,8 +69,10 @@ public sealed partial class SharedTableReadBasisTests
             $$"""SELECT {{physical}} FROM {{owner.Address}} WHERE {{identity}}""",
             cancellationToken);
 
-        var foreignKeys =
-            await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", cancellationToken);
+        var foreignKeys = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT @@FOREIGN_KEY_CHECKS",
+            cancellationToken);
 
         await using var verification = await context.Database.BeginTransactionAsync(cancellationToken);
         var corrupted = await graph.ValidateAsync(cancellationToken);

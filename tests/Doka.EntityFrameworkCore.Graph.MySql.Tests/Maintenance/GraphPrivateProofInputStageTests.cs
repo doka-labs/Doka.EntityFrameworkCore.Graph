@@ -16,6 +16,8 @@ public sealed class GraphPrivateProofInputStageTests
     /// <summary>Uses the same real width and scale mappings as the accepted endpoint comparison oracle.</summary>
     public static TheoryData<string, string> Cases => GraphPrivateProofEndpointDomainTests.Cases;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps duplicate parent inputs while deduplicating only the resulting complete child identity.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
@@ -66,6 +68,7 @@ public sealed class GraphPrivateProofInputStageTests
         var address = helper.DelimitIdentifier("proof_input_stage");
         var sequence = helper.DelimitIdentifier("Sequence");
         var input = helper.DelimitIdentifier("Input");
+        var insertInput = $$"""INSERT INTO {{address}} ({{sequence}},{{input}}) VALUES (@sequence,@input)""";
         object wide = text
             ? new string('x', 40)
             : 1.123m;
@@ -108,9 +111,33 @@ public sealed class GraphPrivateProofInputStageTests
                 cancellationToken);
 
             created = true;
-            await InsertInputAsync(0, wide, operationCancellationToken: cancellationToken);
-            await InsertInputAsync(1, control, operationCancellationToken: cancellationToken);
-            await InsertInputAsync(2, control, operationCancellationToken: cancellationToken);
+            await InsertInputAsync(
+                context,
+                insertInput,
+                locator,
+                to,
+                0,
+                wide,
+                cancellationToken);
+
+            await InsertInputAsync(
+                context,
+                insertInput,
+                locator,
+                to,
+                1,
+                control,
+                cancellationToken);
+
+            await InsertInputAsync(
+                context,
+                insertInput,
+                locator,
+                to,
+                2,
+                control,
+                cancellationToken);
+
             var warnings = await MaintenanceFixture.ScalarAsync(context, "SHOW COUNT(*) WARNINGS", cancellationToken);
             Assert.Equal(0L, warnings);
             var join = $$"""
@@ -189,46 +216,41 @@ public sealed class GraphPrivateProofInputStageTests
                 await ExecuteAsync(context, $$"""DROP TEMPORARY TABLE {{address}}""", null, CancellationToken.None);
             }
         }
+    }
 
-        async Task InsertInputAsync(
-            long ordinal,
-            object value,
-            CancellationToken operationCancellationToken
-        )
-        {
-            // WHY: Each local input insertion is awaited before the captured context leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
-            await using var bindingCommand = context
-                .Database
-                .GetDbConnection()
-                .CreateCommand();
+    private static async Task InsertInputAsync(
+        NativeContext context,
+        string insertSql,
+        IProperty locator,
+        IProperty to,
+        long ordinal,
+        object value,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var bindingCommand = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
 
-            var mapping = to.GetRelationalTypeMapping();
-            var bound = Assert.IsType<MySqlParameter>(
-                MySqlGraphCommand.BindNativeParameter(
-                    bindingCommand,
-                    new MySqlGraphParameter("input", mapping, value, false)));
+        var mapping = to.GetRelationalTypeMapping();
+        var bound = Assert.IsType<MySqlParameter>(
+            MySqlGraphCommand.BindNativeParameter(
+                bindingCommand,
+                new MySqlGraphParameter("input", mapping, value, false)));
 
-            var recipe = MySqlGraphNativeParameter
-                .CaptureNative(bound)
-                .RetainInputValue();
+        var recipe = MySqlGraphNativeParameter
+            .CaptureNative(bound)
+            .RetainInputValue();
 
-            await ExecuteAsync(
-
-                // WHY: Each local input insertion is awaited before the captured context leaves its using scope.
-                // ReSharper disable once AccessToDisposedClosure
-                context,
-                $$"""INSERT INTO {{address}} ({{sequence}},{{input}}) VALUES (@sequence,@input)""",
-                [
-                    new MySqlGraphParameter(
-                        "sequence",
-                        locator.GetRelationalTypeMapping(),
-                        checked((int)ordinal),
-                        false),
-                    new MySqlGraphParameter("input", mapping, recipe, false),
-                ],
-                operationCancellationToken);
-        }
+        await ExecuteAsync(
+            context,
+            insertSql,
+            [
+                new MySqlGraphParameter("sequence", locator.GetRelationalTypeMapping(), checked((int)ordinal), false),
+                new MySqlGraphParameter("input", mapping, recipe, false),
+            ],
+            cancellationToken);
     }
 
     private static async Task ExecuteAsync(

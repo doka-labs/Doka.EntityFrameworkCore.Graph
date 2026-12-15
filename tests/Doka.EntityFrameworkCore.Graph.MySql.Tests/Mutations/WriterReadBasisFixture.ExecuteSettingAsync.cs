@@ -33,8 +33,8 @@ internal sealed partial class WriterReadBasisFixture
         IsolationLevel.Serializable => "SERIALIZABLE",
 
         // WHY: This fixture emits only the four qualified native isolation levels, never ambient/snapshot modes.
-        IsolationLevel.Unspecified or IsolationLevel.Chaos or IsolationLevel.Snapshot
-            => throw new ArgumentOutOfRangeException(nameof(isolation)),
+        IsolationLevel.Unspecified or IsolationLevel.Chaos or IsolationLevel.Snapshot =>
+            throw new ArgumentOutOfRangeException(nameof(isolation)),
         _ => throw new ArgumentOutOfRangeException(nameof(isolation)),
     };
 

@@ -6,8 +6,7 @@ public sealed partial class GraphNativeFaultOriginTests
     {
         public PendingErrorOriginal(
             IRelationalCommandDiagnosticsLogger inner
-        )
-            : base(inner) { }
+        ) : base(inner) { }
 
         internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

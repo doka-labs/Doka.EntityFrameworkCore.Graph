@@ -22,31 +22,22 @@ public sealed partial class GraphIndexAcceptanceTests
         Assert.Matches(@"ENGINE\s*=\s*InnoDB", ddl);
         Assert.Contains("FOREIGN KEY (`GraphId`, `FromId`)", ddl, StringComparison.Ordinal);
         Assert.Contains(
-            model
-                .FindEntityType(typeof(EdgeWindow))!
-                .GetIndexes(),
-            index =>
-                Names(index.Properties)
-                    .Take(3)
-                    .SequenceEqual(s_namesGraphIdEdgeIdFromUtc));
+            model.FindEntityType(typeof(EdgeWindow))!.GetIndexes(),
+            index => Names(index.Properties)
+                .Take(3)
+                .SequenceEqual(s_namesGraphIdEdgeIdFromUtc));
 
         Assert.Contains(
-            model
-                .FindEntityType(typeof(RuleExclusion))!
-                .GetIndexes(),
-            index =>
-                Names(index.Properties)
-                    .Take(3)
-                    .SequenceEqual(s_namesGraphIdRuleIdFromUtc));
+            model.FindEntityType(typeof(RuleExclusion))!.GetIndexes(),
+            index => Names(index.Properties)
+                .Take(3)
+                .SequenceEqual(s_namesGraphIdRuleIdFromUtc));
 
         Assert.Contains(
-            model
-                .FindEntityType(typeof(DurationRow))!
-                .GetIndexes(),
-            index =>
-                Names(index.Properties)
-                    .Take(3)
-                    .SequenceEqual(s_namesGraphIdEdgeIdFromUtc));
+            model.FindEntityType(typeof(DurationRow))!.GetIndexes(),
+            index => Names(index.Properties)
+                .Take(3)
+                .SequenceEqual(s_namesGraphIdEdgeIdFromUtc));
 
         Assert.Equal(
             ConnectionState.Closed,

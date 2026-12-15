@@ -96,13 +96,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .ConfigureAwait(false);
 
             var locator = await MySqlGraphNativeLocator
-                .QualifyAsync(
-                    _scope,
-                    _table,
-                    prefix,
-                    index,
-                    this,
-                    cancellationToken)
+                .QualifyAsync(_scope, _table, prefix, index, this, cancellationToken)
                 .ConfigureAwait(false);
 
             await EstablishCompletionAsync(cancellationToken)
@@ -175,9 +169,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         scope.RequirePendingProtectionRead(this);
 
         if (_consumed
-            || _completion is CompletionState.Completed
-                or CompletionState.LocatorCompleted
-                or CompletionState.Failed)
+            || _completion is CompletionState.Completed or CompletionState.LocatorCompleted or CompletionState.Failed)
         {
             throw Invariant("The actual native protection producer no longer owns pending table observation.");
         }
@@ -214,6 +206,9 @@ internal sealed partial class MySqlGraphNativeProtectionRead
 
     private void RequireTableOwner(
         MySqlGraphMutationScope scope,
+
+        // WHY: The caller presents the table it will use; the check rejects one that is not this read's own.
+        // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
         MySqlGraphMutationTable table
     )
     {
@@ -224,6 +219,10 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         {
             throw Invariant("The actual native protection table belongs to another frame or mapped table.");
         }
+
+        // WHY: A limited probe certifies native prefix operands, never the full physical range.
+        // Every replay, including a borrowed Host prefix, needs the original anchor witness.
+        _journal?.Validate(scope);
     }
 
     /// <summary>Requires this once-started closed producer before the scope lends its completion lifetime.</summary>

@@ -257,8 +257,7 @@ internal static partial class GraphIndexPlanner
             source.EdgeKind is { } kind
                 ? [kind]
                 : []),
-        GraphSourceKind.Recurrence => source.Roles
-                .FirstOrDefault(role => role.Kind == GraphRoleKind.RecurrenceRuleKey)
+        GraphSourceKind.Recurrence => source.Roles.FirstOrDefault(role => role.Kind == GraphRoleKind.RecurrenceRuleKey)
                 ?.Properties
             ?? [],
         _ => [],

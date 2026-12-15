@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
-    private sealed class RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        RemoveUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey,
+        GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -117,6 +118,12 @@ internal static partial class MySqlGraphEdgeWriter
             }
 
             var original = Protection.Originals[0];
+            if (_request.HostChange is { } hostChange)
+            {
+                await WithdrawHostFeaturesAsync(scope, Protection, original, hostChange, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             var affectedProofs = await RequireAffectedAsync(
                     original.Source,
                     original,
@@ -151,11 +158,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (MySqlGraphMutationGroup.Find(Binding) is { CaptureDirect: true })
             {
                 var endpoints = await Protection
-                    .ReadOriginalEndpointsAsync(
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .ReadOriginalEndpointsAsync(original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
 
                 removedReference = RemovedReference(original, endpoints);
@@ -164,12 +167,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .RemoveOriginalAsync(
-                        Protection,
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .RemoveOriginalAsync(Protection, original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -219,6 +217,43 @@ internal static partial class MySqlGraphEdgeWriter
             }
 
             return new GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphRemoveOutcome.Removed, _request.Key);
+        }
+
+        // WHY: Keep Host-only rollback and readback state out of the ordinary edge removal state machine.
+        private static async Task WithdrawHostFeaturesAsync(
+            MySqlGraphMutationScope scope,
+            MySqlGraphWriteProtection protection,
+            MySqlGraphWriteProtection.ProtectedRow original,
+            Func<CancellationToken, Task> hostChange,
+            CancellationToken cancellationToken
+        )
+        {
+            RequireAtomicEffects(scope);
+            scope.Boundary.RecordPossibleEffect();
+            await MySqlGraphHostSaveCoordinator
+                .ExecuteHostCallbackAsync(scope, hostChange, cancellationToken)
+                .ConfigureAwait(false);
+
+            using var current = await protection
+                    .ReloadOriginalAsync(original, cancellationToken)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("The Host callback withdrew the protected edge.");
+
+            var properties = original.Root.Properties;
+
+            // WHY: Compare the protected projection in its original ordinal order before retiring proofs.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < properties.Count; index++)
+            {
+                var property = properties[index];
+                if (!GraphRelationalMutationState.HostLifecycle.SameStoredValue(
+                    property,
+                    original.Value(property),
+                    current.Value(property)))
+                {
+                    throw Invalid("The Host callback changed the protected edge.");
+                }
+            }
         }
     }
 }

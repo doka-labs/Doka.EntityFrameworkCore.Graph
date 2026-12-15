@@ -162,17 +162,17 @@ public sealed class GraphRelationalSetScanPositionTests
 
         // WHY: Production declares constructor-to-member bindings explicitly so EF can reduce
         // Current/Original access through the joined projection before translating EF.Property.
-        var selector = Expression.Lambda<Func<Dictionary<string, object>, BasicEdge,
-            GraphRelationalSetJoin<BasicEdge>>>(
-            Expression.New(
-                carrier
-                    .GetConstructors()
-                    .Single(),
-                [frontier, edge],
-                carrier.GetProperty("Current")!,
-                carrier.GetProperty("Original")!),
-            frontier,
-            edge);
+        var selector =
+            Expression.Lambda<Func<Dictionary<string, object>, BasicEdge, GraphRelationalSetJoin<BasicEdge>>>(
+                Expression.New(
+                    carrier
+                        .GetConstructors()
+                        .Single(),
+                    [frontier, edge],
+                    carrier.GetProperty("Current")!,
+                    carrier.GetProperty("Original")!),
+                frontier,
+                edge);
 
         var joined = current
 
@@ -182,8 +182,8 @@ public sealed class GraphRelationalSetScanPositionTests
             .OrderBy(row => EF.Property<long>(row.Current, "Sequence"))
             .ThenBy(row => row.Original.StorageId);
 
-        Expression<Func<GraphRelationalSetJoin<BasicEdge>, object?[]>> projection = row =>
-            new object?[] { row.Original.FromId, row.Original.ToId };
+        Expression<Func<GraphRelationalSetJoin<BasicEdge>, object?[]>> projection = row
+            => new object?[] { row.Original.FromId, row.Original.ToId };
 
         // Act
         var position = GraphRelationalSetScanPosition.TryCreate(source, projection, metadata, execution);

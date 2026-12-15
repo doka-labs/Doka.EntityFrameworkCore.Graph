@@ -21,10 +21,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
             Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceOpens);
             _nodeCursor = await State.Borrow(Parent)
                 .Node.Availability!
-                .OpenAsync(
-                    _nodeCoverage.Requested,
-                    Execution,
-                    cancellationToken)
+                .OpenAsync(_nodeCoverage.Requested, Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             RecordCoverage(_nodeCursor.Coverage, ref _nodeCoverage, false);
@@ -55,10 +52,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
             Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceOpens);
             _edgeCursor = await _edge.Availability!
-                .OpenAsync(
-                    _edgeCoverage.Requested,
-                    Execution,
-                    cancellationToken)
+                .OpenAsync(_edgeCoverage.Requested, Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             RecordCoverage(_edgeCursor.Coverage, ref _edgeCoverage, false);
@@ -89,10 +83,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
             Execution.Observations?.RecordWork(GraphObservationMetric.DurationSourceOpens);
             _durationCursor = await _edge.DurationSource!
-                .OpenAsync(
-                    new GraphTickRange(_domain.First, _domain.Last + 1),
-                    Execution,
-                    cancellationToken)
+                .OpenAsync(new GraphTickRange(_domain.First, _domain.Last + 1), Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             RecordCoverage(_durationCursor.Coverage, ref _durationCoverage, false);
@@ -247,11 +238,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    Execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.AvailabilityWorkingRow));
+                GraphReadCleanup.Release(Execution, 1, primary, GraphRetainedRole.AvailabilityWorkingRow));
 
             throw;
         }
@@ -281,11 +268,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    Execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.DurationWorkingRow));
+                GraphReadCleanup.Release(Execution, 1, primary, GraphRetainedRole.DurationWorkingRow));
 
             throw;
         }

@@ -126,8 +126,7 @@ public sealed partial class GraphMutationRollbackTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -173,8 +172,7 @@ public sealed partial class GraphMutationRollbackTests
         Assert.Null(host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
     }
 
     /// <summary>Restores an actual trigger-produced Host proof together with its failed original insertion.</summary>

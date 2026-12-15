@@ -9,9 +9,7 @@ internal static partial class GraphCompiledModelBindings
     /// <summary>Pairs selected coverage names with the existing actual known-access ordinal.</summary>
     internal static string HostReadProofInventoryItemName(
         int index
-    ) => HostReadProofInventoryAnnotationName
-        + ":"
-        + index.ToString(CultureInfo.InvariantCulture);
+    ) => HostReadProofInventoryAnnotationName + ":" + index.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Names one canonical ordinal in the closed generated known-access inventory.</summary>
     internal static string AccessTypeAnnotationName(
@@ -65,9 +63,7 @@ internal static partial class GraphCompiledModelBindings
     {
         try
         {
-            using var document = JsonDocument.Parse(
-                manifest,
-                new JsonDocumentOptions { MaxDepth = 1024 });
+            using var document = JsonDocument.Parse(manifest, new JsonDocumentOptions { MaxDepth = 1024 });
 
             var root = document.RootElement;
             RequireArray(root, 2);
@@ -90,7 +86,8 @@ internal static partial class GraphCompiledModelBindings
                 .EnumerateArray())
             {
                 if (definition.ValueKind is not JsonValueKind.Array
-                    || definition.GetArrayLength() is not (18 or 19))
+                    || definition.GetArrayLength() is not (18 or 19 or 20)
+                    || (definition.GetArrayLength() == 20 && definition[19].ValueKind is not JsonValueKind.True))
                 {
                     throw Invalid("The graph definition has an invalid field count for its closed record.");
                 }

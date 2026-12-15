@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Exercises complete family/value tuples, including same-name different-family endpoints.</summary>
     [Theory]
     [MemberData(nameof(CanonicalWriterSchedules))]
@@ -79,10 +81,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
         var self = await graph
             .Mutations()
-            .AddEdgeAsync(
-                first,
-                new SignatureFamilyKey(1, "r\u00e9sum\u00e9 "),
-                cancellationToken);
+            .AddEdgeAsync(first, new SignatureFamilyKey(1, "r\u00e9sum\u00e9 "), cancellationToken);
 
         var path = await graph
             .PathsBetween(first, otherFamily)
@@ -113,8 +112,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         Assert.Equal(GraphAddOutcome.Added, self.Outcome);
         Assert.Equal(3, originals.Count);
         var step = Assert.Single(
-            Assert.IsType<GraphPath<long, SignatureFamilyKey,
-                SimpleEdgeKey<SignatureFamilyKey>>>(path.Path));
+            Assert.IsType<GraphPath<long, SignatureFamilyKey, SimpleEdgeKey<SignatureFamilyKey>>>(path.Path));
 
         Assert.Equal((byte)1, step.From.Key.Kind);
         Assert.Equal((byte)2, step.To.Key.Kind);
@@ -163,6 +161,20 @@ public sealed partial class GraphAdjacencyComparisonTests
         string layout
     )
     {
+        var original = ConfigureSignatureRows(model);
+
+        if (layout is "canonical-original")
+        {
+            ConfigureCanonicalSignatureColumns(original);
+        }
+
+        ConfigureCompositeGraph(model, layout);
+    }
+
+    private static EntityTypeBuilder<SignatureFamilyOriginal> ConfigureSignatureRows(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<WidePhysicalInstance>()
             .ToTable("WidePhysicalInstances")
@@ -207,50 +219,56 @@ public sealed partial class GraphAdjacencyComparisonTests
             .HasMaxLength(160)
             .UseCollation("utf8mb4_unicode_ci");
 
-        if (layout is "canonical-original")
-        {
-            const string forward = """(`FromKind` < `ToKind` OR (`FromKind` = `ToKind` AND `FromName` <= `ToName`))""";
+        return original;
+    }
 
-            // WHY: Order the complete native tuple. Independently sorting each component would merge
-            // unrelated pairs whose family/name associations differ.
-            original
-                .Property<byte>("LowKind")
-                .HasComputedColumnSql(
-                    $$"""CASE WHEN {{forward}} THEN `FromKind` ELSE `ToKind` END""",
-                    stored: true);
+    private static void ConfigureCanonicalSignatureColumns(
+        EntityTypeBuilder<SignatureFamilyOriginal> original
+    )
+    {
+        const string forward = """(`FromKind` < `ToKind` OR (`FromKind` = `ToKind` AND `FromName` <= `ToName`))""";
 
-            original
-                .Property<string>("LowName")
-                .HasMaxLength(160)
-                .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql(
-                    $$"""
-                    CASE WHEN {{forward}} THEN `FromName` ELSE `ToName` END
-                    """,
-                    stored: true);
+        // WHY: Order the complete native tuple. Independently sorting each component would merge
+        // unrelated pairs whose family/name associations differ.
+        original
+            .Property<byte>("LowKind")
+            .HasComputedColumnSql($$"""CASE WHEN {{forward}} THEN `FromKind` ELSE `ToKind` END""", stored: true);
 
-            original
-                .Property<byte>("HighKind")
-                .HasComputedColumnSql(
-                    $$"""CASE WHEN {{forward}} THEN `ToKind` ELSE `FromKind` END""",
-                    stored: true);
+        original
+            .Property<string>("LowName")
+            .HasMaxLength(160)
+            .UseCollation("utf8mb4_unicode_ci")
+            .HasComputedColumnSql(
+                $$"""
+                CASE WHEN {{forward}} THEN `FromName` ELSE `ToName` END
+                """,
+                stored: true);
 
-            original
-                .Property<string>("HighName")
-                .HasMaxLength(160)
-                .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql(
-                    $$"""
-                    CASE WHEN {{forward}} THEN `ToName` ELSE `FromName` END
-                    """,
-                    stored: true);
+        original
+            .Property<byte>("HighKind")
+            .HasComputedColumnSql($$"""CASE WHEN {{forward}} THEN `ToKind` ELSE `FromKind` END""", stored: true);
 
-            original
-                .HasIndex("GraphId", "LowKind", "LowName", "HighKind", "HighName")
-                .IsUnique()
-                .HasDatabaseName("UX_CompositeSignature");
-        }
+        original
+            .Property<string>("HighName")
+            .HasMaxLength(160)
+            .UseCollation("utf8mb4_unicode_ci")
+            .HasComputedColumnSql(
+                $$"""
+                CASE WHEN {{forward}} THEN `ToName` ELSE `FromName` END
+                """,
+                stored: true);
 
+        original
+            .HasIndex("GraphId", "LowKind", "LowName", "HighKind", "HighName")
+            .IsUnique()
+            .HasDatabaseName("UX_CompositeSignature");
+    }
+
+    private static void ConfigureCompositeGraph(
+        ModelBuilder model,
+        string layout
+    )
+    {
         var key = GraphKey.Components(
             (SignatureFamilyKey value) => new
             {

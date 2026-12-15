@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphSessionCleanupTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task ObserveRentalAsync_StaleReadScopeCleanup_CannotCloseOrDecrementANewPoolRentalConnection(
@@ -18,8 +20,8 @@ public sealed partial class GraphSessionCleanupTests
             cancellationToken: cancellationToken);
 
         async Task<(NativeContext First, NativeContext Second, DbContextId FirstRental, DbContextId SecondRental,
-            Exception? CleanupError, ConnectionState AfterCleanup, Exception? CommandError, object? Answer,
-            long FreshKey, ConnectionState[] HostCloses, Exception? DeferredCleanupError)> ObserveRentalAsync(
+            Exception? CleanupError, ConnectionState AfterCleanup, Exception? CommandError, object? Answer, long
+            FreshKey, ConnectionState[] HostCloses, Exception? DeferredCleanupError)> ObserveRentalAsync(
             bool cleanupBeforeObservation,
             CancellationToken operationCancellationToken
         )
@@ -60,8 +62,8 @@ public sealed partial class GraphSessionCleanupTests
 
             command.CommandText = "SELECT 1";
             object? answer = null;
-            var commandError = await Record.ExceptionAsync(async () =>
-                answer = await command.ExecuteScalarAsync(operationCancellationToken));
+            var commandError = await Record.ExceptionAsync(async ()
+                => answer = await command.ExecuteScalarAsync(operationCancellationToken));
 
             var fresh = second
                 .Graph<NativeDirectedGraph>()

@@ -55,9 +55,7 @@ internal sealed partial class MySqlGraphDirectQuery
                 Expression.Lambda(
                     MySqlGraphSourceQuery.Any(
                         addresses,
-                        Expression.Lambda(
-                            Match(source, fields, original, address),
-                            address)),
+                        Expression.Lambda(Match(source, fields, original, address), address)),
                     original));
         }
 
@@ -102,9 +100,7 @@ internal sealed partial class MySqlGraphDirectQuery
             var ordered = MySqlGraphSourceQuery.Ordered(_addresses, [_sequence]);
             var selected = MySqlGraphSourceQuery.Select<long>(
                 ordered,
-                Expression.Lambda(
-                    MySqlGraphProjection.Property(address, _sequence),
-                    address));
+                Expression.Lambda(MySqlGraphProjection.Property(address, _sequence), address));
 
             return selected
                 .Take(checked(_page.Count + 1))
@@ -140,16 +136,12 @@ internal sealed partial class MySqlGraphDirectQuery
             var address = Expression.Parameter(_addresses.ElementType, "ordinalAddress");
             var matched = MySqlGraphSourceQuery.Where(
                 _addresses,
-                Expression.Lambda(
-                    Match(Source, _fields, original, address),
-                    address));
+                Expression.Lambda(Match(Source, _fields, original, address), address));
 
             return Expression.Convert(
                 MySqlGraphSourceQuery.First(
                     matched,
-                    Expression.Lambda(
-                        MySqlGraphProjection.Property(address, _sequence),
-                        address)),
+                    Expression.Lambda(MySqlGraphProjection.Property(address, _sequence), address)),
                 typeof(int));
         }
 

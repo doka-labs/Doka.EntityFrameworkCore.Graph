@@ -5,6 +5,21 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: ResolveOriginalsAsync already validated the directed orientation for these exact
+    // locked principals. A distinct request, alias or mapping cannot borrow it.
+    private bool HasJournalAddress => IsJournalChild
+        && _addressKind is EdgeKind.Directed
+        && _addressFrom is not null
+        && _addressTo is not null
+        && ReferenceEquals(_addressFrom, From)
+        && ReferenceEquals(_addressTo, To);
+
+    private bool IsVerifiedJournalOriginal(
+        ProtectedRow original
+    ) => HasJournalAddress
+        && (ReferenceEquals(_verifiedInsertion, original)
+            || (_originals.Count == 1 && ReferenceEquals(_originals[0], original)));
+
     /// <summary>
     /// Checks a creation or existing original claim through the same qualified native node authority.
     /// </summary>
@@ -17,6 +32,17 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
         var from = From ?? throw Invariant("The addition has no protected claimed source.");
         var to = To ?? throw Invariant("The addition has no protected claimed target.");
+
+        if (kind is EdgeKind.Directed
+            && (existing is null
+                ? HasJournalAddress
+                : IsVerifiedJournalOriginal(existing)))
+        {
+            Frame.Validate(cancellationToken);
+
+            return;
+        }
+
         _ = GraphArcSet.Create(
             Descriptor.Rules,
             kind,
@@ -111,8 +137,7 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
         root.ValidateOwner(Frame, source, GraphKey, this);
 
-        var address = _hostOriginalAddresses?.GetValueOrDefault(row)
-            ?? _originalAddresses?.GetValueOrDefault(source);
+        var address = _hostOriginalAddresses?.GetValueOrDefault(row) ?? _originalAddresses?.GetValueOrDefault(source);
 
         if (address is null)
         {
@@ -151,12 +176,7 @@ internal sealed partial class MySqlGraphWriteProtection
         try
         {
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    Frame.Lease,
-                    Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(Frame.Lease, Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!await reader

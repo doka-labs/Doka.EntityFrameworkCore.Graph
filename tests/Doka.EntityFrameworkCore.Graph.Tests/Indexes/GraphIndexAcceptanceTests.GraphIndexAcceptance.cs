@@ -63,8 +63,6 @@ public sealed partial class GraphIndexAcceptanceTests
         });
 
         // Act
-        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
-        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(context.Graph<TextGraph>);
 
         // Assert
@@ -81,14 +79,14 @@ public sealed partial class GraphIndexAcceptanceTests
             var descriptor = GraphModelMapping.Get(context.Model, typeof(TextGraph));
             Assert.Equal(
                 "utf8mb4_unicode_ci",
-                descriptor.NativeFacts!.Properties.Single(property =>
-                        property.EntityName == typeof(TextNode).FullName && property.PropertyName == "Id")
+                descriptor.NativeFacts!.Properties.Single(property
+                        => property.EntityName == typeof(TextNode).FullName && property.PropertyName == "Id")
                     .Collation);
 
             Assert.Equal(
                 64,
-                descriptor.NativeFacts.Properties.Single(property =>
-                        property.EntityName == typeof(TextNode).FullName && property.PropertyName == "Id")
+                descriptor.NativeFacts.Properties.Single(property
+                        => property.EntityName == typeof(TextNode).FullName && property.PropertyName == "Id")
                     .MaxLength);
         }
     }

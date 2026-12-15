@@ -1,8 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Transports UTC graph instants through PostgreSQL timezone-free columns with unchanged ticks.</summary>
-internal sealed class PostgresGraphTimestampModelConvention
-    : IModelFinalizingConvention
+internal sealed class PostgresGraphTimestampModelConvention : IModelFinalizingConvention
 {
     private static readonly ValueConverter<DateTime, DateTime> s_nativeClock = new(
         value => DateTime.SpecifyKind(value, DateTimeKind.Unspecified),

@@ -39,9 +39,7 @@ internal static partial class GraphModelCompiler
                         declaration
                             .Sources
                             .Select(selected => ResolveHostReadSource(model, definition, selected))
-                            .OrderBy(
-                                source => source.Path,
-                                StringComparer.Ordinal)
+                            .OrderBy(source => source.Path, StringComparer.Ordinal)
 
                             // WHY: Keep this eager materialization explicit instead of using a spread.
                             // ReSharper disable once UseCollectionExpression
@@ -90,8 +88,7 @@ internal static partial class GraphModelCompiler
 
         if (entity.ClrType != dependency.EntityType)
         {
-            throw new GraphMappingException(
-                "A host-read dependency root has a different selected CLR type.");
+            throw new GraphMappingException("A host-read dependency root has a different selected CLR type.");
         }
 
         if (definition.FixedInstanceKey is { } fixedKey)

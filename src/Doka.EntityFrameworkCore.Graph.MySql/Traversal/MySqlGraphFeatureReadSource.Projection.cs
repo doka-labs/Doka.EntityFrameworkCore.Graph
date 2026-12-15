@@ -152,11 +152,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
         }
 
         var rows = await MySqlGraphRows<GraphRelationalFeatureRow<TNodeKey>>
-            .ReadAsync(
-                selected,
-                _session.Execution,
-                checked(candidates.Count + 1),
-                cancellationToken)
+            .ReadAsync(selected, _session.Execution, checked(candidates.Count + 1), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -315,10 +311,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
                         : nameof(Queryable.OrderBy),
                     [selected.ElementType, value.Type],
                     selected.Expression,
-                    Expression.Quote(
-                        Expression.Lambda(
-                            value,
-                            parameter))));
+                    Expression.Quote(Expression.Lambda(value, parameter))));
 
             ordered = true;
         }

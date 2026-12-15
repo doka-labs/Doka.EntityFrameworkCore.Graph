@@ -39,15 +39,16 @@ public sealed class GraphJourneySourceTransferTests
         };
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: (GraphJourneyReduction)reductionValue).ExecuteAsync(
-            "S",
-            target,
-            request,
-            options: options,
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(
+                source,
+                reductions: (GraphJourneyReduction)reductionValue).ExecuteAsync(
+                "S",
+                target,
+                request,
+                options: options,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(0, source.LastExecution!.RetainedRecords);

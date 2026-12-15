@@ -3,7 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal sealed partial class MySqlGraphMutationExecutor : IGraphOnlineRebuildExecutor
 {
     /// <inheritdoc />
-    public IsolationLevel OnlineRebuildIsolation => IsolationLevel.RepeatableRead;
+    internal override IsolationLevel RequiredIsolation => IsolationLevel.RepeatableRead;
+
+    /// <inheritdoc />
+    public IsolationLevel OnlineRebuildIsolation => RequiredIsolation;
 
     /// <inheritdoc />
     public GraphSupport InspectOnlineRebuildSupport<TGraphKey, TNodeKey, TEdgeKey>(

@@ -27,8 +27,7 @@ internal sealed partial class MySqlGraphModelPolicy
             && RequiresTextualCheck(literalText))
         {
             var facets = CaptureProperty(entity, property)
-                .Single(facts => facts.TableName == table.Name
-                    && facts.Schema == table.Schema);
+                .Single(facts => facts.TableName == table.Name && facts.Schema == table.Schema);
 
             if (facets is { CharacterSet.Value: { } charset, Collation: { } collation })
             {
@@ -66,8 +65,7 @@ internal sealed partial class MySqlGraphModelPolicy
         }
 
         var column = _sql.DelimitIdentifier(
-            property.GetColumnName(tables[0])
-            ?? throw Unsupported("An owner kind must map to a native column."));
+            property.GetColumnName(tables[0]) ?? throw Unsupported("An owner kind must map to a native column."));
 
         var predicate = kind switch
         {
@@ -177,13 +175,11 @@ internal sealed partial class MySqlGraphModelPolicy
     {
         if (charset
                 .AsSpan()
-                .IndexOfAnyExcept(
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
+                .IndexOfAnyExcept("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
             >= 0
             || collation
                 .AsSpan()
-                .IndexOfAnyExcept(
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
+                .IndexOfAnyExcept("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
             >= 0)
         {
             throw Unsupported("A mapped CHECK text domain requires closed native charset/collation tokens.");
@@ -219,8 +215,7 @@ internal sealed partial class MySqlGraphModelPolicy
                 .StartsWith("X'", StringComparison.OrdinalIgnoreCase)
             || sqlLiteral
                 .AsSpan(1, separator - 1)
-                .IndexOfAnyExcept(
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
+                .IndexOfAnyExcept("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_".AsSpan())
             >= 0
             || sqlLiteral
                 .AsSpan(separator + 3, sqlLiteral.Length - separator - 4)

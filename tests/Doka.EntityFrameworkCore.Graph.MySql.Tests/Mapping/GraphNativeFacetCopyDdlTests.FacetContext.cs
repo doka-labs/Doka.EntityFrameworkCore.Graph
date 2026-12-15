@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphNativeFacetCopyDdlTests
 {
     /// <summary>Exposes an independent native Host model to the C# snapshot and runtime-model generators.</summary>
-    public sealed class FacetContext<TKey, TDomain, TGraph>
-        : DbContext
+    public sealed class FacetContext<TKey, TDomain, TGraph> : DbContext
         where TKey : notnull
     {
         private ServiceProvider? _ownedServices;
@@ -13,8 +12,7 @@ public sealed partial class GraphNativeFacetCopyDdlTests
         /// <param name="options">The selected native provider options.</param>
         public FacetContext(
             DbContextOptions<FacetContext<TKey, TDomain, TGraph>> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <summary>Owns the native services selected by the offline profile factory.</summary>
         internal FacetContext(

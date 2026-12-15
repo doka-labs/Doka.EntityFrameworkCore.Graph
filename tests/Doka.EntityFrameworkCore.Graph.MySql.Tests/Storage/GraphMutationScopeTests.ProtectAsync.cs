@@ -25,8 +25,8 @@ public sealed partial class GraphMutationScopeTests
         await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, facts, cancellationToken);
 
         // Act
-        var primary = await Record.ExceptionAsync(async () =>
-            await GraphMutationProtectionFixture.ProtectAsync(scope, cancellationToken));
+        var primary = await Record.ExceptionAsync(async ()
+            => await GraphMutationProtectionFixture.ProtectAsync(scope, cancellationToken));
 
         await scope.CompensateAsync(primary!, cancellationToken);
 

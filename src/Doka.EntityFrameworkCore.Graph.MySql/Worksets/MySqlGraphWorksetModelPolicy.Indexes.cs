@@ -177,8 +177,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             }
 
             if (_exactInventory
-                && _expected.Any(index =>
-                    _observed.GetValueOrDefault(index.Key) != index.Value.Columns.Length))
+                && _expected.Any(index => _observed.GetValueOrDefault(index.Key) != index.Value.Columns.Length))
             {
                 throw Unsupported("An installed result index is missing from its actual native inventory.");
             }
@@ -211,8 +210,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                     index.GetDatabaseName()!,
                     (index
                         .Properties
-                        .Select(property =>
-                            property.GetColumnName(table)!)
+                        .Select(property => property.GetColumnName(table)!)
 
                         // WHY: Keep this eager materialization explicit instead of using a spread.
                         // ReSharper disable once UseCollectionExpression

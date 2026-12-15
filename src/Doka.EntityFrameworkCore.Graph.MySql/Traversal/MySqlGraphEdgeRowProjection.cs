@@ -15,12 +15,14 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
         .Single();
 
     private static readonly MethodInfo s_maskedSimple =
-        typeof(MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>)
-            .GetMethod(nameof(Simple), BindingFlags.Static | BindingFlags.NonPublic)!;
+        typeof(MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>).GetMethod(
+            nameof(Simple),
+            BindingFlags.Static | BindingFlags.NonPublic)!;
 
     private static readonly MethodInfo s_maskedMulti =
-        typeof(MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>)
-            .GetMethod(nameof(Multigraph), BindingFlags.Static | BindingFlags.NonPublic)!;
+        typeof(MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>).GetMethod(
+            nameof(Multigraph),
+            BindingFlags.Static | BindingFlags.NonPublic)!;
 
     /// <summary>Retains the original row type and transport while decoding a paired scalar only after SQL.</summary>
     internal static Expression Build(

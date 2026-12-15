@@ -12,7 +12,13 @@ internal static partial class MySqlGraphNativeColumnFacts
         MySqlGraphMutationScope? finiteStorage = null
     )
     {
-        var columns = await ReadCatalogAsync(owner, addresses, cancellationToken)
+        // WHY: Only source reads carrying the original mutation owner can use its post-lock inventory.
+        // Finite domains still require the independent, fresh catalog read below.
+        var columns = finiteStorage
+            ?.GetNativeTableFactsCache()
+            .SourceColumns(addresses, cancellationToken);
+
+        columns ??= await ReadCatalogAsync(owner, addresses, cancellationToken)
             .ConfigureAwait(false);
 
         var finite = FiniteIndexes(columns);
@@ -75,20 +81,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 var observed = await ReadFiniteAsync(owner, address, column, finiteStorage, cancellationToken)
                     .ConfigureAwait(false);
 
-                try
-                {
-                    columns[index] = column with
-                    {
-                        FiniteMembers = Array.AsReadOnly(observed.Members),
-                        NativeFiniteMemberHex = observed.NativeHex,
-                    };
-                }
-                catch (Exception primary)
-                {
-                    GraphReadCleanup.Throw(observed.NativeHex?.Release(primary) ?? primary);
-
-                    throw;
-                }
+                columns[index] = WithFiniteMembers(column, observed);
             }
 
             return columns;
@@ -96,6 +89,28 @@ internal static partial class MySqlGraphNativeColumnFacts
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(ReleaseFiniteStorage(columns, primary));
+
+            throw;
+        }
+    }
+
+    /// <summary>Attaches the observed finite members; a failure releases their native storage.</summary>
+    private static Column WithFiniteMembers(
+        Column column,
+        (string[] Members, NativeFiniteHex? NativeHex) observed
+    )
+    {
+        try
+        {
+            return column with
+            {
+                FiniteMembers = Array.AsReadOnly(observed.Members),
+                NativeFiniteMemberHex = observed.NativeHex,
+            };
+        }
+        catch (Exception primary)
+        {
+            GraphReadCleanup.Throw(observed.NativeHex?.Release(primary) ?? primary);
 
             throw;
         }
@@ -215,12 +230,15 @@ internal static partial class MySqlGraphNativeColumnFacts
     {
         var parameters = new List<MySqlGraphParameter>(count * 3);
         var requests = new string[count];
+        var first = addresses[offset];
+        var singleTable = true;
 
         for (var index = 0; index < count; index++)
         {
             var position = offset + index;
             var suffix = position.ToString(CultureInfo.InvariantCulture);
             var address = addresses[position];
+            singleTable &= address.Schema == first.Schema && address.Table == first.Table;
             parameters.Add(new MySqlGraphParameter("schema" + suffix, mapping, address.Schema, true));
             parameters.Add(new MySqlGraphParameter("table" + suffix, mapping, address.Table, false));
             parameters.Add(new MySqlGraphParameter("column" + suffix, mapping, address.ColumnName, false));
@@ -230,12 +248,19 @@ internal static partial class MySqlGraphNativeColumnFacts
                 """;
         }
 
+        // WHY: MariaDB can restrict INFORMATION_SCHEMA to one physical table before the ordinal
+        // join only when the schema and table are constants. Keep the join for exact correlation.
+        var start = offset.ToString(CultureInfo.InvariantCulture);
+        var restriction = singleTable
+            ? $$"""WHERE c.TABLE_SCHEMA = COALESCE(@schema{{start}}, DATABASE()) AND c.TABLE_NAME = @table{{start}}"""
+            : string.Empty;
+
         var sql = $$"""
             SELECT r.positionId, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.CHARACTER_SET_NAME,
              c.COLLATION_NAME, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE,
              c.DATETIME_PRECISION FROM ({{string.Join(" UNION ALL ", requests)}}) AS r
              INNER JOIN information_schema.COLUMNS AS c ON c.TABLE_SCHEMA = r.schemaName AND c.TABLE_NAME
-             = r.tableName AND c.COLUMN_NAME = r.columnName ORDER BY r.positionId
+             = r.tableName AND c.COLUMN_NAME = r.columnName {{restriction}} ORDER BY r.positionId
             """;
 
         return (sql, parameters);
@@ -244,7 +269,7 @@ internal static partial class MySqlGraphNativeColumnFacts
     // WHY: The reader is not sequential, so ReadAsync has the row in memory and the synchronous getter
     // does not block; the async overload would only add a state machine per cell.
     // https://learn.microsoft.com/dotnet/api/system.data.common.dbdatareader.isdbnullasync
-    private static Column ReadColumn(
+    internal static Column ReadColumn(
         DbDataReader data
     ) => new(
         data.GetString(1),

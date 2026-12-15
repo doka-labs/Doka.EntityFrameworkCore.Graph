@@ -23,8 +23,8 @@ public sealed class ProviderModelContractTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host =
-            database.CreateContext<ModelContractContext<CompatibleMapping>>(options =>
-                new ModelContractContext<CompatibleMapping>(options));
+            database.CreateContext<ModelContractContext<CompatibleMapping>>(options
+                => new ModelContractContext<CompatibleMapping>(options));
 
         // Act
         var created = await host.Database.EnsureCreatedAsync(cancellationToken);
@@ -160,15 +160,22 @@ public sealed class ProviderModelContractTests
 
     private sealed class IncompatibleMapping;
 
-    private sealed class ModelContractContext<TMapping>
-        : DbContext
+    private sealed class ModelContractContext<TMapping> : DbContext
     {
         public ModelContractContext(
             DbContextOptions<ModelContractContext<TMapping>> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            ConfigureNodes(model);
+            ConfigureEdges(model);
+            ConfigureGraph(model);
+        }
+
+        private static void ConfigureNodes(
             ModelBuilder model
         )
         {
@@ -189,7 +196,12 @@ public sealed class ProviderModelContractTests
                 .Property(row => row.Id)
                 .HasConversion(value => value.Value, value => new ModelContractId(value))
                 .ValueGeneratedNever();
+        }
 
+        private static void ConfigureEdges(
+            ModelBuilder model
+        )
+        {
             var edges = model.Entity<ModelContractEdge>();
             edges
                 .ToTable("ModelEdges")
@@ -213,15 +225,11 @@ public sealed class ProviderModelContractTests
 
             edges
                 .Property(row => row.FromId)
-                .HasConversion(
-                    value => value.Value,
-                    value => new ModelContractId(value));
+                .HasConversion(value => value.Value, value => new ModelContractId(value));
 
             edges
                 .Property(row => row.ToId)
-                .HasConversion(
-                    value => value.Value,
-                    value => new ModelContractId(value));
+                .HasConversion(value => value.Value, value => new ModelContractId(value));
 
             if (typeof(TMapping) == typeof(IncompatibleMapping))
             {
@@ -229,12 +237,15 @@ public sealed class ProviderModelContractTests
                 // native endpoint equality merely because the CLR values have the same shape.
                 edges
                     .Property(row => row.FromId)
-                    .HasConversion(
-                        value => value.Value.ToString("D"),
-                        value => new ModelContractId(Guid.Parse(value)))
+                    .HasConversion(value => value.Value.ToString("D"), value => new ModelContractId(Guid.Parse(value)))
                     .HasMaxLength(36);
             }
+        }
 
+        private static void ConfigureGraph(
+            ModelBuilder model
+        )
+        {
             var key = GraphKey.Components(
                 (ModelContractKey value) => new
                 {

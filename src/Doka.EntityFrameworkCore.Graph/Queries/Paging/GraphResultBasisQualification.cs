@@ -39,9 +39,7 @@ internal static class GraphResultBasisQualification
         }
 
         if (!copyDirect
-            && (!layout.RepeatableNativeEvaluation
-                || layout.Mappings.Any(mapping =>
-                    !PlainSnapshotDomain(mapping))))
+            && (!layout.RepeatableNativeEvaluation || layout.Mappings.Any(mapping => !PlainSnapshotDomain(mapping))))
         {
             return false;
         }
@@ -78,14 +76,12 @@ internal static class GraphResultBasisQualification
 
         for (var index = 0; index < source.Count; index++)
         {
-            var type = Nullable.GetUnderlyingType(layout.Mappings[index].ClrType)
-                ?? layout.Mappings[index].ClrType;
+            var type = Nullable.GetUnderlyingType(layout.Mappings[index].ClrType) ?? layout.Mappings[index].ClrType;
 
             // WHY: Copying a complete Host result must not materialize an off-page value that
             // the reference never reads. DECIMAL wider than 28 digits has no full CLR decimal proof.
             if (source[index].DataType != type
-                || (type == typeof(decimal)
-                    && source[index].NumericPrecision is not (>= 1 and <= 28)))
+                || (type == typeof(decimal) && source[index].NumericPrecision is not (>= 1 and <= 28)))
             {
                 return false;
             }

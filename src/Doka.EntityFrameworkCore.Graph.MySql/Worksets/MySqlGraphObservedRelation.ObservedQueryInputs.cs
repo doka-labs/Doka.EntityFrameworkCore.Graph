@@ -76,11 +76,7 @@ internal sealed partial class MySqlGraphObservedRelation
             catch (Exception primary)
             {
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        relation.Frame.Boundary,
-                        relation.Frame.Execution,
-                        2,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(relation.Frame.Boundary, relation.Frame.Execution, 2, primary));
 
                 throw;
             }
@@ -178,9 +174,7 @@ internal sealed partial class MySqlGraphObservedRelation
             {
                 _base.RequireQueryProvider(provider);
             }
-            else if (!ReferenceEquals(
-                provider,
-                Frame.Lease.Context.GetService<IAsyncQueryProvider>()))
+            else if (!ReferenceEquals(provider, Frame.Lease.Context.GetService<IAsyncQueryProvider>()))
             {
                 throw Invalid("The observed stage query belongs to another actual EF query provider.");
             }

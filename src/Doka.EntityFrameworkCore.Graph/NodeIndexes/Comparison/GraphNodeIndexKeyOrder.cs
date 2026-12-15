@@ -23,9 +23,7 @@ internal static partial class GraphNodeIndexKeyOrder
 
         if (support.Status is not GraphSupportStatus.Supported)
         {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.UnsupportedCombination,
-                support.Requirements[0].Code);
+            throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination, support.Requirements[0].Code);
         }
 
         return Compile<TKey>(key, descending, nullOrder, Describe(key, providerName, sqliteEncoding), true);
@@ -262,8 +260,7 @@ internal static partial class GraphNodeIndexKeyOrder
                 Expression.OrElse(leftNull, rightNull),
                 Expression.Throw(
                     Expression.New(
-                        typeof(GraphQueryException)
-                            .GetConstructor([typeof(GraphQueryFailureReason), typeof(string)])!,
+                        typeof(GraphQueryException).GetConstructor([typeof(GraphQueryFailureReason), typeof(string)])!,
                         Expression.Constant(GraphQueryFailureReason.InvalidRequest),
                         Expression.Constant("An index key has no declared null order.")),
                     typeof(int)),

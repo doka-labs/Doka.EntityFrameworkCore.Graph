@@ -3,8 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Advances complete physical locators using the database's own coordinate ordering.</summary>
 internal static class GraphRelationalSeek
 {
-    private static readonly MethodInfo s_createMethod = typeof(GraphRelationalSeek)
-        .GetMethod(nameof(Create), BindingFlags.Static | BindingFlags.NonPublic)!;
+    private static readonly MethodInfo s_createMethod = typeof(GraphRelationalSeek).GetMethod(
+        nameof(Create),
+        BindingFlags.Static | BindingFlags.NonPublic)!;
 
     // WHY: Column values and key components of one row carry different CLR types; EF Core and ADO.NET exchange them as
     // object.
@@ -50,9 +51,7 @@ internal static class GraphRelationalSeek
         {
             var seek = (IQueryable)s_createMethod
                 .MakeGenericMethod(root.ElementType)
-                .Invoke(
-                    null,
-                    [context, source.Metadata, text, parameters])!;
+                .Invoke(null, [context, source.Metadata, text, parameters])!;
 
             return ScopeToSeek(root, seek, locator);
         }
@@ -104,10 +103,7 @@ internal static class GraphRelationalSeek
                                 .GetColumnName(table)
                             ?? throw MissingColumn()))
                     .Append(" = ")
-                    .Append(
-                        sql.GenerateParameterName(
-                            "dg_seek_"
-                            + prefix.ToString(CultureInfo.InvariantCulture)))
+                    .Append(sql.GenerateParameterName("dg_seek_" + prefix.ToString(CultureInfo.InvariantCulture)))
                     .Append(" AND ");
             }
 
@@ -145,9 +141,7 @@ internal static class GraphRelationalSeek
 
         return GraphRelationalSourceQuery.Where(
             root,
-            Expression.Lambda(
-                GraphRelationalSourceQuery.Any(seek, Expression.Lambda(equal, candidate)),
-                row));
+            Expression.Lambda(GraphRelationalSourceQuery.Any(seek, Expression.Lambda(equal, candidate)), row));
     }
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET

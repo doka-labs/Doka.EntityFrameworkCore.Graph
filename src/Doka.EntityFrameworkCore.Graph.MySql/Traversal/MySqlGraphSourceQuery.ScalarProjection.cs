@@ -93,15 +93,13 @@ internal static partial class MySqlGraphSourceQuery
 
         protected override Expression VisitDefault(
             DefaultExpression node
-        ) => node.Type.IsValueType
-            && _mappings.FindMapping(node.Type) is null
-                ? MySqlGraphProjection.Parameter(Activator.CreateInstance(node.Type), node.Type)
-                : node;
+        ) => node.Type.IsValueType && _mappings.FindMapping(node.Type) is null
+            ? MySqlGraphProjection.Parameter(Activator.CreateInstance(node.Type), node.Type)
+            : node;
 
         private bool ClientStructure(
             Type type
-        ) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(TimeSpan)
-            || _mappings.FindMapping(type) is null;
+        ) => (Nullable.GetUnderlyingType(type) ?? type) == typeof(TimeSpan) || _mappings.FindMapping(type) is null;
 
         private MemberExpression PerRow(
             Expression value

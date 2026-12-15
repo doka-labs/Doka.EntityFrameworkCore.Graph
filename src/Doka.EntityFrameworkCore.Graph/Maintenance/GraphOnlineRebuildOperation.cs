@@ -9,8 +9,7 @@ internal sealed class GraphOnlineRebuildOperation
         byte[]? token = null
     )
     {
-        Token = token?.ToArray()
-            ?? RandomNumberGenerator.GetBytes(32);
+        Token = token?.ToArray() ?? RandomNumberGenerator.GetBytes(32);
     }
 
     internal byte[] Token { get; }

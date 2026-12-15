@@ -34,8 +34,8 @@ public sealed class GraphOnlineCoordinateTests
         const GraphAdjacencyOnlineCoordinate coordinate = (GraphAdjacencyOnlineCoordinate)int.MaxValue;
 
         // Act
-        var failure = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            GraphAdjacencyOnlineState.ColumnName(coordinate));
+        var failure =
+            Assert.Throws<ArgumentOutOfRangeException>(() => GraphAdjacencyOnlineState.ColumnName(coordinate));
 
         // Assert
         Assert.Equal("coordinate", failure.ParamName);

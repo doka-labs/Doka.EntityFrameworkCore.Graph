@@ -4,8 +4,7 @@ internal sealed class CollatedIdentityContext : DbContext
 {
     public CollatedIdentityContext(
         DbContextOptions<CollatedIdentityContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     protected override void OnModelCreating(
         ModelBuilder model

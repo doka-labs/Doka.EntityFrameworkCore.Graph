@@ -156,8 +156,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 .ConfigureAwait(false);
 
             GraphReadCleanup.Throw(failure);
-            _ = (_protection ?? throw Invalid("The actual maintenance protection is unavailable."))
-                .ReconcileRollback();
+            _ = (_protection ?? throw Invalid("The actual maintenance protection is unavailable.")).ReconcileRollback();
 
             return matched
                 == (_before.CreatedHere

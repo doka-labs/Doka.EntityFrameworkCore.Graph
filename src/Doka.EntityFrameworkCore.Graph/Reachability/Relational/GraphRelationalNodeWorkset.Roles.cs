@@ -105,11 +105,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                 if (Coordinate(property.Name) is { } coordinate)
                 {
                     await _session
-                        .QualifyWorkspaceCoordinateAsync(
-                            _binding.Descriptor,
-                            coordinate,
-                            cancellationToken,
-                            property)
+                        .QualifyWorkspaceCoordinateAsync(_binding.Descriptor, coordinate, cancellationToken, property)
                         .ConfigureAwait(false);
                 }
             }
@@ -143,11 +139,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
 
         if (separate is var (index, columns))
         {
-            await ExecuteAsync(
-                    _dialect.CreateLookupIndexSql(address, index, columns),
-                    [],
-                    null,
-                    cancellationToken)
+            await ExecuteAsync(_dialect.CreateLookupIndexSql(address, index, columns), [], null, cancellationToken)
                 .ConfigureAwait(false);
         }
 

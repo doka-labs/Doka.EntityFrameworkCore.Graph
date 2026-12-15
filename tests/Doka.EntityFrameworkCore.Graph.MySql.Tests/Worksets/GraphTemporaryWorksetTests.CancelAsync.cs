@@ -47,8 +47,10 @@ public sealed partial class GraphTemporaryWorksetTests
         await canceled.CancelAsync();
         var error = await Record.ExceptionAsync(async () => await workset.ReadCurrentAsync(1, canceled.Token));
         await workset.DisposeAsync();
-        var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
+        var gone = await Record.ExceptionAsync(async () => await ScalarAsync(
+            context,
+            $$"""SELECT COUNT(*) FROM {{table}}""",
+            cancellationToken));
 
         // Assert
         Assert.IsType<OperationCanceledException>(error, exactMatch: false);

@@ -63,10 +63,7 @@ public sealed partial class GraphHostProofNormalPathTests
             cancellationToken: cancellationToken);
 
         var options = new DbContextOptionsBuilder<ModelRouteContext>();
-        options.UseMySql(
-            ConnectionString(database),
-            database.Target.NativeVersion,
-            provider => provider.UseGraphs());
+        options.UseMySql(ConnectionString(database), database.Target.NativeVersion, provider => provider.UseGraphs());
 
         await using var context = new ModelRouteContext(options.Options);
         database.TrackContext(context);

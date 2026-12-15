@@ -12,6 +12,8 @@ such as [Doka.EntityFrameworkCore.Graph.MySql](https://www.nuget.org/packages/Do
 - Query direct neighbors, reachable nodes and connection pairs, with paging and joins to Host entities
 - Find shortest paths, exact `long` and `decimal` cost paths and time-dependent journeys
 - Add, change and remove edges and nodes atomically in the transaction of the application, which Graph never commits
+- Report which nodes became reachable or unreachable through a change
+- Join EF Core queries of the application to graph relations with `ComposeGraph`
 - Search k-d and ordered node indexes
 - Limit searches by time, work and memory budgets per context or per call
 
@@ -121,6 +123,7 @@ var first = await priority.MinimumAsync(cancellationToken);
 
 - [Repository README](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/README.md)
 - [Provider setup](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/provider-setup.md)
+- [Query composition](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/query-composition.md)
 - [Node indexes](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/node-indexes.md)
 - [Errors and failure information](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/errors.md)
 - [Family tree sample](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/samples/Doka.Graph.FamilyTree.Consumer/README.md)

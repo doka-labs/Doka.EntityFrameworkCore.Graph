@@ -32,15 +32,11 @@ public sealed partial class ScimMembershipConsumerTests
         var transitive = await query.ToListAsync(cancellationToken);
         var page = await query.ToPageAsync(new GraphPageRequest.Offset(1, 2, IncludeCount: true), cancellationToken);
         var devices = await service
-            .TransitiveGroups(
-                DirectoryId,
-                new ScimResourceKey(ScimResourceKinds.Device, "device:opaque"))
+            .TransitiveGroups(DirectoryId, new ScimResourceKey(ScimResourceKinds.Device, "device:opaque"))
             .ToListAsync(cancellationToken);
 
         var applications = await service
-            .DirectGroups(
-                DirectoryId,
-                new ScimResourceKey(ScimResourceKinds.EndpointApp, "app:opaque"))
+            .DirectGroups(DirectoryId, new ScimResourceKey(ScimResourceKinds.EndpointApp, "app:opaque"))
             .ToListAsync(cancellationToken);
 
         // Assert
@@ -65,6 +61,8 @@ public sealed partial class ScimMembershipConsumerTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Isolates repeated wire IDs by directory and preserves case and trailing spaces.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -151,15 +149,11 @@ public sealed partial class ScimMembershipConsumerTests
             .ToListAsync(cancellationToken);
 
         var trailing = await service
-            .TransitiveGroups(
-                DirectoryId,
-                UserKey with { Id = UserKey.Id + " " })
+            .TransitiveGroups(DirectoryId, UserKey with { Id = UserKey.Id + " " })
             .ToListAsync(cancellationToken);
 
         var differentCase = await service
-            .TransitiveGroups(
-                DirectoryId,
-                UserKey with { Id = UserKey.Id.ToUpperInvariant() })
+            .TransitiveGroups(DirectoryId, UserKey with { Id = UserKey.Id.ToUpperInvariant() })
             .ToListAsync(cancellationToken);
 
         // Assert

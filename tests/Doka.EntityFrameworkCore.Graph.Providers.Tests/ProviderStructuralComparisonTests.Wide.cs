@@ -35,8 +35,7 @@ public sealed partial class ProviderStructuralComparisonTests
     )
         where TContext : PairContext
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var cleanup = new PairProbe(database.Target, installed);
         var native = resources.Own(await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken));

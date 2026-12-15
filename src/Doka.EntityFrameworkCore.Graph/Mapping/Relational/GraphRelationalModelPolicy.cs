@@ -60,8 +60,8 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         IModelFinalizingConvention convention
     )
     {
-        var index = conventions.ModelFinalizingConventions.FindIndex(candidate =>
-            candidate is GraphModelCaptureConvention);
+        var index = conventions.ModelFinalizingConventions.FindIndex(candidate
+            => candidate is GraphModelCaptureConvention);
 
         if (index < 0)
         {
@@ -251,8 +251,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
             && StringComparer.Ordinal.Equals(second, parent.GenerateSqlLiteral(undirected.Value))
             && Collations(owner)
                 .All(left => Collations(principal)
-                    .All(right =>
-                        StringComparer.Ordinal.Equals(left, right)));
+                    .All(right => StringComparer.Ordinal.Equals(left, right)));
     }
 
     /// <inheritdoc />

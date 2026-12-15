@@ -64,51 +64,9 @@ public sealed class ProviderIndexMigrationTests
             .GetService<IMigrationsSqlGenerator>()
             .Generate(operations, model);
 
-        var expectedIndexes = relational
-            .Tables
-            .SelectMany(table => table.Indexes.Select(index =>
-                new NativeIndex(
-                    table.Name,
-                    index.Name,
-                    index.IsUnique,
-                    false,
-                    index
-                        .Columns
-                        .Select(column => column.Name)
-
-                        // WHY: Keep this eager materialization explicit instead of using a spread.
-                        // ReSharper disable once UseCollectionExpression
-                        .ToArray())))
-            .ToArray();
-
-        var primaryKeys = relational
-            .Tables
-            .Where(table => table.PrimaryKey is not null)
-            .Select(table => new NativeIndex(
-                table.Name,
-                table.PrimaryKey!.Name,
-                true,
-                true,
-                table
-                    .PrimaryKey
-                    .Columns
-                    .Select(column => column.Name)
-
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()))
-            .ToArray();
-
-        var foreignKeys = relational
-            .Tables
-            .SelectMany(table => table.ForeignKeyConstraints.Select(key =>
-                ForeignKeySignature(
-                    table.Name,
-                    key.Columns.Select(column => column.Name),
-                    key.PrincipalTable.Name,
-                    key.PrincipalColumns.Select(column => column.Name))))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        var expectedIndexes = ExpectedIndexes(relational);
+        var primaryKeys = ExpectedPrimaryKeys(relational);
+        var foreignKeys = ExpectedForeignKeys(relational);
 
         // Act
         await host
@@ -129,7 +87,73 @@ public sealed class ProviderIndexMigrationTests
         Assert.NotEmpty(operations.OfType<CreateTableOperation>());
         Assert.NotEmpty(operations.OfType<CreateIndexOperation>());
         Assert.NotEmpty(expectedIndexes);
+        AssertIndexesInstalled(expectedIndexes, primaryKeys, indexes);
+        Assert.Equal(foreignKeys, actualForeignKeys.Order(StringComparer.Ordinal));
 
+        // WHY: An existing primary key already supplies uniqueness; a multigraph must not require
+        // a redundant unique secondary index when its independently identified edges may coexist.
+        Assert.Contains(indexes, index => index.Unique);
+        Assert.Contains(expectedIndexes, index => index.Columns.Length > 1);
+        AssertEndpointIndexes(installed, indexes);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private static NativeIndex[] ExpectedIndexes(
+        IRelationalModel relational
+    ) => relational
+        .Tables
+        .SelectMany(table => table.Indexes.Select(index => new NativeIndex(
+            table.Name,
+            index.Name,
+            index.IsUnique,
+            false,
+            index
+                .Columns
+                .Select(column => column.Name)
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray())))
+        .ToArray();
+
+    private static NativeIndex[] ExpectedPrimaryKeys(
+        IRelationalModel relational
+    ) => relational
+        .Tables
+        .Where(table => table.PrimaryKey is not null)
+        .Select(table => new NativeIndex(
+            table.Name,
+            table.PrimaryKey!.Name,
+            true,
+            true,
+            table
+                .PrimaryKey
+                .Columns
+                .Select(column => column.Name)
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray()))
+        .ToArray();
+
+    private static string[] ExpectedForeignKeys(
+        IRelationalModel relational
+    ) => relational
+        .Tables
+        .SelectMany(table => table.ForeignKeyConstraints.Select(key => ForeignKeySignature(
+            table.Name,
+            key.Columns.Select(column => column.Name),
+            key.PrincipalTable.Name,
+            key.PrincipalColumns.Select(column => column.Name))))
+        .Order(StringComparer.Ordinal)
+        .ToArray();
+
+    private static void AssertIndexesInstalled(
+        NativeIndex[] expectedIndexes,
+        NativeIndex[] primaryKeys,
+        IReadOnlyList<NativeIndex> indexes
+    )
+    {
         foreach (var expected in expectedIndexes)
         {
             var actual = Assert.Single(indexes, index => index.Table == expected.Table && index.Name == expected.Name);
@@ -143,14 +167,13 @@ public sealed class ProviderIndexMigrationTests
             Assert.True(actual.Unique);
             Assert.Equal(expected.Columns, actual.Columns);
         }
+    }
 
-        Assert.Equal(foreignKeys, actualForeignKeys.Order(StringComparer.Ordinal));
-
-        // WHY: An existing primary key already supplies uniqueness; a multigraph must not require
-        // a redundant unique secondary index when its independently identified edges may coexist.
-        Assert.Contains(indexes, index => index.Unique);
-        Assert.Contains(expectedIndexes, index => index.Columns.Length > 1);
-
+    private static void AssertEndpointIndexes(
+        bool installed,
+        IReadOnlyList<NativeIndex> indexes
+    )
+    {
         if (installed)
         {
             Assert.Contains(indexes, index => index.Table == "CollatedEdges" && index.Columns[0] == "From");
@@ -163,9 +186,49 @@ public sealed class ProviderIndexMigrationTests
             Assert.Contains(indexes, index => index.Table == "ProviderEdges" && index.Columns[0] == "Source");
             Assert.Contains(indexes, index => index.Table == "ProviderEdges" && index.Columns[0] == "Target");
         }
-
-        Assert.Empty(host.ChangeTracker.Entries());
     }
+
+    private static string IndexCatalogSql(
+        ProviderTarget target
+    ) => target.IsPostgres
+        ? """
+        SELECT t.relname::text, i.relname::text, x.indisunique, x.indisprimary,
+        k.ordinality::int, a.attname::text
+        FROM pg_catalog.pg_index x
+        JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
+        JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+        JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
+        CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(attnum, ordinality)
+        JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
+        WHERE n.nspname = current_schema() AND k.ordinality <= x.indnkeyatts
+        """
+        : """
+        SELECT t.name, i.name, i.is_unique, i.is_primary_key, ic.key_ordinal, c.name
+        FROM sys.tables t
+        JOIN sys.indexes i ON i.object_id = t.object_id
+        JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id =
+        i.index_id
+        JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+        WHERE t.is_ms_shipped = 0 AND ic.key_ordinal > 0
+        """;
+
+    private static NativeIndex[] GroupIndexes(
+        List<IndexColumn> rows
+    ) => rows
+        .GroupBy(row => (row.Table, row.Name, row.Unique, row.Primary))
+        .Select(group => new NativeIndex(
+            group.Key.Table,
+            group.Key.Name,
+            group.Key.Unique,
+            group.Key.Primary,
+            group
+                .OrderBy(row => row.Ordinal)
+                .Select(row => row.Column)
+
+                // WHY: Keep this eager materialization explicit instead of using a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray()))
+        .ToArray();
 
     private static async Task<IReadOnlyList<NativeIndex>> ReadIndexesAsync(
         DbContext host,
@@ -215,13 +278,7 @@ public sealed class ProviderIndexMigrationTests
                 while (await primary.ReadAsync(cancellationToken))
                 {
                     rows.Add(
-                        new IndexColumn(
-                            table.Name,
-                            "primary",
-                            true,
-                            true,
-                            primary.GetInt32(1),
-                            primary.GetString(0)));
+                        new IndexColumn(table.Name, "primary", true, true, primary.GetInt32(1), primary.GetString(0)));
                 }
             }
         }
@@ -232,27 +289,7 @@ public sealed class ProviderIndexMigrationTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = target.IsPostgres
-                ? """
-                SELECT t.relname::text, i.relname::text, x.indisunique, x.indisprimary,
-                k.ordinality::int, a.attname::text
-                FROM pg_catalog.pg_index x
-                JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
-                JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
-                JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
-                CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(attnum, ordinality)
-                JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
-                WHERE n.nspname = current_schema() AND k.ordinality <= x.indnkeyatts
-                """
-                : """
-                SELECT t.name, i.name, i.is_unique, i.is_primary_key, ic.key_ordinal, c.name
-                FROM sys.tables t
-                JOIN sys.indexes i ON i.object_id = t.object_id
-                JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id =
-                i.index_id
-                JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
-                WHERE t.is_ms_shipped = 0 AND ic.key_ordinal > 0
-                """;
+            command.CommandText = IndexCatalogSql(target);
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -269,21 +306,7 @@ public sealed class ProviderIndexMigrationTests
             }
         }
 
-        return rows
-            .GroupBy(row => (row.Table, row.Name, row.Unique, row.Primary))
-            .Select(group => new NativeIndex(
-                group.Key.Table,
-                group.Key.Name,
-                group.Key.Unique,
-                group.Key.Primary,
-                group
-                    .OrderBy(row => row.Ordinal)
-                    .Select(row => row.Column)
-
-                    // WHY: Keep this eager materialization explicit instead of using a spread.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray()))
-            .ToArray();
+        return GroupIndexes(rows);
     }
 
     private static async Task<IReadOnlyList<string>> ReadForeignKeysAsync(
@@ -315,8 +338,7 @@ public sealed class ProviderIndexMigrationTests
                             table.Name,
                             reader
                                 .GetInt32(0)
-                                .ToString(
-                                    CultureInfo.InvariantCulture),
+                                .ToString(CultureInfo.InvariantCulture),
                             reader.GetInt32(1),
                             reader.GetString(3),
                             reader.GetString(2),
@@ -391,14 +413,7 @@ public sealed class ProviderIndexMigrationTests
         IEnumerable<string> columns,
         string principal,
         IEnumerable<string> principalColumns
-    ) => table
-        + "("
-        + string.Join(",", columns)
-        + ")->"
-        + principal
-        + "("
-        + string.Join(",", principalColumns)
-        + ")";
+    ) => table + "(" + string.Join(",", columns) + ")->" + principal + "(" + string.Join(",", principalColumns) + ")";
 
     private static void Parameter(
         DbCommand command,

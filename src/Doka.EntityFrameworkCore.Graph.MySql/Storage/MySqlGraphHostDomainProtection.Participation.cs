@@ -161,13 +161,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                     : anchors[0].Domain;
 
                 var observed = await domain
-                    .ReadSnapshotAsync(
-                        owner._frame,
-                        selected,
-                        header,
-                        cancellationToken,
-                        anchors,
-                        canonical)
+                    .ReadSnapshotAsync(owner._frame, selected, header, cancellationToken, anchors, canonical)
                     .ConfigureAwait(false);
 
                 owner.RequireCaptured(captured);
@@ -281,8 +275,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                 selected[index] = address;
 
                 if (canonical is not null
-                    && (address.NativeInputs is null
-                        || !ReferenceEquals(address.Source, canonical.Source)))
+                    && (address.NativeInputs is null || !ReferenceEquals(address.Source, canonical.Source)))
                 {
                     throw Invariant("A canonical Host-principal address requires its genuine native source row.");
                 }

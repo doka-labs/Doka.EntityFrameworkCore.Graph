@@ -181,12 +181,7 @@ internal static partial class GraphAdjacencyMaintenance
             ? GraphAdjacencyTableRole.MultiArc
             : GraphAdjacencyTableRole.SimpleArc;
 
-        await DeleteOriginalRoleAsync(
-                adapter,
-                prepared.State,
-                arcRole,
-                expectedOrientations,
-                cancellationToken)
+        await DeleteOriginalRoleAsync(adapter, prepared.State, arcRole, expectedOrientations, cancellationToken)
             .ConfigureAwait(false);
 
         if (adapter.IsMultigraph)
@@ -305,10 +300,7 @@ internal static partial class GraphAdjacencyMaintenance
                     || index >= RetirementRoleCount(GraphAdjacencyRetirementScope.DerivedRows))
                 {
                     var evidence = await adapter
-                        .DeleteRoleAsync(
-                            role,
-                            scope is GraphAdjacencyRetirementScope.Instance,
-                            cancellationToken)
+                        .DeleteRoleAsync(role, scope is GraphAdjacencyRetirementScope.Instance, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (!AcceptsEffectProof(evidence.Proof))
@@ -322,8 +314,7 @@ internal static partial class GraphAdjacencyMaintenance
 
     private static bool AcceptsEffectProof(
         GraphAdjacencyEffectProof proof
-    ) => proof is
-        GraphAdjacencyEffectProof.ExactProtectedStatement
+    ) => proof is GraphAdjacencyEffectProof.ExactProtectedStatement
         or GraphAdjacencyEffectProof.ExhaustedProtectedRows
         or GraphAdjacencyEffectProof.Readback;
 

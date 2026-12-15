@@ -110,7 +110,6 @@ public sealed partial class GraphNativeWorkspaceCommandTests
 
         private bool Matches(
             DbCommand command
-        ) => Armed
-            && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
+        ) => Armed && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
     }
 }

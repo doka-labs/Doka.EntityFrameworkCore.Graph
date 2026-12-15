@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphHostDomainProtectionTests
 {
     /// <summary>Faults one real selected reader after native execution while retaining its native disposal.</summary>
-    private sealed class CatalogReaderFault
-        : DbCommandInterceptor
+    private sealed class CatalogReaderFault : DbCommandInterceptor
     {
         private readonly CancellationTokenSource? _cancelAfterNativeRead;
         private readonly Exception _cleanupFailure;

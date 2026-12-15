@@ -74,9 +74,7 @@ internal static partial class GraphHostProofServiceRegistration
 
                 if (pair.OpenGenericSource is { } source
                     && (services.All(item => !ReferenceEquals(item, source))
-                        || services.Count(item => !item.IsKeyedService
-                            && item.ServiceType == source.ServiceType)
-                        != 1))
+                        || services.Count(item => !item.IsKeyedService && item.ServiceType == source.ServiceType) != 1))
                 {
                     throw TopologyFailure();
                 }

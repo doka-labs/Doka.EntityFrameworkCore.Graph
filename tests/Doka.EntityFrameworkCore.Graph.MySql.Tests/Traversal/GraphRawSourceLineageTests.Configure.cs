@@ -82,10 +82,7 @@ public sealed partial class GraphRawSourceLineageTests
     /// <summary>Uses the public null-conversion contract without changing converter expressions at runtime.</summary>
     public sealed class NullFallbackConverter : ValueConverter<int?, int>
     {
-        public NullFallbackConverter()
-            : base(
-                value => value ?? -1,
-                value => Read(value)) { }
+        public NullFallbackConverter() : base(value => value ?? -1, value => Read(value)) { }
 
         /// <summary>Gets the null-conversion behavior consumed by ordinary EF and the native model reader.</summary>
         public override bool ConvertsNulls => true;
@@ -132,11 +129,10 @@ public sealed partial class GraphRawSourceLineageTests
             var points = command
                 .Parameters
                 .Cast<DbParameter>()
-                .Where(parameter =>
-                    parameter
-                        .ParameterName
-                        .TrimStart('@')
-                        .StartsWith("doka_point_0_", StringComparison.Ordinal))
+                .Where(parameter => parameter
+                    .ParameterName
+                    .TrimStart('@')
+                    .StartsWith("doka_point_0_", StringComparison.Ordinal))
                 .ToArray();
 
             if (points.Length != 0)

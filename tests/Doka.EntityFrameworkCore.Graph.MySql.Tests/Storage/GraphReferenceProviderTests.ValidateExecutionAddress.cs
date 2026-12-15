@@ -63,8 +63,8 @@ public sealed partial class GraphReferenceProviderTests
         var captured = provider.CaptureAddress(context);
 
         // Act
-        var error = Assert.Throws<GraphQueryException>(() =>
-            provider.ValidateExecutionAddress(captured, opaque, "GraphReferences"));
+        var error = Assert.Throws<GraphQueryException>(()
+            => provider.ValidateExecutionAddress(captured, opaque, "GraphReferences"));
 
         // Assert
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, error.Reason);

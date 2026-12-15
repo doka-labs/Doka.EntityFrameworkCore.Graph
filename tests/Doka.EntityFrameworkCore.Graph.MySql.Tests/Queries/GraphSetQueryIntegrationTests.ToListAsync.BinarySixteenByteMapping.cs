@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphSetQueryIntegrationTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(SelectedTargets))]
     public async Task ToListAsync_BinarySixteenByteMapping_PreservesShortValuesInVisibleHiddenAndEntityOutputs(
@@ -173,15 +175,11 @@ public sealed partial class GraphSetQueryIntegrationTests
         Assert.Equal(0, remaining);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "NativeSetResultNext",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("NativeSetResultNext", StringComparison.Ordinal)
                 && command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -239,14 +237,14 @@ public sealed partial class GraphSetQueryIntegrationTests
         Assert.Equal(6, hostCount);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(SelectedTargets))]
     public async Task ToListAsync_OutputAndTraversalGraphKeys_KeepActualNativeInstanceEquality(

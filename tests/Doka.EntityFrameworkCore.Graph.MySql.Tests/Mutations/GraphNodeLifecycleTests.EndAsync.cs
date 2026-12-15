@@ -36,8 +36,9 @@ public sealed partial class GraphNodeLifecycleTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await SeedEdgesAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -51,6 +52,14 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeEdge>()
             .CountAsync(cancellationToken);
 
+        var nodeCount = await host
+            .Set<NativeNode>()
+            .CountAsync(cancellationToken);
+
+        var instanceCount = await host
+            .Set<NativeGraphInstance>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(
             GraphQueryFailureReason.UnsupportedCombination,
@@ -58,16 +67,7 @@ public sealed partial class GraphNodeLifecycleTests
                 .Reason);
 
         Assert.Equal(3, edges);
-        Assert.Equal(
-            3,
-            await host
-                .Set<NativeNode>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            1,
-            await host
-                .Set<NativeGraphInstance>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(3, nodeCount);
+        Assert.Equal(1, instanceCount);
     }
 }

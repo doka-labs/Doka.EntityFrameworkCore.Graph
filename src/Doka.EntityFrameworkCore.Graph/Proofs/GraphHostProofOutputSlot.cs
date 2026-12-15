@@ -29,9 +29,7 @@ internal sealed class GraphHostProofOutputSlot
         Selection = selection;
         InitialValue = initialValue.IsSpecified
             ? GraphValue.Specified(
-                GraphHostProofValueSnapshots.Snapshot(
-                    selection.SnapshotComparer,
-                    initialValue.Value))
+                GraphHostProofValueSnapshots.Snapshot(selection.SnapshotComparer, initialValue.Value))
             : default;
 
         Principal = principal;

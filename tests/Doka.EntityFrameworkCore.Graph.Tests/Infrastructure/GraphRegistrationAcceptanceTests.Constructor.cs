@@ -14,8 +14,9 @@ public sealed partial class GraphRegistrationAcceptanceTests
         var extension = NativeExtension();
 
         // Act
-        var capturedError = Record.Exception(() =>
-            new GraphOptionsExtension(extension.ProviderPolicyType, nativeConventionType: type));
+        var capturedError = Record.Exception(() => new GraphOptionsExtension(
+            extension.ProviderPolicyType,
+            nativeConventionType: type));
 
         // Assert
         var error = Assert.IsType<ArgumentException>(capturedError);

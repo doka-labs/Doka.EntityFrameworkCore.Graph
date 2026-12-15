@@ -36,8 +36,7 @@ internal static partial class GraphCompiledModelBindings
                 property,
                 _native
                     ?.Properties
-                    .Where(fact => fact.EntityName == entityName
-                        && fact.PropertyName == name)
+                    .Where(fact => fact.EntityName == entityName && fact.PropertyName == name)
                     .ToArray()
                 ?? []);
         }
@@ -106,8 +105,7 @@ internal static partial class GraphCompiledModelBindings
 
         internal static string Text(
             JsonElement value
-        ) => value.GetString()
-            ?? throw Invalid("A required graph manifest string is null.");
+        ) => value.GetString() ?? throw Invalid("A required graph manifest string is null.");
 
         private static string? NullableText(
             JsonElement value

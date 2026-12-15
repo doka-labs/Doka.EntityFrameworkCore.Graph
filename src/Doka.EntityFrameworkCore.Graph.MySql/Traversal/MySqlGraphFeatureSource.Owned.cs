@@ -168,11 +168,7 @@ internal sealed partial class MySqlGraphFeatureSource
 
         // WHY: A child without GraphKey inherits the full protected parent scope through EXISTS;
         // a naked auxiliary table root is never the participating feature population.
-        return Expression.Lambda(
-            MySqlGraphSourceQuery.Any(
-                owner,
-                Expression.Lambda(predicate, principal)),
-            child);
+        return Expression.Lambda(MySqlGraphSourceQuery.Any(owner, Expression.Lambda(predicate, principal)), child);
     }
 
     private MySqlGraphWriteProtection.CurrentSource Root(

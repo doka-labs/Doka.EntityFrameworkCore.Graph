@@ -182,8 +182,7 @@ internal static partial class GraphRelationalAdjacencyChecks
         string name
     ) => Column(
         sql,
-        entity.FindProperty(name)
-        ?? throw Unsupported("An adjacency invariant is missing its native field."));
+        entity.FindProperty(name) ?? throw Unsupported("An adjacency invariant is missing its native field."));
 
     private static string Equal(
         ISqlGenerationHelper sql,
@@ -194,12 +193,11 @@ internal static partial class GraphRelationalAdjacencyChecks
         ISqlGenerationHelper sql,
         IReadOnlyList<IConventionProperty> first,
         IReadOnlyList<IConventionProperty> second
-    ) => first.Count == 0
-        || first.Count != second.Count
-            ? throw Unsupported("A self comparison requires both complete native endpoint tuples.")
-            : string.Join(
-                " AND ",
-                first.Select((property, index) => $"{Column(sql, property)} = {Column(sql, second[index])}"));
+    ) => first.Count == 0 || first.Count != second.Count
+        ? throw Unsupported("A self comparison requires both complete native endpoint tuples.")
+        : string.Join(
+            " AND ",
+            first.Select((property, index) => $"{Column(sql, property)} = {Column(sql, second[index])}"));
 
     private static IReadOnlyList<IConventionProperty> Endpoint(
         GraphBoundAdjacency adjacency,

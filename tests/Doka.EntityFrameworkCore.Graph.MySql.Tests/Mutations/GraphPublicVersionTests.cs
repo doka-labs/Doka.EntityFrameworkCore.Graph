@@ -92,6 +92,15 @@ public sealed partial class GraphPublicVersionTests
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
 
+        ConfigureHostRows(model, splitInstance);
+        model.HasGraph<VersionGraph>(graph => ConfigureGraph(graph, mapped, splitInstance, filtered));
+    }
+
+    private static void ConfigureHostRows(
+        ModelBuilder model,
+        bool splitInstance
+    )
+    {
         model
             .Entity<VersionNode>()
             .ToTable("VersionNodes")
@@ -165,82 +174,87 @@ public sealed partial class GraphPublicVersionTests
                 .Property(row => row.Active)
                 .HasDefaultValue(true);
         }
+    }
 
-        model.HasGraph<VersionGraph>(graph =>
+    private static void ConfigureGraph(
+        GraphModelBuilder<VersionGraph> graph,
+        bool mapped,
+        bool splitInstance,
+        bool filtered
+    )
+    {
+        graph.IsDirected();
+        if (splitInstance)
         {
-            graph.IsDirected();
-            if (splitInstance)
-            {
-                graph.PrivateInstanceProofs(proof => proof
+            graph.PrivateInstanceProofs(proof => proof
+                .Incarnation()
+                .ToTable("VersionInstanceProofs"));
+
+            graph.Instances<VersionInstance>(instance => instance
+                .HasGraphKey(row => row.Id)
+                .WhereSource(row => row.Active)
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .ToTable("VersionOwnerProofs"))
+                .GraphOwned());
+        }
+        else
+        {
+            graph
+                .FixedInstance(7L)
+                .PrivateInstanceProofs(proof => proof
+                    .Version()
                     .Incarnation()
                     .ToTable("VersionInstanceProofs"));
+        }
 
-                graph.Instances<VersionInstance>(instance => instance
-                    .HasGraphKey(row => row.Id)
-                    .WhereSource(row => row.Active)
+        graph.HostNodes<VersionNode>(node =>
+        {
+            node
+                .HasNodeKey(row => row.Id)
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .Incarnation()
+                    .ToTable("VersionNodeProofs"));
+
+            if (splitInstance)
+            {
+                node.HasGraphKey(row => row.GraphId);
+            }
+        });
+
+        graph.Edges<VersionEdge>(edge =>
+        {
+            edge
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .HasData(s_payload, data => data.Map(value => value, row => row.Payload));
+
+            if (filtered)
+            {
+                edge.WhereSource(row => row.Payload != "withdrawn");
+            }
+
+            if (splitInstance)
+            {
+                edge.HasGraphKey(row => row.GraphId);
+            }
+
+            if (mapped)
+            {
+                edge
+                    .HasVersion(row => row.Revision)
                     .PrivateProofs(proof => proof
-                        .Version()
-                        .ToTable("VersionOwnerProofs"))
-                    .GraphOwned());
+                        .Incarnation()
+                        .ToTable("VersionEdgeProofs"));
             }
             else
             {
-                graph
-                    .FixedInstance(7L)
-                    .PrivateInstanceProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("VersionInstanceProofs"));
+                edge.PrivateProofs(proof => proof
+                    .Version()
+                    .Incarnation()
+                    .ToTable("VersionEdgeProofs"));
             }
-
-            graph.HostNodes<VersionNode>(node =>
-            {
-                node
-                    .HasNodeKey(row => row.Id)
-                    .PrivateProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("VersionNodeProofs"));
-
-                if (splitInstance)
-                {
-                    node.HasGraphKey(row => row.GraphId);
-                }
-            });
-
-            graph.Edges<VersionEdge>(edge =>
-            {
-                edge
-                    .HasSource(row => row.From)
-                    .HasTarget(row => row.To)
-                    .HasData(s_payload, data => data.Map(value => value, row => row.Payload));
-
-                if (filtered)
-                {
-                    edge.WhereSource(row => row.Payload != "withdrawn");
-                }
-
-                if (splitInstance)
-                {
-                    edge.HasGraphKey(row => row.GraphId);
-                }
-
-                if (mapped)
-                {
-                    edge
-                        .HasVersion(row => row.Revision)
-                        .PrivateProofs(proof => proof
-                            .Incarnation()
-                            .ToTable("VersionEdgeProofs"));
-                }
-                else
-                {
-                    edge.PrivateProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("VersionEdgeProofs"));
-                }
-            });
         });
     }
 

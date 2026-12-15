@@ -23,8 +23,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
 
                 // WHY: Execute activities include raw ADO storage writes that EF interception cannot observe.
                 // Propagation-only sampling needs no SQL/connection tags; the observer retains just a count.
-                Sample = static (ref _)
-                    => ActivitySamplingResult.PropagationData,
+                Sample = static (ref _) => ActivitySamplingResult.PropagationData,
                 ActivityStopped = Observe,
             };
 

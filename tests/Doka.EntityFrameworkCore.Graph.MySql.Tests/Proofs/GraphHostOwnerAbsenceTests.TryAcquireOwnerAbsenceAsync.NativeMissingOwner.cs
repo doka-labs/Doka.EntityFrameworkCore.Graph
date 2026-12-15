@@ -22,8 +22,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, present, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -31,8 +32,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
@@ -78,6 +82,8 @@ public sealed partial class GraphHostOwnerAbsenceTests
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Holds each real missing private owner without allocating or initializing its row.</summary>
     [Theory]
     [MemberData(nameof(PrivateCases))]
@@ -97,8 +103,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, true, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(PrivateAbsenceGraph));
         var request = Request(binding);
@@ -107,8 +114,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         using var observation = database.Probe.Observe();
@@ -139,9 +149,7 @@ public sealed partial class GraphHostOwnerAbsenceTests
             }
 
             var metadata = context.Model.FindEntityType(
-                    GraphConstraintReconciler.ProofEntityName(
-                        binding.Descriptor.Identity,
-                        component.SourcePath))
+                    GraphConstraintReconciler.ProofEntityName(binding.Descriptor.Identity, component.SourcePath))
                 ?? throw new InvalidOperationException("The actual selected private table is missing.");
 
             var name = metadata.GetTableName()
@@ -202,8 +210,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, true, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NullableAbsenceGraph));
         var request = Request(binding);
@@ -212,8 +221,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
 
@@ -242,6 +254,8 @@ public sealed partial class GraphHostOwnerAbsenceTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Never publishes absence when the native catalog read or its independent cleanup fails.</summary>
     [Theory]
     [MemberData(nameof(FaultCases))]
@@ -283,8 +297,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
@@ -292,11 +309,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
         fault.Armed = true;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
-                frame,
-                request,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => receipt =
+                await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, cancellationToken));
 
         var recorded = boundary.CleanupFailures.ToArray();
         fault.Armed = false;

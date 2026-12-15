@@ -15,21 +15,19 @@ public sealed partial class ExactCostTests
         // Act
         var result = compact
             ? (Equal: CompactInteger
-                    .From(value)
-                    .Equals(CompactInteger.From(value)),
-                LeftHash: CompactInteger
-                    .From(value)
-                    .GetHashCode(), RightHash: CompactInteger
-                    .From(value)
-                    .GetHashCode())
+                .From(value)
+                .Equals(CompactInteger.From(value)), LeftHash: CompactInteger
+                .From(value)
+                .GetHashCode(), RightHash: CompactInteger
+                .From(value)
+                .GetHashCode())
             : (Equal: ExactInteger
-                    .From(value)
-                    .Equals(ExactInteger.From(value)),
-                LeftHash: ExactInteger
-                    .From(value)
-                    .GetHashCode(), RightHash: ExactInteger
-                    .From(value)
-                    .GetHashCode());
+                .From(value)
+                .Equals(ExactInteger.From(value)), LeftHash: ExactInteger
+                .From(value)
+                .GetHashCode(), RightHash: ExactInteger
+                .From(value)
+                .GetHashCode());
 
         // Assert
         Assert.True(result.Equal);

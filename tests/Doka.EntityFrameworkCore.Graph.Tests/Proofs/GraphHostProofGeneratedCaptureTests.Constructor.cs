@@ -37,10 +37,9 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
         // Arrange
         using var fixture = new HostProofTestFixture();
         using var foreign = new HostProofTestFixture(
-            configure: model =>
-                model
-                    .Entity<BasicNode>()
-                    .ToTable("ForeignAdmissionNodes"));
+            configure: model => model
+                .Entity<BasicNode>()
+                .ToTable("ForeignAdmissionNodes"));
 
         var call = fixture.AddNode();
         var selection = fixture.State.Index.Find(call.Node.EntityType)
@@ -67,8 +66,8 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
         }
 
         // Act
-        var error = Record.Exception(() =>
-            new GraphHostProofEntryAdmission(call.Node, [EntityState.Added], writes, frozen));
+        var error = Record.Exception(()
+            => new GraphHostProofEntryAdmission(call.Node, [EntityState.Added], writes, frozen));
 
         // Assert
         Assert.Equal(

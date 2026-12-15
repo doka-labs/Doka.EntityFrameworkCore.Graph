@@ -93,120 +93,132 @@ public sealed partial class GraphConfiguredValueValidationTests
             """,
             cancellationToken);
 
+        foreach (var section in ProfileSections(scenario))
+        {
+            await InsertSectionAsync(context, section, cancellationToken);
+        }
+    }
+
+    private static List<ProfileSection> ProfileSections(
+        string scenario
+    )
+    {
         if (scenario is "profile-cross-page")
         {
+            List<ProfileSection> pages = [];
+
             for (var index = 0; index < 70; index++)
             {
-                await InsertSectionAsync(
-                    context,
-                    "ValueSections",
-                    index + 1,
-                    "'2026-01-01'",
-                    "'2026-01-02'",
-                    "'00:00:00'",
-                    0,
-                    0,
-                    1,
-                    cancellationToken);
+                pages.Add(
+                    new ProfileSection(
+                        "ValueSections",
+                        index + 1,
+                        "'2026-01-01'",
+                        "'2026-01-02'",
+                        "'00:00:00'",
+                        0,
+                        0,
+                        1));
             }
 
-            return;
+            return pages;
         }
 
         if (scenario is "profile-affine-negative-basis")
         {
-            await InsertSectionAsync(
-                context,
-                "ValueSections",
-                1,
-                "'2026-01-01'",
-                "'2026-01-02'",
-                "'-00:00:01'",
-                1,
-                1,
-                1,
-                cancellationToken);
-
-            return;
+            return
+            [
+                new ProfileSection(
+                    "ValueSections",
+                    1,
+                    "'2026-01-01'",
+                    "'2026-01-02'",
+                    "'-00:00:01'",
+                    1,
+                    1,
+                    1),
+            ];
         }
 
         if (scenario.StartsWith("profile-nonfifo", StringComparison.Ordinal))
         {
-            await InsertSectionAsync(
-                context,
+            return
+            [
+                new ProfileSection(
+                    "ValueSections",
+                    1,
+                    "'2026-01-01'",
+                    "'2026-01-01 12:00:00'",
+                    "'02:00:00'",
+                    0,
+                    0,
+                    1),
+                new ProfileSection(
+                    "ValueSections",
+                    2,
+                    "'2026-01-01 12:00:00'",
+                    "'2026-01-02'",
+                    "'00:00:00'",
+                    0,
+                    0,
+                    1),
+            ];
+        }
+
+        List<ProfileSection> sections =
+        [
+            new(
                 "ValueSections",
                 1,
                 "'2026-01-01'",
-                "'2026-01-01 12:00:00'",
-                "'02:00:00'",
-                0,
-                0,
-                1,
-                cancellationToken);
-
-            await InsertSectionAsync(
-                context,
-                "ValueSections",
-                2,
-                "'2026-01-01 12:00:00'",
                 "'2026-01-02'",
                 "'00:00:00'",
                 0,
                 0,
-                1,
-                cancellationToken);
-
-            return;
-        }
-
-        await InsertSectionAsync(
-            context,
-            "ValueSections",
-            1,
-            "'2026-01-01'",
-            "'2026-01-02'",
-            "'00:00:00'",
-            0,
-            0,
-            1,
-            cancellationToken);
+                1),
+        ];
 
         if (scenario is "profile-cross-source-conflict" or "profile-named-separation")
         {
-            await InsertSectionAsync(
-                context,
-                "ValueOtherSections",
-                1,
-                "'2026-01-01'",
-                "'2026-01-02'",
-                "'00:00:01'",
-                0,
-                0,
-                1,
-                cancellationToken);
+            sections.Add(
+                new ProfileSection(
+                    "ValueOtherSections",
+                    1,
+                    "'2026-01-01'",
+                    "'2026-01-02'",
+                    "'00:00:01'",
+                    0,
+                    0,
+                    1));
         }
+
+        return sections;
     }
 
     private static Task InsertSectionAsync(
         NativeContext context,
-        string table,
-        int id,
-        string start,
-        string end,
-        string duration,
-        int kind,
-        long change,
-        long elapsed,
+        ProfileSection section,
         CancellationToken cancellationToken
     ) => MaintenanceFixture.ExecuteAsync(
         context,
         $$"""
-        INSERT INTO `{{table}}` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`, `Origin`,
+        INSERT INTO `{{section.Table}}` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`, `Origin`,
         `Change`, `Elapsed`)
-        VALUES ({{id.ToString(CultureInfo.InvariantCulture)}}, 7, 'EDGE1', {{start}}, {{end}},
-        {{kind.ToString(CultureInfo.InvariantCulture)}}, {{duration}}, '2025-12-31',
-        {{change.ToString(CultureInfo.InvariantCulture)}},
-        {{elapsed.ToString(CultureInfo.InvariantCulture)}})
+        VALUES ({{section.Id.ToString(CultureInfo.InvariantCulture)}}, 7, 'EDGE1', {{section.Start}}, {{section.End}},
+        {{section.Kind.ToString(CultureInfo.InvariantCulture)}}, {{section.Duration}}, '2025-12-31',
+        {{section.Change.ToString(CultureInfo.InvariantCulture)}},
+        {{section.Elapsed.ToString(CultureInfo.InvariantCulture)}})
         """,
         cancellationToken);
+
+    private readonly record struct ProfileSection(
+        string Table,
+        int Id,
+        string Start,
+        string End,
+        string Duration,
+        int Kind,
+        long Change,
+        long Elapsed
+    );
 }

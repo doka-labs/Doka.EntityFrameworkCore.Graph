@@ -7,11 +7,11 @@ internal sealed partial class MySqlGraphMutationExecutor
         bool references
     ) => MySqlGraphEdgeWriter.InspectBulk(request, references);
 
-    protected override Task<GraphAddBatchReceipt>
-        ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-            GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-            Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>,
-                CancellationToken, Task>? consume,
-            CancellationToken cancellationToken
-        ) => MySqlGraphEdgeWriter.BulkAsync(request, consume, cancellationToken);
+    protected override Task<GraphAddBatchReceipt> ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData,
+        TCorrelation>(
+        GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>?
+            consume,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.BulkAsync(request, consume, cancellationToken);
 }

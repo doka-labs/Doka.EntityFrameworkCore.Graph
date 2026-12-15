@@ -21,20 +21,7 @@ internal static partial class GraphModelCompiler
 
             var policy = Policy(policies);
 
-            var selectedProperties = GraphModelFactSelection.SelectedProperties(definition);
-
-            // WHY: Use indexed traversal of the property list to capture native facts after each preceding definition
-            // is qualified.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
-            {
-                var property = selectedProperties[propertyIndex];
-
-                GraphModelValidator.ValidateSelectedMapping(
-                    property,
-                    typeMappingSource.FindMapping((IProperty)property));
-            }
-
+            ValidateSelectedMappings(definition, typeMappingSource);
             policy?.Qualify(definition);
             var facts = policy?.Capture(definition);
 
@@ -76,13 +63,60 @@ internal static partial class GraphModelCompiler
                 obligations,
                 CaptureAdjacency(definition.Adjacency, facts),
                 CaptureHostReadProofs(definition, facts),
-                nodeIndexes: CaptureNodeIndexes(definition, facts));
+                nodeIndexes: CaptureNodeIndexes(definition, facts),
+                preferImageJournal: definition.Declaration.PreferChangeJournal
+                && policy is not IGraphChangeJournalPolicy);
 
             descriptor.Workset.ValidateAddresses(descriptor, typeMappingSource);
+            ConfigureJournal(model, definition, policy, descriptor);
             descriptors.Add(descriptor);
         }
 
         return descriptors.AsReadOnly();
+    }
+
+    private static void ValidateSelectedMappings(
+        GraphBoundDefinition definition,
+        ITypeMappingSource typeMappingSource
+    )
+    {
+        var selectedProperties = GraphModelFactSelection.SelectedProperties(definition);
+
+        // WHY: Use indexed traversal of the property list to capture native facts after each preceding definition
+        // is qualified.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
+        {
+            var property = selectedProperties[propertyIndex];
+
+            GraphModelValidator.ValidateSelectedMapping(property, typeMappingSource.FindMapping((IProperty)property));
+        }
+    }
+
+    /// <summary>Installs the required or preferred change journal of one captured definition.</summary>
+    private static void ConfigureJournal(
+        IConventionModel model,
+        GraphBoundDefinition definition,
+        IGraphProviderModelPolicy? policy,
+        GraphModelDescriptor descriptor
+    )
+    {
+        if (definition.Declaration.RequireMariaDbJournal)
+        {
+            if (policy is not IGraphChangeJournalPolicy journal)
+            {
+                throw new GraphMappingException(
+                    GraphMappingFailureReason.NativeFacetUnsupported,
+                    "The selected provider does not support transactional graph change capture.");
+            }
+
+            journal.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: true);
+        }
+        else if (definition.Declaration.PreferChangeJournal
+            && policy is IGraphChangeJournalPolicy optional)
+        {
+            optional.ConfigureJournal((IMutableModel)model, descriptor, requireMariaDb: false);
+        }
     }
 
     private static (GraphTimePolicy? Policy, LambdaExpression? SymbolicConverter) CaptureTime(
@@ -92,13 +126,13 @@ internal static partial class GraphModelCompiler
     {
         var time = definition.Declaration.Time;
         var temporal = time is not null
-            || definition.Sources.Any(source => source.Roles.Any(role => role.Kind is
-                GraphRoleKind.ValidityStart
-                or GraphRoleKind.ValidityPresence
-                or GraphRoleKind.RecurrenceRead
-                or GraphRoleKind.DurationRead
-                or GraphRoleKind.DurationConstant
-                or GraphRoleKind.MinimumTransfer));
+            || definition.Sources.Any(source => source.Roles.Any(role
+                => role.Kind is GraphRoleKind.ValidityStart
+                    or GraphRoleKind.ValidityPresence
+                    or GraphRoleKind.RecurrenceRead
+                    or GraphRoleKind.DurationRead
+                    or GraphRoleKind.DurationConstant
+                    or GraphRoleKind.MinimumTransfer));
 
         var converterExpression = time?.ValueConverter?.ConvertToProviderExpression;
         var symbolicConverter = converterExpression;
@@ -245,8 +279,7 @@ internal static partial class GraphModelCompiler
         (IProperty)property,
         facts
             ?.Properties
-            .Where(item => item.EntityName == property.DeclaringType.Name
-                && item.PropertyName == property.Name)
+            .Where(item => item.EntityName == property.DeclaringType.Name && item.PropertyName == property.Name)
             .ToArray()
         ?? []);
 }

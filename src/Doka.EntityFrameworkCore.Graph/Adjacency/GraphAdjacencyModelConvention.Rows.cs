@@ -45,8 +45,7 @@ internal static partial class GraphAdjacencyModelConvention
 
         if (model
             .GetEntityTypes()
-            .Any(candidate =>
-                StringComparer.OrdinalIgnoreCase.Equals(candidate.GetTableName(), table)
+            .Any(candidate => StringComparer.OrdinalIgnoreCase.Equals(candidate.GetTableName(), table)
                 && StringComparer.OrdinalIgnoreCase.Equals(candidate.GetSchema(), schema)))
         {
             throw Conflict("An adjacency physical table address is already owned by another mapping.");

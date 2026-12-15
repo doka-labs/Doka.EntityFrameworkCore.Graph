@@ -265,8 +265,9 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
                 && (_direction is ParameterDirection.Output or ParameterDirection.ReturnValue
                     || (_value, parameter.Value) switch
                     {
-                        (Array first, Array second) => StructuralComparisons
-                            .StructuralEqualityComparer.Equals(first, second),
+                        (Array first, Array second) => StructuralComparisons.StructuralEqualityComparer.Equals(
+                            first,
+                            second),
                         _ => Equals(_value, parameter.Value),
                     });
         }

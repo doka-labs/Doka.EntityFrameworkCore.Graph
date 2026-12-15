@@ -23,9 +23,7 @@ public sealed class GraphCanonicalKeyValidationTests
 
         Configure(builder);
         var original = Assert.Single(
-            GraphModelCompiler.Bind(
-                (IConventionModel)builder.Model,
-                GraphDeclarationStore.Get(builder.Model)));
+            GraphModelCompiler.Bind((IConventionModel)builder.Model, GraphDeclarationStore.Get(builder.Model)));
 
         var source = original.Sources.Single(value => value.Kind is GraphSourceKind.Edge);
         var key = source.SourceKey!;
@@ -94,18 +92,15 @@ public sealed class GraphCanonicalKeyValidationTests
         });
 
         var runtime = (RuntimeModel)context.Model;
-        var baseline = GraphCompiledModelBindings.Read(
-            runtime,
-            typeof(GraphObservedRelationLayoutTests.LookupGraph));
+        var baseline = GraphCompiledModelBindings.Read(runtime, typeof(GraphObservedRelationLayoutTests.LookupGraph));
 
-        var manifest = JsonNode.Parse(
-            (string)runtime.FindAnnotation(GraphManifest.AnnotationName)!.Value!)!;
+        var manifest = JsonNode.Parse((string)runtime.FindAnnotation(GraphManifest.AnnotationName)!.Value!)!;
 
         var definition = manifest[1]![0]!;
         var source = definition[12]!
             .AsArray()
-            .Single(value =>
-                value![1]!.GetValue<string>() == typeof(GraphObservedRelationLayoutTests.LookupEdge).FullName)!;
+            .Single(value
+                => value![1]!.GetValue<string>() == typeof(GraphObservedRelationLayoutTests.LookupEdge).FullName)!;
 
         var key = source[7]!;
         var fields = key[1]!;
@@ -142,10 +137,7 @@ public sealed class GraphCanonicalKeyValidationTests
 
                 fields[8]!
                     .AsArray()
-                    .Add(
-                        new JsonArray(
-                            source[1]!.GetValue<string>(),
-                            "OptionalCode"));
+                    .Add(new JsonArray(source[1]!.GetValue<string>(), "OptionalCode"));
 
                 break;
         }
@@ -160,8 +152,7 @@ public sealed class GraphCanonicalKeyValidationTests
         // Assert
         Assert.Contains(
             baseline.Sources,
-            value => value.SourceKey?.BindingKind
-                is GraphEndpointBindingKind.PrincipalJoin);
+            value => value.SourceKey?.BindingKind is GraphEndpointBindingKind.PrincipalJoin);
 
         Assert.Equal(
             GraphMappingFailureReason.CanonicalKeyTypeMismatch,
@@ -185,9 +176,7 @@ public sealed class GraphCanonicalKeyValidationTests
 
         Configure(builder);
         var bound = Assert.Single(
-            GraphModelCompiler.Bind(
-                (IConventionModel)builder.Model,
-                GraphDeclarationStore.Get(builder.Model)));
+            GraphModelCompiler.Bind((IConventionModel)builder.Model, GraphDeclarationStore.Get(builder.Model)));
 
         // Act
         var reconstructed = GraphCompiledModelBindings.Read(

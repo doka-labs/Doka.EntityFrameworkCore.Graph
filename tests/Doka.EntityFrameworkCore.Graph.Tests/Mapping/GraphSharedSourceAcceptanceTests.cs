@@ -84,38 +84,7 @@ public sealed partial class GraphSharedSourceAcceptanceTests
         string? missingFeature = null
     )
     {
-        MapShared<RouteScope>(model, "TemporalScopes", row => row.Id);
-        MapShared<RouteNode>(
-            model,
-            "TemporalNodes",
-            row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        MapShared<RouteEdge>(
-            model,
-            "TemporalEdges",
-            row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        MapShared<EdgeWindow>(model, "WindowsAlpha", row => row.StorageId);
-        MapShared<EdgeWindow>(model, "WindowsBeta", row => row.StorageId);
-        MapShared<PeriodicRow>(
-            model,
-            "NamedRules",
-            row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        MapShared<RuleExclusion>(model, "NamedExceptions", row => row.StorageId);
-        MapShared<DurationRow>(model, "NamedSegments", row => row.StorageId);
+        MapTemporalTables(model);
         model.HasGraph<RouteGraph>(graph =>
         {
             graph
@@ -169,16 +138,53 @@ public sealed partial class GraphSharedSourceAcceptanceTests
                                         .HasWindow(row => row.FromUtc, row => row.UntilUtc))))
                     .Durations(
                         RouteGraph.Profile,
-                        duration => duration
-                            .Segments<DurationRow>(
-                                SelectedName("NamedSegments", "segment", missingFeature),
-                                segment => segment
-                                    .HasGraphKey(row => row.GraphId)
-                                    .HasEdgeKey(row => row.EdgeId)
-                                    .HasWindow(row => row.FromUtc, row => row.UntilUtc)
-                                    .HasKind(row => row.Kind)
-                                    .HasBaseDuration(row => row.BaseDuration))));
+                        duration => duration.Segments<DurationRow>(
+                            SelectedName("NamedSegments", "segment", missingFeature),
+                            segment => segment
+                                .HasGraphKey(row => row.GraphId)
+                                .HasEdgeKey(row => row.EdgeId)
+                                .HasWindow(row => row.FromUtc, row => row.UntilUtc)
+                                .HasKind(row => row.Kind)
+                                .HasBaseDuration(row => row.BaseDuration))));
         });
+    }
+
+    private static void MapTemporalTables(
+        ModelBuilder model
+    )
+    {
+        MapShared<RouteScope>(model, "TemporalScopes", row => row.Id);
+        MapShared<RouteNode>(
+            model,
+            "TemporalNodes",
+            row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        MapShared<RouteEdge>(
+            model,
+            "TemporalEdges",
+            row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        MapShared<EdgeWindow>(model, "WindowsAlpha", row => row.StorageId);
+        MapShared<EdgeWindow>(model, "WindowsBeta", row => row.StorageId);
+        MapShared<PeriodicRow>(
+            model,
+            "NamedRules",
+            row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        MapShared<RuleExclusion>(model, "NamedExceptions", row => row.StorageId);
+        MapShared<DurationRow>(model, "NamedSegments", row => row.StorageId);
     }
 
     private static string SelectedName(

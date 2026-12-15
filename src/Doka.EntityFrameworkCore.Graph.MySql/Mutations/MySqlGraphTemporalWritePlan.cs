@@ -134,14 +134,8 @@ internal sealed partial class MySqlGraphTemporalWritePlan : IDisposable
         _effects.Add(
             new Effect(
                 source,
-                before?.ToDictionary(
-                    pair => pair.Key,
-                    pair =>
-                        MySqlGraphProjection.Snapshot(pair.Key, pair.Value)),
-                after?.ToDictionary(
-                    pair => pair.Key,
-                    pair =>
-                        MySqlGraphProjection.Snapshot(pair.Key, pair.Value))));
+                before?.ToDictionary(pair => pair.Key, pair => MySqlGraphProjection.Snapshot(pair.Key, pair.Value)),
+                after?.ToDictionary(pair => pair.Key, pair => MySqlGraphProjection.Snapshot(pair.Key, pair.Value))));
     }
 
     private static GraphMutationRejectedException Invalid(

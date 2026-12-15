@@ -47,8 +47,7 @@ internal static partial class GraphAdjacencyModelConvention
                         _ when scopeIndex >= 0 => _adjacency
                             .ScopeTuple(entity)[scopeIndex],
                         _ when logicalIndex >= 0 => entity.FindProperty(
-                            "L"
-                            + logicalIndex.ToString(CultureInfo.InvariantCulture)),
+                            "L" + logicalIndex.ToString(CultureInfo.InvariantCulture)),
                         _ => null,
                     };
 

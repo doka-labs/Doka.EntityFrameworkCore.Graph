@@ -36,8 +36,9 @@ public sealed partial class GraphScalabilityTests
         await using var host = database.CreateContext(interceptor: interceptor);
         await host.Database.OpenConnectionAsync(cancellationToken);
         await GraphScalabilityWorkload.SeedAsync(host, 2, postgres: false, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<GraphScalabilityAccess>()

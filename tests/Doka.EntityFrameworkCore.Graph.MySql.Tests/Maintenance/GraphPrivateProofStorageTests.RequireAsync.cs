@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofStorageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Only the complete actual private schema can qualify an already acquired native range.</summary>
     [Theory]
     [MemberData(nameof(InstalledShapes))]
@@ -68,8 +70,8 @@ public sealed partial class GraphPrivateProofStorageTests
             Assert.Empty(binding.Source.Metadata.GetForeignKeys());
             Assert.Equal(
                 "utf8mb4_unicode_ci",
-                definition.Descriptor.NativeFacts!.Properties.Single(fact =>
-                        fact.EntityName == binding.Source.Metadata.Name && fact.PropertyName == coordinate.Name)
+                definition.Descriptor.NativeFacts!.Properties.Single(fact
+                        => fact.EntityName == binding.Source.Metadata.Name && fact.PropertyName == coordinate.Name)
                     .Collation);
 
             await MaintenanceFixture.ExecuteAsync(
@@ -108,36 +110,9 @@ public sealed partial class GraphPrivateProofStorageTests
         }
         else if (shape is "foreign-action")
         {
-            var foreign = binding
-                .Source
-                .Metadata
-                .GetForeignKeys()
-                .Single();
-
-            var principal = StoreObjectIdentifier.Table(
-                foreign.PrincipalEntityType.GetTableName()!,
-                foreign.PrincipalEntityType.GetSchema());
-
-            var name = helper.DelimitIdentifier(foreign.GetConstraintName(table, principal)!);
-            var changedName = helper.DelimitIdentifier("ChangedPrivateDeleteRule");
-            var dependent = string.Join(
-                ',',
-                foreign.Properties.Select(property =>
-                    helper.DelimitIdentifier(property.GetColumnName(table)!)));
-
-            var targetColumns = string.Join(
-                ',',
-                foreign.PrincipalKey.Properties.Select(property =>
-                    helper.DelimitIdentifier(property.GetColumnName(principal)!)));
-
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                $$"""
-                ALTER TABLE {{address}} DROP FOREIGN KEY {{name}}, ADD CONSTRAINT {{changedName}} FOREIGN
-                KEY ({{dependent}}) REFERENCES
-                {{helper.DelimitIdentifier(principal.Name, principal.Schema)}} ({{targetColumns}}) ON DELETE
-                CASCADE
-                """,
+                CascadeDeleteRuleSql(binding, helper, table, address),
                 cancellationToken);
 
             Assert.Equal(
@@ -184,11 +159,16 @@ public sealed partial class GraphPrivateProofStorageTests
                 cancellationToken);
         });
 
+        if (failure is null
+            && shape is "valid" or "default" or "extra-column")
+        {
+            await frame.CompleteAsync(cancellationToken);
+        }
+
         // Assert
         if (shape is "valid" or "default" or "extra-column")
         {
             Assert.Null(failure);
-            await frame.CompleteAsync(cancellationToken);
         }
         else
         {
@@ -198,8 +178,7 @@ public sealed partial class GraphPrivateProofStorageTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
 
@@ -209,6 +188,8 @@ public sealed partial class GraphPrivateProofStorageTests
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Transfers qualified domains and releases them when a subsequent schema check fails.</summary>
     [Theory]
     [MemberData(nameof(ColumnOwnershipCases))]
@@ -281,6 +262,24 @@ public sealed partial class GraphPrivateProofStorageTests
         });
 
         using var owned = columns;
+        long? retainedWhileOwned = null;
+        long? retainedAfterRelease = null;
+        Exception? releasedAccess = null;
+
+        if (!extraCheck
+            && failure is null)
+        {
+            var actual = columns ?? throw new InvalidOperationException("The qualified native domains were lost.");
+            actual.RequireCurrent(frame);
+            retainedWhileOwned = execution.RetainedRecords;
+            actual.Dispose();
+            retainedAfterRelease = execution.RetainedRecords;
+
+            // WHY: Record.Exception runs this check synchronously, before the await-using scope disposes frame.
+            // ReSharper disable once AccessToDisposedClosure
+            releasedAccess = Record.Exception(() => actual.RequireCurrent(frame));
+            await frame.CompleteAsync(cancellationToken);
+        }
 
         // Assert
         if (extraCheck)
@@ -296,25 +295,18 @@ public sealed partial class GraphPrivateProofStorageTests
         else
         {
             Assert.Null(failure);
-            var actual = columns ?? throw new InvalidOperationException("The qualified native domains were lost.");
-            actual.RequireCurrent(frame);
-            Assert.Equal(before + 1L + range.Table.Properties.Length, execution.RetainedRecords);
-            actual.Dispose();
-            Assert.Equal(before, execution.RetainedRecords);
-            Assert.Throws<ObjectDisposedException>(() => actual.RequireCurrent(frame));
-            await frame.CompleteAsync(cancellationToken);
+            Assert.Equal(before + 1L + range.Table.Properties.Length, retainedWhileOwned);
+            Assert.Equal(before, retainedAfterRelease);
+            Assert.IsType<ObjectDisposedException>(releasedAccess);
         }
 
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "SELECT r.positionId, c.COLUMN_TYPE",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SELECT r.positionId, c.COLUMN_TYPE", StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
 
@@ -322,5 +314,41 @@ public sealed partial class GraphPrivateProofStorageTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    private static string CascadeDeleteRuleSql(
+        GraphPrivateProofSchema.Binding binding,
+        ISqlGenerationHelper helper,
+        StoreObjectIdentifier table,
+        string address
+    )
+    {
+        var foreign = binding
+            .Source
+            .Metadata
+            .GetForeignKeys()
+            .Single();
+
+        var principal = StoreObjectIdentifier.Table(
+            foreign.PrincipalEntityType.GetTableName()!,
+            foreign.PrincipalEntityType.GetSchema());
+
+        var name = helper.DelimitIdentifier(foreign.GetConstraintName(table, principal)!);
+        var changedName = helper.DelimitIdentifier("ChangedPrivateDeleteRule");
+        var dependent = string.Join(
+            ',',
+            foreign.Properties.Select(property => helper.DelimitIdentifier(property.GetColumnName(table)!)));
+
+        var targetColumns = string.Join(
+            ',',
+            foreign.PrincipalKey.Properties.Select(property
+                => helper.DelimitIdentifier(property.GetColumnName(principal)!)));
+
+        return $$"""
+            ALTER TABLE {{address}} DROP FOREIGN KEY {{name}}, ADD CONSTRAINT {{changedName}} FOREIGN
+            KEY ({{dependent}}) REFERENCES
+            {{helper.DelimitIdentifier(principal.Name, principal.Schema)}} ({{targetColumns}}) ON DELETE
+            CASCADE
+            """;
     }
 }

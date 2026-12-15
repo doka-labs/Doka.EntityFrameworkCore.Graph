@@ -2,68 +2,14 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public static partial class MappingDefinitions
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     public static void ConfigureMalformedSimpleOwner(
         ModelBuilder model,
         GraphKind kind
     )
     {
-        model
-            .Entity<SourceScope>()
-            .ToTable("AliasScopes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.TenantId,
-                row.SourceId,
-            });
-
-        model
-            .Entity<OwnerAliasNode>()
-            .ToTable("AliasNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<OwnerAliasNode>()
-            .Property(row => row.Kind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<OwnerAliasEdge>()
-            .ToTable("AliasEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<OwnerAliasEdge>()
-            .Property(row => row.FromKind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<OwnerAliasEdge>()
-            .Property(row => row.ToKind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<OwnerAliasWindow>()
-            .ToTable("AliasWindows")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<OwnerAliasWindow>()
-            .Property(row => row.FromKind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<OwnerAliasWindow>()
-            .Property(row => row.ToKind)
-            .HasConversion<byte>();
-
-        model
-            .Entity<OwnerAliasWindow>()
-            .Property(row => row.WrongRoot)
-            .HasConversion<byte>();
+        ConfigureMalformedSimpleOwnerTables(model);
 
         var scope = GraphKey.Components(
             (ScopeKey key) => new
@@ -106,14 +52,13 @@ public static partial class MappingDefinitions
                 graph.IsDirected();
             }
 
-            graph.Instances<SourceScope>(row => row
-                .HasGraphKey(
-                    scope,
-                    value => new
-                    {
-                        value.TenantId,
-                        value.SourceId,
-                    }));
+            graph.Instances<SourceScope>(row => row.HasGraphKey(
+                scope,
+                value => new
+                {
+                    value.TenantId,
+                    value.SourceId,
+                }));
 
             graph.Nodes<OwnerAliasNode>(row => row
                 .HasGraphKey(
@@ -271,5 +216,68 @@ public static partial class MappingDefinitions
                 }
             }
         }
+    }
+
+    private static void ConfigureMalformedSimpleOwnerTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<SourceScope>()
+            .ToTable("AliasScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.TenantId,
+                row.SourceId,
+            });
+
+        model
+            .Entity<OwnerAliasNode>()
+            .ToTable("AliasNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<OwnerAliasNode>()
+            .Property(row => row.Kind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<OwnerAliasEdge>()
+            .ToTable("AliasEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<OwnerAliasEdge>()
+            .Property(row => row.FromKind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<OwnerAliasEdge>()
+            .Property(row => row.ToKind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<OwnerAliasWindow>()
+            .ToTable("AliasWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<OwnerAliasWindow>()
+            .Property(row => row.FromKind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<OwnerAliasWindow>()
+            .Property(row => row.ToKind)
+            .HasConversion<byte>();
+
+        model
+            .Entity<OwnerAliasWindow>()
+            .Property(row => row.WrongRoot)
+            .HasConversion<byte>();
     }
 }

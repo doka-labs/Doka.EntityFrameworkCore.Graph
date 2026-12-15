@@ -2,8 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed partial class GraphMutationQualificationTests
 {
-    [Fact]
-    public void Edge_DescriptionAndInquiry_NeverExecuteADeclaredKeyComparisonCallback()
+    [Theory]
+    [InlineData(GraphEdgeMutationOperation.Remove)]
+    [InlineData(GraphEdgeMutationOperation.RemoveUsingHost)]
+    public void Edge_DescriptionAndInquiry_NeverExecuteADeclaredKeyComparisonCallback(
+        GraphEdgeMutationOperation operation
+    )
     {
         // Arrange
         using var fixture = new MutationForwardingFixture(ConfigureCountingComparison);
@@ -32,7 +36,7 @@ public sealed partial class GraphMutationQualificationTests
             .Mutations()
             .Edge(reference);
 
-        var support = description.InspectSupport(GraphEdgeMutationOperation.Remove);
+        var support = description.InspectSupport(operation);
 
         // Assert
         Assert.Equal(GraphSupportStatus.Supported, support.Status);

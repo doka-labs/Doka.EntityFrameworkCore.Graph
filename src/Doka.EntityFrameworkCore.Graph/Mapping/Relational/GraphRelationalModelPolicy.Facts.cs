@@ -155,14 +155,12 @@ internal abstract partial class GraphRelationalModelPolicy
 
             var candidates = entity
                 .GetIndexes()
-                .Where(index => index.Properties.Count > 0
-                    && selected.Contains(index.Properties[0]))
+                .Where(index => index.Properties.Count > 0 && selected.Contains(index.Properties[0]))
                 .ToArray();
 
             var keys = entity
                 .GetKeys()
-                .Where(key => key.Properties.Count > 0
-                    && selected.Contains(key.Properties[0]))
+                .Where(key => key.Properties.Count > 0 && selected.Contains(key.Properties[0]))
                 .ToArray();
 
             var physical = new HashSet<IReadOnlyProperty>(selected);

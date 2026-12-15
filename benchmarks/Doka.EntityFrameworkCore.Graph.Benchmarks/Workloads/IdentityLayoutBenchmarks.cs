@@ -30,8 +30,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
     ) => VerifyResultAsync(
         Execute,
         Operation switch { "read" => Nodes, "local-write" => 0, "host-save" => 1, _ => Nodes - 1 },
-        cancellationToken
-    );
+        cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -175,8 +174,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                     ("GraphId", 7L), ("Id", Key(index)
                         .Value),
                 ],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         for (var index = 1; index < Nodes; index++)
@@ -192,8 +190,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                     ("Target", Key(index + 1)
                         .Value),
                 ],
-                cancellationToken
-            );
+                cancellationToken);
         }
 
         if (SelectedLayout != "direct")
@@ -206,8 +203,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                 .InGraph(7L)
                 .Structural()
                 .Maintenance()
-                .RebuildAsync(
-                    cancellationToken: cancellationToken);
+                .RebuildAsync(cancellationToken: cancellationToken);
 
             await transaction.CommitAsync(cancellationToken: cancellationToken);
         }
@@ -263,8 +259,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                 var removed = await graph
                     .Mutations()
                     .Edge(Original(Nodes + 1))
-                    .RemoveAsync(
-                        cancellationToken: callbackCancellationToken);
+                    .RemoveAsync(cancellationToken: callbackCancellationToken);
 
                 return (long)added.Outcome + (long)removed.Outcome;
             }
@@ -289,8 +284,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
             var reverse = await graph.CanReachAsync(Key(Nodes), Key(1), cancellationToken: callbackCancellationToken);
             var path = await graph
                 .PathsBetween(Key(1), Key(Nodes))
-                .ShortestAsync(
-                    cancellationToken: callbackCancellationToken);
+                .ShortestAsync(cancellationToken: callbackCancellationToken);
 
             return (forward
                     ? 1
@@ -304,17 +298,11 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
 
     private static NativeCode Key(
         int index
-    ) => new(
-        "node-r\u00e9sum\u00e9-"
-        + new string('x', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture));
+    ) => new("node-r\u00e9sum\u00e9-" + new string('x', 112) + index.ToString("D4", CultureInfo.InvariantCulture));
 
     private static NativeCode Original(
         int index
-    ) => new(
-        "edge-r\u00e9sum\u00e9-"
-        + new string('y', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture));
+    ) => new("edge-r\u00e9sum\u00e9-" + new string('y', 112) + index.ToString("D4", CultureInfo.InvariantCulture));
 
     /// <summary>Preserves full native broad node and original identities without surrogate Host locators.</summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

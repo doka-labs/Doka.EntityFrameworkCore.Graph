@@ -28,8 +28,8 @@ public sealed partial class GraphSessionLeaseTests
             cancellationToken: cancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken));
 
         var afterFailure = connection.State;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(
@@ -49,8 +49,7 @@ public sealed partial class GraphSessionLeaseTests
         Assert.Collection(
             aggregate.InnerExceptions,
             primary => Assert.True(
-                execution.IsOwnedBudgetFailure(
-                    Assert.IsType<GraphBudgetExceededException>(primary))),
+                execution.IsOwnedBudgetFailure(Assert.IsType<GraphBudgetExceededException>(primary))),
             cleanup => Assert.Same(fault.CloseFailure, cleanup));
 
         Assert.Equal(ConnectionState.Open, afterFailure);
@@ -93,8 +92,8 @@ public sealed partial class GraphSessionLeaseTests
 
         // Act
         var guardError = Record.Exception(stale.Validate);
-        var openError = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(stale, execution, null, cancellationToken));
+        var openError = await Record.ExceptionAsync(async ()
+            => await MySqlGraphSessionLease.OpenAsync(stale, execution, null, cancellationToken));
 
         var answer = await GraphTemporaryWorksetTests.ScalarAsync(second, "SELECT 1", cancellationToken);
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(

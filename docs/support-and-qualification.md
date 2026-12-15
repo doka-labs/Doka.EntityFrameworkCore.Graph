@@ -31,7 +31,7 @@ or provider line satisfies a range.
 | --- | --- | --- | --- | --- |
 | main | `main` | .NET 10, EF Core 10 (generally available) | `10.x`, stable and pre-release | active |
 
-A line for .NET 11 follows when its Doka dependencies offer one.
+There is no line for .NET 11 yet; the [roadmap](../ROADMAP.md) names it.
 
 ## Platform matrix
 
@@ -40,18 +40,23 @@ A line for .NET 11 follows when its Doka dependencies offer one.
 | .NET 10 | yes | yes, SDK 10.0.405 |
 | Operating systems that .NET 10 supports | yes | Linux on x64 (`ubuntu-26.04`) |
 | MariaDB 10.11, 11.4, 11.8 and 12.3 (`Doka.EntityFrameworkCore.MySql` 10.7.1) | yes, primary | yes, each engine |
-| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.1); adjacency on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON` ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)) | yes | yes, each engine |
+| MySQL 8.4 and 9.7 (`Doka.EntityFrameworkCore.MySql` 10.7.1); multiple cascading paths from one parent to an edge on MySQL 9.6+ need adjacency guards or native InnoDB keys ([D-049](decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)) | yes | yes, each engine |
 | PostgreSQL 15, 16, 17, 18 and 19 (`Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4) | yes | yes, each engine |
 | SQLite 3.46.1 or later, file and in-memory (`Microsoft.EntityFrameworkCore.Sqlite` 10.0.16) | yes | yes, both forms |
 | SQL Server 2019, 2022 and 2025 (`Microsoft.EntityFrameworkCore.SqlServer` 10.0.16) | secondary, with the routes that [D-015](decisions/D-015-secondary-sql-server-investment.md) qualifies | yes, each engine and compatibility level of `ProviderTarget` |
 | `Doka.EntityFrameworkCore.NestedSet.MySql` 10.4.1 in the same model | yes | yes, both registration orders on each MySQL and MariaDB engine |
-| `Doka.EntityFrameworkCore.SafeMigrations` 10.7.4 adapters | yes, optional | yes, generated and executed migrations on MariaDB 12.3, SQLite and PostgreSQL 18 |
+| `Doka.EntityFrameworkCore.SafeMigrations` 10.8.0 adapters | optional, with the [guarded journal integration](guides/migrations.md#guarded-journal-integration) on MariaDB and MySQL | yes, on MariaDB 12.3, PostgreSQL 18 and both SQLite forms |
 | Trimming and native AOT | not qualified | no |
 
 The exact images of the database engines are pinned in
 `docker/compose.yml`. Package version compatibility alone
 establishes no support for an engine, operation or mapping; support means the
 operation, mapping and options combinations the tests below execute.
+
+The [optional change journal](performance/scalability.md#journal-provider-support)
+has a narrower support matrix of its own, and the
+[physical key types](guides/provider-setup.md#physical-keys-on-mysql-and-mariadb)
+of protected writes are listed for MySQL and MariaDB.
 
 ## Maintenance
 
@@ -69,9 +74,10 @@ Only the latest release receives fixes.
 | NestedSet in the same model | `tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests` | CI, in the job of each MariaDB and MySQL engine |
 | Generated EF Core migration chains | `tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
 | SafeMigrations composition | `tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests` | CI, one job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
-| Large native graphs (stress) | `tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | `tests-stress.yml`, one job per MariaDB and MySQL engine and per PostgreSQL version; started by hand until a run passes on every target |
+| Guarded change journal on MariaDB and MySQL | `tests/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.Tests` | CI, in the SafeMigrations job on the default `DOKA_GRAPH_MIGRATION_TARGET` selection |
+| Large native graphs (stress) | `tests/Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests`, `tests/Doka.EntityFrameworkCore.Graph.Providers.Stress.Tests` | `tests-stress.yml`, one job per MariaDB and MySQL engine and per PostgreSQL version, on release candidates or manual request |
 | Benchmark profiles | `tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests` | CI, one job, without Docker |
-| Container startup of fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | `tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests` | CI, when a pull request changes samples, benchmarks or test infrastructure, and in the weekly run of `main` |
+| Container startup of fixtures, samples and benchmark databases; BenchmarkDotNet Dry jobs | `tests/Doka.EntityFrameworkCore.Graph.Tooling.Tests` | Every pull request that changes more than documentation, scheduled and manual CI, and release candidates |
 
 The package metadata and layout are checked by `doka-labs/workflows` against
 `release.metadata` and `release.packageRules` of `.github/release-policy.json`,
@@ -132,9 +138,9 @@ expected results.
 - The CI runs on Linux on x64; Windows and macOS are not exercised in CI.
 - The database tests cover the engine versions of the platform matrix, not
   other patch versions or cloud variants of the engines.
-- The stress suites are not part of the release candidate until a run of
-  `tests-stress.yml` has passed on every target; the provider stress cases run
-  on PostgreSQL only.
+- Local Run All excludes explicit workloads. CI includes them in every
+  selected project. The provider stress cases run on PostgreSQL only.
+  See [test groups](../tests/README.md#test-groups).
 - Coverage shows which lines ran, not that every result was checked.
 - The benchmarks show the cost on one machine, not on the machine of an
   application.

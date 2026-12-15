@@ -29,8 +29,9 @@ public sealed partial class ProviderHostDependencyTests
             .ReadVersionAsync(cancellationToken);
 
         var principal = await host.Principals.SingleAsync(row => row.StorageId == 2, cancellationToken);
-        var mutablePayloadIsKey = host.Model.FindEntityType(typeof(DependencyPrincipal))!
-            .FindProperty(nameof(DependencyPrincipal.CanonicalId))!.IsKey();
+        var mutablePayloadIsKey =
+            host.Model.FindEntityType(typeof(DependencyPrincipal))!.FindProperty(
+                nameof(DependencyPrincipal.CanonicalId))!.IsKey();
 
         principal.CanonicalId = 222;
         var saved = 0;
@@ -47,10 +48,7 @@ public sealed partial class ProviderHostDependencyTests
                 async (effects, currentCancellationToken) =>
                 {
                     changes = await effects.DirectEdges!
-                        .Select(change => new EndpointChange(
-                            change.Kind,
-                            change.Edge.Source,
-                            change.Edge.Target))
+                        .Select(change => new EndpointChange(change.Kind, change.Edge.Source, change.Edge.Target))
                         .ToListAsync(currentCancellationToken);
                 },
                 cancellationToken);
@@ -100,11 +98,18 @@ public sealed partial class ProviderHostDependencyTests
             Assert.IsType<GraphMutationRejectedException>(stale)
                 .Reason);
 
+        AssertOriginalRowUnchanged(stored);
+        Assert.True(report.IsValid);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static void AssertOriginalRowUnchanged(
+        DependencyEdge stored
+    )
+    {
         Assert.Equal(11L, stored.Id);
         Assert.Equal(1L, stored.FromStorageId);
         Assert.Equal(2L, stored.ToStorageId);
         Assert.Equal("original", stored.Label);
-        Assert.True(report.IsValid);
-        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 }

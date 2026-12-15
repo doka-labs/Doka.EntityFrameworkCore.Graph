@@ -81,8 +81,8 @@ public sealed partial class GraphMutationScopeTests
             builder,
             false,
             true,
-            configureServices: static services =>
-                services.Replace(ServiceDescriptor.Scoped<IRelationalTransactionFactory, NoSavepointFactory>()));
+            configureServices: static services
+                => services.Replace(ServiceDescriptor.Scoped<IRelationalTransactionFactory, NoSavepointFactory>()));
 
         await using var context = new NativeContext(builder.Options) { EngineVersion = database.Target.ServerVersion };
         database.TrackContext(context);
@@ -262,6 +262,8 @@ public sealed partial class GraphMutationScopeTests
         Assert.Equal((11L, 1L, 1L), own);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task CompensateAsync_Compensation_KeepsItsPrimaryWhenATrackedDatabaseSwitchBlocksAllThreeGuards(
@@ -359,30 +361,7 @@ public sealed partial class GraphMutationScopeTests
             Assert.False(facts.CompletionValidated);
             Assert.Null(facts.FinalTransactionActive);
             Assert.False(facts.FinalIdentityVerified);
-            Assert.Equal(4, recordedCleanup.Length);
-            Assert.Equal(4, facts.CleanupFailures.Count);
-            Assert.Same(recordedCleanup[0], facts.CleanupFailures[0]);
-            Assert.Same(recordedCleanup[1], facts.CleanupFailures[1]);
-            Assert.Same(recordedCleanup[2], facts.CleanupFailures[2]);
-            Assert.Same(recordedCleanup[3], facts.CleanupFailures[3]);
-            Assert.All(
-                facts.CleanupFailures,
-                error =>
-                {
-                    Assert.Equal(
-                        GraphQueryFailureReason.SessionChanged,
-                        Assert.IsType<GraphQueryException>(error)
-                            .Reason);
-
-                    Assert.NotSame(primary, error);
-                });
-
-            Assert.NotSame(recordedCleanup[0], recordedCleanup[1]);
-            Assert.NotSame(recordedCleanup[0], recordedCleanup[2]);
-            Assert.NotSame(recordedCleanup[1], recordedCleanup[2]);
-            Assert.NotSame(recordedCleanup[0], recordedCleanup[3]);
-            Assert.NotSame(recordedCleanup[1], recordedCleanup[3]);
-            Assert.NotSame(recordedCleanup[2], recordedCleanup[3]);
+            AssertDistinctSessionCleanupFailures(recordedCleanup, facts.CleanupFailures, primary);
             Assert.True(facts.CloseCompleted);
             Assert.True(facts.GatesReleased);
             Assert.Equal((11L, 2L, 2L), remaining);
@@ -394,5 +373,37 @@ public sealed partial class GraphMutationScopeTests
         {
             await RestoreSchemaTrackingRouteAsync(context, database.Name, previousTracking);
         }
+    }
+
+    private static void AssertDistinctSessionCleanupFailures(
+        Exception[] recordedCleanup,
+        IReadOnlyList<Exception> cleanupFailures,
+        Exception? primary
+    )
+    {
+        Assert.Equal(4, recordedCleanup.Length);
+        Assert.Equal(4, cleanupFailures.Count);
+        Assert.Same(recordedCleanup[0], cleanupFailures[0]);
+        Assert.Same(recordedCleanup[1], cleanupFailures[1]);
+        Assert.Same(recordedCleanup[2], cleanupFailures[2]);
+        Assert.Same(recordedCleanup[3], cleanupFailures[3]);
+        Assert.All(
+            cleanupFailures,
+            error =>
+            {
+                Assert.Equal(
+                    GraphQueryFailureReason.SessionChanged,
+                    Assert.IsType<GraphQueryException>(error)
+                        .Reason);
+
+                Assert.NotSame(primary, error);
+            });
+
+        Assert.NotSame(recordedCleanup[0], recordedCleanup[1]);
+        Assert.NotSame(recordedCleanup[0], recordedCleanup[2]);
+        Assert.NotSame(recordedCleanup[1], recordedCleanup[2]);
+        Assert.NotSame(recordedCleanup[0], recordedCleanup[3]);
+        Assert.NotSame(recordedCleanup[1], recordedCleanup[3]);
+        Assert.NotSame(recordedCleanup[2], recordedCleanup[3]);
     }
 }

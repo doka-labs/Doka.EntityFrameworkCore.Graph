@@ -72,8 +72,9 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         private Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphHostReadDomainBinding>>
             CaptureEffectFootprints()
         {
-            var footprints = new Dictionary<GraphHostMutationPlan.EntrySnapshot,
-                List<GraphHostReadDomainBinding>>(ReferenceEqualityComparer.Instance);
+            var footprints =
+                new Dictionary<GraphHostMutationPlan.EntrySnapshot, List<GraphHostReadDomainBinding>>(
+                    ReferenceEqualityComparer.Instance);
 
             // WHY: ExecuteAsync appends _plan.Domains entries directly in their existing traversal order.
             // ReSharper disable once ForCanBeConvertedToForeach
@@ -111,9 +112,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 _participationBound = true;
             }
 
-            _proofProtected = protectedRequestCount != 0
-                || _domainResolutions.Count != 0
-                || _ownerAbsences.Count != 0;
+            _proofProtected = protectedRequestCount != 0 || _domainResolutions.Count != 0 || _ownerAbsences.Count != 0;
 
             var protectedGuard = _proofProtected
                 ? _guard ?? throw Invariant("Selected proof requests lost their native guard.")
@@ -174,11 +173,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         {
             RetainResolved(2);
             requests.Add(
-                new MySqlGraphHostDomainProtection.DomainRequest(
-                    binding,
-                    input.Binding.Proof,
-                    key,
-                    addresses));
+                new MySqlGraphHostDomainProtection.DomainRequest(binding, input.Binding.Proof, key, addresses));
 
             _resolvedInputs.Add(input);
         }

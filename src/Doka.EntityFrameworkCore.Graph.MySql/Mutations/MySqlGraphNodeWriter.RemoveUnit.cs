@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphNodeWriter
 {
-    private sealed class RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphNodeRemoveReceipt<TGraphKey, TNodeKey>>
+    private sealed class
+        RemoveUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphLifecycleUnit<TGraphKey,
+        GraphNodeRemoveReceipt<TGraphKey, TNodeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -51,10 +52,7 @@ internal static partial class MySqlGraphNodeWriter
                 {
                     RequireAtomicEffects(scope);
                     await MySqlGraphHostSaveCoordinator
-                        .ExecuteHostCallbackAsync(
-                            scope,
-                            absentChange,
-                            cancellationToken)
+                        .ExecuteHostCallbackAsync(scope, absentChange, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (await protection
@@ -145,9 +143,8 @@ internal static partial class MySqlGraphNodeWriter
             }
 
             if (await protection
-                    .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
-                    .ConfigureAwait(false)
-                is not null)
+                .LifecycleNodeAsync(_request.KeyCarrier, false, cancellationToken)
+                .ConfigureAwait(false) is not null)
             {
                 throw Invalid("The node still participates after its actual lifecycle removal.");
             }

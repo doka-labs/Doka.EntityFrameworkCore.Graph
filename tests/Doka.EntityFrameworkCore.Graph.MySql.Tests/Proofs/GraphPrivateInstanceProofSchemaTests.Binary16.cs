@@ -55,6 +55,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         return cases;
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves provider bytes before user conversion across the real Graph Host-save boundary, for
     /// public queries and generated models.</summary>
     [Theory]
@@ -71,49 +73,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                ConfigureRange<T>(model, "binary(16)", "binary(16)", "binary(16)", globalProof: false);
-                model
-                    .Entity<RangeA<T>>()
-                    .Property<Guid>("Revision");
-
-                model
-                    .Entity<RangeA<T>>()
-                    .Property<Guid>("Incarnation");
-
-                model.HasGraph<RangeGraph<T>>(graph =>
-                {
-                    graph.Instances<RangeA<T>>(owner => owner
-                        .HasVersion<Guid>("Revision")
-                        .HasIncarnation<Guid>("Incarnation"));
-
-                    graph.HasHostReadProof<RangeKey<T>>(
-                        "fixed-binary-host-domain",
-                        proof => proof
-                            .FromInstance<RangeA<T>>()
-                            .Nodes<RangeNode<T>>());
-                });
-
-                if (typeof(T) == typeof(Guid))
-                {
-                    // WHY: Deliberately little-endian user bytes detect accidental double GUID adaptation.
-                    model
-                        .Entity<RangeA<T>>()
-                        .Property(row => row.Id)
-                        .HasConversion<GuidToBytesConverter>();
-
-                    model
-                        .Entity<RangeB<T>>()
-                        .Property(row => row.Id)
-                        .HasConversion<GuidToBytesConverter>();
-
-                    model
-                        .Entity<RangeNode<T>>()
-                        .Property(row => row.GraphId)
-                        .HasConversion<GuidToBytesConverter>();
-                }
-            },
+            ConfigureFixedBinaryGraph<T>,
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken);
@@ -153,8 +113,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 .Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
                     && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-            runtimeModel = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-                .GetValue(null)!;
+            runtimeModel =
+                (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
         }
 
         await using var context = database.CreateContext(model: runtimeModel);
@@ -205,9 +165,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         };
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var keys = await scope
             .Nodes
@@ -227,8 +185,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         var stored = await context
             .Database
-            .SqlQuery<string>(
-                $"SELECT HEX(`GraphId`) AS `Value` FROM `RangeNodes` WHERE `Id` = 1")
+            .SqlQuery<string>($"SELECT HEX(`GraphId`) AS `Value` FROM `RangeNodes` WHERE `Id` = 1")
             .SingleAsync(cancellationToken);
 
         // Assert
@@ -237,9 +194,56 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal(value, host.Id);
         Assert.Equal(Convert.ToHexString(expectedBytes), stored);
         Assert.IsType<MySqlBinaryByteArrayTypeMapping>(
-            context.Model.FindEntityType(typeof(RangeNode<T>))!
-                .FindProperty(nameof(RangeNode<>.GraphId))!.GetRelationalTypeMapping());
+            context.Model.FindEntityType(typeof(RangeNode<T>))!.FindProperty(nameof(RangeNode<>.GraphId))!
+                .GetRelationalTypeMapping());
 
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void ConfigureFixedBinaryGraph<T>(
+        ModelBuilder model
+    )
+        where T : notnull
+    {
+        ConfigureRange<T>(model, "binary(16)", "binary(16)", "binary(16)", globalProof: false);
+        model
+            .Entity<RangeA<T>>()
+            .Property<Guid>("Revision");
+
+        model
+            .Entity<RangeA<T>>()
+            .Property<Guid>("Incarnation");
+
+        model.HasGraph<RangeGraph<T>>(graph =>
+        {
+            graph.Instances<RangeA<T>>(owner => owner
+                .HasVersion<Guid>("Revision")
+                .HasIncarnation<Guid>("Incarnation"));
+
+            graph.HasHostReadProof<RangeKey<T>>(
+                "fixed-binary-host-domain",
+                proof => proof
+                    .FromInstance<RangeA<T>>()
+                    .Nodes<RangeNode<T>>());
+        });
+
+        if (typeof(T) == typeof(Guid))
+        {
+            // WHY: Deliberately little-endian user bytes detect accidental double GUID adaptation.
+            model
+                .Entity<RangeA<T>>()
+                .Property(row => row.Id)
+                .HasConversion<GuidToBytesConverter>();
+
+            model
+                .Entity<RangeB<T>>()
+                .Property(row => row.Id)
+                .HasConversion<GuidToBytesConverter>();
+
+            model
+                .Entity<RangeNode<T>>()
+                .Property(row => row.GraphId)
+                .HasConversion<GuidToBytesConverter>();
+        }
     }
 }

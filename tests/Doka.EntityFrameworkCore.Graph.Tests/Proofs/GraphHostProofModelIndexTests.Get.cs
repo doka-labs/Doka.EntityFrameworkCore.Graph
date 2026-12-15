@@ -64,18 +64,12 @@ public sealed partial class GraphHostProofModelIndexTests
             globalProof: false));
 
         using var requested = fixture.Create(
-            model => ConfigureRepresentation<string>(
-                model,
-                first,
-                "enum('b')",
-                first,
-                false),
+            model => ConfigureRepresentation<string>(model, first, "enum('b')", first, false),
             conventions: builder => builder.Conventions.Add(_ => new MappingFinalizingProbe(model =>
             {
                 var proof = model
                     .GetEntityTypes()
-                    .SingleOrDefault(entity =>
-                        entity.GetTableName() == "RepresentationProofs");
+                    .SingleOrDefault(entity => entity.GetTableName() == "RepresentationProofs");
 
                 if (proof?.FindPrimaryKey() is { } key)
                 {

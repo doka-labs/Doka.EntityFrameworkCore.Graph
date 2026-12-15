@@ -11,13 +11,12 @@ public sealed partial class GraphTraversalTests
         var traversal = new GraphTraversal<string, int, int>(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                9,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            9,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var reference = Assert.IsType<GraphReferenceException>(failure);
@@ -113,13 +112,12 @@ public sealed partial class GraphTraversalTests
         var traversal = new GraphTraversal<string, int, int>(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                1,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            1,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(

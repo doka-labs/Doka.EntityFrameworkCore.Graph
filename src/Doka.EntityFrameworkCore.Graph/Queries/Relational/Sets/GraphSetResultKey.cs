@@ -36,8 +36,7 @@ internal static class GraphSetResultKey
 
         var boxed = Expression.NewArrayInit(
             typeof(object),
-            values.Select(value =>
-                Expression.Convert(value, typeof(object))));
+            values.Select(value => Expression.Convert(value, typeof(object))));
 
         return new Values().Visit(GraphRelationalProjection.Apply(key.Compose, boxed));
     }

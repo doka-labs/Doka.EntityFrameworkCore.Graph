@@ -104,6 +104,19 @@ internal static partial class GraphManifestCodeGenerator
                 .Concat(new object?[] { adjacency, Coverage(), Storage() })
                 .ToArray();
 
+            // WHY: Only the image journal adds a field. Earlier manifests keep their exact layout,
+            // including the nonempty inventory required when the optional index record is present.
+            if (_descriptor.PreferImageJournal)
+            {
+                return
+                [
+                    .. complete, _descriptor.NodeIndexes.Count == 0
+                        ? null
+                        : NodeIndexes(),
+                    true,
+                ];
+            }
+
             // WHY: Unconfigured definitions retain their existing closed grammar and allocate no index record.
             return _descriptor.NodeIndexes.Count == 0
                 ? complete
@@ -122,8 +135,7 @@ internal static partial class GraphManifestCodeGenerator
             [
                 shape.Format, shape.Document, shape.DigestHex, _descriptor
                     .StorageChecks
-                    .Select(check =>
-                        new object?[] { check.EntityName, check.Sql.ToArray() })
+                    .Select(check => new object?[] { check.EntityName, check.Sql.ToArray() })
                     .ToArray(),
             ];
 
@@ -168,8 +180,7 @@ internal static partial class GraphManifestCodeGenerator
                         _descriptor.StorageShape?.DigestHex,
                         _descriptor
                             .StorageChecks
-                            .Select(check =>
-                                new object?[] { check.EntityName, check.Sql.ToArray() })
+                            .Select(check => new object?[] { check.EntityName, check.Sql.ToArray() })
                             .ToArray(),
                     }
                     : null,

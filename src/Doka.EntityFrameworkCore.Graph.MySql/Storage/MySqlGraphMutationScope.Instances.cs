@@ -205,12 +205,7 @@ internal sealed partial class MySqlGraphMutationScope
                 .First(candidate => candidate is not null)!;
 
             var compared = await MySqlGraphNativeLiteralEquality
-                .CompareKeysAsync(
-                    frame,
-                    key,
-                    _protection.GraphKey.Split(key),
-                    graphKey.Split(key),
-                    cancellationToken)
+                .CompareKeysAsync(frame, key, _protection.GraphKey.Split(key), graphKey.Split(key), cancellationToken)
                 .ConfigureAwait(false);
 
             if (compared != 0)
@@ -262,8 +257,7 @@ internal sealed partial class MySqlGraphMutationScope
         }
     }
 
-    private sealed class InstanceEndIntent
-        : IDisposable
+    private sealed class InstanceEndIntent : IDisposable
     {
         private readonly MySqlGraphMutationScope _scope;
 

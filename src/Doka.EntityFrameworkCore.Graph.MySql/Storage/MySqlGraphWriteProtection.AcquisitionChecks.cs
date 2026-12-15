@@ -77,8 +77,8 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             _ = MySqlGraphWriterSourceQuery.InspectShape(_binding, source);
 
-            if (Descriptor.HostReadProofs.Any(proof =>
-                proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
+            if (Descriptor.HostReadProofs.Any(proof
+                => proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal)
                 || ReferenceEquals(proof.OwnerSource, source)))
             {
                 return _sourceGuard;
@@ -134,13 +134,29 @@ internal sealed partial class MySqlGraphWriteProtection
 
     private Task RequireRangeIsolationAsync(
         CancellationToken cancellationToken
-    ) => RequireRangeIsolationAsync(Frame, _binding, cancellationToken);
+    )
+    {
+        var initial = _acquisitionKind is AcquisitionKind.Inspection
+            && _sourceGuard is null
+            && Frame.LocalScopeOwner is null;
+
+        return RequireRangeIsolationAsync(
+            Frame,
+            _binding,
+            cancellationToken,
+            initial
+                ? Frame.Journal
+                : null,
+            initial && Frame.BatchSourceInventory);
+    }
 
     /// <summary>Checks the existing qualified native range-isolation contract on a borrowed frame.</summary>
     internal static async Task RequireRangeIsolationAsync(
         MySqlGraphMutationScope scope,
         GraphBinding binding,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        MySqlGraphJournalLease? journal = null,
+        bool batchSourceInventory = false
     )
     {
         var transaction = scope.Lease.Connection.CurrentTransaction?.GetDbTransaction();
@@ -157,13 +173,32 @@ internal sealed partial class MySqlGraphWriteProtection
         // WHY: The pinned native driver issues SET TRANSACTION REPEATABLE READ for Unspecified
         // and Snapshot too. Its transaction property retains the requested enum, unlike that SQL.
         // A mutable session default is not evidence of the already-started transaction's isolation.
+        // WHY: Journal admission already owns the metadata locks. Ordinary groups take
+        // them inside the inventory command. Both require a fresh activity result first.
+        if ((batchSourceInventory || journal is { Definition.IsMySql: false })
+            && await scope
+                .GetNativeTableFactsCache()
+                .ObserveSourcesAsync(journal, cancellationToken, binding)
+                .ConfigureAwait(false))
+        {
+            return;
+        }
+
         var state = await MySqlGraphRuntimeFacts
-            .ReadTransactionStateAsync(
-                scope.Lease,
-                scope.Execution,
-                cancellationToken)
+            .ReadTransactionStateAsync(scope.Lease, scope.Execution, cancellationToken)
             .ConfigureAwait(false);
 
+        ValidateRangeState(scope, binding, state, cancellationToken);
+    }
+
+    /// <summary>Applies identical range requirements to standalone and batched native observations.</summary>
+    internal static void ValidateRangeState(
+        MySqlGraphMutationScope scope,
+        GraphBinding binding,
+        (bool Active, string? Database) state,
+        CancellationToken cancellationToken
+    )
+    {
         binding.ReferenceProvider.ValidateExecutionAddress(
             binding.ReferenceDomain.StoreAddress,
             scope.Lease.NativeConnection,
@@ -258,7 +293,57 @@ internal sealed partial class MySqlGraphWriteProtection
         CancellationToken cancellationToken
     )
     {
-        // WHY: This physical scan deliberately has no participation/global predicate. Presently
+        var share = _acquisitionKind is AcquisitionKind.Local or AcquisitionKind.Inspection
+            && _sourceGuard is null
+            && GraphKey.UntypedValue is long or int or Guid or string;
+
+        // WHY: A coordinated Host child uses the same frame and transaction as the group inspection.
+        // The Host still acquires its own current row images and participation checks. It cannot
+        // lend its shorter-lived envelope to other operations.
+        var host = _acquisitionKind is AcquisitionKind.Host
+            && _sourceGuard is null
+            && GraphKey.UntypedValue is long or int or Guid or string
+            && Frame.Execution.RemainingTransitions is null
+            && Frame.Execution.RemainingRetainedRecords is null
+            && Frame.Execution.Observations is null
+            && Frame.LocalScopeOwner is { _acquisitionKind: AcquisitionKind.Inspection };
+
+        var previous = host || (share && _acquisitionKind is AcquisitionKind.Local)
+            ? Frame.LocalScopeOwner
+            : null;
+
+        // WHY: The journal's triggers serialize source DML on the instance row. Acquire that
+        // entire native range first, regardless of model declaration order. The regular loop
+        // reuses the completed instance receipt. Children can only borrow a completed barrier.
+        var journal = share && _acquisitionKind is AcquisitionKind.Inspection && Frame.LocalScopeOwner is null
+            ? Frame.Journal
+            : null;
+
+        if (journal is not null)
+        {
+            if (!Equals(GraphKey.UntypedValue, journal.GraphKey))
+            {
+                throw Invariant("The journal belongs to another graph instance.");
+            }
+
+            if (journal.Definition.IsMySql)
+            {
+                // WHY: MySQL qualifies activity with its own savepoint protocol before this read.
+                await Frame
+                    .GetNativeTableFactsCache()
+                    .ObserveSourcesAsync(journal, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            var instance = Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Instance);
+            await SourceWitnesses
+                .EnsureScopeAsync(instance, cancellationToken)
+                .ConfigureAwait(false);
+
+            journal.Validate(Frame);
+        }
+
+        // WHY: Uncovered ranges deliberately have no participation/global predicate. Presently
         // excluded rows and empty ranges are part of the barrier before ordinary EF current reads.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
@@ -273,9 +358,24 @@ internal sealed partial class MySqlGraphWriteProtection
                 continue;
             }
 
+            if (previous is { _disposed: false, _invalidated: false }
+                && Equals(previous.GraphKey.UntypedValue, GraphKey.UntypedValue)
+                && ReferenceEquals(previous._binding, _binding)
+                && SourceWitnesses.TryBorrowScope(previous, source))
+            {
+                continue;
+            }
+
             await SourceWitnesses
-                .EnsureScopeAsync(source, cancellationToken)
+                .EnsureScopeAsync(source, cancellationToken, journal)
                 .ConfigureAwait(false);
+        }
+
+        if (share && Frame.LocalScopeOwner is null)
+        {
+            // WHY: The group inspection and children can carry separate immutable instances of the same key.
+            // One retained owner bounds the memo. Row images remain local to each child until reconciliation.
+            Frame.LocalScopeOwner = this;
         }
     }
 
@@ -300,8 +400,9 @@ internal sealed partial class MySqlGraphWriteProtection
             foreach (var endpoint in Endpoints(dependent))
             {
                 if (endpoint.PrincipalSourcePath is null
-                    || _canonicalPrincipals?.Any(read =>
-                        ReferenceEquals(read.Dependent, dependent) && ReferenceEquals(read.Endpoint, endpoint)) is true)
+                    || _canonicalPrincipals?.Any(read
+                        => ReferenceEquals(read.Dependent, dependent)
+                        && ReferenceEquals(read.Endpoint, endpoint)) is true)
                 {
                     continue;
                 }
@@ -319,11 +420,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 catch (Exception primary)
                 {
                     GraphReadCleanup.Throw(
-                        MySqlGraphMutationCleanup.Release(
-                            Frame.Boundary,
-                            Frame.Execution,
-                            1,
-                            primary));
+                        MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, 1, primary));
 
                     throw;
                 }

@@ -18,13 +18,12 @@ public sealed partial class GraphReadOwnershipTests
         var call = new GraphQueryOptions { MaxExaminedTransitions = 100 };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                2,
-                options: call,
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            2,
+            options: call,
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(
@@ -46,13 +45,12 @@ public sealed partial class GraphReadOwnershipTests
             defaults: new GraphQueryOptions { MaxExaminedTransitions = 1 });
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.CanReachAsync(
-                0,
-                2,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.CanReachAsync(
+            0,
+            2,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeEndpointColumnDomainTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Cannot substitute another genuinely observed property for a required domain witness.</summary>
     [Theory]
     [MemberData(nameof(MissingDomains))]
@@ -136,9 +138,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
         Assert.Equal(3, database.Probe.Commands.Count(command => IsColumns(command.Sql)));
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "__doka_matches",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
 
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

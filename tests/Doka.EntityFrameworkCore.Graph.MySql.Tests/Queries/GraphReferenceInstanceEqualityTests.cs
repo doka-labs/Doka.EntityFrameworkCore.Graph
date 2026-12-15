@@ -278,15 +278,11 @@ public sealed class GraphReferenceInstanceEqualityTests
                 row => new ComponentScopeKey(17, row.Code, row.Token)));
 
             graph.Nodes<ComponentNode>(source => source
-                .HasGraphKey(
-                    shape,
-                    row => new ComponentScopeKey(17, row.GraphCode, row.GraphToken))
+                .HasGraphKey(shape, row => new ComponentScopeKey(17, row.GraphCode, row.GraphToken))
                 .HasNodeKey(row => row.Id));
 
             graph.Edges<ComponentEdge>(source => source
-                .HasGraphKey(
-                    shape,
-                    row => new ComponentScopeKey(17, row.GraphCode, row.GraphToken))
+                .HasGraphKey(shape, row => new ComponentScopeKey(17, row.GraphCode, row.GraphToken))
                 .HasSource(row => row.FromId)
                 .HasTarget(row => row.ToId));
         });
@@ -305,9 +301,7 @@ public sealed class GraphReferenceInstanceEqualityTests
         property.Metadata.SetProviderValueComparer(
             new ValueComparer<string?>(
                 (first, second) => first == second
-                    || (first != null
-                        && second != null
-                        && first.TrimEnd(' ') == second.TrimEnd(' ')),
+                    || (first != null && second != null && first.TrimEnd(' ') == second.TrimEnd(' ')),
                 value => value == null
                     ? 0
                     : StringComparer.Ordinal.GetHashCode(value.TrimEnd(' ')),
@@ -367,8 +361,9 @@ public sealed class GraphReferenceInstanceEqualityTests
     public sealed class ReferenceCodeConverter : ValueConverter<ReferenceCode, string>
     {
         /// <summary>Creates the context-free native conversion used by every graph-key source.</summary>
-        public ReferenceCodeConverter()
-            : base(value => value.Value.ToUpperInvariant(), value => new ReferenceCode(value)) { }
+        public ReferenceCodeConverter() : base(
+            value => value.Value.ToUpperInvariant(),
+            value => new ReferenceCode(value)) { }
     }
 
     /// <summary>Declares the complete mixed-component instance identity.</summary>

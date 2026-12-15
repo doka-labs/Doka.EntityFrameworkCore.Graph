@@ -26,10 +26,9 @@ internal static partial class GraphAdjacencyModelConvention
         var nodes = allNodes
             .Where((source, index) => allNodes
                 .Take(index)
-                .All(previous =>
-                    !(previous.EntityType == source.EntityType
-                        && SameKey(previous.GraphKey, source.GraphKey)
-                        && SameKey(previous.Key, source.Key))))
+                .All(previous => !(previous.EntityType == source.EntityType
+                    && SameKey(previous.GraphKey, source.GraphKey)
+                    && SameKey(previous.Key, source.Key))))
             .ToArray();
 
         for (var index = 0; index < nodes.Length; index++)
@@ -42,8 +41,8 @@ internal static partial class GraphAdjacencyModelConvention
                 if (left
                     .Components
                     .Where(component => component.Literal is not null)
-                    .All(component =>
-                        !(right.Components[component.Index].Literal is { } literal && component.Literal != literal)))
+                    .All(component => !(right.Components[component.Index].Literal is { } literal
+                        && component.Literal != literal)))
                 {
                     throw Conflict("Distinct endpoint populations require a closed disjoint canonical selection.");
                 }

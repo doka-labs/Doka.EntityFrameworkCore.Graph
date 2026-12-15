@@ -12,9 +12,7 @@ internal static class GraphRelationalMutationPhysicalSources
     ) => s_captures
         .GetValue(definition, static value => new Captured(value))
         .Sources
-        .TryGetValue(
-            metadata,
-            out var source)
+        .TryGetValue(metadata, out var source)
         ? source
         : throw GraphRelationalMutationRows.Invariant(
             "An internal mutation table is outside this definition's captured physical closure.");
@@ -27,9 +25,7 @@ internal static class GraphRelationalMutationPhysicalSources
         || (s_captures
                 .GetValue(definition, static value => new Captured(value))
                 .Sources
-                .TryGetValue(
-                    source.Metadata,
-                    out var captured)
+                .TryGetValue(source.Metadata, out var captured)
             && ReferenceEquals(captured, source));
 
     /// <summary>Gets the finite internal table closure protected before a marker can admit effects.</summary>

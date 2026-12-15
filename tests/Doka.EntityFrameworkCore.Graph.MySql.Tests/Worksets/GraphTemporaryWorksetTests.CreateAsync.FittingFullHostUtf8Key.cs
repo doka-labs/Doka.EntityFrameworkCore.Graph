@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphTemporaryWorksetTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves a fitting Host key through an exact sequence-keyed temporary workspace.</summary>
     /// <param name="target">The selected native database target.</param>
     [Theory]
@@ -151,30 +153,23 @@ public sealed partial class GraphTemporaryWorksetTests
         Assert.Equal(new[] { suffixKey, caseKey }, reached);
         Assert.Equal(0, repeated);
         Assert.Equal(
-            new[] { fullKey, suffixKey, caseKey }.Select(value =>
-                Convert.ToHexString(Encoding.UTF8.GetBytes(value))),
+            new[] { fullKey, suffixKey, caseKey }.Select(value => Convert.ToHexString(Encoding.UTF8.GetBytes(value))),
             rows.Select(row => (string)row["Key"]!));
 
         Assert.All(rows, row => Assert.Equal(765, Convert.ToInt32(row["Length"], CultureInfo.InvariantCulture)));
         var creates = commands
-            .Where(command => command.Sql.StartsWith(
-                "CREATE TEMPORARY TABLE ",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("CREATE TEMPORARY TABLE ", StringComparison.Ordinal))
             .ToArray();
 
         Assert.Equal(3, creates.Length);
         Assert.All(creates, command => Assert.Contains("`K0` varchar(765)", command.Sql, StringComparison.Ordinal));
         Assert.Equal(
             3,
-            commands.Count(command => command.Sql.StartsWith(
-                "DROP TEMPORARY TABLE ",
-                StringComparison.Ordinal)));
+            commands.Count(command => command.Sql.StartsWith("DROP TEMPORARY TABLE ", StringComparison.Ordinal)));
 
         Assert.DoesNotContain(
             commands,
-            command => command.Sql.Contains(
-                "ON DUPLICATE KEY UPDATE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("ON DUPLICATE KEY UPDATE", StringComparison.Ordinal));
 
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

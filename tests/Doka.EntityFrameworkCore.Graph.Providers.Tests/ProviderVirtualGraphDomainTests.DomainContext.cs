@@ -6,10 +6,18 @@ public sealed partial class ProviderVirtualGraphDomainTests
     {
         public DomainContext(
             DbContextOptions<DomainContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
+            ModelBuilder model
+        )
+        {
+            ConfigureInstances(model);
+            ConfigureNodeRows(model);
+            ConfigureGraph(model);
+        }
+
+        private void ConfigureInstances(
             ModelBuilder model
         )
         {
@@ -45,7 +53,12 @@ public sealed partial class ProviderVirtualGraphDomainTests
                             ? "NOCASE"
                             : "Latin1_General_100_CI_AS");
             }
+        }
 
+        private static void ConfigureNodeRows(
+            ModelBuilder model
+        )
+        {
             model
                 .Entity<DomainNode>()
                 .ToTable("DomainNodes")
@@ -83,7 +96,12 @@ public sealed partial class ProviderVirtualGraphDomainTests
                     row.FromId,
                     row.ToId,
                 });
+        }
 
+        private static void ConfigureGraph(
+            ModelBuilder model
+        )
+        {
             var key = GraphKey.Components(
                 (DomainScope value) => new
                 {

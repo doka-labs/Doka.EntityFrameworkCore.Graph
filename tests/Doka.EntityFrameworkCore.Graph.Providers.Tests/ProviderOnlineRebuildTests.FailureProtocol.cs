@@ -24,9 +24,6 @@ public sealed partial class ProviderOnlineRebuildTests
                         throw cleanup;
                     }
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await ExecuteAsync(database, phase, callbackCancellationToken);
                 },
                 cancellationToken));
@@ -41,9 +38,6 @@ public sealed partial class ProviderOnlineRebuildTests
                 {
                     phases.Add(phase.Kind);
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     return ExecuteAsync(database, phase, callbackCancellationToken);
                 },
                 cancellationToken));
@@ -130,9 +124,6 @@ public sealed partial class ProviderOnlineRebuildTests
             .RebuildOnlineAsync(
                 async (phase, callbackCancellationToken) =>
                 {
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await ExecuteAsync(database, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.Abort)
@@ -177,16 +168,12 @@ public sealed partial class ProviderOnlineRebuildTests
             .RebuildOnlineAsync(
                 async (phase, callbackCancellationToken) =>
                 {
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await ExecuteAsync(database, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.Abort)
                     {
                         // WHY: This awaited phase deliberately disposes the still-live caller; the callback does not
                         // use it afterward.
-                        // ReSharper disable once AccessToDisposedClosure
                         // ReSharper disable once DisposeOnUsingVariable
                         await caller.DisposeAsync();
                         throw abortResponse;

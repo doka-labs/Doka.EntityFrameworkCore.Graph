@@ -165,12 +165,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
             }
             catch (Exception primary)
             {
-                GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        1,
-                        primary));
+                GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, primary));
 
                 throw;
             }

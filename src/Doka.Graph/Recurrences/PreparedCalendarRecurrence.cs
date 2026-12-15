@@ -60,8 +60,8 @@ internal sealed class PreparedCalendarRecurrence
         {
             var end = Window switch
             {
-                GraphCalendarWindow.LocalBoundaries boundaries =>
-                    (Int128)boundaries.EndDayOffset * TimeSpan.TicksPerDay + boundaries.End.Ticks,
+                GraphCalendarWindow.LocalBoundaries boundaries => (Int128)boundaries.EndDayOffset * TimeSpan.TicksPerDay
+                    + boundaries.End.Ticks,
                 GraphCalendarWindow.StartWithDuration duration =>
                     (Int128)duration.Start.Ticks + duration.Duration.Ticks,
                 _ => throw new InvalidOperationException("A prepared calendar window must be supported."),

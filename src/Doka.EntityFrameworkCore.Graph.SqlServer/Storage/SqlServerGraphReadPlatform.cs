@@ -28,11 +28,7 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
     )
     {
         var lease = await GraphRelationalSessionLease
-            .OpenAsync<SqlConnection>(
-                binding,
-                execution,
-                static native => new Identity(native),
-                cancellationToken)
+            .OpenAsync<SqlConnection>(binding, execution, static native => new Identity(native), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -93,8 +89,7 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
     {
         public Session(
             GraphRelationalSessionLease lease
-        )
-            : base(lease) { }
+        ) : base(lease) { }
 
         internal async Task RequireNativeDatabaseAsync(
             CancellationToken cancellationToken

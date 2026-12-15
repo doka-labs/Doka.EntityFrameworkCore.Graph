@@ -23,8 +23,9 @@ public sealed partial class GraphHostAuxiliaryProofTests
 
         await using var context = database.CreateContext();
         await SeedAsync(context, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owner = await context
             .Set<AuxiliaryInstance>()
@@ -36,16 +37,15 @@ public sealed partial class GraphHostAuxiliaryProofTests
         {
             case "window":
                 (await context
-                        .Set<AuxiliaryWindow>()
-                        .SingleAsync(cancellationToken)).Start =
-                    new DateTime(
-                        2026,
-                        1,
-                        2,
-                        0,
-                        0,
-                        0,
-                        DateTimeKind.Utc);
+                    .Set<AuxiliaryWindow>()
+                    .SingleAsync(cancellationToken)).Start = new DateTime(
+                    2026,
+                    1,
+                    2,
+                    0,
+                    0,
+                    0,
+                    DateTimeKind.Utc);
 
                 break;
             case "recurrence":
@@ -98,8 +98,9 @@ public sealed partial class GraphHostAuxiliaryProofTests
         await using var context = database.CreateContext();
         await SeedAsync(context, cancellationToken);
         await SeedOtherGraphAsync(context, 22L, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owners = await context
             .Set<AuxiliaryInstance>()
@@ -179,8 +180,9 @@ public sealed partial class GraphHostAuxiliaryProofTests
         await using var context = database.CreateContext();
         await SeedAsync(context, cancellationToken);
         await SeedOtherGraphAsync(context, 22L, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owner = await context
             .Set<AuxiliaryInstance>()
@@ -195,8 +197,8 @@ public sealed partial class GraphHostAuxiliaryProofTests
         child.EdgeId = 22;
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
+        var failure = await Record.ExceptionAsync(()
+            => context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         var actual = await context
             .Set<AuxiliaryWindow>()
@@ -259,8 +261,9 @@ public sealed partial class GraphHostAuxiliaryProofTests
             """,
             cancellationToken);
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var child = await context
             .Set<AuxiliaryWindow>()
@@ -314,8 +317,9 @@ public sealed partial class GraphHostAuxiliaryProofTests
         await using var context = database.CreateContext();
         await SeedAsync(context, cancellationToken);
         await SeedOtherGraphAsync(context, 11L, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var owners = await context
             .Set<AuxiliaryInstance>()

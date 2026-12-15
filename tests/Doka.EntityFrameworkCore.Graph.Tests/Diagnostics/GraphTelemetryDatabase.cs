@@ -44,10 +44,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
         {
             await context.Database.OpenConnectionAsync(cancellationToken);
             await context.Database.EnsureCreatedAsync(cancellationToken);
-            context.AddRange(
-                new TelemetryNode { Id = 1 },
-                new TelemetryNode { Id = 2 },
-                new TelemetryNode { Id = 3 });
+            context.AddRange(new TelemetryNode { Id = 1 }, new TelemetryNode { Id = 2 }, new TelemetryNode { Id = 3 });
 
             context.Add(
                 new TelemetryEdge
@@ -76,8 +73,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
     {
         public TelemetryContext(
             DbContextOptions<TelemetryContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

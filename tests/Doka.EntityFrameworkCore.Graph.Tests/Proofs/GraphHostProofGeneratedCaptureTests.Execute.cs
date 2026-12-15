@@ -17,8 +17,9 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
                 ? "ShadowStorage"
                 : "StorageId")!;
 
-        var selected = fixture.State.Index.Find(call.Node.EntityType)!.GeneratedOutputs
-            .Single(item => ReferenceEquals(item.Metadata, property));
+        var selected =
+            fixture.State.Index.Find(call.Node.EntityType)!.GeneratedOutputs.Single(item
+                => ReferenceEquals(item.Metadata, property));
 
         using var attempt = fixture.Prepare(
             [call.Node],
@@ -141,22 +142,7 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
     )
     {
         // Arrange
-        using var fixture = new HostProofTestFixture(
-            configure: model =>
-            {
-                model
-                    .Entity<BasicNode>()
-                    .Property(row => row.Id)
-                    .ValueGeneratedOnAdd();
-
-                model
-                    .Entity<BasicEdge>()
-                    .HasOne<BasicNode>()
-                    .WithMany()
-                    .HasForeignKey(row => row.FromId)
-                    .HasPrincipalKey(row => row.Id);
-            });
-
+        using var fixture = new HostProofTestFixture(configure: ConfigureGeneratedPrincipal);
         var call = fixture.AddNode();
         fixture
             .Context
@@ -184,8 +170,8 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
         var principalProperty = call.Node.EntityType.FindProperty(nameof(BasicNode.Id))!;
         var entries = new[] { call.Node, edge };
         var outputs = entries
-            .SelectMany(entry => fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs
-                .Select(selected => ReferenceEquals(entry, edge) && selected.Metadata.Name is nameof(BasicEdge.FromId)
+            .SelectMany(entry => fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs.Select(selected
+                => ReferenceEquals(entry, edge) && selected.Metadata.Name is nameof(BasicEdge.FromId)
                     ? new GraphHostProofOutputSlot(
                         entry,
                         selected,
@@ -236,13 +222,42 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
         var error = Record.Exception(() => executor.Execute([], connection));
 
         // Assert
+        AssertPrincipalCorrelation(matching, error, outputs, edge, attempt);
+        Assert.Equal(1, fixture.Executor.Calls);
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigureGeneratedPrincipal(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<BasicNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedOnAdd();
+
+        model
+            .Entity<BasicEdge>()
+            .HasOne<BasicNode>()
+            .WithMany()
+            .HasForeignKey(row => row.FromId)
+            .HasPrincipalKey(row => row.Id);
+    }
+
+    private static void AssertPrincipalCorrelation(
+        bool matching,
+        Exception? error,
+        GraphHostProofOutputSlot[] outputs,
+        IUpdateEntry edge,
+        GraphHostProofSaveAttempt attempt
+    )
+    {
         if (matching)
         {
             Assert.Null(error);
             var position = Array.FindIndex(
                 outputs,
-                slot => ReferenceEquals(slot.Entry, edge)
-                    && slot.Selection.Metadata.Name is nameof(BasicEdge.FromId));
+                slot => ReferenceEquals(slot.Entry, edge) && slot.Selection.Metadata.Name is nameof(BasicEdge.FromId));
 
             Assert.True(position >= 0);
             Assert.Equal(42L, Assert.IsType<long>(attempt.CapturedOutputs[position]));
@@ -256,9 +271,6 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
 
             Assert.Equal(0, attempt.Execution.RetainedRecords);
         }
-
-        Assert.Equal(1, fixture.Executor.Calls);
-        Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     [Theory]
@@ -270,11 +282,10 @@ public sealed partial class GraphHostProofGeneratedCaptureTests
     {
         // Arrange
         using var fixture = new HostProofTestFixture(
-            configure: model =>
-                model
-                    .Entity<BasicNode>()
-                    .Property(row => row.StorageId)
-                    .ValueGeneratedNever());
+            configure: model => model
+                .Entity<BasicNode>()
+                .Property(row => row.StorageId)
+                .ValueGeneratedNever());
 
         var call = fixture.AddNode();
         using var attempt = fixture.Prepare(

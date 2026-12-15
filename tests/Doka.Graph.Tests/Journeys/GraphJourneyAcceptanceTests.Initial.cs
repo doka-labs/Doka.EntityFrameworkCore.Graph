@@ -9,21 +9,9 @@ public sealed partial class GraphJourneyAcceptanceTests
         // Arrange
         var request = CreateRequest(wait: GraphJourneyWaitMode.Forbidden);
         var execution = new GraphExecutionScope(s_observed, TestContext.Current.CancellationToken);
-        using var state = new GraphJourneyStateStore<string, int>(
-            execution,
-            StringComparer.Ordinal,
-            request,
-            GraphJourneyReduction.None,
-            false,
-            new GraphJourneyDiagnostics());
-
+        using var state = UnreducedState(execution, request);
         var unbounded = new GraphJourneyTemporalRange(null, null);
-        var graph = CreateGraph(
-            ["A", "X", "B", "D"],
-            Edge(10, "A", "X", 0),
-            Edge(11, "X", "B", 1),
-            Edge(12, "B", "D", 1),
-            Edge(13, "A", "B", 1));
+        var graph = ReplacedPredecessorGraph();
 
         var start = Node("A");
         var aX = Facts(10, "X", 0);
@@ -115,4 +103,22 @@ public sealed partial class GraphJourneyAcceptanceTests
         Assert.Equal(11, journey[1].Edge.Key);
         Assert.Equal(12, journey[2].Edge.Key);
     }
+
+    private static GraphJourneyStateStore<string, int> UnreducedState(
+        GraphExecutionScope execution,
+        GraphJourneyRequest request
+    ) => new(
+        execution,
+        StringComparer.Ordinal,
+        request,
+        GraphJourneyReduction.None,
+        false,
+        new GraphJourneyDiagnostics());
+
+    private static JourneyOracleGraph ReplacedPredecessorGraph() => CreateGraph(
+        ["A", "X", "B", "D"],
+        Edge(10, "A", "X", 0),
+        Edge(11, "X", "B", 1),
+        Edge(12, "B", "D", 1),
+        Edge(13, "A", "B", 1));
 }

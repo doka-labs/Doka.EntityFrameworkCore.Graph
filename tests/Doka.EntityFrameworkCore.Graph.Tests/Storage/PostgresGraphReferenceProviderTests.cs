@@ -123,7 +123,6 @@ public sealed class PostgresGraphReferenceProviderTests
     private static DbContext CreateContext(
         NpgsqlConnection connection
     ) => new(
-        new DbContextOptionsBuilder()
-            .UseNpgsql(connection)
+        new DbContextOptionsBuilder().UseNpgsql(connection)
             .Options);
 }

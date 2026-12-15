@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeTemporaryDomainTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks actual engine catalog visibility and full indexes on the same restricted connection.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
@@ -129,8 +131,10 @@ public sealed partial class GraphNativeTemporaryDomainTests
             Assert.False(await native.NextResultAsync(cancellationToken));
         }
 
-        var sourceDenied = await Record.ExceptionAsync(async () =>
-            await ExecuteAsync(connection, "SELECT `Id` FROM `NativeGraphs`", cancellationToken));
+        var sourceDenied = await Record.ExceptionAsync(async () => await ExecuteAsync(
+            connection,
+            "SELECT `Id` FROM `NativeGraphs`",
+            cancellationToken));
 
         if (!maria)
         {

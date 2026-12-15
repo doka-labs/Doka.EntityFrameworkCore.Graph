@@ -15,6 +15,8 @@ public sealed class GraphInstalledOwnerWarningTests
     /// <summary>Uses every selected real native server.</summary>
     public static TheoryData<string> Targets => GraphPrivateProofSharedCoordinateTests.Targets;
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A post-effect driver callback cannot turn an old duplicate error into no-ownership evidence.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -40,8 +42,7 @@ public sealed class GraphInstalledOwnerWarningTests
             ',',
             mode
                 .Split(',')
-                .Where(value => value is not "STRICT_TRANS_TABLES"
-                    and not "STRICT_ALL_TABLES"));
+                .Where(value => value is not "STRICT_TRANS_TABLES" and not "STRICT_ALL_TABLES"));
 
         var old = await PriorDuplicateAsync(context, cancellationToken);
         var parameters = new MySqlParameter("mode", comparisonMode);
@@ -133,8 +134,10 @@ public sealed class GraphInstalledOwnerWarningTests
         try
         {
             await ExecuteAsync(context, "INSERT INTO `prior_owner_duplicate` VALUES (1)", cancellationToken);
-            var error = await Assert.ThrowsAsync<MySqlException>(() =>
-                ExecuteAsync(context, "INSERT INTO `prior_owner_duplicate` VALUES (1)", cancellationToken));
+            var error = await Assert.ThrowsAsync<MySqlException>(() => ExecuteAsync(
+                context,
+                "INSERT INTO `prior_owner_duplicate` VALUES (1)",
+                cancellationToken));
 
             Assert.Equal(1062, error.Number);
 

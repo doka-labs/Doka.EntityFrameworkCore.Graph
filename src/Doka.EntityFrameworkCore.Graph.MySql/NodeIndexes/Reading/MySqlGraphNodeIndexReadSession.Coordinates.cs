@@ -15,10 +15,7 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
         Validate(Execution, cancellationToken);
         var addresses = ColumnAddresses(property);
         var requested = addresses
-            .Select(address => new MySqlGraphNativeColumnFacts.Address(
-                address.Schema,
-                address.Table,
-                address.Column))
+            .Select(address => new MySqlGraphNativeColumnFacts.Address(address.Schema, address.Table, address.Column))
             .ToArray();
 
         var columns = _session.MutationOwner is { } owner
@@ -116,9 +113,8 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
             value = value with
             {
                 Collation = text.Collation,
-                CharacterSet = new GraphNativeCharacterSetFacts(
-                    MySqlGraphIdentityFacts.CharacterSet,
-                    text.CharacterSet),
+                CharacterSet =
+                new GraphNativeCharacterSetFacts(MySqlGraphIdentityFacts.CharacterSet, text.CharacterSet),
             };
         }
 
@@ -145,10 +141,7 @@ internal sealed partial class MySqlGraphNodeIndexReadSession
         try
         {
             var dispatched = await owner
-                .ReadAsync(
-                    "SELECT @@character_set_connection, @@collation_connection",
-                    [],
-                    cancellationToken)
+                .ReadAsync("SELECT @@character_set_connection, @@collation_connection", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;

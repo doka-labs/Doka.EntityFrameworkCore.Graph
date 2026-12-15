@@ -11,7 +11,35 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         // WHY: Keep ordered native awaits in one state machine; an async impact dispatcher would add a
         // suspended state-machine owner per entry. Impact policy belongs to GraphHostAdjacencyTransition.
         Validate();
+        if (_preparedAdditions is { HasNodes: false })
+        {
+            return;
+        }
+
         var guard = _guard;
+
+        if (_captureDirect
+            && guard is null
+            && _plan.Domains.Count == 0
+            && _plan.Entries is [{ State: EntityState.Deleted } entryToRemove]
+            && _envelopes is [{ DependentSources.Count: 0, Binding.Descriptor.Adjacency: null } owner]
+            && ReferenceEquals(_scope.Binding.Descriptor, owner.Binding.Descriptor)
+            && owner.Protection.BindHostBatch(_plan, removal: true) is { } batch)
+        {
+            Retain(1);
+            var pair = new (string Source, string Target)[1];
+
+            if (await batch
+                .CaptureRemovalAsync(entryToRemove, pair, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                _verifiedRemoval = pair;
+
+                return;
+            }
+
+            Release(1);
+        }
 
         // WHY: CaptureBeforeAsync walks _plan.Domains in stored order, completing each native operation before
         // advancing.
@@ -69,6 +97,12 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
+
+            if (_preparedAdditions is not null
+                && MySqlGraphWriteProtection.HostBatch.IsEdge(entry))
+            {
+                continue;
+            }
 
             // WHY: CaptureBeforeAsync walks entry.AdjacencyBindings in stored order, completing each native operation
             // before advancing.
@@ -136,10 +170,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                             var addresses = await envelope
                                 .Protection
-                                .CaptureHostInstanceAddressesAsync(
-                                    instance,
-                                    source,
-                                    cancellationToken)
+                                .CaptureHostInstanceAddressesAsync(instance, source, cancellationToken)
                                 .ConfigureAwait(false);
 
                             for (var addressIndex = 0; addressIndex < addresses.Count; addressIndex++)
@@ -172,8 +203,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 _nodeBirths.Add(new NodeBirth(entry, selected, envelope, absence, null));
                             }
                         }
-                        else if (binding.Descriptor.Adjacency?.Tables.Any(table =>
-                            table.Role is GraphAdjacencyTableRole.CompactNode) is true)
+                        else if (binding.Descriptor.Adjacency?.Tables.Any(table
+                            => table.Role is GraphAdjacencyTableRole.CompactNode) is true)
                         {
                             var baselineKey = (envelope, selected.Source);
 
@@ -182,9 +213,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 baseline = await envelope
                                     .Protection
                                     .Lifecycle
-                                    .ObserveSourceBaselineAsync(
-                                        selected.Source,
-                                        cancellationToken)
+                                    .ObserveSourceBaselineAsync(selected.Source, cancellationToken)
                                     .ConfigureAwait(false);
 
                                 Retain(1);
@@ -217,9 +246,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                             var affected = await envelope
                                 .Protection
-                                .CaptureHostIncidentAddressesAsync(
-                                    node,
-                                    cancellationToken)
+                                .CaptureHostIncidentAddressesAsync(node, cancellationToken)
                                 .ConfigureAwait(false);
 
                             for (var index = 0; index < affected.Count; index++)

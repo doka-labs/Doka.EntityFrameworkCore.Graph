@@ -183,11 +183,7 @@ internal static partial class GraphIndexPlanner
             if (sql is not null)
             {
                 _kindChecks.Add(
-                    new GraphOwnerKindCheckRequirement(
-                        source.EntityType,
-                        layout.Kind,
-                        _definition.Kind,
-                        sql));
+                    new GraphOwnerKindCheckRequirement(source.EntityType, layout.Kind, _definition.Kind, sql));
             }
             else
             {
@@ -220,12 +216,12 @@ internal static partial class GraphIndexPlanner
 
             if (principal.EdgeKind is { } parentKind)
             {
-                var directed = principal.Roles.First(innerRole =>
-                        innerRole is { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Directed) })
+                var directed = principal.Roles.First(innerRole
+                        => innerRole is { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Directed) })
                     .Constant;
 
-                var undirected = principal.Roles.First(innerRole =>
-                        innerRole is { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Undirected) })
+                var undirected = principal.Roles.First(innerRole => innerRole is
+                        { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Undirected) })
                     .Constant;
 
                 if (directed is null

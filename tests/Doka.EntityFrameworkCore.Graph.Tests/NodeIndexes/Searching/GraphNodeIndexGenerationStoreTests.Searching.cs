@@ -87,12 +87,12 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         await cancelled.CancelAsync();
 
         // Act
-        var cancellation = await Record.ExceptionAsync(async () =>
-            await search.NearestAsync(new double[] { 0 }, 1, cancelled.Token));
+        var cancellation =
+            await Record.ExceptionAsync(async () => await search.NearestAsync(new double[] { 0 }, 1, cancelled.Token));
 
         await fixture.Store.RemoveGenerationAsync(generation, cancellationToken);
-        var retirement = await Record.ExceptionAsync(async () =>
-            await search.NearestAsync(new double[] { 0 }, 1, cancellationToken));
+        var retirement = await Record.ExceptionAsync(async ()
+            => await search.NearestAsync(new double[] { 0 }, 1, cancellationToken));
 
         // Assert
         Assert.IsType<OperationCanceledException>(cancellation, exactMatch: false);
@@ -111,7 +111,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         var generation = Guid.NewGuid();
         var rows = new GraphNodeIndexStoredNode<long>[63];
-        Build(0, rows.Length);
+        BuildBalancedRows(rows, 0, rows.Length);
         await fixture.Store.WriteGenerationAsync(generation, 31, rows.Length, Rows(rows), cancellationToken);
         var search = Search(fixture, new GraphNodeIndexStoredGeneration(generation, 31, rows.Length));
         var origins = new[]
@@ -143,17 +143,7 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
                     // ReSharper disable once UseCollectionExpression
                     .ToArray());
 
-            expected.Add(
-                rows
-                    .OrderBy(row => Math.Abs(row.Coordinates.Span[0] - origin))
-                    .ThenBy(row => row.Key)
-                    .Take(5)
-                    .Select(row => row.Key)
-
-                    // WHY: The independent oracle keeps its existing materialization rather than an unproved spread
-                    // rewrite.
-                    // ReSharper disable once UseCollectionExpression
-                    .ToArray());
+            expected.Add(ExhaustiveNearest(rows, origin));
         }
 
         var beforeBox = fixture.Session.Execution.ExaminedTransitions;
@@ -174,12 +164,14 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
             .QueryRange(generation, [-31], [-31])
             .ToArrayAsync(cancellationToken);
 
+        var sqlBoxKeys = sqlBox
+            .Select(row => fixture.Store.CaptureNode(row)
+                .Key)
+            .ToList();
+
         // Assert
         Assert.Equal(new long[] { 1 }, box);
-        Assert.Equal(
-            box,
-            sqlBox.Select(row => fixture.Store.CaptureNode(row)
-                .Key));
+        Assert.Equal(box, sqlBoxKeys);
 
         Assert.True(boxWork < rows.Length);
 
@@ -189,38 +181,51 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
         {
             Assert.Equal(expected[index], actual[index]);
         }
-
-        return;
-
-        long? Build(
-            int start,
-            int end
-        )
-        {
-            if (start >= end)
-            {
-                return null;
-            }
-
-            var middle = (start + end) / 2;
-            var left = Build(start, middle);
-            var right = Build(middle + 1, end);
-            rows[middle] = new GraphNodeIndexStoredNode<long>(
-                middle,
-                middle + 1,
-                0,
-                left,
-                right,
-                0,
-                middle - 31,
-                [middle - 31],
-                [],
-                middle + 1,
-                start + 1);
-
-            return middle;
-        }
     }
+
+    private static long? BuildBalancedRows(
+        GraphNodeIndexStoredNode<long>[] rows,
+        int start,
+        int end
+    )
+    {
+        if (start >= end)
+        {
+            return null;
+        }
+
+        var middle = (start + end) / 2;
+        var left = BuildBalancedRows(rows, start, middle);
+        var right = BuildBalancedRows(rows, middle + 1, end);
+        rows[middle] = new GraphNodeIndexStoredNode<long>(
+            middle,
+            middle + 1,
+            0,
+            left,
+            right,
+            0,
+            middle - 31,
+            [middle - 31],
+            [],
+            middle + 1,
+            start + 1);
+
+        return middle;
+    }
+
+    private static long[] ExhaustiveNearest(
+        GraphNodeIndexStoredNode<long>[] rows,
+        double origin
+    ) => rows
+        .OrderBy(row => Math.Abs(row.Coordinates.Span[0] - origin))
+        .ThenBy(row => row.Key)
+        .Take(5)
+        .Select(row => row.Key)
+
+        // WHY: The independent oracle keeps its existing materialization rather than an unproved spread
+        // rewrite.
+        // ReSharper disable once UseCollectionExpression
+        .ToArray();
 
     /// <summary>Returns frontier and cursor reservations after a consumer stops an ordered radius stream.</summary>
     [Fact]

@@ -129,8 +129,8 @@ public sealed partial class GraphNativeWorkspaceCommandTests
 
         try
         {
-            var failure = await Record.ExceptionAsync(async () =>
-                await MaintenanceFixture.ExecuteAsync(context, CreateSql(name), cancellationToken));
+            var failure = await Record.ExceptionAsync(async ()
+                => await MaintenanceFixture.ExecuteAsync(context, CreateSql(name), cancellationToken));
 
             var native = Assert.IsType<MySqlException>(failure);
             Assert.Equal(1050, native.Number);
@@ -247,8 +247,7 @@ public sealed partial class GraphNativeWorkspaceCommandTests
 
         private bool Matches(
             DbCommand command
-        ) => Armed
-            && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
+        ) => Armed && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
     }
 
     private sealed class InputCounter

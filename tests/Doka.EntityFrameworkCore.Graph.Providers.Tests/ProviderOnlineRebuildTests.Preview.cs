@@ -54,9 +54,6 @@ public sealed partial class ProviderOnlineRebuildTests
                         throw new InvalidOperationException("Leave actual committed activation awaiting cleanup.");
                     }
 
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await ExecuteAsync(database, phase, callbackCancellationToken);
                 },
                 cancellationToken));

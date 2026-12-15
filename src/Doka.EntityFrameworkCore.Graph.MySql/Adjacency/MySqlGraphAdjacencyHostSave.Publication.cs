@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphAdjacencyHostSave
 {
+    private (string Source, string Target)[]? _verifiedRemoval;
+
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
     async ValueTask IGraphHostAdjacencyPublication.PublishAfterAsync(
@@ -53,6 +55,27 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             return;
         }
 
+        if (_verifiedRemoval is { } removal)
+        {
+            await PublishPairsAsync(removal, GraphDirectEdgeChangeKind.Removed, cancellationToken)
+                .ConfigureAwait(false);
+
+            return;
+        }
+
+        if (_verifiedAdditions is { } additions)
+        {
+            var batch = _verifiedBatch ?? throw Invalid("The Host additions lost their verified owner.");
+            await batch
+                .PublishAdjacencyAsync(_plan, attempt, cancellationToken)
+                .ConfigureAwait(false);
+
+            await PublishPairsAsync(additions, GraphDirectEdgeChangeKind.Added, cancellationToken)
+                .ConfigureAwait(false);
+
+            return;
+        }
+
         var guard = _guard;
         var stored = new HashSet<RowIdentity>();
 
@@ -71,12 +94,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
                 for (var addressIndex = 0; addressIndex < addresses.Count; addressIndex++)
                 {
-                    await PutCurrentAsync(
-                            envelope,
-                            source,
-                            addresses[addressIndex].Address,
-                            stored,
-                            cancellationToken)
+                    await PutCurrentAsync(envelope, source, addresses[addressIndex].Address, stored, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -88,12 +106,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         for (var index = 0; index < _originals.Count; index++)
         {
             var original = _originals[index];
-            await PutCurrentAsync(
-                    original.Envelope,
-                    original.Row.Source,
-                    original.Address,
-                    stored,
-                    cancellationToken)
+            await PutCurrentAsync(original.Envelope, original.Row.Source, original.Address, stored, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -158,11 +171,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     if (before is not null)
                     {
                         await MySqlGraphEdgeWriter
-                            .PublishHostChangeAsync(
-                                original.Envelope.Protection,
-                                before,
-                                null,
-                                cancellationToken)
+                            .PublishHostChangeAsync(original.Envelope.Protection, before, null, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -172,5 +181,18 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         var completedRecords = stored.Count;
         stored.Clear();
         Release(completedRecords);
+    }
+
+    private Task PublishPairsAsync(
+        (string Source, string Target)[] pairs,
+        GraphDirectEdgeChangeKind kind,
+        CancellationToken cancellationToken
+    )
+    {
+        var publisher = MySqlGraphMutationGroup.Find(_scope.Binding)
+                ?.HostPublisher
+            ?? throw Invalid("The verified Host pairs lost their typed direct publisher.");
+
+        return publisher.PublishHostPairsAsync(_envelopes[0].Protection, pairs, kind, cancellationToken);
     }
 }

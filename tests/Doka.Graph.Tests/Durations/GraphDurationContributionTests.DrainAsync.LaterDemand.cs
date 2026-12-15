@@ -57,11 +57,10 @@ public sealed partial class GraphDurationContributionTests
             Rule(0, width, 3, 1));
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, width),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, width),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         if (conflict)
@@ -98,11 +97,10 @@ public sealed partial class GraphDurationContributionTests
             new GraphTickRange(0, 1),
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var widerError = await Record.ExceptionAsync(async () =>
-            await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, 2),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var widerError = await Record.ExceptionAsync(async () => await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 2),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(

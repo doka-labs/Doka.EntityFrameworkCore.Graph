@@ -2,18 +2,19 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 These routes implement the retained comparisons V05, V06, V11 and V15.
 They do not establish a universal performance winner or change the public
 configuration contract. The internal immutable choices belong to the actual
-request and survive effective-budget resolution. Normal public requests use
-the retained reference paths and the existing proved journey reductions.
+request and survive effective-budget resolution. Eligible static, unfiltered and unbounded pair reachability and shortest
+path requests expand the smaller frontier. A first intersection while expanding
+a complete radius reaches the lower bound given by the two disjoint closed
+radii plus one edge. Arbitrary path discovery keeps its own ordering contract.
+Journey sessions can reuse a bounded complete profile under the same read view.
 There are no ambient algorithm switches, persistent query caches or exporter
 requirements.
 
@@ -173,9 +174,9 @@ mapping and equality authority in both layouts.
 
 ## Observed native structural work
 
-Current .NET 10 executions on SQLite 3.53.3 file/memory and PostgreSQL 18
+The recorded .NET 10 executions on SQLite 3.53.3 file/memory and PostgreSQL 18
 passed all 36 small/wide structural comparison cases and all 24 journey
-comparison cases. The complete current MariaDB 12.3 native assembly also
+comparison cases. The complete MariaDB 12.3 native assembly also
 passed 12 structural candidate cases and 28 conservative/reduced journey
 executions (14 profiles and both objectives); that assembly retains the two
 [known external transport failures](../../tests/README.md#known-external-transport-failures). These selected portable cases passed inside larger provider runs

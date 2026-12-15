@@ -38,9 +38,7 @@ public sealed partial class GraphFeatureReadTests
         Assert.Equal(24, batch.Count);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                    "FeatureRules",
-                    StringComparison.Ordinal)
+            command => command.Sql.Contains("FeatureRules", StringComparison.Ordinal)
                 || command.Sql.Contains("FeatureWindows", StringComparison.Ordinal)
                 || command.Sql.Contains("FeatureDurations", StringComparison.Ordinal));
 

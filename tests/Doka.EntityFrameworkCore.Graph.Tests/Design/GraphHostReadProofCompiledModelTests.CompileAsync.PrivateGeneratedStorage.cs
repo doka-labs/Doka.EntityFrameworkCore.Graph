@@ -28,52 +28,17 @@ public sealed partial class GraphHostReadProofCompiledModelTests
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        await using var ordinary = fixture.Create(model =>
-        {
-            if (variant.StartsWith("auxiliary-", StringComparison.Ordinal))
-            {
-                // WHY: Model initialization invokes this configuration while its context and the outer provider are
-                // still alive.
-                // ReSharper disable once AccessToDisposedClosure
-                ConfigureStandalonePrivate(model, "auxiliary", policy, provider.GetService<ITypeMappingSource>());
-            }
-            else if (variant is "unused-coverage-checks")
-            {
-                GraphHostReadProofMappingTests.Configure(model, "private");
-            }
-            else if (variant is "unused-adjacency-checks")
-            {
-                MappingDefinitions.ConfigureBasic(model);
-                model.HasGraph<BasicGraph>(graph => graph
-                    .PrivateInstanceProofs(proof => proof
-                        .Version()
-                        .Incarnation()
-                        .ToTable("RetainedAdjacencyProofs"))
-                    .Adjacency(storage => storage.ToTables("RetainedAdjacency")));
-            }
-            else
-            {
-                ConfigureStandalonePrivate(
-                    model,
-                    variant is "private-anchor-wrong-origin"
-                        ? "both"
-                        : "source",
-                    policy,
+        await using var ordinary = fixture.Create(model => ConfigurePrivateStorageVariant(
+            model,
+            variant,
+            policy,
 
-                    // WHY: Model initialization invokes this configuration while its context and the outer provider are
-                    // still alive.
-                    // ReSharper disable once AccessToDisposedClosure
-                    provider.GetService<ITypeMappingSource>());
-            }
-        });
+            // WHY: Model initialization invokes this configuration while its context and the outer provider are still
+            // alive.
+            // ReSharper disable once AccessToDisposedClosure
+            provider.GetService<ITypeMappingSource>()));
 
-        var access = variant switch
-        {
-            _ when variant.StartsWith("auxiliary-", StringComparison.Ordinal) => typeof(FeatureGraph),
-            "unused-coverage-checks" => typeof(GraphHostReadProofMappingTests.CoverageGraph),
-            "unused-adjacency-checks" => typeof(BasicGraph),
-            _ => typeof(RetainedPrivateGraph),
-        };
+        var access = PrivateStorageVariantAccess(variant);
 
         await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -101,91 +66,14 @@ public sealed partial class GraphHostReadProofCompiledModelTests
 
         var selected = facts.Single(item => item![0]!.GetValue<string>() == entity)!;
 
-        switch (variant)
-        {
-            case "missing-storage":
-                definition[17] = null;
-                break;
-            case "missing-check-owner":
-                facts.Remove(selected);
-                break;
-            case "foreign-check-owner":
-                facts.Add(
-                    new JsonArray(
-                        "foreign-private-owner",
-                        new JsonArray()));
-
-                break;
-            case "duplicate-check-owner":
-                facts.Add(selected.DeepClone());
-                break;
-            case "legacy-missing-evidence":
-                DowngradePrivateManifest(root, 3);
-                break;
-            case "auxiliary-orphan":
-                definition[12]!
-                    .AsArray()
-                    .Single(item => item![1]!.GetValue<string>()
-                        == typeof(FeatureWindow).FullName)![4] = null;
-
-                break;
-            case "auxiliary-missing-owner-role":
-                var roles = definition[12]!
-                    .AsArray()
-                    .Single(item => item![1]!.GetValue<string>()
-                        == typeof(FeatureWindow).FullName)![11]!.AsArray();
-
-                roles.Remove(roles.Single(role => role![0]!.GetValue<int>() == (int)GraphRoleKind.WindowNodeOwner));
-                break;
-            case "private-anchor-nonaddress":
-                var edge = definition[12]!
-                    .AsArray()
-                    .Single(item => item![1]!.GetValue<string>()
-                        == typeof(RetainedPrivateEdge).FullName)!;
-
-                var literal = edge[6]![2]!
-                    .AsArray()
-                    .Single(item => item![3]!.GetValue<string>() == "v")!;
-
-                literal[6]![7] = new JsonArray(entity, "PrivateVersion");
-                break;
-            case "private-anchor-wrong-table":
-                var wrongTable = definition[12]!
-                    .AsArray()
-                    .Single(item => item![1]!.GetValue<string>()
-                        == typeof(RetainedPrivateEdge).FullName)!;
-
-                wrongTable[6]![2]!
-                        .AsArray()
-                        .Single(item => item![3]!.GetValue<string>() == "v")![6]![7]
-                    = new JsonArray(entity, "OwnerAddress0");
-
-                wrongTable[12]![0] = "ForeignPrivateTable";
-                break;
-            case "private-anchor-wrong-origin":
-                var source = definition[12]!
-                    .AsArray()
-                    .Single(item => item![1]!.GetValue<string>()
-                        == typeof(RetainedPrivateEdge).FullName)!;
-
-                var graphLiteral = source[5]![2]!
-                    .AsArray()
-                    .Single(item => item![3]!.GetValue<string>() == "v")!;
-
-                // WHY: This is a real declared PK coordinate with the same long native mapping,
-                // but it belongs to graph identity instead of this source's literal tenant origin.
-                graphLiteral[6]![7] = new JsonArray(
-                    GraphConstraintReconciler.ProofEntityName(expected.Identity, null),
-                    "GraphAddress0");
-
-                break;
-            default:
-                selected[1]!
-                    .AsArray()
-                    .Add("1 = 0");
-
-                break;
-        }
+        CorruptPrivateManifest(
+            variant,
+            root,
+            definition,
+            facts,
+            selected,
+            entity,
+            expected.Identity);
 
         var altered = RewritePrivateManifest(files, services, manifest, root);
 
@@ -357,5 +245,144 @@ public sealed partial class GraphHostReadProofCompiledModelTests
         Assert.NotNull(actual.StorageShape);
         Assert.Equal(expected.StorageShape, actual.StorageShape);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void ConfigurePrivateStorageVariant(
+        ModelBuilder model,
+        string variant,
+        IGraphProviderModelPolicy policy,
+        ITypeMappingSource typeMappingSource
+    )
+    {
+        if (variant.StartsWith("auxiliary-", StringComparison.Ordinal))
+        {
+            ConfigureStandalonePrivate(model, "auxiliary", policy, typeMappingSource);
+        }
+        else if (variant is "unused-coverage-checks")
+        {
+            GraphHostReadProofMappingTests.Configure(model, "private");
+        }
+        else if (variant is "unused-adjacency-checks")
+        {
+            MappingDefinitions.ConfigureBasic(model);
+            model.HasGraph<BasicGraph>(graph => graph
+                .PrivateInstanceProofs(proof => proof
+                    .Version()
+                    .Incarnation()
+                    .ToTable("RetainedAdjacencyProofs"))
+                .Adjacency(storage => storage.ToTables("RetainedAdjacency")));
+        }
+        else
+        {
+            ConfigureStandalonePrivate(
+                model,
+                variant is "private-anchor-wrong-origin"
+                    ? "both"
+                    : "source",
+                policy,
+                typeMappingSource);
+        }
+    }
+
+    private static Type PrivateStorageVariantAccess(
+        string variant
+    )
+    {
+        return variant switch
+        {
+            _ when variant.StartsWith("auxiliary-", StringComparison.Ordinal) => typeof(FeatureGraph),
+            "unused-coverage-checks" => typeof(GraphHostReadProofMappingTests.CoverageGraph),
+            "unused-adjacency-checks" => typeof(BasicGraph),
+            _ => typeof(RetainedPrivateGraph),
+        };
+    }
+
+    private static void CorruptPrivateManifest(
+        string variant,
+        JsonNode root,
+        JsonNode definition,
+        JsonArray facts,
+        JsonNode selected,
+        string entity,
+        string identity
+    )
+    {
+        switch (variant)
+        {
+            case "missing-storage":
+                definition[17] = null;
+                break;
+            case "missing-check-owner":
+                facts.Remove(selected);
+                break;
+            case "foreign-check-owner":
+                facts.Add(new JsonArray("foreign-private-owner", new JsonArray()));
+
+                break;
+            case "duplicate-check-owner":
+                facts.Add(selected.DeepClone());
+                break;
+            case "legacy-missing-evidence":
+                DowngradePrivateManifest(root, 3);
+                break;
+            case "auxiliary-orphan":
+                definition[12]!
+                    .AsArray()
+                    .Single(item => item![1]!.GetValue<string>() == typeof(FeatureWindow).FullName)![4] = null;
+
+                break;
+            case "auxiliary-missing-owner-role":
+                var roles = definition[12]!
+                    .AsArray()
+                    .Single(item => item![1]!.GetValue<string>() == typeof(FeatureWindow).FullName)![11]!.AsArray();
+
+                roles.Remove(roles.Single(role => role![0]!.GetValue<int>() == (int)GraphRoleKind.WindowNodeOwner));
+                break;
+            case "private-anchor-nonaddress":
+                var edge = definition[12]!
+                    .AsArray()
+                    .Single(item => item![1]!.GetValue<string>() == typeof(RetainedPrivateEdge).FullName)!;
+
+                var literal = edge[6]![2]!
+                    .AsArray()
+                    .Single(item => item![3]!.GetValue<string>() == "v")!;
+
+                literal[6]![7] = new JsonArray(entity, "PrivateVersion");
+                break;
+            case "private-anchor-wrong-table":
+                var wrongTable = definition[12]!
+                    .AsArray()
+                    .Single(item => item![1]!.GetValue<string>() == typeof(RetainedPrivateEdge).FullName)!;
+
+                wrongTable[6]![2]!
+                        .AsArray()
+                        .Single(item => item![3]!.GetValue<string>() == "v")![6]![7] =
+                    new JsonArray(entity, "OwnerAddress0");
+
+                wrongTable[12]![0] = "ForeignPrivateTable";
+                break;
+            case "private-anchor-wrong-origin":
+                var source = definition[12]!
+                    .AsArray()
+                    .Single(item => item![1]!.GetValue<string>() == typeof(RetainedPrivateEdge).FullName)!;
+
+                var graphLiteral = source[5]![2]!
+                    .AsArray()
+                    .Single(item => item![3]!.GetValue<string>() == "v")!;
+
+                // WHY: This is a real declared PK coordinate with the same long native mapping,
+                // but it belongs to graph identity instead of this source's literal tenant origin.
+                graphLiteral[6]![7] = new JsonArray(
+                    GraphConstraintReconciler.ProofEntityName(identity, null),
+                    "GraphAddress0");
+
+                break;
+            default:
+                selected[1]!
+                    .AsArray()
+                    .Add("1 = 0");
+
+                break;
+        }
     }
 }

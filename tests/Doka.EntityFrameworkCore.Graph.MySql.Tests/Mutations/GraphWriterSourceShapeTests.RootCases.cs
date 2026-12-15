@@ -103,19 +103,11 @@ public sealed partial class GraphWriterSourceShapeTests
     ) => named
         ? WriterReadBasisFixture.ProjectNodes(
             WriterReadBasisFixture
-                .CurrentNamedRoot(
-                    context,
-                    graph,
-                    id,
-                    WriterReadLock.Share)
+                .CurrentNamedRoot(context, graph, id, WriterReadLock.Share)
                 .Where(row => row.Enabled))
         : WriterReadBasisFixture.ProjectNodes(
             WriterReadBasisFixture
-                .CurrentRoot(
-                    context,
-                    graph,
-                    id,
-                    WriterReadLock.Share)
+                .CurrentRoot(context, graph, id, WriterReadLock.Share)
                 .Where(row => row.Enabled));
 
     private static IQueryable<WriterReadRow> OrdinaryPrincipal(
@@ -157,12 +149,7 @@ public sealed partial class GraphWriterSourceShapeTests
     {
         var root = derived
             ? Locked(context.Set<MemberNode>(), context, context.Model.FindEntityType(typeof(MemberNode))!, 7, id)
-            : Locked(
-                    context.Set<HierarchyNode>(),
-                    context,
-                    context.Model.FindEntityType(typeof(HierarchyNode))!,
-                    7,
-                    id)
+            : Locked(context.Set<HierarchyNode>(), context, context.Model.FindEntityType(typeof(HierarchyNode))!, 7, id)
                 .OfType<MemberNode>();
 
         return root
@@ -292,8 +279,8 @@ public sealed partial class GraphWriterSourceShapeTests
             options,
             pooling: false,
             reset: true,
-            configureServices: static services =>
-                services.Replace(ServiceDescriptor.Singleton<IModelCacheKeyFactory, ShapeModelCacheKeyFactory>()));
+            configureServices: static services
+                => services.Replace(ServiceDescriptor.Singleton<IModelCacheKeyFactory, ShapeModelCacheKeyFactory>()));
 
         return new ShapeContext(options.Options, profile);
     }

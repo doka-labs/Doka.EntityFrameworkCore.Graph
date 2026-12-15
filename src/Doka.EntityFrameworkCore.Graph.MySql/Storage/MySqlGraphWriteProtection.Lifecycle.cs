@@ -93,11 +93,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 ? SourceWitnesses.BindScope(source, MySqlGraphWriterLock.Share)
                 : MySqlGraphWriterSourceQuery.BindScope(this, source, MySqlGraphWriterLock.Share);
 
-            var current = await CaptureRootAsync(
-                    source,
-                    root,
-                    SourceCapturePhase.CurrentReadback,
-                    cancellationToken)
+            var current = await CaptureRootAsync(source, root, SourceCapturePhase.CurrentReadback, cancellationToken)
                 .ConfigureAwait(false);
 
             if (current is not null)

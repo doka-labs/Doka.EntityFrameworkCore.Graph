@@ -47,6 +47,28 @@ internal sealed partial class MySqlGraphWriteProtection
             throw new InvalidOperationException("Stored endpoints require this frame's actual original source.");
         }
 
+        // WHY: A verified directed original has exactly the held native primary key.
+        // Its two restrictive FKs use the same domain as the locked principal rows.
+        // The receipt borrows their canonical values and never releases their ownership.
+        var original = _verifiedInsertion
+            ?? (_originals.Count == 1
+                ? _originals[0]
+                : null);
+
+        if (page is null
+            && original is not null
+            && IsVerifiedJournalOriginal(original)
+            && ReferenceEquals(original.Source, source)
+            && ReferenceEquals(original.Root, root)
+            && ReferenceEquals(original.Values, row)
+            && From is { } fromRow
+            && To is { } toRow)
+        {
+            Frame.Validate(cancellationToken);
+
+            return new OriginalEndpoints(this, [], fromRow, toRow, EdgeKind.Directed, _arcs);
+        }
+
         var start = _rows.Count;
 
         try
@@ -152,11 +174,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 var table = SourceWitnesses.ModelTable(source.Metadata);
 
                 var guard = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        values.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(
@@ -224,8 +242,9 @@ internal sealed partial class MySqlGraphWriteProtection
 
         for (var index = 0; index < endpoint.DependentForeignKey.Count; index++)
         {
-            values[endpoint.PrincipalKey[index].Metadata] =
-                root.Value(row, endpoint.DependentForeignKey[index].Metadata);
+            values[endpoint.PrincipalKey[index].Metadata] = root.Value(
+                row,
+                endpoint.DependentForeignKey[index].Metadata);
         }
 
         return true;
@@ -322,8 +341,7 @@ internal sealed partial class MySqlGraphWriteProtection
             || endpoint.CanonicalPaths.Count != identity.CanonicalPaths.Count
             || endpoint
                 .CanonicalPaths
-                .Where((path, index) =>
-                    !path.SequenceEqual(identity.CanonicalPaths[index]))
+                .Where((path, index) => !path.SequenceEqual(identity.CanonicalPaths[index]))
                 .Any())
         {
             throw Invariant("An endpoint differs from its protected principal's complete canonical coordinate shape.");

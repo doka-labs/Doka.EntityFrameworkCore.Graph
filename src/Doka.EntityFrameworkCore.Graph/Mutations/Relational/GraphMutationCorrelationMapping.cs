@@ -6,8 +6,7 @@ internal static class GraphMutationCorrelationMapping
     internal static bool Supports(
         DbContext context,
         Type type
-    ) => type != typeof(decimal)
-        || context.Database.ProviderName != "Microsoft.EntityFrameworkCore.SqlServer";
+    ) => type != typeof(decimal) || context.Database.ProviderName != "Microsoft.EntityFrameworkCore.SqlServer";
 
     internal static RelationalTypeMapping Resolve(
         DbContext context,

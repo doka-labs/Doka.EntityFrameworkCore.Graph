@@ -95,8 +95,7 @@ internal static partial class GraphModelValidator
     {
         if (value is LambdaExpression expression)
         {
-            new CaptureVisitor()
-                .Visit(expression);
+            new CaptureVisitor().Visit(expression);
 
             return;
         }
@@ -257,10 +256,7 @@ internal static partial class GraphModelValidator
         for (var type = runtimeType; type is not null; type = type.BaseType)
         {
             foreach (var field in type.GetFields(
-                BindingFlags.Instance
-                | BindingFlags.Public
-                | BindingFlags.NonPublic
-                | BindingFlags.DeclaredOnly))
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             {
                 if (field.FieldType.IsPointer
                     || field.FieldType.IsFunctionPointer)

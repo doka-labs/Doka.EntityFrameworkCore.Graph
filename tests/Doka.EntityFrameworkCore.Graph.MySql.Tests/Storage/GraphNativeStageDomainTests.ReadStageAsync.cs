@@ -85,9 +85,7 @@ public sealed partial class GraphNativeStageDomainTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                "SHOW ",
-                StringComparison.Ordinal));
+            command => command.Sql.StartsWith("SHOW ", StringComparison.Ordinal));
 
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

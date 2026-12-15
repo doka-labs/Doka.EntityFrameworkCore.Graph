@@ -26,8 +26,7 @@ public sealed partial class GraphAdjacencySchemaTests
         var owned = GraphIndexOwnership
             .For(convention)
             .AdjacencyEntities
-            .Single(item =>
-                item.Role is GraphAdjacencyTableRole.Scope);
+            .Single(item => item.Role is GraphAdjacencyTableRole.Scope);
 
         // Act
         var unchanged = owned.IsUnchanged;

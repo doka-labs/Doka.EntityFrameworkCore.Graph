@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostNodeBirthTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Allocates certified known-key births before maintaining their same-save incident originals.</summary>
     [Theory]
     [MemberData(nameof(GraphMutationRollbackTests.OriginalEffects), MemberType = typeof(GraphMutationRollbackTests))]
@@ -65,20 +67,9 @@ public sealed partial class GraphHostNodeBirthTests
                     .AddUsingHostAsync(
                         async saveCancellationToken =>
                         {
-                            // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                            // context is disposed.
-                            // ReSharper disable once AccessToDisposedClosure
                             host.AddRange(node, edge);
 
-                            // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                            // context is disposed.
-                            // ReSharper disable once AccessToDisposedClosure
-                            saved = await host.SaveGraphHostChangesAsync(
-
-                                // WHY: The awaited Host save runs this save callback before the context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
-                                host.SaveChangesAsync,
-                                saveCancellationToken);
+                            saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
 
                             if (fail)
                             {
@@ -86,8 +77,8 @@ public sealed partial class GraphHostNodeBirthTests
                             }
                         },
                         callbackCancellationToken),
-                async (effects, callbackCancellationToken) =>
-                    changes = await effects.DirectEdges!.ToListAsync(callbackCancellationToken),
+                async (effects, callbackCancellationToken)
+                    => changes = await effects.DirectEdges!.ToListAsync(callbackCancellationToken),
                 cancellationToken));
 
         var nodes = await host
@@ -209,18 +200,15 @@ public sealed partial class GraphHostNodeBirthTests
                 async (_, callbackCancellationToken) =>
                 {
                     host.AddRange(node, edge);
-                    saved = await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        callbackCancellationToken);
+                    saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
                 },
-                async (effects, callbackCancellationToken) =>
-                    changes = await effects.DirectEdges!.ToListAsync(callbackCancellationToken),
+                async (effects, callbackCancellationToken)
+                    => changes = await effects.DirectEdges!.ToListAsync(callbackCancellationToken),
                 cancellationToken);
 
         var map = await host
             .Database
-            .SqlQuery<long>(
-                $"SELECT COUNT(*) AS `Value` FROM `GeneratedBirth_CompactNode` WHERE `N0`={node.Id}")
+            .SqlQuery<long>($"SELECT COUNT(*) AS `Value` FROM `GeneratedBirth_CompactNode` WHERE `N0`={node.Id}")
             .SingleAsync(cancellationToken);
 
         var reachable = await graph.CanReachAsync(1L, node.Id, cancellationToken);

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeWorkspaceCommandTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Reuses once-bound native values and facets without invoking the original converter again.</summary>
     [Theory]
     [MemberData(nameof(InputRecipes))]
@@ -47,8 +49,9 @@ public sealed partial class GraphNativeWorkspaceCommandTests
 
         await ProtectAsync(frame, cancellationToken);
         var counter = new InputCounter();
-        var original = context.Model.FindEntityType(typeof(NativeGraphInstance))!
-            .FindProperty(nameof(NativeGraphInstance.Id))!.GetRelationalTypeMapping();
+        var original =
+            context.Model.FindEntityType(typeof(NativeGraphInstance))!.FindProperty(nameof(NativeGraphInstance.Id))!
+                .GetRelationalTypeMapping();
 
         var mapping = (RelationalTypeMapping)original.WithComposedConverter(
             new ValueConverter<long, long>(value => counter.Encode(value), value => value));
@@ -86,13 +89,12 @@ public sealed partial class GraphNativeWorkspaceCommandTests
             cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteWorkspaceAsync(
-                frame,
-                $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
-                [parameter],
-                null,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphCommand.ExecuteWorkspaceAsync(
+            frame,
+            $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
+            [parameter],
+            null,
+            cancellationToken));
 
         var rows = await CountAsync(context, name, cancellationToken);
         var matches = await ScalarAsync(
@@ -210,15 +212,14 @@ public sealed partial class GraphNativeWorkspaceCommandTests
         fault.Armed = true;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteWorkspaceAsync(
-                session.ReadScope.Lease,
-                execution,
-                sql,
-                null,
-                completed.Add,
-                original => evidence = original,
-                cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphCommand.ExecuteWorkspaceAsync(
+            session.ReadScope.Lease,
+            execution,
+            sql,
+            null,
+            completed.Add,
+            original => evidence = original,
+            cancellationToken));
 
         var sameEpoch = evidence?.BelongsTo(session.ReadScope.Lease);
         fault.Armed = false;
@@ -250,6 +251,17 @@ public sealed partial class GraphNativeWorkspaceCommandTests
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Same(transaction, context.Database.CurrentTransaction);
 
+        AssertFailureEvidence(schedule, evidence, sameEpoch, fault, replacement);
+    }
+
+    private static void AssertFailureEvidence(
+        string schedule,
+        MySqlGraphNativeCommandFailure? evidence,
+        bool? sameEpoch,
+        FailureOriginFault fault,
+        MySqlException replacement
+    )
+    {
         if (schedule is "host-executing")
         {
             Assert.Null(evidence);

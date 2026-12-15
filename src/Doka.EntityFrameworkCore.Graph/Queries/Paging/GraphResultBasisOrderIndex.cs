@@ -27,8 +27,7 @@ internal static class GraphResultBasisOrderIndex
             var ordinal = layout.Ordinals[index + 1];
             var mapping = layout.Mappings[ordinal];
             var type = Nullable.GetUnderlyingType(mapping.ClrType) ?? mapping.ClrType;
-            var orderType = Nullable.GetUnderlyingType(order[index].Key.ReturnType)
-                ?? order[index].Key.ReturnType;
+            var orderType = Nullable.GetUnderlyingType(order[index].Key.ReturnType) ?? order[index].Key.ReturnType;
 
             // WHY: Every effective order expression is already one physical copied cell.
             // Its raw native ASC/DESC NULL placement matches the same full B-tree terms, including

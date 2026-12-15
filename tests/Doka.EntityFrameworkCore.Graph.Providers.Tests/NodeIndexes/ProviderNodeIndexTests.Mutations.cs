@@ -33,9 +33,7 @@ public sealed partial class ProviderNodeIndexTests
             .Context
             .Set<Node>()
             .AsNoTracking()
-            .SingleAsync(
-                row => row.GraphId == 1 && row.Id == 6,
-                cancellationToken);
+            .SingleAsync(row => row.GraphId == 1 && row.Id == 6, cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
@@ -100,9 +98,7 @@ public sealed partial class ProviderNodeIndexTests
         var stillExists = await fixture
             .Context
             .Set<Node>()
-            .AnyAsync(
-                row => row.GraphId == 1 && row.Id == 1,
-                cancellationToken);
+            .AnyAsync(row => row.GraphId == 1 && row.Id == 1, cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);

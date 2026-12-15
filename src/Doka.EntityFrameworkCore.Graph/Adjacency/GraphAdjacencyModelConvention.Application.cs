@@ -29,10 +29,9 @@ internal static partial class GraphAdjacencyModelConvention
             _create = create;
             var node = _adjacency.Endpoints[0].Source;
             _nodeKey = node.Key ?? throw Conflict("An adjacency node source lost its existing key.");
-            _anchor = _adjacency.Endpoints.Count == 1
-                && _nodeKey.Components.All(component => component.Literal is null)
-                    ? NarrowAnchor(node, policy)
-                    : null;
+            _anchor = _adjacency.Endpoints.Count == 1 && _nodeKey.Components.All(component => component.Literal is null)
+                ? NarrowAnchor(node, policy)
+                : null;
 
             _compactNodes = _adjacency.Declaration.CompactNodes && _anchor is null;
             _reference = _adjacency.Declaration.CompactNodes && _anchor is not null
@@ -47,16 +46,14 @@ internal static partial class GraphAdjacencyModelConvention
                 : _nodeKey.Components;
 
             _compactOriginals = _adjacency.Declaration.CompactOriginals
-                && !(_adjacency.Originals.Count == 1
-                    && NarrowOriginal(_adjacency.Originals[0], policy));
+                && !(_adjacency.Originals.Count == 1 && NarrowOriginal(_adjacency.Originals[0], policy));
 
             if (!_create)
             {
                 var planned = GraphIndexOwnership
                     .For(_model)
                     .AdjacencyEntities
-                    .Where(owned =>
-                        owned.Definition == definition.Identity && owned.HasSnapshot)
+                    .Where(owned => owned.Definition == definition.Identity && owned.HasSnapshot)
                     .ToArray();
 
                 if (planned.All(owned => !(owned.Role is GraphAdjacencyTableRole.Scope)))

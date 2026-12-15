@@ -70,13 +70,8 @@ public sealed class GraphNodeIndexLifecycleTests
             fixture.Index,
             async (session, _, currentCancellationToken) =>
             {
-                // WHY: RunAsync awaits this callback before the fixture's outer await-using disposes its context.
-                // ReSharper disable once AccessToDisposedClosure
                 var store = new GraphNodeIndexGenerationStore<long>(
                     fixture.Binding.HostBinding,
-
-                    // WHY: RunAsync awaits this callback before the fixture disposes its context.
-                    // ReSharper disable once AccessToDisposedClosure
                     fixture.Index,
                     GraphInstanceKey.Of(1),
                     session);
@@ -154,8 +149,8 @@ public sealed class GraphNodeIndexLifecycleTests
         internal GraphMutationBinding<int> Binding { get; }
         internal GraphNodeIndexDescriptor Index { get; }
 
-        internal IQueryable<Dictionary<string, object>> Headers => Context
-            .Set<Dictionary<string, object>>(Index.Tables!.HeaderEntityName);
+        internal IQueryable<Dictionary<string, object>> Headers
+            => Context.Set<Dictionary<string, object>>(Index.Tables!.HeaderEntityName);
 
         public async ValueTask DisposeAsync()
         {

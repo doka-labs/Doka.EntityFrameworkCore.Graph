@@ -13,8 +13,9 @@ public sealed partial class ProviderScimConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
 
@@ -56,8 +57,9 @@ public sealed partial class ProviderScimConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken, includeIndependentSubjects: true);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
 
@@ -72,15 +74,11 @@ public sealed partial class ProviderScimConsumerTests
             .ToListAsync(cancellationToken);
 
         var trailing = await service
-            .TransitiveGroups(
-                DirectoryId,
-                Subject with { Id = Subject.Id + " " })
+            .TransitiveGroups(DirectoryId, Subject with { Id = Subject.Id + " " })
             .ToListAsync(cancellationToken);
 
         var upper = await service
-            .TransitiveGroups(
-                DirectoryId,
-                Subject with { Id = Subject.Id.ToUpperInvariant() })
+            .TransitiveGroups(DirectoryId, Subject with { Id = Subject.Id.ToUpperInvariant() })
             .ToListAsync(cancellationToken);
 
         var foreign = await service

@@ -108,8 +108,8 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
         ];
 
         // Act
-        var failure = Record.Exception(() =>
-            GraphRelationalPhysicalIdentity.Correspondence(left, right, AmbiguousTables));
+        var failure =
+            Record.Exception(() => GraphRelationalPhysicalIdentity.Correspondence(left, right, AmbiguousTables));
 
         // Assert
         Assert.Equal(

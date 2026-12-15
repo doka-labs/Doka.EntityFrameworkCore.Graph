@@ -118,11 +118,11 @@ public static class EdgeReference
     /// <param name="edgeComparer">The qualified edge-key equality and hash implementation.</param>
     /// <returns>A comparer that does not include descriptive endpoints in independent edge identity.</returns>
     /// <exception cref="ArgumentNullException">A comparer is null.</exception>
-    public static IEqualityComparer<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        CreateComparer<TGraphKey, TNodeKey, TEdgeKey>(
-            IEqualityComparer<TGraphKey> graphComparer,
-            IEqualityComparer<TEdgeKey> edgeComparer
-        )
+    public static IEqualityComparer<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> CreateComparer<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        IEqualityComparer<TGraphKey> graphComparer,
+        IEqualityComparer<TEdgeKey> edgeComparer
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -134,8 +134,9 @@ public static class EdgeReference
     }
 
     /// <summary>Keeps qualified identity separate from the observed edge's endpoint description.</summary>
-    private sealed class ReferenceComparer<TGraphKey, TNodeKey, TEdgeKey>
-        : IEqualityComparer<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        ReferenceComparer<TGraphKey, TNodeKey, TEdgeKey> : IEqualityComparer<
+        EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

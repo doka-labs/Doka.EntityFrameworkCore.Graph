@@ -167,16 +167,15 @@ internal static partial class GraphConstraintReconciler
                 var facts = _plan
                     .ProviderFacts
                     .Properties
-                    .Where(fact =>
-                        StringComparer.Ordinal.Equals(fact.EntityName, source.DeclaringType.Name)
+                    .Where(fact => StringComparer.Ordinal.Equals(fact.EntityName, source.DeclaringType.Name)
                         && StringComparer.Ordinal.Equals(fact.PropertyName, source.Name))
                     .ToArray();
 
                 if (facts.Length == 0
                     || facts.Any(fact => fact.ColumnType is null)
                     || facts
-                        .Select(fact => (fact.ColumnType, fact.Collation, fact.ProviderClrType,
-                            fact.MaxLength, fact.Precision, fact.Scale, fact.Unicode))
+                        .Select(fact => (fact.ColumnType, fact.Collation, fact.ProviderClrType, fact.MaxLength,
+                            fact.Precision, fact.Scale, fact.Unicode))
                         .Distinct()
                         .Count()
                     != 1)

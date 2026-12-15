@@ -12,10 +12,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
         ArgumentNullException.ThrowIfNull(version);
 
         return new GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphVersionOperations.Bind(
-                Binding,
-                version.State,
-                GraphVersionRole.Node),
+            GraphVersionOperations.Bind(Binding, version.State, GraphVersionRole.Node),
             _key,
             _referenceOperand);
     }

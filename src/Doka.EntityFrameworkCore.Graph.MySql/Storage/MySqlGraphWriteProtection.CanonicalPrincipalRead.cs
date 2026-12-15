@@ -53,8 +53,8 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             owner.ValidateSourceOperand(owner.Frame);
             owner.RequireDeclaredSource(dependent);
-            var principal = owner.Descriptor.Sources.SingleOrDefault(source =>
-                    source.Path == endpoint.PrincipalSourcePath)
+            var principal =
+                owner.Descriptor.Sources.SingleOrDefault(source => source.Path == endpoint.PrincipalSourcePath)
                 ?? throw Invariant("The declared canonical endpoint has no actual principal source.");
 
             var navigation = endpoint.NavigationName is { } name
@@ -78,8 +78,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 || !canonical
                     .Properties
                     .Select(property => property.Metadata)
-                    .SequenceEqual(
-                        endpoint.CanonicalPrincipalKey.Select(property => property.Metadata)))
+                    .SequenceEqual(endpoint.CanonicalPrincipalKey.Select(property => property.Metadata)))
             {
                 throw Invariant("A canonical read requires the exact declared endpoint and complete Host FK.");
             }
@@ -106,8 +105,8 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ConfigureAwait(false);
             }
             else if (owner._sourceGuard is not null
-                && owner.Descriptor.HostReadProofs.Any(declaration =>
-                    declaration.SourcePaths.Contains(principal.Path, StringComparer.Ordinal)
+                && owner.Descriptor.HostReadProofs.Any(declaration
+                    => declaration.SourcePaths.Contains(principal.Path, StringComparer.Ordinal)
                     || ReferenceEquals(declaration.OwnerSource, principal)))
             {
                 throw Invariant("The declared principal proof was not selected before native acquisition.");

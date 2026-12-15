@@ -70,10 +70,7 @@ public sealed partial class GraphEntityProjectionSingleRootTests
             mariaDb
                 ? 2
                 : 1,
-            Regex.Count(
-                sql,
-                "FROM `single_entity_result_temp`",
-                RegexOptions.CultureInvariant));
+            Regex.Count(sql, "FROM `single_entity_result_temp`", RegexOptions.CultureInvariant));
 
         Assert.Contains("UNION ALL", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("ProjectionFirst", sql, StringComparison.Ordinal);

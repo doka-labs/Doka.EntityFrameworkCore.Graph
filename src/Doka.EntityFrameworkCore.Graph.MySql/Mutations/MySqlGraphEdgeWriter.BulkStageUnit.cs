@@ -2,8 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
-    private sealed class BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>
-        : Unit<TGraphKey, MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>>
+    private sealed class BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> : Unit<TGraphKey,
+        MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -37,13 +37,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             _inspection = await MySqlGraphWriteProtection
-                .InspectAsync(
-                    scope,
-                    Binding,
-                    OperationBinding.Graph.Key,
-                    [],
-                    SourceGuard,
-                    cancellationToken)
+                .InspectAsync(scope, Binding, OperationBinding.Graph.Key, [], SourceGuard, cancellationToken)
                 .ConfigureAwait(false);
 
             Protection = _inspection.Protection;
@@ -71,6 +65,37 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             return _stage;
+        }
+
+        internal async Task<GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>?> NamedBatchAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            if (_request is not { Named: true, Mapping: null }
+                || Protection is null)
+            {
+                return null;
+            }
+
+            var batch = GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
+                _request.Binding,
+                Execution,
+                MySqlGraphMutationGroup.Find(Binding)
+                    ?.CaptureDirect is true,
+                new MySqlGraphNamedEdgeTransport(Protection));
+
+            if (batch is not null)
+            {
+                MySqlGraphWriterSourceQuery.ValidatePhysicalShape(batch.Plan.Source.Metadata);
+                if (!await MySqlGraphIndependentEdgeCheck
+                    .AllowsAsync(Protection, batch.Plan, cancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    return null;
+                }
+            }
+
+            return batch;
         }
 
         public override async ValueTask DisposeAsync()

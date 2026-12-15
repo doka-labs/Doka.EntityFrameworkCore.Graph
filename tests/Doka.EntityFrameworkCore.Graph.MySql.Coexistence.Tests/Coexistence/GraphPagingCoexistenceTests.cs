@@ -66,9 +66,7 @@ public sealed class GraphPagingCoexistenceTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "doka-graph-long-offset-1",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("doka-graph-long-offset-1", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);

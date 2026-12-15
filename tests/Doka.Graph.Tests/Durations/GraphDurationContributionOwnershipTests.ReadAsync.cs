@@ -9,14 +9,10 @@ public sealed partial class GraphDurationContributionOwnershipTests
         var profile = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(0),
-                    GraphDurationContributionTests.Utc(1)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
                 TimeSpan.FromTicks(1)),
             new GraphDurationSection.Constant(
-                new GraphTimeWindow(
-                    GraphDurationContributionTests.Utc(2),
-                    GraphDurationContributionTests.Utc(3)),
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(2), GraphDurationContributionTests.Utc(3)),
                 TimeSpan.FromTicks(2)),
         ]);
 
@@ -35,8 +31,9 @@ public sealed partial class GraphDurationContributionOwnershipTests
         var before = cursor.Coverage;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(2, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            2,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1);
@@ -59,9 +56,7 @@ public sealed partial class GraphDurationContributionOwnershipTests
         var source = new GraphRecurringDurationSource(
             GraphDurationContributionTests.Template(
                 new GraphDurationSection.Affine(
-                    new GraphTimeWindow(
-                        GraphDurationContributionTests.Utc(0),
-                        GraphDurationContributionTests.Utc(1)),
+                    new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
                     TimeSpan.FromTicks(1),
                     GraphDurationContributionTests.Utc(0),
                     1,
@@ -109,9 +104,7 @@ public sealed partial class GraphDurationContributionOwnershipTests
         // Arrange
         var sections = new GraphDurationSection[257];
         sections[0] = new GraphDurationSection.Constant(
-            new GraphTimeWindow(
-                GraphDurationContributionTests.Utc(0),
-                GraphDurationContributionTests.Utc(1)),
+            new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(1)),
             TimeSpan.FromTicks(2));
 
         for (var index = 1; index < sections.Length; index++)
@@ -169,12 +162,15 @@ public sealed partial class GraphDurationContributionOwnershipTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
-        var cursor =
-            await source.OpenAsync(new GraphTickRange(0, 10), execution, TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(
+            new GraphTickRange(0, 10),
+            execution,
+            TestContext.Current.CancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1);
@@ -250,8 +246,9 @@ public sealed partial class GraphDurationContributionOwnershipTests
             .OpenAsync(new GraphTickRange(0, 10), execution, TestContext.Current.CancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1);
@@ -290,8 +287,9 @@ public sealed partial class GraphDurationContributionOwnershipTests
             .OpenAsync(new GraphTickRange(0, 200), execution, TestContext.Current.CancellationToken);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
         execution.Release(1);
@@ -329,8 +327,9 @@ public sealed partial class GraphDurationContributionOwnershipTests
         var batch = await cursor.ReadAsync(1, TestContext.Current.CancellationToken);
         var before = cursor.Coverage;
         clock.Ticks = 10;
-        var error = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(
+            1,
+            TestContext.Current.CancellationToken));
 
         batch?.Dispose();
         await cursor.DisposeAsync();

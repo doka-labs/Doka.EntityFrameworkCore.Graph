@@ -147,8 +147,7 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal(0L, count);
         Assert.DoesNotContain(
             commands,
-            command =>
-                command.Sql.StartsWith("ALTER ", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.StartsWith("ALTER ", StringComparison.OrdinalIgnoreCase));
 
         Assert.Same(failure, facts.PrimaryFailure);
         Assert.True(facts.EffectsMayHaveDispatched);
@@ -156,6 +155,8 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
     public async Task ResolveAsync_ARealExplicitZeroMap_IsNeverPublishedAsAUsableCompactIdentity(

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeObservationLifetimeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A native metadata loan requires the exact live frame and mapped table of its held range.</summary>
     [Theory]
     [MemberData(nameof(ForeignCases))]

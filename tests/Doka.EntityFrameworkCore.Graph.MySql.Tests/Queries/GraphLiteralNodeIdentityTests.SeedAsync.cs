@@ -8,7 +8,19 @@ public sealed partial class GraphLiteralNodeIdentityTests
     )
     {
         await using var seed = database.CreateContext();
-        object[] rows =
+        var rows = FixtureRows();
+
+        // WHY: These physical Arrange rows precede any independent adjacency coverage.
+        // Selected ordinary Host saves require the initialized native coordinator.
+        foreach (var rowValue in rows)
+        {
+            await NativeDatabase.InsertMappedFixtureRowAsync(seed, rowValue, cancellationToken);
+        }
+    }
+
+    private static object[] FixtureRows()
+    {
+        return
         [
             new LiteralScope
             {
@@ -98,13 +110,6 @@ public sealed partial class GraphLiteralNodeIdentityTests
                 ToStorageId = 2,
             },
         ];
-
-        // WHY: These physical Arrange rows precede any independent adjacency coverage.
-        // Selected ordinary Host saves require the initialized native coordinator.
-        foreach (var rowValue in rows)
-        {
-            await NativeDatabase.InsertMappedFixtureRowAsync(seed, rowValue, cancellationToken);
-        }
     }
 
     private static Guid IdFor(
@@ -125,6 +130,73 @@ public sealed partial class GraphLiteralNodeIdentityTests
     )
     {
         Host(model);
+        ConfigureMembershipEntities(model);
+
+        if (converted)
+        {
+            model
+                .Entity<LiteralUser>()
+                .Property(row => row.Id)
+                .HasConversion<string>()
+                .HasMaxLength(36)
+                .UseCollation("ascii_bin");
+
+            model
+                .Entity<LiteralGroup>()
+                .Property(row => row.Id)
+                .HasConversion<string>()
+                .HasMaxLength(36)
+                .UseCollation("ascii_bin");
+        }
+
+        var scope = ScopeShape();
+        var node = NodeShape();
+        model.HasGraph<LiteralNativeGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .AllowSelfEdges();
+
+            graph.Instances<LiteralScope>(row => row.HasGraphKey(
+                scope,
+                value => new LiteralScopeKey(value.Tenant, value.Source)));
+
+            graph.HostNodes<LiteralUser>(row => row
+                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
+                .HasNodeKey(node, value => new LiteralNodeKey(0, value.Id))
+                .WhereSource(value => value.Enabled));
+
+            graph.HostNodes<LiteralGroup>(row => row
+                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
+                .HasNodeKey(node, value => new LiteralNodeKey(1, value.Id))
+                .WhereSource(value => value.Enabled));
+
+            graph.Edges<LiteralUserGroup>(row => row
+                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
+                .HasSourceReference(value => value.From)
+                .HasTargetReference(value => value.To));
+
+            graph.Edges<LiteralGroupGroup>(row => row
+                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
+                .HasSourceReference(value => value.From)
+                .HasTargetReference(value => value.To));
+
+            if (installed)
+            {
+                graph.UseInstalledWorksets("LiteralWork");
+            }
+
+            if (adjacency)
+            {
+                graph.Adjacency(storage => storage.ToTables("LiteralAdj"));
+            }
+        });
+    }
+
+    private static void ConfigureMembershipEntities(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<LiteralGroup>()
             .ToTable("LiteralGroups")
@@ -210,65 +282,6 @@ public sealed partial class GraphLiteralNodeIdentityTests
                 row.ToStorageId,
             })
             .OnDelete(DeleteBehavior.Restrict);
-
-        if (converted)
-        {
-            model
-                .Entity<LiteralUser>()
-                .Property(row => row.Id)
-                .HasConversion<string>()
-                .HasMaxLength(36)
-                .UseCollation("ascii_bin");
-
-            model
-                .Entity<LiteralGroup>()
-                .Property(row => row.Id)
-                .HasConversion<string>()
-                .HasMaxLength(36)
-                .UseCollation("ascii_bin");
-        }
-
-        var scope = ScopeShape();
-        var node = NodeShape();
-        model.HasGraph<LiteralNativeGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .AllowSelfEdges();
-
-            graph.Instances<LiteralScope>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source)));
-
-            graph.HostNodes<LiteralUser>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
-                .HasNodeKey(node, value => new LiteralNodeKey(0, value.Id))
-                .WhereSource(value => value.Enabled));
-
-            graph.HostNodes<LiteralGroup>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
-                .HasNodeKey(node, value => new LiteralNodeKey(1, value.Id))
-                .WhereSource(value => value.Enabled));
-
-            graph.Edges<LiteralUserGroup>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
-                .HasSourceReference(value => value.From)
-                .HasTargetReference(value => value.To));
-
-            graph.Edges<LiteralGroupGroup>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))
-                .HasSourceReference(value => value.From)
-                .HasTargetReference(value => value.To));
-
-            if (installed)
-            {
-                graph.UseInstalledWorksets("LiteralWork");
-            }
-
-            if (adjacency)
-            {
-                graph.Adjacency(storage => storage.ToTables("LiteralAdj"));
-            }
-        });
     }
 
     private static void ConfigureRecursive(
@@ -295,8 +308,9 @@ public sealed partial class GraphLiteralNodeIdentityTests
                 .IsDirected()
                 .AllowSelfEdges();
 
-            graph.Instances<LiteralScope>(row => row
-                .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source)));
+            graph.Instances<LiteralScope>(row => row.HasGraphKey(
+                scope,
+                value => new LiteralScopeKey(value.Tenant, value.Source)));
 
             graph.HostNodes<LiteralUser>(row => row
                 .HasGraphKey(scope, value => new LiteralScopeKey(value.Tenant, value.Source))

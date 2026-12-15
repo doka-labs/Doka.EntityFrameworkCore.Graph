@@ -3,7 +3,7 @@ namespace Doka.Graph;
 // WHY: The ValueTask<T> members of this type keep ValueTask<T>. Measured on .NET 10.0.15 (Release, 200,000 calls): a
 // synchronously completing async ValueTask<T> allocates 0 B per call against 72 B for Task<T>; a suspending call
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
-/// <summary>Finds exact static pair answers by completing whole layers on either end of one read view.</summary>
+/// <summary>Expands the smaller complete frontier until a shortest connection is proved in one view.</summary>
 internal sealed partial class GraphBidirectionalSearch<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
@@ -53,7 +53,8 @@ internal sealed partial class GraphBidirectionalSearch<TGraphKey, TNodeKey, TEdg
                 ? GraphTraversalDirection.Reverse
                 : GraphTraversalDirection.Forward;
 
-            while (forward.Count != 0
+            while (!found
+                && forward.Count != 0
                 && backward.Count != 0)
             {
                 _execution.Checkpoint(cancellationToken);
@@ -83,35 +84,20 @@ internal sealed partial class GraphBidirectionalSearch<TGraphKey, TNodeKey, TEdg
 
                     active.End();
 
-                    if (candidate.Length < best)
+                    if (candidate.Length != int.MaxValue)
                     {
                         best = candidate.Length;
                         meeting = candidate.Node;
+                        found = true;
+
+                        break;
                     }
-                }
-
-                active.Depth++;
-
-                // WHY: Both discovered balls include every vertex through these completed radii.
-                // Any shorter connection would already have met; stopping at an arbitrary first edge
-                // instead would be incorrect when the two frontier sizes are unbalanced.
-                if (best != int.MaxValue
-                    && best <= (long)forward.Depth + backward.Depth)
-                {
-                    found = true;
-
-                    break;
                 }
             }
 
-            if (best != int.MaxValue)
+            if (found && _retainWitnesses)
             {
-                found = true;
-
-                if (_retainWitnesses)
-                {
-                    path = Reconstruct(forward, backward, meeting, best, cancellationToken);
-                }
+                path = Reconstruct(forward, backward, meeting, best, cancellationToken);
             }
 
             _execution.Checkpoint(cancellationToken);
@@ -193,14 +179,18 @@ internal sealed partial class GraphBidirectionalSearch<TGraphKey, TNodeKey, TEdg
 
                     if (other.TryDepth(arc.Neighbor, out var otherDepth))
                     {
-                        active.TryDepth(arc.Neighbor, out var depth);
-                        var length = checked(depth + otherDepth);
+                        // WHY: At layer entry the disjoint visited sets contain every node through
+                        // radii f and b. A path of at most f+b hops would already intersect them.
+                        // The first new intersection costs at most f+b+1 and is therefore optimal.
+                        meeting = new Meeting(arc.Neighbor, checked(current.Depth + 1 + otherDepth));
 
-                        if (length < meeting.Length)
-                        {
-                            meeting = new Meeting(arc.Neighbor, length);
-                        }
+                        break;
                     }
+                }
+
+                if (meeting.Length != int.MaxValue)
+                {
+                    break;
                 }
 
                 batch.Dispose();

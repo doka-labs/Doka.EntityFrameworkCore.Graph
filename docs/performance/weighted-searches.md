@@ -2,17 +2,19 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 The public weighted contract remains exact native `long` or `decimal`
 cost, followed by the minimum edge count. Internal comparison choices
 travel on the actual operation. They are not process-global switches,
-public cost plugins or a change to the normal reference default.
+or public cost plugins. Unrestricted signed EF searches use a FIFO worklist
+with reverse relevance. Explicit reference comparisons retain complete rounds.
+For eligible nonnegative columns a same-view existence query checks for invalid
+values even on unvisited edges. Suspect data requires ordered validation before
+search so that an early hit cannot suppress a cost error.
 
 ## Shared ownership
 

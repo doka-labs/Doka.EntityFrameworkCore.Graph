@@ -18,23 +18,11 @@ public sealed partial class ProviderAdjacencyContractTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
 
-        var helper = host.GetService<ISqlGenerationHelper>();
-        var arc = host
-            .Model
-            .GetEntityTypes()
-            .Single(entity => entity.GetTableName() == "ProviderAdjacencyMultiArc");
-
-        var update = $$"""
-            UPDATE {{
-                helper.DelimitIdentifier(arc.GetTableName()!, arc.GetSchema())
-            }}
-            SET {{helper.DelimitIdentifier("Orientation")}} = 2
-            WHERE {{helper.DelimitIdentifier("L0")}} = 11
-            """;
-
+        var update = InvalidOrientationSql(host);
         Exception? primary = null;
 
         await host.Database.ExecuteSqlRawAsync("PRAGMA ignore_check_constraints = ON", cancellationToken);
@@ -77,24 +65,7 @@ public sealed partial class ProviderAdjacencyContractTests
 
             // Assert
             Assert.Equal(1, updatedRows);
-            if (validation)
-            {
-                var actual = Assert.IsType<GraphValidationReport<long, long, long>>(report);
-                Assert.False(actual.IsValid);
-                Assert.Contains(
-                    actual.FindingCounts,
-                    count => count.Code is GraphValidationCode.DerivedState && count.Count.Value > 0);
-            }
-            else
-            {
-                Assert.Equal(
-                    GraphMutationRejectionReason.StateInvariantViolation,
-                    Assert.IsType<GraphMutationRejectedException>(failure)
-                        .Reason);
-
-                Assert.NotNull(GraphFailures.Inspect(failure));
-            }
-
+            AssertCorruptionCaptured(validation, report, failure);
             Assert.True(retained);
             Assert.Same(transaction, host.Database.CurrentTransaction);
         }
@@ -121,6 +92,50 @@ public sealed partial class ProviderAdjacencyContractTests
             ExceptionDispatchInfo
                 .Capture(primary)
                 .Throw();
+        }
+    }
+
+    private static string InvalidOrientationSql(
+        ProviderContext host
+    )
+    {
+        var helper = host.GetService<ISqlGenerationHelper>();
+        var arc = host
+            .Model
+            .GetEntityTypes()
+            .Single(entity => entity.GetTableName() == "ProviderAdjacencyMultiArc");
+
+        return $$"""
+            UPDATE {{
+                helper.DelimitIdentifier(arc.GetTableName()!, arc.GetSchema())
+            }}
+            SET {{helper.DelimitIdentifier("Orientation")}} = 2
+            WHERE {{helper.DelimitIdentifier("L0")}} = 11
+            """;
+    }
+
+    private static void AssertCorruptionCaptured(
+        bool validation,
+        GraphValidationReport<long, long, long>? report,
+        Exception? failure
+    )
+    {
+        if (validation)
+        {
+            var actual = Assert.IsType<GraphValidationReport<long, long, long>>(report);
+            Assert.False(actual.IsValid);
+            Assert.Contains(
+                actual.FindingCounts,
+                count => count.Code is GraphValidationCode.DerivedState && count.Count.Value > 0);
+        }
+        else
+        {
+            Assert.Equal(
+                GraphMutationRejectionReason.StateInvariantViolation,
+                Assert.IsType<GraphMutationRejectedException>(failure)
+                    .Reason);
+
+            Assert.NotNull(GraphFailures.Inspect(failure));
         }
     }
 
@@ -173,8 +188,7 @@ public sealed partial class ProviderAdjacencyContractTests
         Assert.True(report.TotalFindingCount.Value > 0);
         Assert.Contains(
             report.FindingCounts,
-            count => count.Code is GraphValidationCode.DerivedState
-                && count.Count.Value > 0);
+            count => count.Code is GraphValidationCode.DerivedState && count.Count.Value > 0);
 
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,

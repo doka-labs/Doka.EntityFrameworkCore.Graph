@@ -175,9 +175,7 @@ internal static partial class GraphRelationalVersions
             values[index] = Model(mapping, supplied.Graph[index].Value);
         }
 
-        return GraphInstanceKey.FromTracked(
-            shape.CanonicalType,
-            GraphRelationalProjection.Compose(shape, values));
+        return GraphInstanceKey.FromTracked(shape.CanonicalType, GraphRelationalProjection.Compose(shape, values));
     }
 
     private static async Task RequireGraphAsync(
@@ -204,13 +202,7 @@ internal static partial class GraphRelationalVersions
             }
 
             await foreach (var row in store
-                .ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    null,
-                    cancellationToken,
-                    maximumRows: 1)
+                .ReadRowsAsync(source, null, null, null, cancellationToken, maximumRows: 1)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -240,12 +232,7 @@ internal static partial class GraphRelationalVersions
 
             if (current is not null
                 && await GraphRelationalMutationRows
-                    .KeyMatchesAsync(
-                        store,
-                        current,
-                        binding.Source.GraphKey!,
-                        requested,
-                        cancellationToken)
+                    .KeyMatchesAsync(store, current, binding.Source.GraphKey!, requested, cancellationToken)
                     .ConfigureAwait(false))
             {
                 return;

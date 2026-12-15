@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Guards diagnostic ownership when a native waiter faults at an awaited boundary.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -51,10 +53,6 @@ public sealed partial class GraphWriterProtectionTests
                     try
                     {
                         return await WriterReadBasisFixture.ReadLockWaitAsync(
-
-                            // WHY: The finally block releases and joins the observation task before this observer
-                            // context is disposed.
-                            // ReSharper disable once AccessToDisposedClosure
                             observer,
                             writing.ConnectionId,
                             holding.ConnectionId,

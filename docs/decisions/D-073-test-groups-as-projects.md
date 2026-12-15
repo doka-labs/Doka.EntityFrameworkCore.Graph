@@ -1,7 +1,7 @@
 ---
 id: D-073
 status: accepted
-date: 2026-12-03
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -14,7 +14,7 @@ madr-version: "4.0.0"
 doka-profile-version: "1.0"
 ---
 
-# D-073 -- Separate test groups by project, not by explicit selection
+# D-073 -- Separate qualification projects and local opt-in workloads
 
 ## Context and Problem Statement
 
@@ -55,7 +55,13 @@ project boundary makes visible which job runs which cases, and every job runs
 its projects completely, so the qualification can keep treating a not-run
 result as a failure.
 
-- No test is marked `Explicit`.
+- The workflow selects projects. The [shared test action](../../.github/actions/run-tests/action.yml)
+  passes `--explicit on` to every selected project so it runs both ordinary
+  and explicit cases. No qualification accepts missing results.
+- Use `Explicit` for local opt-in workloads. Mark every stress and tooling
+  case and the large profile and batch cases in mixed projects. The local
+  Run All command discovers these cases without executing them. Startup
+  probes select their case and enable explicit execution in the child too.
 - Comparisons of public layouts and of internal reference/candidate routes are
   ordinary tests in `Doka.EntityFrameworkCore.Graph.MySql.Tests` and
   `Doka.EntityFrameworkCore.Graph.Providers.Tests`. The internal routes ship in
@@ -93,9 +99,8 @@ result as a failure.
   pull request that is not documentation-only; the pull request does not
   take longer, since the SQL Server jobs run longer in parallel (run
   47096331659).
-- Bad, because a run of the whole solution, such as Rider's default, now
-  includes the stress and tooling projects; a quick local run selects the
-  ordinary projects.
+- Bad, because a local Run All report includes unexecuted workloads.
+  It cannot serve as qualification evidence.
 - Bad, because the release candidate run also carries the stress and
   tooling jobs; the tooling job took 27 minutes in run 47179916343.
 - Bad, because a study can only be run again from its old commit.
@@ -106,17 +111,19 @@ result as a failure.
   no error.
 - The pull request CI runs the ordinary suites, now with the comparison cases,
   on every target, and the tooling job.
-- `tests-stress.yml` on every target in the release candidate run; pending
-  until that run. Locally the stress projects pass on MariaDB 11.8 and
-  PostgreSQL 18.
-- No `Explicit` and no `Lane` trait remains under `tests/`.
+- `tests-stress.yml` on every target in the release candidate run: run
+  48871110901 of 10.0.0-rc.2 passed on all eleven MariaDB, MySQL and
+  PostgreSQL targets.
+- List the stress and tooling projects with `-list full/json`. All their
+  cases must report `Explicit: true`. Run each selected project with
+  `--explicit on` and require executed cases in its TRX report.
 
 ## Pros and Cons of the Options
 
 ### Test projects per group, selected by the workflows
 
 - Good, because the workflow file shows which job runs which group.
-- Good, because the family's other repositories use no explicit tests either.
+- Good, because local selection cannot change a CI project's membership.
 - Bad, because stress and tooling projects link fixture sources of the
   ordinary projects.
 
@@ -158,6 +165,11 @@ only on the default branch, so they cannot qualify a release line.
 - 2026-12-03: The release candidate calls the stress and tooling workflows.
   Release candidate run 47188829837 failed its qualification with "Test
   projects without results" for the three projects it did not run.
+- 2026-12-13: Separate local opt-in execution from CI project selection.
+  Run All previously started both stress assemblies and the tooling suite,
+  while the default CI runner omitted explicit cases in mixed projects.
+- 2026-12-15: Recorded the stress result of the release candidate run of
+  10.0.0-rc.2; the decision is unchanged.
 
 ### Implementation References
 

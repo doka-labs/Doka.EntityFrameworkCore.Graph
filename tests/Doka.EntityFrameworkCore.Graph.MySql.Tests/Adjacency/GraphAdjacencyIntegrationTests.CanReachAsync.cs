@@ -32,8 +32,8 @@ public sealed partial class GraphAdjacencyIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await graph.CanReachAsync("first", "second", cancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await graph.CanReachAsync("first", "second", cancellationToken));
 
         var headers = await MaintenanceFixture.ScalarAsync(
             context,
@@ -97,8 +97,8 @@ public sealed partial class GraphAdjacencyIntegrationTests
             cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await graph.CanReachAsync("first", "second", cancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await graph.CanReachAsync("first", "second", cancellationToken));
 
         // Assert
         Assert.Equal(

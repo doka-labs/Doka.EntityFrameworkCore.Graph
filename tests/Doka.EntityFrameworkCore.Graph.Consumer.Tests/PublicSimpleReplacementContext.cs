@@ -1,15 +1,13 @@
 namespace Doka.Graph.Consumer.Tests;
 
 /// <summary>Maps a simple directed relationship with independent typed creation data through public APIs.</summary>
-public sealed class PublicSimpleReplacementContext
-    : DbContext
+public sealed class PublicSimpleReplacementContext : DbContext
 {
     /// <summary>Initializes the service with the borrowed Host context.</summary>
     /// <param name="options">The Host-owned native context options.</param>
     public PublicSimpleReplacementContext(
         DbContextOptions<PublicSimpleReplacementContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     /// <summary>Gets the explicit replacement-payload role.</summary>
     public static GraphData<SimpleReplacementData> EdgeData { get; } = new("replacement.edge-data");

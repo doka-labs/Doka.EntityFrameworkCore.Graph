@@ -133,8 +133,8 @@ public sealed partial class GraphJourneyNativeTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            query.EarliestArrivalAsync(operation.Token));
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(()
+            => query.EarliestArrivalAsync(operation.Token));
 
         var count = await context
             .Set<JourneyNode>()

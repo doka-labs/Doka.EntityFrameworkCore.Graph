@@ -1,7 +1,6 @@
 namespace Doka.Graph.Providers.Tests;
 
-internal sealed class ResultLookupProbe
-    : DbCommandInterceptor
+internal sealed class ResultLookupProbe : DbCommandInterceptor
 {
     private readonly int _components;
     private readonly bool _installed;
@@ -24,14 +23,15 @@ internal sealed class ResultLookupProbe
     internal bool ObservedIndexPlan { get; private set; }
     internal bool ObservedReference { get; private set; }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <inheritdoc />
-    public override async ValueTask<InterceptionResult<DbDataReader>>
-        ReaderExecutingAsync(
-            DbCommand command,
-            CommandEventData eventData,
-            InterceptionResult<DbDataReader> result,
-            CancellationToken cancellationToken = default
-        )
+    public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<DbDataReader> result,
+        CancellationToken cancellationToken = default
+    )
     {
         var tablePrefix = _installed
             ? "LookupWorkResult"
@@ -51,31 +51,7 @@ internal sealed class ResultLookupProbe
             ? "main"
             : "temp";
 
-        catalog.CommandText = _target.IsSqlite
-            ? $$"""
-            SELECT t.name, i.name, x.name, x.seqno
-            FROM {{schema}}.sqlite_master t
-            LEFT JOIN {{schema}}.sqlite_master i ON i.tbl_name = t.name AND i.type = 'index'
-            LEFT JOIN pragma_index_info(i.name, '{{schema}}') x ON 1 = 1
-            WHERE t.type = 'table' AND t.name LIKE '{{tablePrefix}}%'
-            ORDER BY t.name, i.name, x.seqno
-            """
-            : $$"""
-            SELECT t.relname, i.relname, a.attname, k.ordinality - 1
-            FROM pg_class t
-            LEFT JOIN pg_index ix ON ix.indrelid = t.oid AND ix.indisvalid AND ix.indisready
-            LEFT JOIN pg_class i ON i.oid = ix.indexrelid
-            LEFT JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY k(attnum, ordinality) ON true
-            LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
-            WHERE t.relnamespace = {{
-                (_installed
-                    ? "current_schema()::regnamespace"
-                    : "pg_my_temp_schema()")
-            }} AND t.relkind = 'r' AND t.relname LIKE
-            '{{tablePrefix}}%'
-            ORDER BY t.relname, i.relname, k.ordinality
-            """;
-
+        catalog.CommandText = CatalogSql(schema, tablePrefix);
         var indexes = new Dictionary<(string Table, string Index), List<string>>();
 
         await using (var reader = await catalog.ExecuteReaderAsync(cancellationToken))
@@ -143,15 +119,7 @@ internal sealed class ResultLookupProbe
 
             try
             {
-                explain.CommandText = $$"""
-                    {{
-                        (_target.IsSqlite
-                            ? "EXPLAIN QUERY PLAN "
-                            : "EXPLAIN ")
-                    }}SELECT {{string.Join(", ", expected.Select(Quote))}}
-                    FROM {{table}}
-                    WHERE {{predicate}}
-                    """;
+                explain.CommandText = ExplainSql(table, expected, predicate);
 
                 await using var reader = await explain.ExecuteReaderAsync(cancellationToken);
 
@@ -174,13 +142,7 @@ internal sealed class ResultLookupProbe
             {
                 if (_target.IsPostgres)
                 {
-                    explain.CommandText = $$"""
-                        SET LOCAL enable_seqscan = {{
-                            (previousSequentialScan == "off"
-                                ? "off"
-                                : "on")
-                        }}
-                        """;
+                    explain.CommandText = RestoreSequentialScanSql(previousSequentialScan);
 
                     await explain.ExecuteNonQueryAsync(cancellationToken);
                 }
@@ -189,6 +151,58 @@ internal sealed class ResultLookupProbe
 
         return result;
     }
+
+    private string CatalogSql(
+        string schema,
+        string tablePrefix
+    ) => _target.IsSqlite
+        ? $$"""
+        SELECT t.name, i.name, x.name, x.seqno
+        FROM {{schema}}.sqlite_master t
+        LEFT JOIN {{schema}}.sqlite_master i ON i.tbl_name = t.name AND i.type = 'index'
+        LEFT JOIN pragma_index_info(i.name, '{{schema}}') x ON 1 = 1
+        WHERE t.type = 'table' AND t.name LIKE '{{tablePrefix}}%'
+        ORDER BY t.name, i.name, x.seqno
+        """
+        : $$"""
+        SELECT t.relname, i.relname, a.attname, k.ordinality - 1
+        FROM pg_class t
+        LEFT JOIN pg_index ix ON ix.indrelid = t.oid AND ix.indisvalid AND ix.indisready
+        LEFT JOIN pg_class i ON i.oid = ix.indexrelid
+        LEFT JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY k(attnum, ordinality) ON true
+        LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
+        WHERE t.relnamespace = {{
+            (_installed
+                ? "current_schema()::regnamespace"
+                : "pg_my_temp_schema()")
+        }} AND t.relkind = 'r' AND t.relname LIKE
+        '{{tablePrefix}}%'
+        ORDER BY t.relname, i.relname, k.ordinality
+        """;
+
+    private string ExplainSql(
+        string table,
+        string[] expected,
+        string predicate
+    ) => $$"""
+        {{
+            (_target.IsSqlite
+                ? "EXPLAIN QUERY PLAN "
+                : "EXPLAIN ")
+        }}SELECT {{string.Join(", ", expected.Select(Quote))}}
+        FROM {{table}}
+        WHERE {{predicate}}
+        """;
+
+    private static string RestoreSequentialScanSql(
+        string? previousSequentialScan
+    ) => $$"""
+        SET LOCAL enable_seqscan = {{
+            (previousSequentialScan == "off"
+                ? "off"
+                : "on")
+        }}
+        """;
 
     private static string Quote(
         string name

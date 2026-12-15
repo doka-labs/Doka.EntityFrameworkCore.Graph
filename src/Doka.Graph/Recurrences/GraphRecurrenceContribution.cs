@@ -178,9 +178,7 @@ internal static class GraphRecurrenceContribution
     internal static bool AcceptOriginalStart(
         Int128? originalStart,
         GraphRecurrenceBounds bounds
-    ) => originalStart is null
-        || bounds.LastWindowStartUtc is not { } limit
-        || originalStart <= limit.Ticks;
+    ) => originalStart is null || bounds.LastWindowStartUtc is not { } limit || originalStart <= limit.Ticks;
 
     /// <summary>Finds a positive prefix before a cut without materializing a candidate.</summary>
     internal static bool PrefixBeforeCut(

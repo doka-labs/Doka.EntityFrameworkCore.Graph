@@ -16,8 +16,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 true,
                 metadata.FindPrimaryKey()!
                     .Properties
-                    .Select(property =>
-                        property.GetColumnName(store)!)
+                    .Select(property => property.GetColumnName(store)!)
 
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression
@@ -115,8 +114,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     .Select(property => property.GetColumnName(rows.Store)!)
                     .ToArray(),
                 owner.Store.Schema
-                ?? runtime.Database
-                ?? throw Unsupported("The installed owner has no actual native database."),
+                ?? runtime.Database ?? throw Unsupported("The installed owner has no actual native database."),
                 owner.Store.Name,
                 foreign
                     .PrincipalKey
@@ -145,10 +143,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         try
         {
             var dispatched = await reader
-                .ReadAsync(
-                    MySqlGraphNativeForeignKeyFacts.SelectSql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(MySqlGraphNativeForeignKeyFacts.SelectSql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             result = dispatched.Reader;

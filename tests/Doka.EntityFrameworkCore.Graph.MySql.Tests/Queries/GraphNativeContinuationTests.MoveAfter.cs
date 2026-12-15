@@ -75,8 +75,8 @@ public sealed partial class GraphNativeContinuationTests
         Assert.Equal(new long[] { 2, 3 }, remaining);
         Assert.Contains(
             commands,
-            command => command.Parameters.Any(parameter =>
-                parameter.Name.TrimStart('@') == "seek_l2" && Equals(parameter.Value, 1L)));
+            command => command.Parameters.Any(parameter
+                => parameter.Name.TrimStart('@') == "seek_l2" && Equals(parameter.Value, 1L)));
 
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.HostConstructions);

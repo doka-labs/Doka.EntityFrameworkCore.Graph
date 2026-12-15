@@ -102,19 +102,7 @@ public sealed class ProviderCorrelationDomainTests
             0.1234567890123456789012345678m,
         ];
 
-        var options = new GraphQueryOptions
-        {
-            Algorithms = new GraphAlgorithmOptions
-            {
-                MutationComparison = new GraphMutationComparisonOptions
-                {
-                    InputCapture = staged
-                        ? GraphInputCaptureStrategy.DatabaseStaging
-                        : GraphInputCaptureStrategy.AdaptiveDirect,
-                },
-            },
-        };
-
+        var options = CaptureOptions(staged);
         var rows = values.Select(value => new CorrelatedEdgeInput<EdgeInput<long>, decimal>(
             value,
             new EdgeInput<long>(1, 2)));
@@ -159,6 +147,11 @@ public sealed class ProviderCorrelationDomainTests
             .AsNoTracking()
             .LongCountAsync(cancellationToken);
 
+        if (database.Target.IsPostgres)
+        {
+            WriteNativeControls(target, staged, controls);
+        }
+
         // Assert
         if (database.Target.IsSqlServer)
         {
@@ -182,36 +175,61 @@ public sealed class ProviderCorrelationDomainTests
 
         if (database.Target.IsPostgres)
         {
-            Assert.All(
-                controls.Where(control => control.Domain != "numeric(57,28)"
-                    || control.Input == tiny),
-                control =>
-                {
-                    Assert.Null(control.Failure);
-                    Assert.Equal(control.Input, control.Actual);
-                });
+            AssertNativeDecimalControls(controls, tiny);
+        }
+    }
 
-            var fixedExtreme = Assert.Single(
-                controls,
-                control =>
-                    control is { Domain: "numeric(57,28)", Input: decimal.MaxValue });
-
-            // WHY: The fixed-domain control diagnoses provider decoding; improved decoding must
-            // remain welcome. Graph correctness requires the uncoerced native domain to be exact.
-            if (fixedExtreme.Failure is null)
+    private static GraphQueryOptions CaptureOptions(
+        bool staged
+    ) => new()
+    {
+        Algorithms = new GraphAlgorithmOptions
+        {
+            MutationComparison = new GraphMutationComparisonOptions
             {
-                Assert.Equal(fixedExtreme.Input, fixedExtreme.Actual);
-            }
+                InputCapture = staged
+                    ? GraphInputCaptureStrategy.DatabaseStaging
+                    : GraphInputCaptureStrategy.AdaptiveDirect,
+            },
+        },
+    };
 
-            _output.WriteLine(
-                "POSTGRES_DECIMAL_CONTROL "
-                + JsonSerializer.Serialize(
-                    new
-                    {
-                        target,
-                        staged,
-                        controls,
-                    }));
+    private void WriteNativeControls(
+        string target,
+        bool staged,
+        List<NativeDecimalControl> controls
+    ) => _output.WriteLine(
+        "POSTGRES_DECIMAL_CONTROL "
+        + JsonSerializer.Serialize(
+            new
+            {
+                target,
+                staged,
+                controls,
+            }));
+
+    private static void AssertNativeDecimalControls(
+        List<NativeDecimalControl> controls,
+        decimal tiny
+    )
+    {
+        Assert.All(
+            controls.Where(control => control.Domain != "numeric(57,28)" || control.Input == tiny),
+            control =>
+            {
+                Assert.Null(control.Failure);
+                Assert.Equal(control.Input, control.Actual);
+            });
+
+        var fixedExtreme = Assert.Single(
+            controls,
+            control => control is { Domain: "numeric(57,28)", Input: decimal.MaxValue });
+
+        // WHY: The fixed-domain control diagnoses provider decoding; improved decoding must
+        // remain welcome. Graph correctness requires the uncoerced native domain to be exact.
+        if (fixedExtreme.Failure is null)
+        {
+            Assert.Equal(fixedExtreme.Input, fixedExtreme.Actual);
         }
     }
 

@@ -13,8 +13,8 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         const ulong allocation = 3;
 
         // Act
-        var failure = Record.Exception(() =>
-            GraphAdjacencyMaintenance.RequireAllocationAfterRetained(retained, allocation));
+        var failure = Record.Exception(()
+            => GraphAdjacencyMaintenance.RequireAllocationAfterRetained(retained, allocation));
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);

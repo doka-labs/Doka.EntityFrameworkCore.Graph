@@ -63,9 +63,7 @@ public sealed partial class GraphTelemetryTests
         Assert.Equal(
             "completed",
             Assert
-                .Single(
-                    listener.Measurements,
-                    item => item.Name == GraphTelemetry.OperationsInstrumentName)
+                .Single(listener.Measurements, item => item.Name == GraphTelemetry.OperationsInstrumentName)
                 .Tags
                 .Single(tag => tag.Key == "graph.outcome")
                 .Value);

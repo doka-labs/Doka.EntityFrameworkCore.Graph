@@ -18,10 +18,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             if (column.Property is { } property)
             {
                 var facts = await _session
-                    .CapturePhysicalCoordinateAsync(
-                        Binding.Descriptor,
-                        property,
-                        cancellationToken)
+                    .CapturePhysicalCoordinateAsync(Binding.Descriptor, property, cancellationToken)
                     .ConfigureAwait(false);
 
                 column = column with { NativeFacts = facts };

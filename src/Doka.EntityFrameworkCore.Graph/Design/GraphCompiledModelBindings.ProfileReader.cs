@@ -92,12 +92,11 @@ internal static partial class GraphCompiledModelBindings
                 || native is null
                 || key.Read?.ReturnType != expected
                 || GraphModelValidator.InspectCanonicalKey(
-                        key.CanonicalType,
-                        expected,
-                        key.Components.Count,
-                        native,
-                        static property => property.IsNullable)
-                    is not GraphModelValidator.CanonicalKeyIssue.None)
+                    key.CanonicalType,
+                    expected,
+                    key.Components.Count,
+                    native,
+                    static property => property.IsNullable) is not GraphModelValidator.CanonicalKeyIssue.None)
             {
                 throw new GraphMappingException(
                     GraphMappingFailureReason.CanonicalKeyTypeMismatch,

@@ -56,8 +56,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
         foreach (var witness in _witnesses)
         {
-            witness
-                .Release();
+            witness.Release();
         }
 
         Array.Clear(_witnesses);
@@ -172,10 +171,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 var domain = prepared[index];
                 frame.RequireHostBinding(domain.Request.Binding);
                 await MySqlGraphWriteProtection
-                    .RequireRangeIsolationAsync(
-                        frame,
-                        domain.Request.Binding,
-                        cancellationToken)
+                    .RequireRangeIsolationAsync(frame, domain.Request.Binding, cancellationToken)
                     .ConfigureAwait(false);
 
                 var version = await domain
@@ -236,12 +232,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                         .ConfigureAwait(false);
 
                     var baseline = await domain
-                        .ReadSnapshotAsync(
-                            frame,
-                            domain.Request.Addresses,
-                            domain.Header,
-                            cancellationToken,
-                            anchors)
+                        .ReadSnapshotAsync(frame, domain.Request.Addresses, domain.Header, cancellationToken, anchors)
                         .ConfigureAwait(false);
 
                     witnesses[index] = domain.Witness(frame, baseline);
@@ -330,8 +321,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
         foreach (var capturedWitness in _witnesses)
         {
-            capturedWitness
-                .Release();
+            capturedWitness.Release();
         }
 
         return ReconcileOwnerLocksAsync(_frame, frame, boundary, witness, cleanupCancellationToken);

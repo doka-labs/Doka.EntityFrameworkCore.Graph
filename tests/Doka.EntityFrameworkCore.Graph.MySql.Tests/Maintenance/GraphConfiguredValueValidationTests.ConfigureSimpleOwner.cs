@@ -8,108 +8,8 @@ public sealed partial class GraphConfiguredValueValidationTests
         bool named = false
     )
     {
-        model
-            .HasCharSet("utf8mb4")
-            .UseCollation("utf8mb4_unicode_ci");
-
-        model
-            .Entity<ValueInstance>()
-            .ToTable("ValueGraphs")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ValueInstance>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<ValueNode>()
-            .ToTable("ValueNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<ValueNode>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<SimpleValueEdge>()
-            .ToTable("SimpleValueEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<SimpleValueEdge>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<SimpleValueEdge>()
-            .Property(row => row.Kind)
-            .HasMaxLength(1)
-            .IsRequired();
-
-        if (named)
-        {
-            model
-                .Entity<SimpleValueEdge>()
-                .Property(row => row.NamedKey)
-                .HasMaxLength(96)
-                .HasConversion(
-                    new ValueConverter<SimpleEdgeKey<int>, string>(
-                        value => EncodeSimple(value),
-                        value => DecodeSimple(value)));
-        }
-        else
-        {
-            model
-                .Entity<SimpleValueEdge>()
-                .Ignore(row => row.NamedKey);
-        }
-
-        model
-            .Entity<SimpleValueWindow>()
-            .ToTable("SimpleValueWindows")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<SimpleValueWindow>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<SimpleValueWindow>()
-            .Property(row => row.End)
-            .HasConversion(
-                new ValueConverter<DateTime, DateTime>(value => value.AddHours(4), value => value.AddHours(-4)));
-
-        if (atomic)
-        {
-            model
-                .Entity<SimpleValueWindow>()
-                .Ignore(row => row.First)
-                .Ignore(row => row.Second)
-                .Ignore(row => row.Direction);
-
-            model
-                .Entity<SimpleValueWindow>()
-                .Property(row => row.Owner)
-                .HasMaxLength(96)
-                .HasConversion(
-                    new ValueConverter<SimpleEdgeKey<int>, string>(
-                        value => EncodeSimple(value),
-                        value => DecodeSimple(value)));
-        }
-        else
-        {
-            model
-                .Entity<SimpleValueWindow>()
-                .Ignore(row => row.Owner);
-        }
-
+        ConfigureSimpleEdgeTables(model, named);
+        ConfigureSimpleWindowTable(model, atomic);
         var shape = GraphKey.Components(
             (SimpleEdgeKey<int> key) => new
             {
@@ -186,8 +86,9 @@ public sealed partial class GraphConfiguredValueValidationTests
         }
     }
 
-    private static void ConfigureCompositeOwner(
-        ModelBuilder model
+    private static void ConfigureSimpleEdgeTables(
+        ModelBuilder model,
+        bool named
     )
     {
         model
@@ -195,67 +96,115 @@ public sealed partial class GraphConfiguredValueValidationTests
             .UseCollation("utf8mb4_unicode_ci");
 
         model
-            .Entity<CompositeValueInstance>()
-            .ToTable("CompositeValueScopes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Tenant,
-                row.Graph,
-            });
-
-        model
-            .Entity<CompositeValueNode>()
-            .ToTable("CompositeValueNodes")
+            .Entity<ValueInstance>()
+            .ToTable("ValueGraphs")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
 
         model
-            .Entity<CompositeValueNode>()
+            .Entity<ValueInstance>()
             .Property(row => row.Id)
             .ValueGeneratedNever();
 
         model
-            .Entity<CompositeValueEdge>()
-            .ToTable("CompositeValueEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Storage);
-
-        model
-            .Entity<CompositeValueEdge>()
-            .Property(row => row.Storage)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<CompositeValueWindow>()
-            .ToTable("CompositeValueWindows")
+            .Entity<ValueNode>()
+            .ToTable("ValueNodes")
             .UseStorageEngine("InnoDB")
             .HasKey(row => row.Id);
 
         model
-            .Entity<CompositeValueWindow>()
+            .Entity<ValueNode>()
             .Property(row => row.Id)
             .ValueGeneratedNever();
 
-        var converter = new ValueConverter<ValueCode, string>(value => value.Value, value => new ValueCode(value));
         model
-            .Entity<CompositeValueEdge>()
-            .Property(row => row.Code)
-            .HasConversion(converter)
-            .HasMaxLength(96);
+            .Entity<SimpleValueEdge>()
+            .ToTable("SimpleValueEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
 
         model
-            .Entity<CompositeValueWindow>()
-            .Property(row => row.Code)
-            .HasConversion(converter)
-            .HasMaxLength(96);
+            .Entity<SimpleValueEdge>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
 
         model
-            .Entity<CompositeValueWindow>()
+            .Entity<SimpleValueEdge>()
+            .Property(row => row.Kind)
+            .HasMaxLength(1)
+            .IsRequired();
+
+        if (named)
+        {
+            model
+                .Entity<SimpleValueEdge>()
+                .Property(row => row.NamedKey)
+                .HasMaxLength(96)
+                .HasConversion(
+                    new ValueConverter<SimpleEdgeKey<int>, string>(
+                        value => EncodeSimple(value),
+                        value => DecodeSimple(value)));
+        }
+        else
+        {
+            model
+                .Entity<SimpleValueEdge>()
+                .Ignore(row => row.NamedKey);
+        }
+    }
+
+    private static void ConfigureSimpleWindowTable(
+        ModelBuilder model,
+        bool atomic
+    )
+    {
+        model
+            .Entity<SimpleValueWindow>()
+            .ToTable("SimpleValueWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<SimpleValueWindow>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<SimpleValueWindow>()
             .Property(row => row.End)
             .HasConversion(
                 new ValueConverter<DateTime, DateTime>(value => value.AddHours(4), value => value.AddHours(-4)));
 
+        if (atomic)
+        {
+            model
+                .Entity<SimpleValueWindow>()
+                .Ignore(row => row.First)
+                .Ignore(row => row.Second)
+                .Ignore(row => row.Direction);
+
+            model
+                .Entity<SimpleValueWindow>()
+                .Property(row => row.Owner)
+                .HasMaxLength(96)
+                .HasConversion(
+                    new ValueConverter<SimpleEdgeKey<int>, string>(
+                        value => EncodeSimple(value),
+                        value => DecodeSimple(value)));
+        }
+        else
+        {
+            model
+                .Entity<SimpleValueWindow>()
+                .Ignore(row => row.Owner);
+        }
+    }
+
+    private static void ConfigureCompositeOwner(
+        ModelBuilder model
+    )
+    {
+        ConfigureCompositeTables(model);
         var scope = GraphKey.Components(
             (ValueScopeKey key) => new
             {
@@ -333,6 +282,77 @@ public sealed partial class GraphConfiguredValueValidationTests
                             })
                         .HasWindow(row => row.Start, row => row.End))));
         });
+    }
+
+    private static void ConfigureCompositeTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_unicode_ci");
+
+        model
+            .Entity<CompositeValueInstance>()
+            .ToTable("CompositeValueScopes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Tenant,
+                row.Graph,
+            });
+
+        model
+            .Entity<CompositeValueNode>()
+            .ToTable("CompositeValueNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<CompositeValueNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<CompositeValueEdge>()
+            .ToTable("CompositeValueEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Storage);
+
+        model
+            .Entity<CompositeValueEdge>()
+            .Property(row => row.Storage)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<CompositeValueWindow>()
+            .ToTable("CompositeValueWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<CompositeValueWindow>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        var converter = new ValueConverter<ValueCode, string>(value => value.Value, value => new ValueCode(value));
+        model
+            .Entity<CompositeValueEdge>()
+            .Property(row => row.Code)
+            .HasConversion(converter)
+            .HasMaxLength(96);
+
+        model
+            .Entity<CompositeValueWindow>()
+            .Property(row => row.Code)
+            .HasConversion(converter)
+            .HasMaxLength(96);
+
+        model
+            .Entity<CompositeValueWindow>()
+            .Property(row => row.End)
+            .HasConversion(
+                new ValueConverter<DateTime, DateTime>(value => value.AddHours(4), value => value.AddHours(-4)));
     }
 
     private static string EncodeSimple(

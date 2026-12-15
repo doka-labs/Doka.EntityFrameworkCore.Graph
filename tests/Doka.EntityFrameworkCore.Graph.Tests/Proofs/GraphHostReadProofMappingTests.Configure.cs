@@ -9,6 +9,14 @@ public sealed partial class GraphHostReadProofMappingTests
     )
     {
         var fixedGraph = mode is "fixed" or "fixed-literal" or "fixed-row-domain";
+        ConfigureCoverageTables(model);
+        DeclareCoverageGraph(model, mode, fixedGraph, adjacency);
+    }
+
+    private static void ConfigureCoverageTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<CoverageScope>()
             .ToTable("CoverageScopes")
@@ -64,7 +72,15 @@ public sealed partial class GraphHostReadProofMappingTests
                 row.ScopeId,
                 row.Id,
             });
+    }
 
+    private static void DeclareCoverageGraph(
+        ModelBuilder model,
+        string mode,
+        bool fixedGraph,
+        bool adjacency
+    )
+    {
         model.HasGraph<CoverageGraph>(graph =>
         {
             graph.IsDirected();
@@ -75,55 +91,7 @@ public sealed partial class GraphHostReadProofMappingTests
             }
             else
             {
-                graph.Instances<CoverageScope>(instance =>
-                {
-                    instance.HasGraphKey(row => row.Id);
-
-                    if (mode is not ("private"
-                        or "global"
-                        or "disabled"
-                        or "missing-version"
-                        or "mixed-global-reverse"
-                        or "private-split"
-                        or "duplicate-private"))
-                    {
-                        instance.HasVersion(row => row.Revision);
-                    }
-
-                    if (mode is not ("mixed"
-                        or "private"
-                        or "global"
-                        or "disabled"
-                        or "missing-incarnation"
-                        or "mixed-global"
-                        or "private-split"
-                        or "duplicate-private"))
-                    {
-                        instance.HasIncarnation(row => row.Incarnation);
-                    }
-
-                    if (mode is "mixed")
-                    {
-                        instance.PrivateProofs(proof => proof
-                            .Incarnation()
-                            .ToTable("CoverageInstanceTokens"));
-                    }
-
-                    if (mode is "private" or "duplicate-private")
-                    {
-                        instance.PrivateProofs(proof => proof
-                            .Version()
-                            .Incarnation()
-                            .ToTable("CoverageInstanceTokens"));
-                    }
-
-                    if (mode is "private-split")
-                    {
-                        instance.PrivateProofs(proof => proof
-                            .Version()
-                            .ToTable("CoverageInstanceTokens"));
-                    }
-                });
+                graph.Instances<CoverageScope>(instance => ConfigureCoverageInstance(instance, mode));
             }
 
             graph.HostNodes<CoverageNode>(node =>
@@ -138,27 +106,7 @@ public sealed partial class GraphHostReadProofMappingTests
                 }
             });
 
-            if (mode is "global" || fixedGraph)
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("CoverageGlobalTokens"));
-            }
-
-            if (mode is "mixed-global" or "private-split" or "duplicate-private")
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Incarnation()
-                    .ToTable("CoverageGlobalTokens"));
-            }
-
-            if (mode is "mixed-global-reverse")
-            {
-                graph.PrivateInstanceProofs(proof => proof
-                    .Version()
-                    .ToTable("CoverageGlobalTokens"));
-            }
+            DeclareGlobalProofs(graph, mode, fixedGraph);
 
             if (adjacency)
             {
@@ -170,6 +118,88 @@ public sealed partial class GraphHostReadProofMappingTests
                 DeclareProof(graph, mode);
             }
         });
+    }
+
+    private static void ConfigureCoverageInstance(
+        InstanceBuilder<CoverageScope> instance,
+        string mode
+    )
+    {
+        instance.HasGraphKey(row => row.Id);
+
+        if (mode is not ("private"
+            or "global"
+            or "disabled"
+            or "missing-version"
+            or "mixed-global-reverse"
+            or "private-split"
+            or "duplicate-private"))
+        {
+            instance.HasVersion(row => row.Revision);
+        }
+
+        if (mode is not ("mixed"
+            or "private"
+            or "global"
+            or "disabled"
+            or "missing-incarnation"
+            or "mixed-global"
+            or "private-split"
+            or "duplicate-private"))
+        {
+            instance.HasIncarnation(row => row.Incarnation);
+        }
+
+        if (mode is "mixed")
+        {
+            instance.PrivateProofs(proof => proof
+                .Incarnation()
+                .ToTable("CoverageInstanceTokens"));
+        }
+
+        if (mode is "private" or "duplicate-private")
+        {
+            instance.PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("CoverageInstanceTokens"));
+        }
+
+        if (mode is "private-split")
+        {
+            instance.PrivateProofs(proof => proof
+                .Version()
+                .ToTable("CoverageInstanceTokens"));
+        }
+    }
+
+    private static void DeclareGlobalProofs(
+        GraphModelBuilder<CoverageGraph> graph,
+        string mode,
+        bool fixedGraph
+    )
+    {
+        if (mode is "global" || fixedGraph)
+        {
+            graph.PrivateInstanceProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("CoverageGlobalTokens"));
+        }
+
+        if (mode is "mixed-global" or "private-split" or "duplicate-private")
+        {
+            graph.PrivateInstanceProofs(proof => proof
+                .Incarnation()
+                .ToTable("CoverageGlobalTokens"));
+        }
+
+        if (mode is "mixed-global-reverse")
+        {
+            graph.PrivateInstanceProofs(proof => proof
+                .Version()
+                .ToTable("CoverageGlobalTokens"));
+        }
     }
 
     private static void DeclareProof(

@@ -35,9 +35,27 @@ public sealed partial class GraphCompiledModelTests
             .Single(type => typeof(IModel).IsAssignableFrom(type)
                 && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        return (IModel)modelType
-            .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        return (IModel)modelType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
+    }
+
+    private static IReadOnlyCollection<ScaffoldedFile> GenerateModelFiles(
+        IServiceProvider services,
+        IModel design,
+        string modelNamespace
+    )
+    {
+        var options = new CompiledModelCodeGenerationOptions
+        {
+            ContextType = typeof(MappingContext),
+            ModelNamespace = modelNamespace,
+            Language = "C#",
+            UseNullableReferenceTypes = true,
+        };
+
+        return services
+            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
+            .Select(options)
+            .GenerateModel(design, options);
     }
 
     private static GraphAccess<Guid, Guid> BindVersioned(
@@ -88,7 +106,7 @@ public sealed partial class GraphCompiledModelTests
 
         protected override Assembly? Load(
             AssemblyName assemblyName
-        ) => Default.Assemblies.FirstOrDefault(assembly =>
-            AssemblyName.ReferenceMatchesDefinition(assembly.GetName(), assemblyName));
+        ) => Default.Assemblies.FirstOrDefault(assembly
+            => AssemblyName.ReferenceMatchesDefinition(assembly.GetName(), assemblyName));
     }
 }

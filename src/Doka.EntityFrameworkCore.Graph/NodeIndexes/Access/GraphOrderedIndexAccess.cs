@@ -38,13 +38,12 @@ public sealed class GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
         GraphTelemetryOperation.IndexRefresh,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RefreshAsync(
-                access._binding,
-                access._mutation,
-                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildOrderedAsync<TSortKey>,
-                static snapshot => snapshot.Invalidate(),
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RefreshAsync(
+            access._binding,
+            access._mutation,
+            GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildOrderedAsync<TSortKey>,
+            static snapshot => snapshot.Invalidate(),
+            operationCancellationToken),
         null,
         cancellationToken);
 
@@ -57,16 +56,15 @@ public sealed class GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
         GraphTelemetryOperation.IndexOpen,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.OpenAsync(
-                access._binding,
-                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildOrderedAsync<TSortKey>,
-                static (binding, generation) => new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(
-                    binding,
-                    generation,
-                    GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.NodeOrder(binding)),
-                static (binding, snapshot) => snapshot.Rebind(binding),
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.OpenAsync(
+            access._binding,
+            GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.BuildOrderedAsync<TSortKey>,
+            static (binding, generation) => new GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>(
+                binding,
+                generation,
+                GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>.NodeOrder(binding)),
+            static (binding, snapshot) => snapshot.Rebind(binding),
+            operationCancellationToken),
         null,
         cancellationToken);
 
@@ -81,12 +79,11 @@ public sealed class GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
         GraphTelemetryOperation.IndexRetire,
         _binding.Execution.Descriptor.ProviderName,
         (Access: this, Generation: generation),
-        static (state, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RetireAsync(
-                state.Access._binding,
-                state.Access._mutation,
-                state.Generation,
-                operationCancellationToken),
+        static (state, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.RetireAsync(
+            state.Access._binding,
+            state.Access._mutation,
+            state.Generation,
+            operationCancellationToken),
         cancellationToken);
 
     /// <summary>Ends active publication without deleting business nodes or relationships.</summary>
@@ -98,10 +95,9 @@ public sealed class GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
         GraphTelemetryOperation.IndexDrop,
         _binding.Execution.Descriptor.ProviderName,
         this,
-        static (access, operationCancellationToken) =>
-            GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.DropAsync(
-                access._binding,
-                access._mutation,
-                operationCancellationToken),
+        static (access, operationCancellationToken) => GraphNodeIndexAccessOperations<TGraphKey, TNodeKey>.DropAsync(
+            access._binding,
+            access._mutation,
+            operationCancellationToken),
         cancellationToken);
 }

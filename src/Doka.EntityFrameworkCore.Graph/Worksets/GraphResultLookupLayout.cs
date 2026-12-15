@@ -15,8 +15,8 @@ internal static class GraphResultLookupLayout
             .Where(source => source.Kind is GraphSourceKind.Edge)
             .ToArray();
 
-        var temporalNodes = definition.Sources.Any(source =>
-            source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
+        var temporalNodes = definition.Sources.Any(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
             && Temporal(source.Path, source.Roles.Select(member => member.Kind)));
 
         var temporalEdges = edges.Any(source => Temporal(source.Path, source.Roles.Select(member => member.Kind)));
@@ -43,8 +43,8 @@ internal static class GraphResultLookupLayout
             .Where(source => source.Kind is GraphSourceKind.Edge)
             .ToArray();
 
-        var temporalNodes = definition.Sources.Any(source =>
-            source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
+        var temporalNodes = definition.Sources.Any(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
             && Temporal(source.Path, source.Roles.Select(member => member.Kind)));
 
         var temporalEdges = edges.Any(source => Temporal(source.Path, source.Roles.Select(member => member.Kind)));
@@ -173,8 +173,7 @@ internal static class GraphResultLookupLayout
             string prefix
         ) => row
             .GetProperties()
-            .Where(property =>
-                property.Name.StartsWith(prefix, StringComparison.Ordinal)
+            .Where(property => property.Name.StartsWith(prefix, StringComparison.Ordinal)
                 && int.TryParse(property.Name.AsSpan(prefix.Length), out _))
             .OrderBy(property => int.Parse(property.Name.AsSpan(prefix.Length), CultureInfo.InvariantCulture))
             .Select(property => property.Name)

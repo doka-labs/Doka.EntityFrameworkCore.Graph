@@ -1,8 +1,9 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Transfers one joined structural/selected-cost page to the Core weighted batch protocol.</summary>
-internal sealed class GraphRelationalCostEdgeCursor<TGraphKey, TNodeKey, TEdgeKey, TCost>
-    : IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>
+internal sealed class
+    GraphRelationalCostEdgeCursor<TGraphKey, TNodeKey, TEdgeKey, TCost> : IGraphCostEdgeCursor<TNodeKey, TEdgeKey,
+    TCost>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

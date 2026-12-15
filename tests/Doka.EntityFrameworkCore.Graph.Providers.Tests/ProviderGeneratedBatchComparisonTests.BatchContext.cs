@@ -6,8 +6,7 @@ public sealed partial class ProviderGeneratedBatchComparisonTests
     {
         public BatchContext(
             DbContextOptions<BatchContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<BatchNode> Nodes => Set<BatchNode>();
         internal DbSet<BatchEdge> Edges => Set<BatchEdge>();

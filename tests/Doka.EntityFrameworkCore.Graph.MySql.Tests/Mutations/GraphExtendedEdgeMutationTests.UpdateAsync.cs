@@ -34,9 +34,7 @@ public sealed partial class GraphExtendedEdgeMutationTests
         var changed = await writer
             .Edge(80L)
             .WithData(s_data)
-            .UpdateAsync(
-                changes => changes.Set(value => value.Amount, -1L),
-                cancellationToken);
+            .UpdateAsync(changes => changes.Set(value => value.Amount, -1L), cancellationToken);
 
         var absent = await writer
             .Edge(80L)

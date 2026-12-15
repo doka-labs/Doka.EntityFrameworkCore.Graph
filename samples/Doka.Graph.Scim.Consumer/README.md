@@ -43,7 +43,8 @@ New ordinary Graph writes maintain their own proofs and adjacency atomically.
 
 ```csharp
 await using var transaction = await context.Database.BeginTransactionAsync(
-    IsolationLevel.RepeatableRead, cancellationToken);
+    context.Graph<ScimMembershipGraph>().InGraph(directoryId).Mutations().RequiredIsolation,
+    cancellationToken);
 
 var memberships = new ScimMembershipService(context);
 var user = new ScimResourceKey(ScimResourceKinds.User, opaqueUserId);
@@ -69,6 +70,29 @@ Rollback restores database state. After a failed callback the Host must also
 coordinate its tracked entries or discard that unit of work; Graph does not
 restore or refresh EF tracking state automatically.
 
+### Directory-scoped lookups
+
+`ScimMembershipService` binds Graph operations with `InGraph(directory)`.
+For an independent EF lookup by membership, include the same directory
+explicitly. The physical primary key in this sample is `StorageId`. To find
+a membership by its business identity, use all four coordinates:
+
+```csharp
+var membership = await context.Memberships.AsNoTracking().SingleOrDefaultAsync(
+    row => row.DirectoryId == directoryId
+        && row.SubjectKind == ScimResourceKinds.User
+        && row.SubjectId == opaqueUserId
+        && row.GroupId == opaqueGroupId,
+    cancellationToken);
+```
+
+The same user and group IDs can occur in another directory. Omitting
+`DirectoryId` also risks scanning unrelated memberships. See
+[edge lookups and indexes](../../docs/guides/migrations.md#edge-lookups-and-indexes)
+for guidance on queries that deliberately span graph instances.
+
+### Membership views
+
 `DirectGroups` is the default direct view. `TransitiveGroups` is an explicit
 selection. Both filter and join in the database. Transitive output is
 deduplicated, terminates cycles and retains direct-membership precedence.
@@ -87,6 +111,12 @@ opaque IDs per native query. The example retains distinct affected IDs and
 Host tracked revisions/journal rows until its explicit save. Revision is an
 EF concurrency token, so a stale Host representation cannot silently overwrite
 another writer's revision.
+
+The SCIM journal above records application events. Graph's optional
+[MariaDB and MySQL change journal](../../docs/performance/scalability.md#optional-change-journal)
+tracks touched coordinates inside a transaction. This sample uses converted
+directory IDs and composite node keys, so it uses the full comparison for
+reachability deltas. Enabling capture requires a different physical mapping.
 
 The example implements this Graph integration boundary. SCIM HTTP parsing,
 authorization, mapping policies and protocol responses belong to the SCIM

@@ -152,19 +152,13 @@ internal sealed partial class MySqlGraphTemporalWritePlan
         var children = _protection
             .Descriptor
             .Sources
-            .Where(child =>
-                StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
+            .Where(child => StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
             .ToArray();
 
         foreach (var child in children)
         {
             using var current = await features
-                .OpenOwnedAsync(
-                    child,
-                    parent,
-                    ordinal,
-                    cancellationToken,
-                    FeatureProperties(child))
+                .OpenOwnedAsync(child, parent, ordinal, cancellationToken, FeatureProperties(child))
                 .ConfigureAwait(false);
 
             while (true)
@@ -180,9 +174,7 @@ internal sealed partial class MySqlGraphTemporalWritePlan
 
                 for (var index = 0; index < page.Count; index++)
                 {
-                    if (GraphTemporalWriteValues.ShouldDeleteExceptionOnClear(
-                        child.GraphOwned,
-                        deletingRule))
+                    if (GraphTemporalWriteValues.ShouldDeleteExceptionOnClear(child.GraphOwned, deletingRule))
                     {
                         Add(child, Row(page, index), null);
                     }

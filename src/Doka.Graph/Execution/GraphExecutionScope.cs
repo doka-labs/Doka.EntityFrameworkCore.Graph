@@ -67,6 +67,9 @@ internal sealed partial class GraphExecutionScope
     /// <remarks>Ordinary executions and trace-only sampling allocate no numeric collector.</remarks>
     internal GraphExecutionObservations? Observations { get; }
 
+    /// <summary>Gets whether a checkpoint can consult the operation's elapsed-time provider.</summary>
+    internal bool HasElapsedTimeLimit => _effectiveLimits.MaxElapsedTime is not null;
+
     /// <summary>Gets consumed transition work, or null when no examination bound is being measured.</summary>
     internal long? ExaminedTransitions => _transitions.Consumed;
 

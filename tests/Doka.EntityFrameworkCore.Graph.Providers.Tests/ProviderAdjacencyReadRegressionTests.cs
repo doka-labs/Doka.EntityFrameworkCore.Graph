@@ -82,8 +82,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
     {
         public OwnerContext(
             DbContextOptions<OwnerContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -94,8 +93,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
     {
         public ContinuationContext(
             DbContextOptions<ContinuationContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

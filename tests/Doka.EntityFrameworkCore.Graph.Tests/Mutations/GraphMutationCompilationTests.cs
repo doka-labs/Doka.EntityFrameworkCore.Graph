@@ -11,8 +11,7 @@ public sealed class GraphMutationCompilationTests
         using Doka.EntityFrameworkCore.Graph.Tests;
         """;
 
-    private const string Positive =
-        """
+    private const string Positive = """
         public static class MutationPositiveControl
         {
             public static async Task TypedCalls(
@@ -150,8 +149,7 @@ public sealed class GraphMutationCompilationTests
                     => mutation.EnsureAsync(new EdgeInput<long>(1, 2), 42, cancellationToken);
             }
             """,
-        "anonymous-multi" =>
-            """
+        "anonymous-multi" => """
             public static class AnonymousMultigraph
             {
                 public static Task Run(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,

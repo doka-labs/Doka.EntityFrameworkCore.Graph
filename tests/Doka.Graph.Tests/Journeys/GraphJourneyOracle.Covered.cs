@@ -74,10 +74,6 @@ internal static partial class GraphJourneyOracle
 
         public int GetHashCode(
             State value
-        ) => HashCode.Combine(
-            _comparer.GetHashCode(value.Node),
-            value.Arrival,
-            value.FirstDeparture,
-            value.TotalWait);
+        ) => HashCode.Combine(_comparer.GetHashCode(value.Node), value.Arrival, value.FirstDeparture, value.TotalWait);
     }
 }

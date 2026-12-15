@@ -7,8 +7,7 @@ internal static partial class MySqlGraphOriginalIdentity
     internal static GraphConstantValue KindConstant(
         GraphSourceDescriptor source,
         EdgeKind kind
-    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
-                && role.Name == kind.ToString())
+    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind && role.Name == kind.ToString())
             .Constant
         ?? throw Unqualified("A mapped structural kind has no declared native constant.");
 

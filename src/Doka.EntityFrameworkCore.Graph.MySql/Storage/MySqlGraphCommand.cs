@@ -46,11 +46,7 @@ internal static partial class MySqlGraphCommand
         RelationalTypeMapping mapping,
         object? value,
         bool nullable
-    ) => new(
-        name,
-        mapping,
-        new NativeValue(MySqlGraphNativeParameter.SnapshotNative(value)),
-        nullable);
+    ) => new(name, mapping, new NativeValue(MySqlGraphNativeParameter.SnapshotNative(value)), nullable);
 
     /// <summary>Creates a native command without exporting or rewriting any EF source-query SQL.</summary>
     internal static (IRelationalCommand Command, RelationalCommandParameterObject Parameters) Create(

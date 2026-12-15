@@ -200,10 +200,7 @@ internal static partial class GraphManifestCodeGenerator
                 "opaque-expression", 1, (int)expression.NodeType,
                 Type(expression.Type), Type(expression.GetType()),
             ],
-            _ => Unsupported(
-                "Expression '"
-                + expression.NodeType
-                + "' is outside the closed compiled profile."),
+            _ => Unsupported("Expression '" + expression.NodeType + "' is outside the closed compiled profile."),
         };
 
         private object?[] Parameter(

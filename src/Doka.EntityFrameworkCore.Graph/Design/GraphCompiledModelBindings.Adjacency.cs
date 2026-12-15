@@ -49,9 +49,7 @@ internal static partial class GraphCompiledModelBindings
             var digest = Text(value[4][4]);
             RequireDigest(shapeText, digest);
 
-            using var shapeDocument = JsonDocument.Parse(
-                shapeText,
-                new JsonDocumentOptions { MaxDepth = 1024 });
+            using var shapeDocument = JsonDocument.Parse(shapeText, new JsonDocumentOptions { MaxDepth = 1024 });
 
             ValidateAdjacencyDocument(shapeDocument.RootElement, shapeFormat);
 
@@ -90,11 +88,9 @@ internal static partial class GraphCompiledModelBindings
             if (_identity is not null
                 && _model
                     .GetEntityTypes()
-                    .Any(entity =>
-                        Enum
-                            .GetValues<GraphAdjacencyTableRole>()
-                            .Any(role => entity.Name
-                                == GraphAdjacencyModelConvention.EntityName(_identity, role))))
+                    .Any(entity => Enum
+                        .GetValues<GraphAdjacencyTableRole>()
+                        .Any(role => entity.Name == GraphAdjacencyModelConvention.EntityName(_identity, role))))
             {
                 throw Invalid("A generated profile omitted its tagged adjacency family.");
             }
@@ -125,9 +121,7 @@ internal static partial class GraphCompiledModelBindings
             string digest
         )
         {
-            var actualDigest = Convert.ToHexString(
-                SHA256.HashData(
-                    Encoding.UTF8.GetBytes(shapeText)));
+            var actualDigest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shapeText)));
 
             if (digest != actualDigest)
             {
@@ -198,8 +192,8 @@ internal static partial class GraphCompiledModelBindings
                     .Distinct(StringComparer.Ordinal)
                     .Count()
                 != paths.Length
-                || paths.Any(path => sources.All(source => !(source.Path == path
-                    && source.Kind is GraphSourceKind.Edge))))
+                || paths.Any(path
+                    => sources.All(source => !(source.Path == path && source.Kind is GraphSourceKind.Edge))))
             {
                 throw Invalid("An original decoder must identify actual declared original sources.");
             }
@@ -229,8 +223,7 @@ internal static partial class GraphCompiledModelBindings
 
             if (source.Metadata.Name != Text(endpoint[2]))
             {
-                throw Invalid(
-                    "An endpoint witness cannot promote a host payload projection into participation.");
+                throw Invalid("An endpoint witness cannot promote a host payload projection into participation.");
             }
 
             var canonical = Key(endpoint[5]) ?? throw Invalid("An endpoint canonical tuple is missing.");
@@ -241,8 +234,7 @@ internal static partial class GraphCompiledModelBindings
                 || canonical.Components.Count != sourceKey.Components.Count
                 || canonical
                     .Components
-                    .Where((component, index) =>
-                        component.Literal != sourceKey.Components[index].Literal
+                    .Where((component, index) => component.Literal != sourceKey.Components[index].Literal
                         || component.Property?.Metadata != sourceKey.Components[index].Property?.Metadata
                         || !component.Path.SequenceEqual(sourceKey.Components[index].Path))
                     .Any()

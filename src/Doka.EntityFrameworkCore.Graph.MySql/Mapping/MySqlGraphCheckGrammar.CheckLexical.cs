@@ -75,9 +75,7 @@ internal static partial class MySqlGraphCheckGrammar
 
             if ((index > 0 && tokens[index - 1] is { Kind: 'p', Text: "." })
                 || (index + 1 < tokens.Count && tokens[index + 1] is { Kind: 'p', Text: "." })
-                || (token.Kind == 'i'
-                    && index + 1 < tokens.Count
-                    && tokens[index + 1] is { Kind: 'p', Text: "(" }))
+                || (token.Kind == 'i' && index + 1 < tokens.Count && tokens[index + 1] is { Kind: 'p', Text: "(" }))
             {
                 return token.Text;
             }
@@ -131,11 +129,10 @@ internal static partial class MySqlGraphCheckGrammar
             {
                 if (AsciiEquals(pair.Key, name)
                     && pair
-                            .Value
-                            .GetRelationalTypeMapping()
-                            .StoreTypeNameBase
-                            .ToLowerInvariant()
-                        is "tinyint" or "smallint" or "mediumint" or "int" or "integer" or "bigint")
+                        .Value
+                        .GetRelationalTypeMapping()
+                        .StoreTypeNameBase
+                        .ToLowerInvariant() is "tinyint" or "smallint" or "mediumint" or "int" or "integer" or "bigint")
                 {
                     // WHY: MySQL retains an originally quoted canonical integer in its CHECK printer.
                     // Its actual validated integer column compares that value numerically. Text columns

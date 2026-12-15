@@ -38,10 +38,7 @@ public sealed partial class GraphInstalledObservedModelTests
             entities.Length);
 
         var unused = definition.Sources.Single(source => source.Metadata.ClrType == typeof(UnusedNode));
-        Assert.DoesNotContain(
-            entities,
-            entity =>
-                entity.Name == definition.Workset.ObservedEntityName(unused.Path));
+        Assert.DoesNotContain(entities, entity => entity.Name == definition.Workset.ObservedEntityName(unused.Path));
 
         Assert.Equal(
             installed
@@ -56,47 +53,7 @@ public sealed partial class GraphInstalledObservedModelTests
 
         if (stored is not null)
         {
-            Assert.Equal(GraphManifest.StorageFormat, definition.StorageShape!.Format);
-            Assert.Equal(
-                s_namesOperationId,
-                stored.Owner.FindPrimaryKey()!.Properties.Select(field => field.Name));
-
-            Assert.Equal(
-                s_namesOperationIdSequence,
-                stored.Rows.FindPrimaryKey()!.Properties.Select(field => field.Name));
-
-            Assert.Single(stored.Rows.GetKeys());
-            Assert.All(stored.Rows.GetIndexes(), index => Assert.False(index.IsUnique));
-            Assert.Same(stored.SourceIndex, stored.PrincipalIndex);
-            Assert.Equal(s_namesL0, stored.SourceIndex.Properties.Select(field => field.Name));
-            Assert.Equal(s_namesP0, stored.CanonicalIndex!.Properties.Select(field => field.Name));
-            Assert.All(
-                stored.Rows.GetIndexes(),
-                index =>
-                    Assert.DoesNotContain(index.Properties, field => field.Name == "OperationId"));
-
-            Assert.Same(
-                stored.Owner,
-                Assert.Single(stored.Rows.GetForeignKeys())
-                    .PrincipalEntityType);
-
-            Assert.Equal(
-                DeleteBehavior.Cascade,
-                Assert.Single(stored.Rows.GetForeignKeys())
-                    .DeleteBehavior);
-
-            Assert.Equal(
-                stored.Observed.Fields.Select(field => field.Carrier.Name),
-                stored.StoredFields.Select(field => field.GetColumnName()));
-
-            Assert.All(
-                entities.SelectMany(entity => entity.GetProperties()),
-                field =>
-                    Assert.Equal(ValueGenerated.Never, field.ValueGenerated));
-
-            Assert.Contains(
-                migration.OfType<CreateTableOperation>(),
-                table => table.Name == stored.Rows.GetTableName() && table.UniqueConstraints.Count == 0);
+            AssertInstalledStorage(definition, stored, entities, migration);
         }
         else
         {
@@ -106,5 +63,49 @@ public sealed partial class GraphInstalledObservedModelTests
         }
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
+    private static void AssertInstalledStorage(
+        GraphModelDescriptor definition,
+        GraphInstalledObservedLayout stored,
+        IEntityType[] entities,
+        IReadOnlyList<MigrationOperation> migration
+    )
+    {
+        Assert.Equal(GraphManifest.StorageFormat, definition.StorageShape!.Format);
+        Assert.Equal(s_namesOperationId, stored.Owner.FindPrimaryKey()!.Properties.Select(field => field.Name));
+
+        Assert.Equal(s_namesOperationIdSequence, stored.Rows.FindPrimaryKey()!.Properties.Select(field => field.Name));
+
+        Assert.Single(stored.Rows.GetKeys());
+        Assert.All(stored.Rows.GetIndexes(), index => Assert.False(index.IsUnique));
+        Assert.Same(stored.SourceIndex, stored.PrincipalIndex);
+        Assert.Equal(s_namesL0, stored.SourceIndex.Properties.Select(field => field.Name));
+        Assert.Equal(s_namesP0, stored.CanonicalIndex!.Properties.Select(field => field.Name));
+        Assert.All(
+            stored.Rows.GetIndexes(),
+            index => Assert.DoesNotContain(index.Properties, field => field.Name == "OperationId"));
+
+        Assert.Same(
+            stored.Owner,
+            Assert.Single(stored.Rows.GetForeignKeys())
+                .PrincipalEntityType);
+
+        Assert.Equal(
+            DeleteBehavior.Cascade,
+            Assert.Single(stored.Rows.GetForeignKeys())
+                .DeleteBehavior);
+
+        Assert.Equal(
+            stored.Observed.Fields.Select(field => field.Carrier.Name),
+            stored.StoredFields.Select(field => field.GetColumnName()));
+
+        Assert.All(
+            entities.SelectMany(entity => entity.GetProperties()),
+            field => Assert.Equal(ValueGenerated.Never, field.ValueGenerated));
+
+        Assert.Contains(
+            migration.OfType<CreateTableOperation>(),
+            table => table.Name == stored.Rows.GetTableName() && table.UniqueConstraints.Count == 0);
     }
 }

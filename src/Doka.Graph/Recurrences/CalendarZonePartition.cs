@@ -119,8 +119,7 @@ internal sealed class CalendarZonePartition : IDisposable
         {
             Net10CalendarZoneMetadata.AddDaylightCuts(snapshot, cuts, cuts[index], cuts[index + 1]);
         }
-        catch (Exception failure) when (failure is ArgumentOutOfRangeException
-            or OverflowException)
+        catch (Exception failure) when (failure is ArgumentOutOfRangeException or OverflowException)
         {
             // WHY: A source expression that faults for this fixed rule/year slab is deferred
             // to the native label of its cell. It must not reject a different valid cell.
@@ -128,8 +127,7 @@ internal sealed class CalendarZonePartition : IDisposable
             {
                 snapshot.Zone.GetUtcOffset(new DateTime(cuts[index], DateTimeKind.Utc));
             }
-            catch (Exception native) when (native is ArgumentOutOfRangeException
-                or OverflowException)
+            catch (Exception native) when (native is ArgumentOutOfRangeException or OverflowException)
             {
                 return;
             }
@@ -158,8 +156,7 @@ internal sealed class CalendarZonePartition : IDisposable
             offset = snapshot.Zone.GetUtcOffset(new DateTime(cellStart, DateTimeKind.Utc))
                 .Ticks;
         }
-        catch (Exception failure) when (failure is ArgumentOutOfRangeException
-            or OverflowException)
+        catch (Exception failure) when (failure is ArgumentOutOfRangeException or OverflowException)
         {
             fault = failure;
         }
@@ -191,10 +188,7 @@ internal sealed class CalendarZonePartition : IDisposable
         }
         finally
         {
-            observations?.ChangeCapacity(
-                GraphObservationStorage.ZoneCells,
-                capacity,
-                _cells.Capacity);
+            observations?.ChangeCapacity(GraphObservationStorage.ZoneCells, capacity, _cells.Capacity);
         }
     }
 

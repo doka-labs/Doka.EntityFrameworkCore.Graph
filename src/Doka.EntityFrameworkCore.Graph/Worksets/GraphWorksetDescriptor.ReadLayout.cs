@@ -11,12 +11,7 @@ internal sealed partial class GraphWorksetDescriptor
     internal static IReadOnlyList<AddressField> NativeReadFields(
         GraphModelDescriptor definition,
         GraphSourceDescriptor source
-    ) => BindAddressFields(
-        definition,
-        source,
-        complete: true,
-        null,
-        includeDeclaredData: true);
+    ) => BindAddressFields(definition, source, complete: true, null, includeDeclaredData: true);
 
     internal static IReadOnlyList<(IConventionProperty Origin, string Alias)> NativeReadLayout(
         GraphBoundDefinition definition,

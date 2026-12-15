@@ -160,11 +160,7 @@ internal sealed partial class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
                         _source,
                         execution,
                         kind is RequestKind.Path)
-                    .RunAsync(
-                        inspectedStart.CanonicalKey,
-                        inspectedTarget.CanonicalKey,
-                        direction,
-                        cancellationToken)
+                    .RunAsync(inspectedStart.CanonicalKey, inspectedTarget.CanonicalKey, direction, cancellationToken)
                     .ConfigureAwait(false);
 
                 output.Reservations += AcceptProof(result, proof);
@@ -230,9 +226,7 @@ internal sealed partial class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
         GraphQueryOptions? options,
         bool requiresTarget,
         bool allowPartial
-    ) => requiresTarget
-        && !allowPartial
-        && (options?.Algorithms ?? _defaults?.Algorithms)?.BidirectionalPairs is true;
+    ) => requiresTarget && !allowPartial && (options?.Algorithms ?? _defaults?.Algorithms)?.BidirectionalPairs is true;
 
     /// <summary>Starts the breadth-first search that serves one terminal kind.</summary>
     private BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey> CreateSearch(

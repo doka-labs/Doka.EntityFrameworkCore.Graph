@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeContinuationTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks each physical original once, including filtered early addresses and exact-budget EOF.</summary>
     [Theory]
     [MemberData(nameof(Profiles))]
@@ -85,8 +87,8 @@ public sealed partial class GraphNativeContinuationTests
 
         execution.Release(1);
         var commands = database.Probe.Commands;
-        var seekCommand = commands.FirstOrDefault(command => command.Parameters.Any(parameter =>
-            parameter.Name.TrimStart('@') == "seek_l0"));
+        var seekCommand = commands.FirstOrDefault(command
+            => command.Parameters.Any(parameter => parameter.Name.TrimStart('@') == "seek_l0"));
 
         var plan = seekCommand is null
             ? null
@@ -145,9 +147,7 @@ public sealed partial class GraphNativeContinuationTests
             Assert.NotNull(seekCommand);
             Assert.DoesNotContain(
                 commands,
-                command => command.Sql.Contains(
-                    "OFFSET",
-                    StringComparison.OrdinalIgnoreCase));
+                command => command.Sql.Contains("OFFSET", StringComparison.OrdinalIgnoreCase));
 
             Assert.NotNull(plan);
             Assert.True(MySqlExplainFacts.HasNativeSelectPlan(plan));

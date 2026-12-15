@@ -22,7 +22,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     }
 
     /// <summary>
-    /// Without InnoDB foreign key handling, adjacency is rejected before any graph read or write touches its tables.
+    /// A legacy dual-cascade layout fails before any graph read or write touches its adjacency tables.
     /// </summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqlLayerForeignKeyTargets))]
@@ -32,31 +32,8 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var native = MariaDbTarget.Resolve(target);
-        await using var server = await MariaDbGraphServer.StartAsync(native, false, cancellationToken);
-        var name = "dg_native_"
-            + Guid
-                .NewGuid()
-                .ToString("N");
-
-        await using (var connection = await server.OpenAdministrationAsync(cancellationToken))
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = $$"""
-                CREATE DATABASE `{{name}}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
-                """;
-
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        var options = new DbContextOptionsBuilder<CascadeContext>()
-            .UseMySql(
-                server.ConnectionString(name, pooling: false, reset: true),
-                native.NativeVersion,
-                provider => provider.UseGraphs())
-            .Options;
-
-        await using var host = new CascadeContext(options);
+        await using var database = await _fixture.CreateSqlLayerDatabaseAsync(target, cancellationToken);
+        await using var host = new CascadeContext(Configure<CascadeContext>(database));
         await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
 

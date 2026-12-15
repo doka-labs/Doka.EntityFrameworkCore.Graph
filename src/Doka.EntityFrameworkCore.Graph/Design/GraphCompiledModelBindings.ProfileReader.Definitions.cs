@@ -20,7 +20,8 @@ internal static partial class GraphCompiledModelBindings
                 .Select(Source)
                 .ToArray();
 
-            var nodeIndexes = value.GetArrayLength() == 19
+            var imageJournal = value.GetArrayLength() == 20;
+            var nodeIndexes = value.GetArrayLength() == 19 || (imageJournal && !IsNull(value[18]))
                 ? NodeIndexes(value[18], sources)
                 : [];
 
@@ -75,7 +76,8 @@ internal static partial class GraphCompiledModelBindings
                 ?? (privateStorage
                     ? adjacency?.Checks
                     : null),
-                nodeIndexes);
+                nodeIndexes,
+                imageJournal);
 
             if (creationShape is not null
                 && descriptor.StorageShape != creationShape)
@@ -116,8 +118,7 @@ internal static partial class GraphCompiledModelBindings
                 .ToHashSet(StringComparer.Ordinal);
 
             if (identities.Count != sources.Length
-                || sources.Any(source => source.OwnerPath is { } owner
-                    && !identities.Contains(owner)))
+                || sources.Any(source => source.OwnerPath is { } owner && !identities.Contains(owner)))
             {
                 throw Invalid("The graph source ownership layout is incomplete or duplicated.");
             }
@@ -143,10 +144,11 @@ internal static partial class GraphCompiledModelBindings
                 var timeConverter = Lambda(value[2]);
                 var converter = (Func<DateTime, DateTime>?)timeConverter?.Compile();
 
-                return (new GraphTimePolicy(
-                    EnumValue<GraphTimePrecision>(value[0]),
-                    EnumValue<GraphTimePrecisionLoss>(value[1]),
-                    converter), timeConverter);
+                return (
+                    new GraphTimePolicy(
+                        EnumValue<GraphTimePrecision>(value[0]),
+                        EnumValue<GraphTimePrecisionLoss>(value[1]),
+                        converter), timeConverter);
             }
 
             return (null, null);
@@ -166,8 +168,7 @@ internal static partial class GraphCompiledModelBindings
             GraphStorageShape? coverageShape
         )
         {
-            if (sources.Any(source => source.CreationProperties.Any(property =>
-                    property.RequiresCapturedNativeStorage))
+            if (sources.Any(source => source.CreationProperties.Any(property => property.RequiresCapturedNativeStorage))
                 && creationShape is null)
             {
                 throw Invalid("Native creation facts require their complete captured storage document.");
@@ -263,9 +264,7 @@ internal static partial class GraphCompiledModelBindings
                 var name = GraphConstraintReconciler.ProofEntityName(_identity!, path);
 
                 if (!(_privateDeclarations ??= new Dictionary<string, PrivateAnchorDeclaration>(StringComparer.Ordinal))
-                    .TryAdd(
-                        name,
-                        new PrivateAnchorDeclaration(path, storage)))
+                    .TryAdd(name, new PrivateAnchorDeclaration(path, storage)))
                 {
                     throw Invalid("A private literal anchor declaration has a duplicate owner.");
                 }

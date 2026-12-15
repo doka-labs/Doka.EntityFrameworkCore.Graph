@@ -20,8 +20,9 @@ public sealed partial class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -41,9 +42,7 @@ public sealed partial class GraphPublicVersionTests
         var actualStampHex = await NativeStampHexAsync(host, cancellationToken);
         var transportedStampHex = await host
             .Database
-            .SqlQueryRaw<string>(
-                "SELECT HEX({0}) AS Value",
-                before.State.Version.Value!)
+            .SqlQueryRaw<string>("SELECT HEX({0}) AS Value", before.State.Version.Value!)
             .SingleAsync(cancellationToken);
 
         var repeated = await graph
@@ -98,8 +97,9 @@ public sealed partial class GraphPublicVersionTests
         var interceptor = new FailPrivateInsert(expected);
         await using var host = database.CreateContext(interceptor: interceptor);
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -116,8 +116,10 @@ public sealed partial class GraphPublicVersionTests
             "SELECT COUNT(*) FROM `VersionNodes`",
             cancellationToken);
 
-        var proofs =
-            await MaintenanceFixture.ScalarAsync(host, "SELECT COUNT(*) FROM `VersionNodeProofs`", cancellationToken);
+        var proofs = await MaintenanceFixture.ScalarAsync(
+            host,
+            "SELECT COUNT(*) FROM `VersionNodeProofs`",
+            cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);

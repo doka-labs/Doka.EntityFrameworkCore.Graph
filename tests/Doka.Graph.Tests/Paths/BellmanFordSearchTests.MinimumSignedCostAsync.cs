@@ -265,15 +265,14 @@ public sealed partial class BellmanFordSearchTests
         GraphSignedCostResult<string, int, int, long>? result = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            result = await GraphCostTraversal
-                .ForLong(source)
-                .MinimumSignedCostAsync(
-                    0,
-                    2,
-                    direction: GraphTraversalDirection.Forward,
-                    options: null,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => result = await GraphCostTraversal
+            .ForLong(source)
+            .MinimumSignedCostAsync(
+                0,
+                2,
+                direction: GraphTraversalDirection.Forward,
+                options: null,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         if (unreachableAncestor)
@@ -330,15 +329,14 @@ public sealed partial class BellmanFordSearchTests
             ]);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .MinimumSignedCostAsync(
-                    0,
-                    2,
-                    direction: GraphTraversalDirection.Forward,
-                    options: null,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .MinimumSignedCostAsync(
+                0,
+                2,
+                direction: GraphTraversalDirection.Forward,
+                options: null,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphCostRangeException>(error);
@@ -348,9 +346,7 @@ public sealed partial class BellmanFordSearchTests
     public async Task MinimumSignedCostAsync_Completed_ReverseExclusionProvesNoRouteWithoutReadingCosts()
     {
         // Arrange
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1, 2],
-            [new CostTestEdge<int, long>(1, 1, 2, -1)]);
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1, 2], [new CostTestEdge<int, long>(1, 1, 2, -1)]);
 
         // Act
         var result = await GraphCostTraversal

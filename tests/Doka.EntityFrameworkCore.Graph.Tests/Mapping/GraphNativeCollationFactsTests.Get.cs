@@ -47,9 +47,8 @@ public sealed partial class GraphNativeCollationFactsTests
         var pairs = CopiedPairs(descriptor, design);
         var operational = entities
             .SelectMany(entity => entity.GetProperties())
-            .Where(property =>
-                property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
-                    ?.Value is true)
+            .Where(property => property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
+                ?.Value is true)
             .ToArray();
 
         var host = design.FindEntityType(typeof(FacetNode))!.FindProperty(nameof(FacetNode.StorageId))!;
@@ -84,8 +83,12 @@ public sealed partial class GraphNativeCollationFactsTests
             : "set('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin";
 
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model =>
-            Configure(model, "both", false, characterGuid: true, finiteType: finiteType));
+        using var context = fixture.Create(model => Configure(
+            model,
+            "both",
+            false,
+            characterGuid: true,
+            finiteType: finiteType));
 
         // Act
         var descriptor = GraphModelMapping.Get(context.Model, typeof(SimpleFacetGraph));

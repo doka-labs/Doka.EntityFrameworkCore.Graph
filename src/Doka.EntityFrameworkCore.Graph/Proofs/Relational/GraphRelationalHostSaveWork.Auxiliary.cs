@@ -242,10 +242,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 }
 
                 using var after = await GraphRelationalMutationExecutor
-                    .ReloadOptionalAsync(
-                        view.Store,
-                        parent.Before,
-                        cancellationToken)
+                    .ReloadOptionalAsync(view.Store, parent.Before, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (after is null

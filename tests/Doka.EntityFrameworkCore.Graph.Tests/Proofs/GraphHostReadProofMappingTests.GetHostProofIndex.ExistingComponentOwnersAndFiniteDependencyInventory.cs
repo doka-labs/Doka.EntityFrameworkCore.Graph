@@ -116,13 +116,12 @@ public sealed partial class GraphHostReadProofMappingTests
         {
             Configure(model);
             model.HasGraph<CoverageGraph>(graph => DeclareProof(graph, "host"));
-            conflict = Record.Exception(() => model.HasGraph<CoverageGraph>(graph =>
-                graph.HasHostReadProof<long>(
-                    "rule-admission",
-                    proof => proof
-                        .FromInstance<CoverageScope>()
-                        .Nodes<CoverageNode>()
-                        .Dependency<CoverageRule>(rule => rule.ScopeId))));
+            conflict = Record.Exception(() => model.HasGraph<CoverageGraph>(graph => graph.HasHostReadProof<long>(
+                "rule-admission",
+                proof => proof
+                    .FromInstance<CoverageScope>()
+                    .Nodes<CoverageNode>()
+                    .Dependency<CoverageRule>(rule => rule.ScopeId))));
         });
 
         // Act
@@ -133,10 +132,7 @@ public sealed partial class GraphHostReadProofMappingTests
         // Assert
         Assert.IsType<InvalidOperationException>(conflict);
         var singleProof = Assert.Single(definition.HostReadProofs);
-        Assert.StartsWith(
-            "HostNode:",
-            Assert.Single(singleProof.SourcePaths),
-            StringComparison.Ordinal);
+        Assert.StartsWith("HostNode:", Assert.Single(singleProof.SourcePaths), StringComparison.Ordinal);
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

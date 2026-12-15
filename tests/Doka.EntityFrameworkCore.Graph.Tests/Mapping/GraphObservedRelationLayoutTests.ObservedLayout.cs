@@ -84,9 +84,7 @@ public sealed partial class GraphObservedRelationLayoutTests
         Assert.DoesNotContain(joined.Fields, field => field.Origin.Name == nameof(LookupNode.Payload));
         Assert.All(
             joined.Fields,
-            field => Assert.Same(
-                joined.Source.Metadata.FindProperty(field.Origin.Name),
-                field.Origin));
+            field => Assert.Same(joined.Source.Metadata.FindProperty(field.Origin.Name), field.Origin));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

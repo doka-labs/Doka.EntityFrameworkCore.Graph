@@ -72,9 +72,8 @@ internal static class MySqlGraphAdjacencyModelPolicy
 
         foreach (var property in entity
             .GetProperties()
-            .Where(property =>
-                property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
-                    ?.Value is true))
+            .Where(property => property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
+                ?.Value is true))
         {
             var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
             var storeType = property.Name switch
@@ -104,9 +103,7 @@ internal static class MySqlGraphAdjacencyModelPolicy
             if (property.ValueGenerated is ValueGenerated.OnAdd)
             {
                 // WHY: The native convention consumes this enum annotation on the existing OnAdd property.
-                mutable.SetAnnotation(
-                    "Doka:MySql:ValueGenerationStrategy",
-                    MySqlValueGenerationStrategy.AutoIncrement);
+                mutable.SetAnnotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.AutoIncrement);
             }
         }
     }
@@ -145,8 +142,7 @@ internal static class MySqlGraphAdjacencyModelPolicy
             // Inheriting a model collation onto BINARY or numeric witnesses can change native FK compatibility.
             var column = policy
                 .CaptureProperty(entity, source)
-                .Single(fact => fact.TableName == tables[0].Name
-                    && fact.Schema == tables[0].Schema);
+                .Single(fact => fact.TableName == tables[0].Name && fact.Schema == tables[0].Schema);
 
             MySqlGraphCopiedColumnFacets.Apply(target, column);
         }

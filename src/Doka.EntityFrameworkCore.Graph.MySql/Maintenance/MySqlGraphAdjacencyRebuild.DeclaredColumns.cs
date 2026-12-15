@@ -120,8 +120,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             var column = property.GetColumnName(store)
                 ?? throw Invalid("A consumed maintenance property lost its actual column mapping.");
 
-            var facts = _binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(candidate =>
-                    candidate.EntityName == entity.Name
+            var facts = _binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(candidate
+                    => candidate.EntityName == entity.Name
                     && candidate.PropertyName == property.Name
                     && candidate.TableName == store.Name
                     && candidate.Schema == store.Schema

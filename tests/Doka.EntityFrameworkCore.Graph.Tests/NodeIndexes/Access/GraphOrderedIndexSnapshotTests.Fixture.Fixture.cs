@@ -51,17 +51,12 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         internal static async Task<Fixture> CreateAsync(
             bool process,
             bool descending,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            params IInterceptor[] interceptors
         )
         {
             var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True;Default Timeout=0");
-            var options = new DbContextOptionsBuilder()
-                .UseSqlite(
-                    connection,
-                    provider => provider
-                        .CommandTimeout(0)
-                        .UseGraphs())
-                .Options;
+            var options = SnapshotOptions(connection, interceptors);
 
             var context = descending
                 ? new DescendingSnapshotContext(options)
@@ -79,8 +74,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 transaction = await context.Database.BeginTransactionAsync(cancellationToken);
                 var binding = GraphBinding.Create(context, typeof(SnapshotGraph));
                 var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
-                await using var session = await SqliteGraphReadPlatform.Instance
-                    .OpenSessionAsync(binding, execution, cancellationToken);
+                await using var session =
+                    await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
                 session.BindMutationBoundary(new TestBoundary());
                 var graph = new GraphReference<int>(binding.ReferenceDomain, 1);
@@ -93,38 +88,14 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 var index = access.Descriptor;
                 var store = new GraphNodeIndexGenerationStore<long>(binding, index, GraphInstanceKey.Of(1), session);
                 var generation = Guid.NewGuid();
-                var nodeOrder = Comparer<NodeReference<int, long>>.Create(static (left, right) =>
-                    left.Key.CompareTo(right.Key));
+                var nodeOrder =
+                    Comparer<NodeReference<int, long>>.Create(static (left, right) => left.Key.CompareTo(right.Key));
 
                 GraphOrderedIndexSnapshot<int, long, long?> snapshot;
 
                 if (process)
                 {
-                    var order = Comparer<long?>.Create((left, right) => (left, right) switch
-                    {
-                        (null, null) => 0,
-                        (null, _) => descending
-                            ? 1
-                            : -1,
-                        (_, null) => descending
-                            ? -1
-                            : 1,
-                        _ => descending
-                            ? right.Value.CompareTo(left.Value)
-                            : left.Value.CompareTo(right.Value),
-                    });
-
-                    var tree = new GraphOrderedIndex<int, long, long?>(
-                        graph,
-                        order,
-                        nodeOrder,
-                        NodeReference.CreateComparer(EqualityComparer<int>.Default, EqualityComparer<long>.Default),
-                        EqualityComparer<int>.Default);
-
-                    tree.Set(new NodeReference<int, long>(graph, 1), null, cancellationToken);
-                    tree.Set(new NodeReference<int, long>(graph, 2), 10, cancellationToken);
-                    tree.Set(new NodeReference<int, long>(graph, 3), 10, cancellationToken);
-                    tree.Set(new NodeReference<int, long>(graph, 4), 20, cancellationToken);
+                    var tree = RankTree(graph, descending, nodeOrder, cancellationToken);
                     snapshot = new GraphOrderedIndexSnapshot<int, long, long?>(access, generation, tree, nodeOrder);
                 }
                 else
@@ -155,6 +126,85 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 GraphReadCleanup.Throw(cleanup);
                 throw;
             }
+        }
+
+        private static DbContextOptions SnapshotOptions(
+            SqliteConnection connection,
+            IInterceptor[] interceptors
+        ) => new DbContextOptionsBuilder()
+            .AddInterceptors(interceptors)
+            .UseSqlite(
+                connection,
+                provider => provider
+                    .CommandTimeout(0)
+                    .UseGraphs())
+            .Options;
+
+        private static GraphOrderedIndex<int, long, long?> RankTree(
+            GraphReference<int> graph,
+            bool descending,
+            Comparer<NodeReference<int, long>> nodeOrder,
+            CancellationToken cancellationToken
+        )
+        {
+            var order = Comparer<long?>.Create((left, right) => (left, right) switch
+            {
+                (null, null) => 0,
+                (null, _) => descending
+                    ? 1
+                    : -1,
+                (_, null) => descending
+                    ? -1
+                    : 1,
+                _ => descending
+                    ? right.Value.CompareTo(left.Value)
+                    : left.Value.CompareTo(right.Value),
+            });
+
+            var tree = new GraphOrderedIndex<int, long, long?>(
+                graph,
+                order,
+                nodeOrder,
+                NodeReference.CreateComparer(EqualityComparer<int>.Default, EqualityComparer<long>.Default),
+                EqualityComparer<int>.Default);
+
+            tree.Set(new NodeReference<int, long>(graph, 1), null, cancellationToken);
+            tree.Set(new NodeReference<int, long>(graph, 2), 10, cancellationToken);
+            tree.Set(new NodeReference<int, long>(graph, 3), 10, cancellationToken);
+            tree.Set(new NodeReference<int, long>(graph, 4), 20, cancellationToken);
+
+            return tree;
+        }
+
+        private static GraphNodeIndexStoredNode<long>[] StoredRows<TSortKey>(
+            GraphKeyDescriptor sortKey,
+            IReadOnlyList<TSortKey> keys
+        )
+        {
+            var rows = new GraphNodeIndexStoredNode<long>[keys.Count];
+
+            // WHY: Native rows share the same deterministic identity ordinals as the process tree.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < keys.Count; index++)
+            {
+                var key = keys[index];
+                var values = key is null
+                    ? new object?[sortKey.Components.Count]
+                    : GraphRelationalProjection.Split(sortKey, key);
+
+                rows[index] = new GraphNodeIndexStoredNode<long>(
+                    index,
+                    index + 1,
+                    0,
+                    null,
+                    null,
+                    0,
+                    0,
+                    [],
+                    values);
+            }
+
+            return rows;
         }
 
         private static GraphNodeIndexStoredNode<long> Row(
@@ -209,16 +259,16 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 typeof(TSortKey));
 
             var generation = Guid.NewGuid();
-            var nodeOrder = Comparer<NodeReference<int, long>>.Create(static (left, right) =>
-                left.Key.CompareTo(right.Key));
+            var nodeOrder =
+                Comparer<NodeReference<int, long>>.Create(static (left, right) => left.Key.CompareTo(right.Key));
 
             var descriptor = access.Descriptor;
             var sortKey = descriptor.Sources[0].SortKey
                 ?? throw new InvalidOperationException("The test index has no sort-key mapping.");
 
             var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
-            await using var session = await SqliteGraphReadPlatform.Instance
-                .OpenSessionAsync(binding, execution, cancellationToken);
+            await using var session =
+                await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
             if (process)
             {
@@ -255,29 +305,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
                 GraphInstanceKey.Of(1),
                 session);
 
-            var rows = new GraphNodeIndexStoredNode<long>[keys.Count];
-
-            // WHY: Native rows share the same deterministic identity ordinals as the process tree.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var index = 0; index < keys.Count; index++)
-            {
-                var key = keys[index];
-                var values = key is null
-                    ? new object?[sortKey.Components.Count]
-                    : GraphRelationalProjection.Split(sortKey, key);
-
-                rows[index] = new GraphNodeIndexStoredNode<long>(
-                    index,
-                    index + 1,
-                    0,
-                    null,
-                    null,
-                    0,
-                    0,
-                    [],
-                    values);
-            }
-
+            var rows = StoredRows(sortKey, keys);
             var previous = await store.ReadActiveAsync(cancellationToken);
             long? root = rows.Length is 0
                 ? null
@@ -304,8 +332,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         {
             var binding = GraphBinding.Create(Context, typeof(SnapshotGraph));
             var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
-            await using var session = await SqliteGraphReadPlatform.Instance
-                .OpenSessionAsync(binding, execution, cancellationToken);
+            await using var session =
+                await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
             session.BindMutationBoundary(new TestBoundary());
             var index = binding.Descriptor.NodeIndexes.Single(candidate => candidate.Name == "rank");

@@ -85,9 +85,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
                 : GraphAdjacencyTableRole.SimpleArc);
 
         var arc = Expression.Parameter(arcType.ClrType, "adjacentArc");
-        var decoder = _layout.Originals.Single(item => item.SourcePaths.Contains(
-            source.Path,
-            StringComparer.Ordinal));
+        var decoder = _layout.Originals.Single(item => item.SourcePaths.Contains(source.Path, StringComparer.Ordinal));
 
         var endpoint = Endpoint(arcType, arc, anchor, direction);
         Expression originalMatch;
@@ -98,11 +96,7 @@ internal sealed partial class MySqlGraphAdjacencyRead
             // equality through the nested owner. Keep its native index predicate explicit.
             endpoint = Expression.AndAlso(
                 endpoint,
-                GraphRelationalAdjacencyIdentity.LogicalOriginal(
-                    arcType,
-                    arc,
-                    source,
-                    original));
+                GraphRelationalAdjacencyIdentity.LogicalOriginal(arcType, arc, source, original));
 
             var ownerType = Table(GraphAdjacencyTableRole.MultiOwner);
             var owner = Expression.Parameter(ownerType.ClrType, "originalOwner");

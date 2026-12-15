@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostProofEpochTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task OpenAsync_AnExplicitChildLoan_RetainsTheParentGateAndReleasesOnlyItsActualRental(
@@ -47,13 +49,12 @@ public sealed partial class GraphHostProofEpochTests
 
         // Act
         var effectsBeforeAnyChildCommand = facts.EffectsMayHaveDispatched;
-        var blockedDuringFirst = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(
-                childRental,
-                execution,
-                child.GetService<IRelationalConnection>()
-                    .CurrentTransaction,
-                cancellationToken));
+        var blockedDuringFirst = await Record.ExceptionAsync(async () => await MySqlGraphSessionLease.OpenAsync(
+            childRental,
+            execution,
+            child.GetService<IRelationalConnection>()
+                .CurrentTransaction,
+            cancellationToken));
 
         await child.Database.ExecuteSqlRawAsync("SELECT 1", cancellationToken);
 
@@ -69,13 +70,12 @@ public sealed partial class GraphHostProofEpochTests
         // remains a failure-path owner if the Act phase throws.
         // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
-        var blockedDuringSecond = await Record.ExceptionAsync(async () =>
-            await MySqlGraphSessionLease.OpenAsync(
-                childRental,
-                execution,
-                child.GetService<IRelationalConnection>()
-                    .CurrentTransaction,
-                cancellationToken));
+        var blockedDuringSecond = await Record.ExceptionAsync(async () => await MySqlGraphSessionLease.OpenAsync(
+            childRental,
+            execution,
+            child.GetService<IRelationalConnection>()
+                .CurrentTransaction,
+            cancellationToken));
 
         // WHY: Release second before the following parent proof/frame finalization
         // (state.ReleaseNativeParticipation(participant);); otherwise retained child ownership changes the tested

@@ -125,12 +125,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         }
 
         await _dialect
-            .ProtectLocalDefinitionAsync(
-                Lease,
-                Binding.Descriptor,
-                graphKey,
-                cancellationToken,
-                _nativeDomains)
+            .ProtectLocalDefinitionAsync(Lease, Binding.Descriptor, graphKey, cancellationToken, _nativeDomains)
             .ConfigureAwait(false);
 
         foreach (var source in sources)

@@ -24,8 +24,9 @@ public sealed class ProviderFailureTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = ProviderSeed
             .Scope(host)
@@ -73,8 +74,9 @@ public sealed class ProviderFailureTests
         await using var host = database.CreateContext(options => options.QueryLimits(
             new GraphQueryOptions { MaxExaminedTransitions = 0 }));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = ProviderSeed
             .Scope(host)
@@ -158,8 +160,9 @@ public sealed class ProviderFailureTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var returned = 0;
 
@@ -210,8 +213,9 @@ public sealed class ProviderFailureTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = ProviderSeed.Scope(host);
         var unknown = host
@@ -233,9 +237,7 @@ public sealed class ProviderFailureTests
         var failure = await Record.ExceptionAsync(() => joined.ToListAsync(cancellationToken));
         var recovered = await graph
             .Nodes
-            .WhereExists(
-                host.Nodes.AsNoTracking(),
-                (node, row) => node.Key == row.Id)
+            .WhereExists(host.Nodes.AsNoTracking(), (node, row) => node.Key == row.Id)
             .LongCountAsync(cancellationToken);
 
         // Assert
@@ -261,8 +263,9 @@ public sealed class ProviderFailureTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var query = ProviderSeed
             .Scope(host)
@@ -307,8 +310,9 @@ public sealed class ProviderFailureTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         // WHY: The execution contract rejects elapsed >= limit, so zero is deterministic even when
         // two native clock readings coincide; this tests policy and introduces no performance gate.

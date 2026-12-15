@@ -27,11 +27,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
             names.Add(name);
             var parameter = property
                 .GetRelationalTypeMapping()
-                .CreateParameter(
-                    command,
-                    name,
-                    value,
-                    property.IsNullable);
+                .CreateParameter(command, name, value, property.IsNullable);
 
             command.Parameters.Add(parameter);
             if (ReferenceEquals(property, observed))
@@ -109,10 +105,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
         CancellationToken cancellationToken
     )
     {
-        using var observation = frame.BeginNativeMetadataObservation(
-            range,
-            binding.Source.Metadata,
-            cancellationToken);
+        using var observation = frame.BeginNativeMetadataObservation(range, binding.Source.Metadata, cancellationToken);
 
         return await MySqlGraphNativeColumnFacts
             .ReadProtectedAsync(
@@ -128,9 +121,7 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
 
     private static bool IsColumns(
         string sql
-    ) => sql.Contains(
-        "INNER JOIN information_schema.COLUMNS AS c",
-        StringComparison.Ordinal);
+    ) => sql.Contains("INNER JOIN information_schema.COLUMNS AS c", StringComparison.Ordinal);
 
     private static void Configure(
         ModelBuilder model,
@@ -143,113 +134,123 @@ public sealed partial class GraphNativeEndpointColumnDomainTests
 
         if (domain is "varchar")
         {
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringNode>()
-                .ToTable("DomainStringNodes")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringNode>()
-                .Property(row => row.Id)
-                .HasMaxLength(128);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
-                .ToTable("DomainStringEdges")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
-                .Property(row => row.From)
-                .HasMaxLength(32)
-                .IsRequired();
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
-                .Property(row => row.To)
-                .HasMaxLength(64)
-                .IsRequired();
-
-            model.HasGraph<GraphPrivateProofEndpointDomainTests.StringGraph>(graph =>
-            {
-                graph
-                    .IsUndirected()
-                    .FixedInstance(7L);
-
-                graph.HostNodes<GraphPrivateProofEndpointDomainTests.StringNode>(node =>
-                    node.HasNodeKey(row => row.Id));
-
-                graph.Edges<GraphPrivateProofEndpointDomainTests.StringEdge>(edge =>
-                    edge
-                        .HasSource(row => row.From)
-                        .HasTarget(row => row.To)
-                        .WhereSource(row => row.Id > 0)
-                        .PrivateProofs(proof => proof
-                            .Version()
-                            .ToTable("DomainStringProofs")));
-            });
+            ConfigureStringDomain(model);
         }
         else
         {
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalNode>()
-                .ToTable("DomainDecimalNodes")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalNode>()
-                .Property(row => row.Id)
-                .HasPrecision(10, 3)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
-                .ToTable("DomainDecimalEdges")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
-                .Property(row => row.From)
-                .HasPrecision(10, 2);
-
-            model
-                .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
-                .Property(row => row.To)
-                .HasPrecision(10, 3);
-
-            model.HasGraph<GraphPrivateProofEndpointDomainTests.DecimalGraph>(graph =>
-            {
-                graph
-                    .IsUndirected()
-                    .FixedInstance(7L);
-
-                graph.HostNodes<GraphPrivateProofEndpointDomainTests.DecimalNode>(node =>
-                    node.HasNodeKey(row => row.Id));
-
-                graph.Edges<GraphPrivateProofEndpointDomainTests.DecimalEdge>(edge =>
-                    edge
-                        .HasSource(row => row.From)
-                        .HasTarget(row => row.To)
-                        .WhereSource(row => row.Id > 0)
-                        .PrivateProofs(proof => proof
-                            .Version()
-                            .ToTable("DomainDecimalProofs")));
-            });
+            ConfigureDecimalDomain(model);
         }
+    }
+
+    private static void ConfigureStringDomain(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringNode>()
+            .ToTable("DomainStringNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringNode>()
+            .Property(row => row.Id)
+            .HasMaxLength(128);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
+            .ToTable("DomainStringEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
+            .Property(row => row.From)
+            .HasMaxLength(32)
+            .IsRequired();
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.StringEdge>()
+            .Property(row => row.To)
+            .HasMaxLength(64)
+            .IsRequired();
+
+        model.HasGraph<GraphPrivateProofEndpointDomainTests.StringGraph>(graph =>
+        {
+            graph
+                .IsUndirected()
+                .FixedInstance(7L);
+
+            graph.HostNodes<GraphPrivateProofEndpointDomainTests.StringNode>(node => node.HasNodeKey(row => row.Id));
+
+            graph.Edges<GraphPrivateProofEndpointDomainTests.StringEdge>(edge => edge
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.Id > 0)
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .ToTable("DomainStringProofs")));
+        });
+    }
+
+    private static void ConfigureDecimalDomain(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalNode>()
+            .ToTable("DomainDecimalNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalNode>()
+            .Property(row => row.Id)
+            .HasPrecision(10, 3)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
+            .ToTable("DomainDecimalEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
+            .Property(row => row.From)
+            .HasPrecision(10, 2);
+
+        model
+            .Entity<GraphPrivateProofEndpointDomainTests.DecimalEdge>()
+            .Property(row => row.To)
+            .HasPrecision(10, 3);
+
+        model.HasGraph<GraphPrivateProofEndpointDomainTests.DecimalGraph>(graph =>
+        {
+            graph
+                .IsUndirected()
+                .FixedInstance(7L);
+
+            graph.HostNodes<GraphPrivateProofEndpointDomainTests.DecimalNode>(node => node.HasNodeKey(row => row.Id));
+
+            graph.Edges<GraphPrivateProofEndpointDomainTests.DecimalEdge>(edge => edge
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.Id > 0)
+                .PrivateProofs(proof => proof
+                    .Version()
+                    .ToTable("DomainDecimalProofs")));
+        });
     }
 
     // WHY: Mapped column values carry the CLR types of their EF Core properties; EF Core and ADO.NET exchange them as

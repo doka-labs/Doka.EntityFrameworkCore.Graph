@@ -8,8 +8,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
     private static readonly string[] s_expectedStringGraphTenantStorageId = ["Graph", "Tenant", "StorageId"];
     private static readonly ulong[] s_expectedUlong1Ul2Ul3Ul = [1UL, 2UL, 3UL];
 
-    private static readonly string[] s_expectedStringGraphTenantFromStorageId =
-        ["Graph", "Tenant", "FromStorageId"];
+    private static readonly string[] s_expectedStringGraphTenantFromStorageId = ["Graph", "Tenant", "FromStorageId"];
 
     private static readonly GuardScopeKey s_scope = new(4, 1, 7);
     private static readonly string[] s_layoutNames = ["none", "native", "nodes", "originals", "both"];

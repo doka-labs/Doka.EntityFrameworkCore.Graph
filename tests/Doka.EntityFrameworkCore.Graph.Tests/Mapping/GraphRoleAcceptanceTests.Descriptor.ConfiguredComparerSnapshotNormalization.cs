@@ -28,11 +28,9 @@ public sealed partial class GraphRoleAcceptanceTests
                 .Metadata;
 
             property.SetValueComparer(comparer);
-            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                .HasData(
-                    new GraphData<byte[]?>("normalized-constant"),
-                    data => data
-                        .SetConstant(row => row.BinaryPayload, caller))));
+            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                new GraphData<byte[]?>("normalized-constant"),
+                data => data.SetConstant(row => row.BinaryPayload, caller))));
         });
 
         NormalizingBinarySnapshotProbe.Reset();
@@ -42,8 +40,7 @@ public sealed partial class GraphRoleAcceptanceTests
         var role = OfflineModelFixture
             .Source<BasicEdge>(descriptor)
             .Roles
-            .Single(value =>
-                value is { Kind: GraphRoleKind.DataAssignment, Name: "normalized-constant" });
+            .Single(value => value is { Kind: GraphRoleKind.DataAssignment, Name: "normalized-constant" });
 
         caller[0] = 99;
 
@@ -165,12 +162,12 @@ public sealed partial class GraphRoleAcceptanceTests
                 && role.Flags.HasFlag(GraphRoleFlags.ConditionalProjection))
             .ToArray();
 
-        var userPredicate = (Expression<Func<ResourceRow, bool>>)predicates.Single(role =>
-                role.Name == typeof(ScimUser).FullName)
+        var userPredicate = (Expression<Func<ResourceRow, bool>>)predicates
+            .Single(role => role.Name == typeof(ScimUser).FullName)
             .Expression!;
 
-        var groupPredicate = (Expression<Func<ResourceRow, bool>>)predicates.Single(role =>
-                role.Name == typeof(ScimGroup).FullName)
+        var groupPredicate = (Expression<Func<ResourceRow, bool>>)predicates
+            .Single(role => role.Name == typeof(ScimGroup).FullName)
             .Expression!;
 
         // Assert
@@ -217,8 +214,7 @@ public sealed partial class GraphRoleAcceptanceTests
         // Assert
         Assert.Contains(
             source.Roles,
-            role => role.Kind == GraphRoleKind.EntityProjection
-                && role.ValueType == typeof(ProjectionTarget));
+            role => role.Kind == GraphRoleKind.EntityProjection && role.ValueType == typeof(ProjectionTarget));
 
         Assert.DoesNotContain(source.Roles, role => role.Kind == GraphRoleKind.SourceFilter);
         Assert.Contains(target.Roles, role => role.Kind == GraphRoleKind.SourceFilter);
@@ -247,18 +243,13 @@ public sealed partial class GraphRoleAcceptanceTests
         // Assert
         Assert.Contains(
             source.Roles,
-            role => role.Kind == GraphRoleKind.EntityProjection
-                && role.ValueType == typeof(ProjectionTarget));
+            role => role.Kind == GraphRoleKind.EntityProjection && role.ValueType == typeof(ProjectionTarget));
 
-        Assert.Equal(
-            s_namesGraphIdTargetId,
-            navigation.ForeignKey.Properties
-                .Select(property => property.Name));
+        Assert.Equal(s_namesGraphIdTargetId, navigation.ForeignKey.Properties.Select(property => property.Name));
 
         Assert.Equal(
             s_namesPartitionIdStorageId,
-            navigation.ForeignKey.PrincipalKey.Properties
-                .Select(property => property.Name));
+            navigation.ForeignKey.PrincipalKey.Properties.Select(property => property.Name));
 
         Assert.Equal(
             "PartitionId",
@@ -287,29 +278,21 @@ public sealed partial class GraphRoleAcceptanceTests
         var window = OfflineModelFixture.Source<ShadowComponentWindow>(descriptor);
 
         // Assert
-        Assert.Equal(
-            s_namesShadowTenantShadowSource,
-            node.GraphKey!.Properties
-                .Select(property => property.Name));
+        Assert.Equal(s_namesShadowTenantShadowSource, node.GraphKey!.Properties.Select(property => property.Name));
 
         Assert.Equal(s_namesShadowKindShadowLocalId, node.Key!.Properties.Select(property => property.Name));
         Assert.Equal(
             s_namesShadowFromKindShadowFromLocalId,
-            edge.SourceKey!.Properties
-                .Select(property => property.Name));
+            edge.SourceKey!.Properties.Select(property => property.Name));
 
-        Assert.Equal(
-            s_namesShadowToKindShadowToLocalId,
-            edge.TargetKey!.Properties
-                .Select(property => property.Name));
+        Assert.Equal(s_namesShadowToKindShadowToLocalId, edge.TargetKey!.Properties.Select(property => property.Name));
 
         Assert.All(node.GraphKey.Properties.Concat(node.Key.Properties), property => Assert.True(property.IsShadow));
         Assert.Equal(
             s_namesShadowKindShadowLocalId,
             window
                 .Roles
-                .Single(role =>
-                    role.Kind == GraphRoleKind.WindowNodeOwner)
+                .Single(role => role.Kind == GraphRoleKind.WindowNodeOwner)
                 .Properties
                 .Select(property => property.Name));
 

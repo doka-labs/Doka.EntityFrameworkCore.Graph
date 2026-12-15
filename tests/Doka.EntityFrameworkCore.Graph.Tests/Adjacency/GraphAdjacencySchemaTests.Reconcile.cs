@@ -52,8 +52,7 @@ public sealed partial class GraphAdjacencySchemaTests
         var retained = convention.FindEntityType(headerName);
         var remaining = convention
             .GetEntityTypes()
-            .Where(entity =>
-                entity
+            .Where(entity => entity
                     .GetTableName()
                     ?.StartsWith("OwnedAdj", StringComparison.Ordinal)
                 == true)

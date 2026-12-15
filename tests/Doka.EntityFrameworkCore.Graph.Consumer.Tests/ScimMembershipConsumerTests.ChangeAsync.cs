@@ -220,14 +220,7 @@ public sealed partial class ScimMembershipConsumerTests
             Guid.NewGuid(),
             async callbackCancellationToken =>
             {
-                // WHY: ChangeAsync awaits this Host callback and save completion before the context is disposed.
-                // ReSharper disable once AccessToDisposedClosure
-                await context.SaveGraphHostChangesAsync(
-
-                    // WHY: ChangeAsync awaits this save callback before the context is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    context.SaveChangesAsync,
-                    callbackCancellationToken);
+                await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken);
 
                 throw failure;
             },

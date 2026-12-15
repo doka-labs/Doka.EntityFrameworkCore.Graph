@@ -24,11 +24,7 @@ internal static partial class MySqlGraphAdjacencyValidation
                 ?? throw Invalid("An actual derived role lost its complete physical primary key.");
 
             await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    protection.Frame,
-                    table,
-                    key.Properties,
-                    cancellationToken)
+                .QualifyIndexAsync(protection.Frame, table, key.Properties, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -45,8 +41,8 @@ internal static partial class MySqlGraphAdjacencyValidation
     {
         var protection = scope.Protection;
         var sources = protection.Descriptor.Sources;
-        var compactNodes = protection.Descriptor.Adjacency!.Tables.Any(role =>
-            role.Role is GraphAdjacencyTableRole.CompactNode);
+        var compactNodes =
+            protection.Descriptor.Adjacency!.Tables.Any(role => role.Role is GraphAdjacencyTableRole.CompactNode);
 
         // WHY: InspectSourcesAsync walks sources in stored order, completing each native operation before advancing.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -163,12 +159,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             reserved = true;
             var seen = new bool[expectedRows];
             var actual = await MySqlGraphCommand
-                .ReadProtectionAsync(
-                    protection.Frame.Lease,
-                    execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadProtectionAsync(protection.Frame.Lease, execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = actual.Reader;

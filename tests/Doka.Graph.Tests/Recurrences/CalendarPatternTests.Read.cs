@@ -51,9 +51,7 @@ public sealed partial class CalendarPatternTests
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
-            Rule(
-                new GraphCalendarPattern.Monthly(1, 15, policy),
-                CalendarTestFixtures.Utc(2026, 2, 1)),
+            Rule(new GraphCalendarPattern.Monthly(1, 15, policy), CalendarTestFixtures.Utc(2026, 2, 1)),
             0);
 
         // Act
@@ -87,18 +85,14 @@ public sealed partial class CalendarPatternTests
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
-            Rule(
-                new GraphCalendarPattern.Monthly(1, 31, GraphMissingDay.Skip),
-                CalendarTestFixtures.Utc(2026, 1, 1)),
+            Rule(new GraphCalendarPattern.Monthly(1, 31, GraphMissingDay.Skip), CalendarTestFixtures.Utc(2026, 1, 1)),
             0);
 
         // Act
         var dates = Read(cursor, 3);
 
         // Assert
-        Assert.Equal(
-            [CalendarTestFixtures.Local(2026, 1, 31), null, CalendarTestFixtures.Local(2026, 3, 31)],
-            dates);
+        Assert.Equal([CalendarTestFixtures.Local(2026, 1, 31), null, CalendarTestFixtures.Local(2026, 3, 31)], dates);
     }
 
     [Fact]
@@ -109,9 +103,7 @@ public sealed partial class CalendarPatternTests
         var daily = new CalendarPatternCursor(Rule(new GraphCalendarPattern.Daily(2), anchor), 0);
         var weekly = new CalendarPatternCursor(Rule(new GraphCalendarPattern.Weekly(2, DayOfWeek.Monday), anchor), 0);
         var monthly = new CalendarPatternCursor(
-            Rule(
-                new GraphCalendarPattern.Monthly(2, 31, GraphMissingDay.LastDay),
-                anchor),
+            Rule(new GraphCalendarPattern.Monthly(2, 31, GraphMissingDay.LastDay), anchor),
             0);
 
         // Act

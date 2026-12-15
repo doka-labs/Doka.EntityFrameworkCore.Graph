@@ -53,8 +53,7 @@ internal sealed class CalendarClockMap
                     actual = _snapshot.Zone.GetUtcOffset(new DateTime((long)utc, DateTimeKind.Utc))
                         .Ticks;
                 }
-                catch (Exception failure) when (failure is ArgumentOutOfRangeException
-                    or OverflowException)
+                catch (Exception failure) when (failure is ArgumentOutOfRangeException or OverflowException)
                 {
                     // WHY: A real inverse requires a successful native UTC evaluation. An unrelated
                     // fault cell has no successful image and cannot invalidate an already-real inverse.

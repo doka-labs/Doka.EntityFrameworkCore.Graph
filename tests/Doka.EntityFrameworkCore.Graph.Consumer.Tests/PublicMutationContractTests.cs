@@ -75,8 +75,9 @@ public sealed partial class PublicMutationContractTests
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await host
             .Graph<PublicContractGraph>()

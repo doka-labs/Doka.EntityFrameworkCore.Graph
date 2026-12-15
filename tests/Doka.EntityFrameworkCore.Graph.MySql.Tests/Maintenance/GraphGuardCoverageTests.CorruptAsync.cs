@@ -10,87 +10,100 @@ public sealed partial class GraphGuardCoverageTests
         CancellationToken cancellationToken
     )
     {
+        foreach (var sql in CorruptionStatements(context, descriptor, named, corruption))
+        {
+            await MaintenanceFixture.ExecuteAsync(context, sql, cancellationToken);
+        }
+    }
+
+    private static List<string> CorruptionStatements(
+        NativeContext context,
+        GraphModelDescriptor descriptor,
+        bool named,
+        string corruption
+    )
+    {
         var arc = named
             ? "Maint_MultiArc"
             : "Maint_SimpleArc";
 
         if (corruption is "missing-arc")
         {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1""",
-                cancellationToken);
-
-            return;
+            return [$$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1"""];
         }
 
         if (corruption is "incomplete-coverage" or "missing-active")
         {
             // WHY: The native CHECK/FK correctly reject an incoherent active tuple. A real
             // recoverable state first withdraws the complete nullable active relationship.
-            await MaintenanceFixture.ExecuteAsync(
-                context,
+            List<string> withdrawn =
+            [
                 """
                 UPDATE `Maint_Scope` SET `ActiveGeneration` = NULL, `ActiveShape` = NULL, `ActiveProof` =
                 NULL
                 WHERE `S0` = 7
                 """,
-                cancellationToken);
+            ];
 
             if (corruption is "incomplete-coverage")
             {
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    "UPDATE `Maint_Generation` SET `CoverageValidated` = 0 WHERE `S0` = 7 AND `Generation` = 1",
-                    cancellationToken);
+                withdrawn.Add(
+                    "UPDATE `Maint_Generation` SET `CoverageValidated` = 0 WHERE `S0` = 7 AND `Generation` = 1");
             }
 
-            return;
+            return withdrawn;
         }
 
         if (corruption is "withdrawn-isolate")
         {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                "UPDATE `MaintNodes` SET `Enabled` = 0 WHERE `GraphId` = 7 AND `Id` = 'lonely'",
-                cancellationToken);
-
-            return;
+            return ["UPDATE `MaintNodes` SET `Enabled` = 0 WHERE `GraphId` = 7 AND `Id` = 'lonely'"];
         }
 
         if (corruption is "zero-isolate")
         {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
+            return
+            [
                 "UPDATE `Maint_CompactNode` SET `Node` = 0 WHERE `S0` = 7 AND `Generation` = 1 AND `N0` = 'lonely'",
-                cancellationToken);
-
-            return;
+            ];
         }
 
         if (corruption is "missing-original-map")
         {
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1""",
-                cancellationToken);
+            List<string> removed = [$$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1"""];
 
             if (named)
             {
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    "DELETE FROM `Maint_MultiOwner` WHERE `S0` = 7 AND `Generation` = 1",
-                    cancellationToken);
+                removed.Add("DELETE FROM `Maint_MultiOwner` WHERE `S0` = 7 AND `Generation` = 1");
             }
 
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                "DELETE FROM `Maint_CompactOriginal` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1",
-                cancellationToken);
+            removed.Add("DELETE FROM `Maint_CompactOriginal` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1");
 
-            return;
+            return removed;
         }
 
+        var directed = corruption is "coherent-directed";
+        var table = ArcTable(context, descriptor, named);
+        var originalPredicate = OriginalPredicate(context, descriptor, table, named, directed);
+        List<string> rewrites =
+        [
+            ArcRewriteSql(descriptor, table, originalPredicate, GraphAdjacencyEndpointSide.To, 0, directed),
+        ];
+
+        if (!directed)
+        {
+            rewrites.Add(
+                ArcRewriteSql(descriptor, table, originalPredicate, GraphAdjacencyEndpointSide.From, 1, directed));
+        }
+
+        return rewrites;
+    }
+
+    private static MySqlGraphMutationTable ArcTable(
+        NativeContext context,
+        GraphModelDescriptor descriptor,
+        bool named
+    )
+    {
         var tableRole = named
             ? GraphAdjacencyTableRole.MultiArc
             : GraphAdjacencyTableRole.SimpleArc;
@@ -99,131 +112,125 @@ public sealed partial class GraphGuardCoverageTests
         var metadata = context.Model.FindEntityType(role.EntityName)
             ?? throw new InvalidOperationException("The actual installed arc role is absent.");
 
-        var table = new MySqlGraphMutationTable(metadata, context.GetService<ISqlGenerationHelper>());
-        var directed = corruption is "coherent-directed";
-        var compact = descriptor
-            .Adjacency
-            .Tables
-            .Any(adjacencyTable => adjacencyTable.Role is GraphAdjacencyTableRole.CompactNode);
+        return new MySqlGraphMutationTable(metadata, context.GetService<ISqlGenerationHelper>());
+    }
 
+    private static string OriginalPredicate(
+        NativeContext context,
+        GraphModelDescriptor descriptor,
+        MySqlGraphMutationTable table,
+        bool named,
+        bool directed
+    )
+    {
         var originalHex = directed
             ? "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
             : "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
 
-        string originalPredicate;
-
         if (named)
         {
-            originalPredicate = $$"""`arc`.`L0` = UNHEX('{{originalHex}}')""";
+            return $$"""`arc`.`L0` = UNHEX('{{originalHex}}')""";
+        }
+
+        var original = descriptor.Adjacency!.Originals.Single();
+        var position = original
+            .ScopedPrincipalTuple
+            .Select((property, index) => (property, index))
+            .Single(item => item.property.Name == nameof(MaintenanceFixture.Original.StorageId))
+            .index;
+
+        var witness = original.WitnessTuple[position].Metadata;
+
+        if (!descriptor.Adjacency.Tables.Any(candidate => candidate.Role is GraphAdjacencyTableRole.CompactOriginal))
+        {
+            return $$"""{{table.Column(witness, "arc")}} = UNHEX('{{originalHex}}')""";
+        }
+
+        var mapRole =
+            descriptor.Adjacency.Tables.Single(candidate => candidate.Role is GraphAdjacencyTableRole.CompactOriginal);
+
+        var mapMetadata = context.Model.FindEntityType(mapRole.EntityName)
+            ?? throw new InvalidOperationException("The original-map role is absent.");
+
+        var map = new MySqlGraphMutationTable(mapMetadata, context.GetService<ISqlGenerationHelper>());
+
+        return $$"""
+            `arc`.`Original` = (SELECT `Original`
+            FROM {{map.Address}}
+            WHERE `S0` = 7 AND `Generation` = 1 AND {{map.Column(witness)}} = UNHEX('{{originalHex}}'))
+            """;
+    }
+
+    private static string ArcRewriteSql(
+        GraphModelDescriptor descriptor,
+        MySqlGraphMutationTable table,
+        string originalPredicate,
+        GraphAdjacencyEndpointSide endpointSide,
+        int orientation,
+        bool directed
+    )
+    {
+        List<string> values = [];
+        var compact =
+            descriptor.Adjacency!.Tables.Any(adjacencyTable
+                => adjacencyTable.Role is GraphAdjacencyTableRole.CompactNode);
+
+        if (compact)
+        {
+            values.Add(
+                $$"""
+                {{table.Column(
+                    table.Property(
+                        endpointSide is GraphAdjacencyEndpointSide.From
+                            ? "FromNode"
+                            : "ToNode"),
+                    "arc")}} = (SELECT `Node`
+                FROM `Maint_CompactNode`
+                WHERE `S0` = 7 AND `Generation` = 1 AND `N0` = 'lonely')
+                """);
         }
         else
         {
-            var original = descriptor.Adjacency.Originals.Single();
-            var position = original
-                .ScopedPrincipalTuple
-                .Select((property, index) => (property, index))
-                .Single(item => item.property.Name == nameof(MaintenanceFixture.Original.StorageId))
-                .index;
+            var endpoint = descriptor.Adjacency.Endpoints.First(candidate => candidate.Side == endpointSide);
+            var assigned = new HashSet<IProperty>();
 
-            var witness = original.WitnessTuple[position].Metadata;
-
-            if (descriptor.Adjacency.Tables.Any(candidate => candidate.Role is GraphAdjacencyTableRole.CompactOriginal))
+            for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
             {
-                var mapRole = descriptor.Adjacency.Tables.Single(candidate =>
-                    candidate.Role is GraphAdjacencyTableRole.CompactOriginal);
-
-                var mapMetadata = context.Model.FindEntityType(mapRole.EntityName)
-                    ?? throw new InvalidOperationException("The original-map role is absent.");
-
-                var map = new MySqlGraphMutationTable(mapMetadata, context.GetService<ISqlGenerationHelper>());
-                originalPredicate = $$"""
-                    `arc`.`Original` = (SELECT `Original`
-                    FROM {{map.Address}}
-                    WHERE `S0` = 7 AND `Generation` = 1 AND {{map.Column(witness)}} = UNHEX('{{originalHex}}'))
-                    """;
-            }
-            else
-            {
-                originalPredicate = $$"""{{table.Column(witness, "arc")}} = UNHEX('{{originalHex}}')""";
-            }
-        }
-
-        const GraphAdjacencyEndpointSide side = GraphAdjacencyEndpointSide.To;
-        await RewriteAsync(side, 0, operationCancellationToken: cancellationToken);
-
-        if (!directed)
-        {
-            await RewriteAsync(GraphAdjacencyEndpointSide.From, 1, operationCancellationToken: cancellationToken);
-        }
-
-        async Task RewriteAsync(
-            GraphAdjacencyEndpointSide endpointSide,
-            int orientation,
-            CancellationToken operationCancellationToken
-        )
-        {
-            List<string> values = [];
-
-            if (compact)
-            {
+                var destination = endpoint.WitnessTuple[index].Metadata;
+                var source = endpoint.PrincipalTuple[index].Metadata;
                 values.Add(
                     $$"""
-                    {{table.Column(
-                        table.Property(
-                            endpointSide is GraphAdjacencyEndpointSide.From
-                                ? "FromNode"
-                                : "ToNode"),
-                        "arc")}} = (SELECT `Node`
-                    FROM `Maint_CompactNode`
-                    WHERE `S0` = 7 AND `Generation` = 1 AND `N0` = 'lonely')
+                    {{table.Column(destination, "arc")}} =
+                    `node`.`{{source.GetColumnName(StoreObjectIdentifier.Table("MaintNodes"))}}`
                     """);
+
+                assigned.Add(destination);
             }
-            else
+
+            // WHY: Deduplicate canonical destinations against the same assigned set used by the preceding tuple
+            // phase.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            for (var index = 0; index < endpoint.CanonicalEqualityTuple.Count; index++)
             {
-                var endpoint = descriptor.Adjacency.Endpoints.First(candidate => candidate.Side == endpointSide);
-                var assigned = new HashSet<IProperty>();
+                var destination = endpoint.CanonicalEqualityTuple[index].Metadata;
 
-                for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
+                if (assigned.Add(destination))
                 {
-                    var destination = endpoint.WitnessTuple[index].Metadata;
-                    var source = endpoint.PrincipalTuple[index].Metadata;
-                    values.Add(
-                        $$"""
-                        {{table.Column(destination, "arc")}} =
-                        `node`.`{{source.GetColumnName(StoreObjectIdentifier.Table("MaintNodes"))}}`
-                        """);
-
-                    assigned.Add(destination);
-                }
-
-                // WHY: Deduplicate canonical destinations against the same assigned set used by the preceding tuple
-                // phase.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                // ReSharper disable once LoopCanBeConvertedToQuery
-                for (var index = 0; index < endpoint.CanonicalEqualityTuple.Count; index++)
-                {
-                    var destination = endpoint.CanonicalEqualityTuple[index].Metadata;
-
-                    if (assigned.Add(destination))
-                    {
-                        values.Add($$"""{{table.Column(destination, "arc")}} = `node`.`Id`""");
-                    }
+                    values.Add($$"""{{table.Column(destination, "arc")}} = `node`.`Id`""");
                 }
             }
-
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""
-                UPDATE {{table.Address}} AS `arc` CROSS JOIN `MaintNodes` AS `node` SET
-                {{string.Join(", ", values)}}
-                WHERE `node`.`GraphId` = 7 AND `node`.`Id` = 'lonely' AND `arc`.`S0` = 7 AND
-                `arc`.`Generation` = 1 AND {{originalPredicate}} AND `arc`.`Orientation` =
-                {{orientation.ToString(CultureInfo.InvariantCulture)}} AND `arc`.`Kind` = {{((byte)(directed
-                    ? EdgeKind.Directed
-                    : EdgeKind.Undirected)).ToString(CultureInfo.InvariantCulture)}}
-                """,
-                operationCancellationToken);
         }
+
+        return $$"""
+            UPDATE {{table.Address}} AS `arc` CROSS JOIN `MaintNodes` AS `node` SET
+            {{string.Join(", ", values)}}
+            WHERE `node`.`GraphId` = 7 AND `node`.`Id` = 'lonely' AND `arc`.`S0` = 7 AND
+            `arc`.`Generation` = 1 AND {{originalPredicate}} AND `arc`.`Orientation` =
+            {{orientation.ToString(CultureInfo.InvariantCulture)}} AND `arc`.`Kind` = {{((byte)(directed
+                ? EdgeKind.Directed
+                : EdgeKind.Undirected)).ToString(CultureInfo.InvariantCulture)}}
+            """;
     }
 
     private sealed record ProtectedOriginalOperation(

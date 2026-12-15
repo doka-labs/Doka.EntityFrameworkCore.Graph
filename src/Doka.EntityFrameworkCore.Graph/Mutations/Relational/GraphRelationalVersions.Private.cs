@@ -22,13 +22,7 @@ internal static partial class GraphRelationalVersions
         try
         {
             await foreach (var row in store
-                .ReadRowsAsync(
-                    source,
-                    null,
-                    null,
-                    address,
-                    cancellationToken,
-                    maximumRows: 2)
+                .ReadRowsAsync(source, null, null, address, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

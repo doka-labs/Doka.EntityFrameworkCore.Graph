@@ -43,14 +43,19 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            "native",
+            true,
+            cancellationToken);
 
         var probe = new PublicationReports { Reported = reported };
         await using var context = database.CreateContext(interceptor: probe);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
@@ -90,15 +95,20 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            "native",
+            true,
+            cancellationToken);
 
         var primary = new InvalidOperationException("The native publication proof reader failed.");
         var probe = new PublicationReports { ReaderFailure = primary };
         await using var context = database.CreateContext(interceptor: probe);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
@@ -114,9 +124,8 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         probe.Enabled = true;
 
         // Act
-        var failure =
-            await Record.ExceptionAsync(() =>
-                context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
+        var failure = await Record.ExceptionAsync(()
+            => context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         probe.Enabled = false;
 
@@ -137,14 +146,19 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            "native",
+            true,
+            cancellationToken);
 
         var probe = new PublicationReports { Enabled = true };
         await using var context = database.CreateContext(interceptor: probe);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
@@ -175,8 +189,12 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            "native",
+            true,
+            cancellationToken);
 
         var probe = new PublicationReports
         {
@@ -186,8 +204,9 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
         await using var context = database.CreateContext(interceptor: probe);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => context
@@ -196,6 +215,10 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             .RebuildAsync(cancellationToken));
 
         probe.Enabled = false;
+        var validatedGenerations = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `Maint_Generation` WHERE `CoverageValidated` = 1",
+            cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -204,12 +227,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
                 .Reason);
 
         Assert.True(probe.Completed > 0);
-        Assert.Equal(
-            0L,
-            await MaintenanceFixture.ScalarAsync(
-                context,
-                "SELECT COUNT(*) FROM `Maint_Generation` WHERE `CoverageValidated` = 1",
-                cancellationToken));
+        Assert.Equal(0L, validatedGenerations);
 
         Assert.NotNull(GraphFailures.Inspect(failure));
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -269,9 +287,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         {
             if (Enabled
                 && Completed > 0
-                && command.CommandText.StartsWith(
-                    "SELECT 1 FROM `Maint_MultiOwner`",
-                    StringComparison.Ordinal))
+                && command.CommandText.StartsWith("SELECT 1 FROM `Maint_MultiOwner`", StringComparison.Ordinal))
             {
                 OwnerProofReads++;
 

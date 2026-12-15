@@ -56,6 +56,9 @@ internal sealed partial class MySqlGraphSetTable : GraphRelationalSetStorage
         session.Execution.Retain(1);
     }
 
+    /// <summary>Marks captured facts that must survive a mutation of the original rows.</summary>
+    internal bool CapturingForWrite { get; set; }
+
     internal override IReadOnlySet<Expression> KnownRoots => _knownRoots;
     internal override IEntityType Metadata { get; }
 
@@ -95,6 +98,12 @@ internal sealed partial class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private sealed class Role
     {
+        internal string? CurrentPairs { get; set; }
+        internal string? ComparisonPairs { get; init; }
+        internal string? PairProjection { get; init; }
+        internal bool HasPairLookup { get; init; }
+        internal bool HasForwardPrefix { get; init; }
+        internal bool HasReversePrefix { get; init; }
         internal long Sequence { get; set; }
         internal long Count { get; set; }
     }

@@ -160,8 +160,8 @@ public sealed partial class GraphJourneyRangeTests
         GraphJourneyExploration<string, string, int>? result = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () => result = await
-            new GraphJourneyTraversal<string, string, int>(source, timeProvider: clock).ExploreAsync(
+        var error = await Record.ExceptionAsync(async ()
+            => result = await new GraphJourneyTraversal<string, string, int>(source, timeProvider: clock).ExploreAsync(
                 "S",
                 "T",
                 request,

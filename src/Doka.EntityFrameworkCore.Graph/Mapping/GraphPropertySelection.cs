@@ -8,8 +8,7 @@ internal abstract class GraphPropertySelection : GraphSelection
         Type valueType,
         LambdaExpression? expression,
         string? propertyName
-    )
-        : base(entityType, valueType)
+    ) : base(entityType, valueType)
     {
         Expression = expression;
         PropertyName = propertyName;

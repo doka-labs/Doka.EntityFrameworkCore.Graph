@@ -32,9 +32,7 @@ internal static partial class GraphWorksetModelConvention
             ?? throw Conflict("Another convention rejected the installed workset owner key.");
 
         var identity = ownerKey
-            .Concat(
-                key.Components.Select((_, index) =>
-                    "K" + index.ToString(CultureInfo.InvariantCulture)))
+            .Concat(key.Components.Select((_, index) => "K" + index.ToString(CultureInfo.InvariantCulture)))
             .ToArray();
 
         foreach (var role in new[] { "Visited", "Current", "Next" })

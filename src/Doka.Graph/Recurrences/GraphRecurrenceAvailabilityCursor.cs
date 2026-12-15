@@ -222,11 +222,7 @@ internal sealed class GraphRecurrenceAvailabilityCursor : IGraphJourneyAvailabil
             _execution.Retain(1, GraphRetainedRole.TemporalContinuation);
             _cutsReserved = true;
             _cuts = await GraphRecurrenceCutCursor
-                .OpenAsync(
-                    _exceptions,
-                    _demand,
-                    _execution,
-                    cancellationToken)
+                .OpenAsync(_exceptions, _demand, _execution, cancellationToken)
                 .ConfigureAwait(false);
 
             await _cuts
@@ -275,8 +271,7 @@ internal sealed class GraphRecurrenceAvailabilityCursor : IGraphJourneyAvailabil
         }
 
         return last < 0
-            || (periodic.FirstWindow.End is { } end
-                && end.Ticks + last * periodic.PeriodTicks <= _demand.EndExclusive);
+            || (periodic.FirstWindow.End is { } end && end.Ticks + last * periodic.PeriodTicks <= _demand.EndExclusive);
     }
 
     private void ReleaseCurrent()

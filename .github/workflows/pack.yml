@@ -63,6 +63,11 @@ jobs:
           packed="$(dotnet msbuild src/Doka.Graph/Doka.Graph.csproj -getProperty:PackageVersion "${arguments[@]}")"
           echo "version=$packed" >> "$GITHUB_OUTPUT"
 
+      - name: Verify ordinary and guarded MySQL package consumers
+        env:
+          GRAPH_VERSION: ${{ steps.pack.outputs.version }}
+        run: bash eng/verify-journal-package.sh "$RUNNER_TEMP/packages" "$GRAPH_VERSION"
+
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -7,6 +7,5 @@ internal sealed class GraphComponentPropertySelection : GraphPropertySelection
         Type entityType,
         Type valueType,
         LambdaExpression expression
-    )
-        : base(entityType, valueType, expression, null) { }
+    ) : base(entityType, valueType, expression, null) { }
 }

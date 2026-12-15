@@ -182,10 +182,9 @@ public sealed partial class GraphHostProofEpochTests
     )
     {
         NativeGraphDefinitions.ConfigureScalar(model);
-        model.HasGraph<NativeDirectedGraph>(graph => graph.PrivateInstanceProofs(proof =>
-            proof
-                .Version()
-                .ToTable("EpochInstanceProofs")));
+        model.HasGraph<NativeDirectedGraph>(graph => graph.PrivateInstanceProofs(proof => proof
+            .Version()
+            .ToTable("EpochInstanceProofs")));
     }
 
     /// <summary>Places the final bridge around Host callbacks while retaining native services.</summary>
@@ -227,8 +226,7 @@ public sealed partial class GraphHostProofEpochTests
     {
         public LoggerEpochContext(
             DbContextOptions<LoggerEpochContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         /// <inheritdoc />
         protected override void OnModelCreating(

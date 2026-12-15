@@ -54,6 +54,8 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.True(facts.MarkerRolledBack);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(Layouts))]
     public async Task Protect_PhysicalScopeIsolation_AllowsADistinctScopeToInsertWhileTheHostIsOpen(
@@ -113,25 +115,7 @@ public sealed partial class GraphPairGuardConcurrencyTests
 
                 if (blocked is not null)
                 {
-                    var reads = database
-                        .Probe
-                        .Commands
-                        .Skip(commandStart)
-                        .Where(command =>
-                            command.Kind == "reader"
-                            && command.Sql.Contains("`GuardOriginalB`", StringComparison.Ordinal)
-                            && (command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)
-                                || command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal)))
-                        .ToArray();
-
-                    throw new InvalidOperationException(
-                        "Distinct-scope insertion was blocked by the Host: "
-                        + JsonSerializer.Serialize(
-                            new
-                            {
-                                Wait = blocked,
-                                Reads = reads,
-                            }));
+                    throw CrossScopeBlockFailure(blocked, database.Probe.Commands, commandStart);
                 }
             }
 
@@ -375,5 +359,29 @@ public sealed partial class GraphPairGuardConcurrencyTests
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.False(facts.MarkerCreated);
         Assert.False(facts.MarkerRolledBack);
+    }
+
+    private static InvalidOperationException CrossScopeBlockFailure(
+        WriterLockWaitObservation blocked,
+        IReadOnlyList<NativeCommandObservation> commands,
+        int commandStart
+    )
+    {
+        var reads = commands
+            .Skip(commandStart)
+            .Where(command => command.Kind == "reader"
+                && command.Sql.Contains("`GuardOriginalB`", StringComparison.Ordinal)
+                && (command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)
+                    || command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal)))
+            .ToArray();
+
+        return new InvalidOperationException(
+            "Distinct-scope insertion was blocked by the Host: "
+            + JsonSerializer.Serialize(
+                new
+                {
+                    Wait = blocked,
+                    Reads = reads,
+                }));
     }
 }

@@ -17,8 +17,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -82,8 +81,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO `NativeEdges`", StringComparison.Ordinal));
     }
 
     /// <summary>Does not demand creation-only values when the requested original is already present.</summary>
@@ -100,8 +98,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureRequired,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -145,8 +142,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -166,8 +162,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureRequired,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -195,8 +190,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
     }
 
     /// <summary>Uses utf8mb4_unicode_ci native equality for an explicitly claimed existing payload.</summary>
@@ -213,8 +207,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -243,8 +236,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(1, values.TenantReads);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
     }
 
     /// <summary>Reports a genuine supplied-data conflict without replacing the stored value.</summary>
@@ -261,8 +253,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -297,8 +288,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
     }
 
     /// <summary>Uses native IS NULL for an explicit null claim without replacing or defaulting existing data.</summary>
@@ -316,8 +306,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -376,8 +365,7 @@ public sealed partial class GraphLocalEdgeMutationTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("INSERT INTO", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("INSERT INTO", StringComparison.Ordinal));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }

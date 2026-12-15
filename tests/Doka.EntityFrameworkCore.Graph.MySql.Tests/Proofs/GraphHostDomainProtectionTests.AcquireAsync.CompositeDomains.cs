@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostDomainProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves the correlation of every mapped coordinate when protecting multiple domains.</summary>
     [Theory]
     [MemberData(nameof(CompositeCases))]
@@ -190,9 +192,7 @@ public sealed partial class GraphHostDomainProtectionTests
             var root = MySqlGraphSourceQuery.Root(context, metadata);
             var row = Expression.Parameter(root.ElementType, "owner");
             counts[index] = await MySqlGraphSourceQuery
-                .Select<int>(
-                    root,
-                    Expression.Lambda(Expression.Constant(1), row))
+                .Select<int>(root, Expression.Lambda(Expression.Constant(1), row))
                 .CountAsync(cancellationToken);
         }
 
@@ -255,8 +255,7 @@ public sealed partial class GraphHostDomainProtectionTests
         var proofReads = database
             .Probe
             .Commands
-            .Where(command =>
-                command.Sql.StartsWith("SELECT `Revision`", StringComparison.Ordinal)
+            .Where(command => command.Sql.StartsWith("SELECT `Revision`", StringComparison.Ordinal)
                 || command.Sql.StartsWith("SELECT `Incarnation`", StringComparison.Ordinal)
                 || command.Sql.StartsWith("SELECT `Id`, `Revision`", StringComparison.Ordinal)
                 || command.Sql.StartsWith("SELECT `Id`, `Incarnation`", StringComparison.Ordinal))

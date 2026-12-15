@@ -105,7 +105,9 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         MySqlGraphWriterLock locking,
         CancellationToken cancellationToken,
         IReadOnlyDictionary<IProperty, object?>? alternativeValues = null,
-        IReadOnlyList<Comparison>? comparisons = null
+        IReadOnlyList<Comparison>? comparisons = null,
+        bool scopeOnly = false,
+        MySqlGraphJournalLease? journal = null
     )
     {
         var read = BeginRead(scope, table, cancellationToken);
@@ -122,24 +124,34 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 selected.Keys.ToArray(),
                 alternative?.Keys.ToArray());
 
-            var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    scope,
-                    table,
-                    prefix,
-                    read,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            read._accessPrefix = prefix;
-            read._accessIndex = index;
-            var forceIndex = await ForceQualifiedIndexAsync(scope, cancellationToken)
+            var facts = await scope
+                .GetRuntimeFactsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             var projection = locking is MySqlGraphWriterLock.Share
                 ? table.Properties
                 : null;
 
+            var unmeteredScope = scopeOnly
+                && IsUnmeteredScope(scope, facts, locking, alternative is null && comparisons is null);
+
+            if (unmeteredScope && journal is not null)
+            {
+                journal.Validate(scope);
+                read._journal = journal;
+            }
+
+            // WHY: Admission checked InnoDB and the complete scope-first primary key under
+            // metadata locks. The closed read still verifies both the table and every index
+            // component before publishing its locator. No other read borrows this proof.
+            var index = JournalPrimaryIndex(read, table, prefix)
+                ?? await MySqlGraphNativeIndexQualification
+                    .QualifyIndexAsync(scope, table, prefix, read, cancellationToken)
+                    .ConfigureAwait(false);
+
+            read._accessPrefix = prefix;
+            read._accessIndex = index;
+            read._countedRange = unmeteredScope && journal is null;
             var statement = BuildRead(
                 scope,
                 table,
@@ -151,7 +163,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 null,
                 read,
                 comparisons,
-                forceIndex);
+                ForceQualifiedIndex(facts));
 
             try
             {
@@ -181,6 +193,36 @@ internal sealed partial class MySqlGraphNativeProtectionRead
             throw;
         }
     }
+
+    // WHY: A scope barrier consumes no original values. Metered or observed scans must
+    // still charge each record. Only a separate instance barrier can replace the full scan.
+    private static bool IsUnmeteredScope(
+        MySqlGraphMutationScope scope,
+        MySqlGraphRuntimeFacts facts,
+        MySqlGraphWriterLock locking,
+        bool singleRange
+    ) => (facts.IsMariaDb || scope.Journal is not null)
+        && locking is MySqlGraphWriterLock.Update
+        && singleRange
+        && scope.Execution is
+        {
+            HasElapsedTimeLimit: false, RemainingTransitions: null, RemainingRetainedRecords: null,
+            Observations: null,
+        };
+
+    /// <summary>Selects the primary key that admission already proved for a journal-owned range.</summary>
+    /// <returns><c>PRIMARY</c>, or <see langword="null" /> when the index must be qualified natively.</returns>
+    private static string? JournalPrimaryIndex(
+        MySqlGraphNativeProtectionRead read,
+        MySqlGraphMutationTable table,
+        IReadOnlyList<IProperty> prefix
+    ) => read._journal is not null
+        && prefix is [var coordinate]
+        && table.Metadata.FindPrimaryKey()
+            ?.Properties is [var first, ..]
+        && ReferenceEquals(first, coordinate)
+            ? "PRIMARY"
+            : null;
 
     /// <summary>Touches the actual table for locator metadata only after genuine native protection.</summary>
     internal static async ValueTask<MySqlGraphNativeProtectionRead> OpenLocatorMetadataAsync(
@@ -312,17 +354,11 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 .ConfigureAwait(false);
 
             var maximum = MySqlGraphWriterSourceQuery
-                .SelectSql(
-                    table,
-                    locator,
-                    [],
-                    parameters,
-                    index,
-                    forceIndex: forceIndex)
+                .SelectSql(table, locator, [], parameters, index, forceIndex: forceIndex)
                 .Append(" WHERE (")
                 .Append(predicate)
                 .Append(") ORDER BY ")
-                .AppendJoin(", ", locator.Select(property => $$"""{{table.Column(property, "p")}} DESC"""))
+                .AppendJoin(", ", locator.Select(property => $$"""{{table.LocatorColumn(property, "p")}} DESC"""))
                 .Append(" LIMIT 1 FOR UPDATE");
 
             var advance = after is null
@@ -330,7 +366,7 @@ internal sealed partial class MySqlGraphNativeProtectionRead
                 : MySqlGraphWriterSourceQuery.AfterSql(
                     locator,
                     after,
-                    property => table.Column(property, "maximum"),
+                    property => table.LocatorColumn(property, "maximum"),
                     parameters);
 
             var sql = $$"""
@@ -358,14 +394,21 @@ internal sealed partial class MySqlGraphNativeProtectionRead
         CancellationToken cancellationToken
     )
     {
-        // WHY: MySQL FORCE INDEX can skip multi-range costing and choose a full index scan,
-        // retaining foreign next-key locks. USE preserves the qualified index allowlist without
-        // that FORCE-only shortcut. Native draining and catalog proof remain the protection authority;
-        // neither hint guarantees a universal access plan. MariaDB retains its qualified FORCE route.
         var facts = await scope
             .GetRuntimeFactsAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        return ForceQualifiedIndex(facts);
+    }
+
+    private static bool ForceQualifiedIndex(
+        MySqlGraphRuntimeFacts facts
+    )
+    {
+        // WHY: MySQL FORCE INDEX can skip multi-range costing and choose a full index scan,
+        // retaining foreign next-key locks. USE preserves the qualified index allowlist without
+        // that FORCE-only shortcut. Native draining and catalog proof remain the protection authority;
+        // neither hint guarantees a universal access plan. MariaDB retains its qualified FORCE route.
         return facts.IsMariaDb;
     }
 }

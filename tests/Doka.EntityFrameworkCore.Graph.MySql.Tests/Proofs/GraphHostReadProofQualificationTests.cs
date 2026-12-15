@@ -21,6 +21,34 @@ public sealed partial class GraphHostReadProofQualificationTests
         bool incompatibleCollation = false
     )
     {
+        ConfigureTables(model, incompatibleCollation);
+        model.HasGraph<NativeCoverageGraph>(graph =>
+        {
+            graph.IsDirected();
+            graph.Instances<NativeScope>(instance => instance
+                .HasGraphKey(row => row.Id)
+                .HasVersion(row => row.Revision)
+                .HasIncarnation(row => row.Incarnation));
+
+            graph.HostNodes<NativeParticipant>(node => node
+                .HasGraphKey(row => row.ScopeId)
+                .HasNodeKey(row => row.Id)
+                .WhereSource(row => row.Rules.Any(rule => rule.Enabled)));
+
+            graph.HasHostReadProof<NativeDomain>(
+                "native-rule-admission",
+                proof => proof
+                    .FromInstance<NativeScope>()
+                    .HostNodes<NativeParticipant>()
+                    .Dependency<NativeRule>(rule => rule.ScopeId));
+        });
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model,
+        bool incompatibleCollation
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -102,27 +130,6 @@ public sealed partial class GraphHostReadProofQualificationTests
                 row.ScopeId,
                 row.Id,
             });
-
-        model.HasGraph<NativeCoverageGraph>(graph =>
-        {
-            graph.IsDirected();
-            graph.Instances<NativeScope>(instance => instance
-                .HasGraphKey(row => row.Id)
-                .HasVersion(row => row.Revision)
-                .HasIncarnation(row => row.Incarnation));
-
-            graph.HostNodes<NativeParticipant>(node => node
-                .HasGraphKey(row => row.ScopeId)
-                .HasNodeKey(row => row.Id)
-                .WhereSource(row => row.Rules.Any(rule => rule.Enabled)));
-
-            graph.HasHostReadProof<NativeDomain>(
-                "native-rule-admission",
-                proof => proof
-                    .FromInstance<NativeScope>()
-                    .HostNodes<NativeParticipant>()
-                    .Dependency<NativeRule>(rule => rule.ScopeId));
-        });
     }
 
     /// <summary>Enumerates both actual server-default forms over the selected isolated native targets.</summary>

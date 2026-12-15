@@ -18,14 +18,12 @@ internal static partial class MySqlGraphNodeWriter
                 typeof(TData)));
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(
-                request,
-                cancellationToken),
+            new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(request, cancellationToken),
             cancellationToken);
     }
 
-    private sealed partial class DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>
-        : MySqlGraphLifecycleUnit<TGraphKey, GraphChangeReceipt>
+    private sealed partial class
+        DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData> : MySqlGraphLifecycleUnit<TGraphKey, GraphChangeReceipt>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -100,8 +98,8 @@ internal static partial class MySqlGraphNodeWriter
                     .ConfigureAwait(false);
             }
 
-            var privateChanges = new List<(MySqlGraphWriteProtection.ProtectedRow Row,
-                MySqlGraphVersions.PrivateChange Change)>();
+            var privateChanges =
+                new List<(MySqlGraphWriteProtection.ProtectedRow Row, MySqlGraphVersions.PrivateChange Change)>();
 
             var initial = originals.ToDictionary(protection.LifecycleStoredIdentity);
 
@@ -112,17 +110,14 @@ internal static partial class MySqlGraphNodeWriter
                 var original = originals[index];
 
                 if (original.Source.PrivateProofs is null
-                    && original.Source.Roles.All(role =>
-                        role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
+                    && original.Source.Roles.All(role
+                        => role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
                 {
                     continue;
                 }
 
                 var prepared = await MySqlGraphVersions
-                    .PreparePrivateChangeAsync(
-                        protection,
-                        original,
-                        cancellationToken)
+                    .PreparePrivateChangeAsync(protection, original, cancellationToken)
                     .ConfigureAwait(false);
 
                 Own(prepared);
@@ -207,11 +202,7 @@ internal static partial class MySqlGraphNodeWriter
                 else
                 {
                     using var endpoints = await protection
-                        .ReadOriginalEndpointsAsync(
-                            original.Source,
-                            original.Root,
-                            original.Values,
-                            cancellationToken)
+                        .ReadOriginalEndpointsAsync(original.Source, original.Root, original.Values, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }

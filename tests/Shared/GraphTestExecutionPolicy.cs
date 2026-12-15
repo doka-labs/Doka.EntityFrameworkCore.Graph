@@ -32,8 +32,7 @@ internal static class GraphTestExecutionPolicy
     internal static CancellationTokenSource CreateWatchdog(
         CancellationToken parentCancellationToken
     ) => CreateWatchdog(
-        ParseWatchdogSeconds(
-            Environment.GetEnvironmentVariable(WatchdogTimeoutVariable)),
+        ParseWatchdogSeconds(Environment.GetEnvironmentVariable(WatchdogTimeoutVariable)),
         parentCancellationToken);
 
     /// <summary>Keeps test recovery independent of an already canceled forward operation.</summary>
@@ -50,11 +49,7 @@ internal static class GraphTestExecutionPolicy
             return 0;
         }
 
-        if (!int.TryParse(
-            value.Trim(),
-            NumberStyles.None,
-            CultureInfo.InvariantCulture,
-            out var seconds))
+        if (!int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
         {
             throw new ArgumentException(
                 "The " + variable + " test setting must contain nonnegative whole seconds.",

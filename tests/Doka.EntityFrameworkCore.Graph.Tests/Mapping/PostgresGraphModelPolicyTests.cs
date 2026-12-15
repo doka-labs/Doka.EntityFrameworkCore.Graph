@@ -177,8 +177,7 @@ public sealed class PostgresGraphModelPolicyTests
     )
     {
         using var context = new DbContext(
-            new DbContextOptionsBuilder()
-                .UseNpgsql("Host=127.0.0.1;Database=GraphAcceptance")
+            new DbContextOptionsBuilder().UseNpgsql("Host=127.0.0.1;Database=GraphAcceptance")
                 .Options);
 
         var policy = new PostgresGraphModelPolicy(
@@ -205,8 +204,7 @@ public sealed class PostgresGraphModelPolicyTests
 
         var metadata = (IConventionEntityType)model.Model.FindEntityType(typeof(FamilyRow))!;
 
-        return (policy,
-        [
+        return (policy, [
             new GraphBoundKeyComponent(0, ["First"], clrType, metadata.FindProperty("First")!, null),
             new GraphBoundKeyComponent(1, ["Second"], clrType, metadata.FindProperty("Second")!, null),
         ]);

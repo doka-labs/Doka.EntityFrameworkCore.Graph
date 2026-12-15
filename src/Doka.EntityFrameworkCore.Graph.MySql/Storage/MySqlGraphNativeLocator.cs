@@ -33,13 +33,7 @@ internal sealed class MySqlGraphNativeLocator
     {
         actualRead.RequireClosedTable(scope, table);
         await MySqlGraphNativeIndexQualification
-            .RequireLocatorIndicesAsync(
-                scope,
-                table,
-                prefix,
-                index,
-                actualRead,
-                cancellationToken)
+            .RequireLocatorIndicesAsync(scope, table, prefix, index, actualRead, cancellationToken)
             .ConfigureAwait(false);
 
         actualRead.RequireClosedTable(scope, table);

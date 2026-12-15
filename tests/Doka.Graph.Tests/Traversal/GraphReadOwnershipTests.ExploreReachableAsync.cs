@@ -54,14 +54,13 @@ public sealed partial class GraphReadOwnershipTests
         var options = new GraphQueryOptions { MaxRetainedSearchStates = 100 };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.ExploreReachableAsync(
-                0,
-                options: options,
-                direction: GraphTraversalDirection.Forward,
-                includeAnchor: false,
-                outputPredicate: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.ExploreReachableAsync(
+            0,
+            options: options,
+            direction: GraphTraversalDirection.Forward,
+            includeAnchor: false,
+            outputPredicate: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var failures = Assert

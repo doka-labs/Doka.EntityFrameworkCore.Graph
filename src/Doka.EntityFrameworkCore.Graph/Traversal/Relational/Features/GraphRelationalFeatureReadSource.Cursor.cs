@@ -94,11 +94,7 @@ internal sealed partial class GraphRelationalFeatureReadSource<TGraphKey, TNodeK
             }
 
             using var candidates = await GraphRelationalRows<GraphRelationalCandidate>
-                .ReadAsync(
-                    query,
-                    session.Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(query, session.Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             session.Validate(session.Execution, cancellationToken);

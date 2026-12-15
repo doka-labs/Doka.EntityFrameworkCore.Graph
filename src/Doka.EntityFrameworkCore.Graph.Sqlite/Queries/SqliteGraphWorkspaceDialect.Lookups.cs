@@ -59,11 +59,10 @@ internal sealed partial class SqliteGraphWorkspaceDialect
             if (!CanIndexLookup(
                 index
                     .Properties
-                    .Select(property =>
-                        GraphRelationalResultLookupLayout.Value(
-                            property.GetRelationalTypeMapping(),
-                            null,
-                            property.GetMaxLength()))
+                    .Select(property => GraphRelationalResultLookupLayout.Value(
+                        property.GetRelationalTypeMapping(),
+                        null,
+                        property.GetMaxLength()))
                     .ToArray(),
                 session))
             {
@@ -79,8 +78,7 @@ internal sealed partial class SqliteGraphWorkspaceDialect
         string table
     )
     {
-        command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction()
-            as SqliteTransaction;
+        command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction() as SqliteTransaction;
 
         command.CommandText = """
         SELECT il.name, ix.seqno, ix.name, il."unique" = 0

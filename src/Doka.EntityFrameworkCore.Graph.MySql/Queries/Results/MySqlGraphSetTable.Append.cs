@@ -45,7 +45,7 @@ internal sealed partial class MySqlGraphSetTable
                 $$"""
                 INSERT INTO {{table}} ({{
                     string.Join(", ", insertedColumns.Select(Quote))
-                }}) VALUES {{string.Join(", ", values)}}
+                }}) VALUES {{values}}
                 """,
                 parameters,
                 affected =>
@@ -58,7 +58,10 @@ internal sealed partial class MySqlGraphSetTable
                     role.Sequence = checked(before + affected);
                     role.Count = checked(role.Count + affected);
                 },
-                cancellationToken)
+                cancellationToken,
+
+                // WHY: Avoid copying and parsing the entire multi-row VALUES list again as a stored block.
+                compactCommand: rows.Count == 1)
             .ConfigureAwait(false);
     }
 
@@ -143,8 +146,8 @@ internal sealed partial class MySqlGraphSetTable
     }
 
     // WHY: Column values of one row carry different CLR types; EF Core and ADO.NET exchange them as object.
-    /// <summary>Binds each row's sequence and nonuniform cells; returns one VALUES tuple per row.</summary>
-    private string[] RowValues(
+    /// <summary>Binds each row's sequence and nonuniform cells; writes all tuples into one buffer.</summary>
+    private string RowValues(
         IReadOnlyList<object?[]> rows,
         int supplied,
         long before,
@@ -154,27 +157,61 @@ internal sealed partial class MySqlGraphSetTable
         List<MySqlGraphParameter> parameters
     )
     {
-        var values = new string[rows.Count];
-        var sequenceProperty = Metadata.FindProperty("Sequence")!;
+        // WHY: Only the sequence and varying cells change between tuples. Format scope placeholders
+        // once per page and avoid a list, an enumerator chain and a joined string for every row.
+        var values = new StringBuilder();
+        var scope = string.Join(", ", GraphValues());
+        var sequenceMapping = Metadata.FindProperty("Sequence")!.GetRelationalTypeMapping();
 
         for (var index = 0; index < rows.Count; index++)
         {
-            var sequence = _parameterPrefix + "s" + index.ToString(CultureInfo.InvariantCulture);
-            parameters.Add(
-                new MySqlGraphParameter(
-                    sequence,
-                    sequenceProperty.GetRelationalTypeMapping(),
-                    checked(before + index + 1),
-                    false));
+            if (index != 0)
+            {
+                values.Append(", ");
+            }
 
-            var names = PrefixValues($$"""@{{sequence}}""")
-                .ToList();
+            values.Append('(');
+
+            if (_installed)
+            {
+                values
+                    .Append('@')
+                    .Append(_parameterPrefix)
+                    .Append("op, ");
+            }
+
+            var sequence = checked(before + index + 1);
+
+            // WHY: Only Graph's own checked integer ordinal is SQL syntax. Never inline supplied
+            // values or bypass a configured converter, including one on the sequence itself.
+            if (sequenceMapping.Converter is null
+                && sequenceMapping.ClrType == typeof(long))
+            {
+                values.Append(CultureInfo.InvariantCulture, $"{sequence}");
+            }
+            else
+            {
+                var name = _parameterPrefix + "s" + index.ToString(CultureInfo.InvariantCulture);
+                parameters.Add(new MySqlGraphParameter(name, sequenceMapping, sequence, false));
+                values
+                    .Append('@')
+                    .Append(name);
+            }
+
+            if (scope.Length != 0)
+            {
+                values
+                    .Append(", ")
+                    .Append(scope);
+            }
 
             for (var component = 0; component < payload.Length; component++)
             {
                 if (uniformNames[component] is { } shared)
                 {
-                    names.Add(shared);
+                    values
+                        .Append(", ")
+                        .Append(shared);
 
                     continue;
                 }
@@ -185,24 +222,23 @@ internal sealed partial class MySqlGraphSetTable
                     + "c"
                     + component.ToString(CultureInfo.InvariantCulture);
 
-                names.Add($$"""@{{name}}""");
+                values
+                    .Append(", @")
+                    .Append(name);
+
                 var property = properties[component];
                 var value = component < supplied
                     ? rows[index][component]
                     : DefaultValue(property);
 
                 parameters.Add(
-                    new MySqlGraphParameter(
-                        name,
-                        property.GetRelationalTypeMapping(),
-                        value,
-                        property.IsNullable));
+                    new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable));
             }
 
-            values[index] = $$"""({{string.Join(", ", names)}})""";
+            values.Append(')');
         }
 
-        return values;
+        return values.ToString();
     }
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET

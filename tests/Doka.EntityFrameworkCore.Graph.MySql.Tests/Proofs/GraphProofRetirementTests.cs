@@ -39,6 +39,17 @@ public sealed class GraphProofRetirementTests
         // Act
         var support = instance.InspectSupport(GraphInstanceMutationOperation.End);
         var failure = await Record.ExceptionAsync(() => instance.EndAsync(cancellationToken));
+        var remainingInstances = await context
+            .Set<RetireInstance>()
+            .CountAsync(cancellationToken);
+
+        var remainingNodes = await context
+            .Set<RetireNode>()
+            .CountAsync(cancellationToken);
+
+        var remainingEdges = await context
+            .Set<RetireEdge>()
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.True(
@@ -46,23 +57,9 @@ public sealed class GraphProofRetirementTests
             support.Status + " " + string.Join(",", support.Requirements.Select(requirement => requirement.Code)));
 
         Assert.Null(failure);
-        Assert.Equal(
-            0,
-            await context
-                .Set<RetireInstance>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            0,
-            await context
-                .Set<RetireNode>()
-                .CountAsync(cancellationToken));
-
-        Assert.Equal(
-            0,
-            await context
-                .Set<RetireEdge>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, remainingInstances);
+        Assert.Equal(0, remainingNodes);
+        Assert.Equal(0, remainingEdges);
     }
 
     /// <summary>
@@ -112,15 +109,15 @@ public sealed class GraphProofRetirementTests
                 },
                 cancellationToken));
 
+        var remainingInstances = await context
+            .Set<RetireInstance>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Null(failure);
         Assert.Equal(0L, added);
         Assert.Equal([(1L, 2L)], removed);
-        Assert.Equal(
-            0,
-            await context
-                .Set<RetireInstance>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, remainingInstances);
     }
 
     /// <summary>
@@ -154,8 +151,7 @@ public sealed class GraphProofRetirementTests
             .WithDirectChanges()
             .ExecuteAsync(
                 async (group, callbackCancellationToken) => await group.Instance.EndAsync(callbackCancellationToken),
-                async (effects, callbackCancellationToken) => changes = await effects
-                    .DirectEdges!
+                async (effects, callbackCancellationToken) => changes = await effects.DirectEdges!
 
                     // WHY: The effect query projects through expression trees, which cannot contain tuple literals
                     // (CS8143).
@@ -167,14 +163,14 @@ public sealed class GraphProofRetirementTests
                     .ToListAsync(callbackCancellationToken),
                 cancellationToken));
 
+        var remainingEdges = await context
+            .Set<RetireEdge>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Null(failure);
         Assert.Equal([(GraphDirectEdgeChangeKind.Removed, 1L, 2L)], changes);
-        Assert.Equal(
-            0,
-            await context
-                .Set<RetireEdge>()
-                .CountAsync(cancellationToken));
+        Assert.Equal(0, remainingEdges);
     }
 
     /// <summary>
@@ -240,8 +236,6 @@ public sealed class GraphProofRetirementTests
                 {
                     if (deleteOwner)
                     {
-                        // WHY: EndUsingHostAsync awaits this callback before the captured context is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         await context.Database.ExecuteSqlRawAsync(
                             "DELETE FROM `RetireInstances` WHERE `Id` = 7",
                             callbackCancellationToken);

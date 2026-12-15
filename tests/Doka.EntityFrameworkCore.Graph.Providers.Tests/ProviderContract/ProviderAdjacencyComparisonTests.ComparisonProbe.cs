@@ -6,39 +6,36 @@ public sealed partial class ProviderAdjacencyComparisonTests
     {
         internal static ComparisonProbe Shared { get; } = new();
 
-        public override ValueTask<InterceptionResult<DbDataReader>>
-            ReaderExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<DbDataReader> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Observe(command, eventData.Context, "reader");
 
             return ValueTask.FromResult(result);
         }
 
-        public override ValueTask<InterceptionResult<int>>
-            NonQueryExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<int> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Observe(command, eventData.Context, "nonquery");
 
             return ValueTask.FromResult(result);
         }
 
-        public override ValueTask<InterceptionResult<object>>
-            ScalarExecutingAsync(
-                DbCommand command,
-                CommandEventData eventData,
-                InterceptionResult<object> result,
-                CancellationToken cancellationToken = default
-            )
+        public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<object> result,
+            CancellationToken cancellationToken = default
+        )
         {
             Observe(command, eventData.Context, "scalar");
 

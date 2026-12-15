@@ -63,8 +63,11 @@ public sealed class GraphNativeHealthFailureOriginTests
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
-        await using var lease =
-            await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, cancellationToken);
+        await using var lease = await MySqlGraphSessionLease.OpenAsync(
+            binding.Rental,
+            execution,
+            transaction,
+            cancellationToken);
 
         await using var native = lease.NativeConnection.CreateCommand();
         native.Transaction = (MySqlTransaction)lease.NativeTransaction!;
@@ -82,10 +85,9 @@ public sealed class GraphNativeHealthFailureOriginTests
         callback.Armed = true;
 
         // Act
-        var failure = await Record.ExceptionAsync(() =>
-            MySqlGraphRuntimeFacts
-                .ReadTransactionStateAsync(lease, execution, cancellationToken)
-                .AsTask());
+        var failure = await Record.ExceptionAsync(() => MySqlGraphRuntimeFacts
+            .ReadTransactionStateAsync(lease, execution, cancellationToken)
+            .AsTask());
 
         var fallbacksBeforeRecovery = callback.InactiveFallbacks;
         callback.Armed = false;

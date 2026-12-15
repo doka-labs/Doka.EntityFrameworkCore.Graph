@@ -61,9 +61,7 @@ public sealed partial class GraphPagingIntegrationTests
 
         var foreignPosition = await Record.ExceptionAsync(() => query
             .Where(key => key > 1)
-            .ToPageAsync(
-                new GraphPageRequest.Seek(page.After, SeekDirection.Forward, 2),
-                cancellationToken));
+            .ToPageAsync(new GraphPageRequest.Seek(page.After, SeekDirection.Forward, 2), cancellationToken));
 
         // Assert
         Assert.All(

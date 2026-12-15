@@ -161,9 +161,7 @@ public sealed partial class GraphNativeMarkerBoundaryTests
         Assert.False(facts.HasQualifiedRollbackMarker);
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.Equal(0L, beforeAbort);
-        Assert.Equal(
-            mode is "suppress-create" or "throw-creating" or "throw-created",
-            facts.MarkerCreationAttempted);
+        Assert.Equal(mode is "suppress-create" or "throw-creating" or "throw-created", facts.MarkerCreationAttempted);
 
         if (mode is "throw-read" or "dispose-read" or "throw-creating" or "throw-created")
         {
@@ -290,10 +288,6 @@ public sealed partial class GraphNativeMarkerBoundaryTests
 
         // Act
         var pending = Record
-
-            // WHY: This probe races disposal against a pending read and joins every actor before final resource
-            // teardown.
-            // ReSharper disable once AccessToDisposedClosure
             .ExceptionAsync(() => ProtectAsync(
 
                 // WHY: The pending protection task is awaited before this scope is disposed.

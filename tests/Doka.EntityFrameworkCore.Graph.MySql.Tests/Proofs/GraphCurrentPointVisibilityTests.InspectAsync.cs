@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCurrentPointVisibilityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves a genuine ON conflict or actual current rows, independently of ordinary visibility.</summary>
     [Theory]
     [MemberData(nameof(OnSnapshotCases))]
@@ -141,8 +143,8 @@ public sealed partial class GraphCurrentPointVisibilityTests
 
         // WHY: The error number supplies no activity observation. This constant native read does
         // not read InnoDB rows or establish a replacement Host snapshot after a possible abort.
-        var activityFailure = await Record.ExceptionAsync(async () =>
-            immediateActivity = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken));
+        var activityFailure = await Record.ExceptionAsync(async ()
+            => immediateActivity = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken));
 
         page?.Dispose();
         current?.Dispose();
@@ -192,8 +194,8 @@ public sealed partial class GraphCurrentPointVisibilityTests
                     originalFailure = Describe(failure),
                     activityFailure = Describe(activityFailure),
                     finishingFailure = Describe(finishingFailure),
-                    nativeOriginSame = failure is not null
-                        && ReferenceEquals(failure, boundary.NativeCommandFailure?.Exception),
+                    nativeOriginSame =
+                        failure is not null && ReferenceEquals(failure, boundary.NativeCommandFailure?.Exception),
                     boundary.EntryTransactionActive,
                     boundary.FinalTransactionActive,
                     boundary.FinalIdentityVerified,

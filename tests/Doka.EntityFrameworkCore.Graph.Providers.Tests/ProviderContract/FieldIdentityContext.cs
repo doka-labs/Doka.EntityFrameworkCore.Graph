@@ -4,8 +4,7 @@ internal sealed class FieldIdentityContext : DbContext
 {
     public FieldIdentityContext(
         DbContextOptions<FieldIdentityContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     protected override void OnModelCreating(
         ModelBuilder model

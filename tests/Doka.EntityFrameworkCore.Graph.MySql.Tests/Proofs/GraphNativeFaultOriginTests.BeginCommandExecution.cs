@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeFaultOriginTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Preserves an actual original pending Task and excludes nested Host cleanup from forward evidence.
     /// </summary>
@@ -188,6 +190,8 @@ public sealed partial class GraphNativeFaultOriginTests
         Assert.True(boundary.GatesReleased);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Allows actual command reuse only after a complete successful callback, including default command ids.
     /// </summary>

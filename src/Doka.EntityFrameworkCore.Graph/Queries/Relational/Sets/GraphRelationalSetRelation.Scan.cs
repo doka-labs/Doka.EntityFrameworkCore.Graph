@@ -15,7 +15,13 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
     {
         var session = _session ?? throw new InvalidOperationException("A bounded set scan needs its native session.");
         var payloadCount = ((NewArrayExpression)projection.Body).Expressions.Count;
-        using var position = GraphRelationalSetScanPosition.TryCreate(source, projection, RowMetadata, Execution);
+        using var position = GraphRelationalSetScanPosition.TryCreate(
+            source,
+            projection,
+            RowMetadata,
+            Execution,
+            _dialect.SupportsTextSeeks);
+
         projection = position?.Projection ?? projection;
         long offset = 0;
 
@@ -47,11 +53,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
             }
 
             using var rows = await GraphRelationalRows<object?[]>
-                .ReadAsync(
-                    query,
-                    Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(query, Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             session.Validate(Execution, cancellationToken);
@@ -158,8 +160,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         return offset;
     }
 
-    private sealed class IdentityAdapter
-        : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
+    private sealed class IdentityAdapter : GraphRelationalSetIdentity<TGraphKey, TNodeKey, TEdgeKey>
     {
         private readonly GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> _identity;
 

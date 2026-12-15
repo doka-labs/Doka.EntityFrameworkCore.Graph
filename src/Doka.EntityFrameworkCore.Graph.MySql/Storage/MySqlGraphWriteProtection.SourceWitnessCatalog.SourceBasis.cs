@@ -59,12 +59,7 @@ internal sealed partial class MySqlGraphWriteProtection
             if (witness.Columns is null)
             {
                 var columns = await MySqlGraphPhysicalReadBasis
-                        .ReadSourceColumnsAsync(
-                            Frame,
-                            _owner._binding,
-                            source,
-                            witness.Locator,
-                            cancellationToken)
+                        .ReadSourceColumnsAsync(Frame, _owner._binding, source, witness.Locator, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invariant("The source has no acquired native column facts.");
 
@@ -197,7 +192,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 {
                     var previous = witnesses.GetValueOrDefault(source);
                     previous?.Columns?.RequireCurrent(Frame);
-                    witnesses[source] = new SourceWitness(this, source, actual, previous?.Scope, previous?.Columns);
+                    witnesses[source] = previous is null
+                        ? new SourceWitness(this, source, actual, null)
+                        : previous with { Locator = actual };
                 }
             }
         }
@@ -206,8 +203,7 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphSourceDescriptor source
         )
         {
-            var selections = _requiredColumns ??= new Dictionary<GraphSourceDescriptor, IReadOnlyList<IProperty>>(
-                ReferenceEqualityComparer.Instance);
+            var selections = Selections;
 
             if (!selections.TryGetValue(source, out var properties))
             {

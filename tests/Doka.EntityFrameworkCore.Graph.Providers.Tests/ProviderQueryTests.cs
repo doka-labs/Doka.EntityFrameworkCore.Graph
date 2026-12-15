@@ -32,8 +32,9 @@ public sealed class ProviderQueryTests
             ProviderSeed.Edge(14, 3, 4),
             ProviderSeed.Edge(15, 4, 1));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = ProviderSeed.Scope(host);
 
@@ -80,6 +81,20 @@ public sealed class ProviderQueryTests
         // Assert
         Assert.Equal(6L, nodes);
         Assert.Equal(5L, edges);
+        AssertNodeSets(direct, reached, predecessors, union);
+        AssertConnectionPairs(pairOrigins, multipleOrigins, reversePairs);
+        AssertConnectionsAndIncomingSteps(connections, incoming);
+        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static void AssertNodeSets(
+        List<NodeReference<long, long>> direct,
+        List<NodeReference<long, long>> reached,
+        List<NodeReference<long, long>> predecessors,
+        List<NodeReference<long, long>> union
+    )
+    {
         Assert.Equal(
             new long[] { 2, 3 },
             direct
@@ -98,6 +113,19 @@ public sealed class ProviderQueryTests
                 .Select(node => node.Key)
                 .Order());
 
+        Assert.Equal(
+            new long[] { 2, 3, 4 },
+            union
+                .Select(node => node.Key)
+                .Order());
+    }
+
+    private static void AssertConnectionPairs(
+        List<GraphConnectionPair<long, long>> pairOrigins,
+        List<GraphConnectionPair<long, long>> multipleOrigins,
+        List<GraphConnectionPair<long, long>> reversePairs
+    )
+    {
         Assert.Equal(
             new long[] { 2, 3, 4 },
             pairOrigins
@@ -120,6 +148,13 @@ public sealed class ProviderQueryTests
                 .Order());
 
         Assert.All(reversePairs, pair => Assert.Equal(4L, pair.Target.Key));
+    }
+
+    private static void AssertConnectionsAndIncomingSteps(
+        List<GraphConnection<long, long>> connections,
+        List<GraphStep<long, long, long>> incoming
+    )
+    {
         Assert.Equal(
             new long[] { 2, 3 },
             connections
@@ -145,15 +180,6 @@ public sealed class ProviderQueryTests
                 Assert.True(step.IsReversed);
                 Assert.Equal(4L, step.From.Key);
             });
-
-        Assert.Equal(
-            new long[] { 2, 3, 4 },
-            union
-                .Select(node => node.Key)
-                .Order());
-
-        Assert.Empty(host.ChangeTracker.Entries());
-        Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
     /// <summary>
@@ -176,8 +202,9 @@ public sealed class ProviderQueryTests
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 3));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = ProviderSeed.Scope(host);
         var reached = graph
@@ -190,10 +217,7 @@ public sealed class ProviderQueryTests
             cancellationToken);
 
         var next = await reached.ToPageAsync(
-            new GraphPageRequest.Seek(
-                reached.ImportPosition(first.After!.Export()),
-                SeekDirection.Forward,
-                2),
+            new GraphPageRequest.Seek(reached.ImportPosition(first.After!.Export()), SeekDirection.Forward, 2),
             cancellationToken);
 
         var previous = await reached.ToPageAsync(
@@ -202,9 +226,7 @@ public sealed class ProviderQueryTests
 
         var output = await graph
             .Host(host.Nodes.AsNoTracking())
-            .GraphWhereExists(
-                reached,
-                (row, node) => row.Id == node.Key)
+            .GraphWhereExists(reached, (row, node) => row.Id == node.Key)
             .OrderByDescending(row => row.Id)
             .Select(row => row.Name)
             .ToListAsync(cancellationToken);
@@ -219,8 +241,9 @@ public sealed class ProviderQueryTests
             .Where(node => node.Key == 4)
             .LongCountAsync(cancellationToken);
 
-        var countOnly =
-            await reached.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), cancellationToken);
+        var countOnly = await reached.ToPageAsync(
+            new GraphPageRequest.Offset(long.MaxValue, 0, true),
+            cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 2, 3 }, first.Items.Select(node => node.Key));
@@ -262,8 +285,9 @@ public sealed class ProviderQueryTests
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 4));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = ProviderSeed.Scope(host);
 
@@ -328,8 +352,9 @@ public sealed class ProviderQueryTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var graph = ProviderSeed.Scope(host);
         var nodes = graph
@@ -345,9 +370,7 @@ public sealed class ProviderQueryTests
 
         var hosts = graph
             .Host(host.Nodes.AsNoTracking())
-            .GraphWhereExists(
-                graph.Nodes,
-                (row, node) => row.Id == node.Key)
+            .GraphWhereExists(graph.Nodes, (row, node) => row.Id == node.Key)
             .Select(row => new
             {
                 Key = row.Id,
@@ -378,8 +401,9 @@ public sealed class ProviderQueryTests
             new GraphPageRequest.Seek(third.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
-        var hostFirst =
-            await hosts.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2), cancellationToken);
+        var hostFirst = await hosts.ToPageAsync(
+            new GraphPageRequest.Seek(null, SeekDirection.Forward, 2),
+            cancellationToken);
 
         var hostSecond = await hosts.ToPageAsync(
             new GraphPageRequest.Seek(hostFirst.After, SeekDirection.Forward, 2),
@@ -390,42 +414,37 @@ public sealed class ProviderQueryTests
             cancellationToken);
 
         var hostBackward = await hosts.ToPageAsync(
-            new GraphPageRequest.Seek(
-                hostThird.Before,
-                SeekDirection.Backward,
-                2),
+            new GraphPageRequest.Seek(hostThird.Before, SeekDirection.Backward, 2),
             cancellationToken);
 
         // Assert
+        AssertSeekPages(expected, first, second, third, backward, row => row.Key);
+        Assert.Equal(6L, first.TotalCount);
+        AssertSeekPages(expected, hostFirst, hostSecond, hostThird, hostBackward, row => row.Key);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private static void AssertSeekPages<TRow>(
+        long[] expected,
+        GraphPage<TRow> first,
+        GraphPage<TRow> second,
+        GraphPage<TRow> third,
+        GraphPage<TRow> backward,
+        Func<TRow, long> key
+    )
+    {
         Assert.Equal(
             expected,
             first
                 .Items
                 .Concat(second.Items)
                 .Concat(third.Items)
-                .Select(row => row.Key));
-
-        Assert.Equal(6L, first.TotalCount);
-        Assert.Equal(
-            expected
-                .Skip(2)
-                .Take(2),
-            backward.Items.Select(row => row.Key));
-
-        Assert.Equal(
-            expected,
-            hostFirst
-                .Items
-                .Concat(hostSecond.Items)
-                .Concat(hostThird.Items)
-                .Select(row => row.Key));
+                .Select(key));
 
         Assert.Equal(
             expected
                 .Skip(2)
                 .Take(2),
-            hostBackward.Items.Select(row => row.Key));
-
-        Assert.Empty(host.ChangeTracker.Entries());
+            backward.Items.Select(key));
     }
 }

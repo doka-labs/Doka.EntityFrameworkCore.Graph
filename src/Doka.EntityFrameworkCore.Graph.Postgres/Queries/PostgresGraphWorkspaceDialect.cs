@@ -5,6 +5,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
 {
     internal static readonly PostgresGraphWorkspaceDialect Instance = new();
 
+    internal override bool SupportsRecursiveClosure => true;
+
     internal override bool CreationRollsBackWithSavepoint => true;
 
     internal override bool AscendingNullsFirst => false;
@@ -93,8 +95,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
                 "integer" or "real" => 4,
                 "bigint" or "double precision" => 8,
                 "uuid" => 16,
-                "character varying" or "varchar" or "character" or "char" or "bpchar"
-                    when coordinate.MaxLength is > 0 => 4L + (long)coordinate.MaxLength * maximumCharacterBytes,
+                "character varying" or "varchar" or "character" or "char" or "bpchar" when coordinate.MaxLength is > 0
+                    => 4L + (long)coordinate.MaxLength * maximumCharacterBytes,
                 _ => 0L,
             };
 
@@ -143,6 +145,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) => context.GetService<IQueryCompilationContextFactory>()
-        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>() is GraphRelationalPagingCompilationContextFactory
+    {
+        IsQualified: true,
+    };
 }

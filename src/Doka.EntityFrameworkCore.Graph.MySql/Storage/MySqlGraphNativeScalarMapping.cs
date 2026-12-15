@@ -31,8 +31,8 @@ internal static class MySqlGraphNativeScalarMapping
             _ when actualWireType == typeof(TimeSpan) => Create<TimeSpan>(mapping, DbType.Time),
 
             // WHY: Object-coded native carriers were qualified above; these remaining codes have no wire mapping.
-            TypeCode.Empty or TypeCode.Object or TypeCode.DBNull or TypeCode.Boolean or TypeCode.Char
-                => throw UnsupportedCarrier(),
+            TypeCode.Empty or TypeCode.Object or TypeCode.DBNull or TypeCode.Boolean or TypeCode.Char =>
+                throw UnsupportedCarrier(),
             _ => throw UnsupportedCarrier(),
         };
     }

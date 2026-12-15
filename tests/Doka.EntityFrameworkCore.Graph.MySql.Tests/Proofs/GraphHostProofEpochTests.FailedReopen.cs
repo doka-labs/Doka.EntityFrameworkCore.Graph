@@ -67,8 +67,8 @@ public sealed partial class GraphHostProofEpochTests
                 context.Database.SetConnectionString(original);
                 break;
             case "async-canceled":
-                failure = await Record.ExceptionAsync(() =>
-                    context.Database.OpenConnectionAsync(new CancellationToken(true)));
+                failure = await Record.ExceptionAsync(()
+                    => context.Database.OpenConnectionAsync(new CancellationToken(true)));
 
                 break;
             default:

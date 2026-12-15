@@ -94,8 +94,8 @@ internal static partial class GraphManifestCodeGenerator
             HashSet<string> observedEntities
         )
         {
-            var innerNative = _descriptor.NativeFacts?.Properties.FirstOrDefault(fact =>
-                fact.EntityName == property.DeclaringType.Name
+            var innerNative = _descriptor.NativeFacts?.Properties.FirstOrDefault(fact
+                => fact.EntityName == property.DeclaringType.Name
                 && fact.PropertyName == property.Name
                 && fact.TableName == entity.GetTableName()
                 && fact.Schema == entity.GetSchema());
@@ -133,25 +133,21 @@ internal static partial class GraphManifestCodeGenerator
                     new[]
                     {
                         observedEntities.Contains(entity.Name)
-                            ? property.FindAnnotation(RelationalAnnotationNames.DefaultValue) is not
-                                null
+                            ? property.FindAnnotation(RelationalAnnotationNames.DefaultValue) is not null
                             : null,
                         true switch
                         {
                             _ when observedEntities.Contains(entity.Name) => true switch
                             {
-                                _ when entity.Model is RuntimeModel => innerNative
-                                    ?.ExpectedStagingDefaultSql,
-                                _ => property
-                                    .FindAnnotation(RelationalAnnotationNames.DefaultValueSql)
+                                _ when entity.Model is RuntimeModel => innerNative?.ExpectedStagingDefaultSql,
+                                _ => property.FindAnnotation(RelationalAnnotationNames.DefaultValueSql)
                                     ?.Value,
                             },
                             _ => null,
                         },
                         observedEntities.Contains(entity.Name)
                             ? property.FindAnnotation(RelationalAnnotationNames.ComputedColumnSql)
-                                    ?.Value
-                                is not null
+                                ?.Value is not null
                             : null,
                     })
                 .ToArray();
@@ -163,9 +159,7 @@ internal static partial class GraphManifestCodeGenerator
         ) => entity
             .GetKeys()
             .Where(key => key.Properties.Count > 0 && selected.Contains(key.Properties[0]))
-            .OrderBy(
-                key => string.Join("|", key.Properties.Select(property => property.Name)),
-                StringComparer.Ordinal)
+            .OrderBy(key => string.Join("|", key.Properties.Select(property => property.Name)), StringComparer.Ordinal)
             .Select(key => new object?[]
             {
                 key.IsPrimaryKey(),
@@ -182,9 +176,7 @@ internal static partial class GraphManifestCodeGenerator
         ) => entity
             .GetForeignKeys()
             .Where(key => key.Properties.Any(selected.Contains))
-            .OrderBy(
-                key => string.Join("|", key.Properties.Select(property => property.Name)),
-                StringComparer.Ordinal)
+            .OrderBy(key => string.Join("|", key.Properties.Select(property => property.Name)), StringComparer.Ordinal)
             .Select(key => new object?[]
             {
                 key

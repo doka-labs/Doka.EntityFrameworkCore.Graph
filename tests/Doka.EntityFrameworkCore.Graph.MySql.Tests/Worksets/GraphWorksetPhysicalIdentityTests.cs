@@ -69,9 +69,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
             await workset.SeedAsync(new NativeCode("Start"), cancellationToken);
             await GraphTemporaryWorksetTests.DrainAsync(workset, 8, cancellationToken);
-            added = await workset.AddNextBatchAsync(
-                new NativeCode[] { new("Case"), new("CASE") },
-                cancellationToken);
+            added = await workset.AddNextBatchAsync(new NativeCode[] { new("Case"), new("CASE") }, cancellationToken);
 
             await workset.AdvanceAsync(cancellationToken);
             frontier = await GraphTemporaryWorksetTests.DrainAsync(workset, 8, cancellationToken);
@@ -150,9 +148,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
             await workset.SeedAsync(new NativeCode("Start"), cancellationToken);
             await GraphTemporaryWorksetTests.DrainAsync(workset, 8, cancellationToken);
-            added = await workset.AddNextBatchAsync(
-                new NativeCode[] { new("Case"), new("CASE") },
-                cancellationToken);
+            added = await workset.AddNextBatchAsync(new NativeCode[] { new("Case"), new("CASE") }, cancellationToken);
 
             await workset.AdvanceAsync(cancellationToken);
             frontier = await GraphTemporaryWorksetTests.DrainAsync(workset, 8, cancellationToken);
@@ -172,8 +168,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
         {
             Assert.DoesNotContain(
                 database.Probe.Commands,
-                command =>
-                    command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
+                command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
         }
         else
         {

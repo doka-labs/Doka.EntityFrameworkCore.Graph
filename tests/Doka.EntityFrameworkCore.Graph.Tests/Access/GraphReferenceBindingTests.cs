@@ -92,27 +92,29 @@ public sealed partial class GraphReferenceBindingTests
 
         if (converted)
         {
-            ConfigureConversion(
+            ConfigureHexConversion(
                 model
                     .Entity<TextReferenceInstance>()
                     .Property(row => row.Id));
 
-            ConfigureConversion(
+            ConfigureHexConversion(
                 model
                     .Entity<TextReferenceNode>()
                     .Property(row => row.GraphId));
 
-            ConfigureConversion(
+            ConfigureHexConversion(
                 model
                     .Entity<TextReferenceEdge>()
                     .Property(row => row.GraphId));
         }
 
-        Configure(
+        ConfigureSelectedComparer(
             model
                 .Entity<TextReferenceInstance>()
                 .Property(row => row.Id)
-                .Metadata);
+                .Metadata,
+            profile,
+            converted);
 
         if (profile is "inherited-model" or "inherited-provider" or "inherited-converted-provider")
         {
@@ -145,70 +147,73 @@ public sealed partial class GraphReferenceBindingTests
         }
         else
         {
-            Configure(
+            ConfigureSelectedComparer(
                 model
                     .Entity<TextReferenceNode>()
                     .Property(row => row.GraphId)
-                    .Metadata);
+                    .Metadata,
+                profile,
+                converted);
 
-            Configure(
+            ConfigureSelectedComparer(
                 model
                     .Entity<TextReferenceEdge>()
                     .Property(row => row.GraphId)
-                    .Metadata);
+                    .Metadata,
+                profile,
+                converted);
         }
-
-        void Configure(
-            IMutableProperty property
-        )
-        {
-            if (converted)
-            {
-                property.SetValueComparer(ExactTextComparer());
-
-                // WHY: EF emits Enumerable calls as extension syntax; C# 14 can rebind those to
-                // Span methods. Exact Host methods preserve BCL structural semantics and binding
-                // without teaching Graph's comparison proof to accept a different actual method.
-                property.SetProviderValueComparer(
-                    new ValueComparer<byte[]>(
-                        (left, right) => TextReferenceGraph.ProviderBytesEqual(left, right),
-                        value => TextReferenceGraph.ProviderBytesHash(value),
-                        value => (byte[])value.Clone()));
-
-                return;
-            }
-
-            // WHY: The declared test domain uses trailing ASCII padding. TrimEnd is deliberately
-            // a custom expression, so an EF built-in comparer cannot accidentally cover the test.
-            var padding = new ValueComparer<string>(
-                (left, right) => left == right
-                    || (left != null
-                        && right != null
-                        && left.TrimEnd() == right.TrimEnd()),
-                value => value
-                    .TrimEnd()
-                    .GetHashCode(),
-                value => value);
-
-            var provider = profile is "provider" or "inherited-provider";
-            property.SetValueComparer(
-                provider
-                    ? ExactTextComparer()
-                    : padding);
-
-            if (provider)
-            {
-                property.SetProviderValueComparer(padding);
-            }
-        }
-
-        static void ConfigureConversion(
-            PropertyBuilder<string> property
-        ) => property
-            .HasConversion(value => Convert.FromHexString(value), value => Convert.ToHexString(value))
-            .HasColumnType("varbinary(32)")
-            .UseCollation(null);
     }
+
+    private static void ConfigureSelectedComparer(
+        IMutableProperty property,
+        string profile,
+        bool converted
+    )
+    {
+        if (converted)
+        {
+            property.SetValueComparer(ExactTextComparer());
+
+            // WHY: EF emits Enumerable calls as extension syntax; C# 14 can rebind those to
+            // Span methods. Exact Host methods preserve BCL structural semantics and binding
+            // without teaching Graph's comparison proof to accept a different actual method.
+            property.SetProviderValueComparer(
+                new ValueComparer<byte[]>(
+                    (left, right) => TextReferenceGraph.ProviderBytesEqual(left, right),
+                    value => TextReferenceGraph.ProviderBytesHash(value),
+                    value => (byte[])value.Clone()));
+
+            return;
+        }
+
+        // WHY: The declared test domain uses trailing ASCII padding. TrimEnd is deliberately
+        // a custom expression, so an EF built-in comparer cannot accidentally cover the test.
+        var padding = new ValueComparer<string>(
+            (left, right) => left == right || (left != null && right != null && left.TrimEnd() == right.TrimEnd()),
+            value => value
+                .TrimEnd()
+                .GetHashCode(),
+            value => value);
+
+        var provider = profile is "provider" or "inherited-provider";
+        property.SetValueComparer(
+            provider
+                ? ExactTextComparer()
+                : padding);
+
+        if (provider)
+        {
+            property.SetProviderValueComparer(padding);
+        }
+    }
+
+    private static void ConfigureHexConversion(
+        PropertyBuilder<string> property
+    ) => property
+        .HasConversion(value => Convert.FromHexString(value), value => Convert.ToHexString(value))
+        .HasColumnType("varbinary(32)")
+        .UseCollation(null);
 
     private static ValueComparer<string> ExactTextComparer() => new(
         (left, right) => left == right,
@@ -270,9 +275,7 @@ public sealed partial class GraphReferenceBindingTests
         public static bool ProviderBytesEqual(
             byte[]? left,
             byte[]? right
-        ) => StructuralComparisons.StructuralEqualityComparer.Equals(
-            left,
-            right);
+        ) => StructuralComparisons.StructuralEqualityComparer.Equals(left, right);
 
         /// <summary>Hashes the same complete provider bytes used by the Host equality assertion.</summary>
         public static int ProviderBytesHash(

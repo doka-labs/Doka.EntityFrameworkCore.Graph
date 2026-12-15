@@ -47,9 +47,7 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
             var active = await host
                 .Set<MaintenanceNode>()
                 .AsNoTracking()
-                .CountAsync(
-                    row => row.Active,
-                    cancellationToken);
+                .CountAsync(row => row.Active, cancellationToken);
 
             RequireExactLedger(saved, active, commands, driverCommands, snapshot);
 
@@ -59,19 +57,35 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
                     .Graph<MaintenanceGraph>()
                     .InGraph(7L);
 
-                using var kd = await graph
-                    .KdIndex("spatial")
-                    .OpenAsync(cancellationToken);
-
-                using var ordered = await graph
-                    .OrderedIndex<long>("ordered")
-                    .OpenAsync(cancellationToken);
-
-                if (kd.Count != Nodes - 1
-                    || ordered.Count != Nodes - 1
-                    || snapshot.ObservedPeak == 0)
+                if (Indexes is "Kd" or "Both")
                 {
-                    throw new InvalidOperationException("The real Host save did not update both active indexes.");
+                    using var kd = await graph
+                        .KdIndex("spatial")
+                        .OpenAsync(cancellationToken);
+
+                    if (kd.Count != Nodes - 1
+                        || kd.Generation == _oldKd)
+                    {
+                        throw new InvalidOperationException("The Host save did not update the spatial index.");
+                    }
+                }
+
+                if (Indexes is "Ordered" or "Both")
+                {
+                    using var ordered = await graph
+                        .OrderedIndex<long>("ordered")
+                        .OpenAsync(cancellationToken);
+
+                    if (ordered.Count != Nodes - 1
+                        || ordered.Generation == _oldOrdered)
+                    {
+                        throw new InvalidOperationException("The Host save did not update the ordered index.");
+                    }
+                }
+
+                if (snapshot.ObservedPeak == 0)
+                {
+                    throw new InvalidOperationException("The Host save bypassed index maintenance.");
                 }
             }
 
@@ -185,7 +199,8 @@ public partial class NativeNodeIndexMaintenanceBenchmarks
         // WHY: Diagnostic recording runs only during qualification; measured invocations carry no probe/collector.
         Console.WriteLine(
             $"""
-            Native maintenance: indexed={!IsReference}, storage={Storage}, nodes={Nodes}, saved={saved}
+            Native maintenance: indexed={!IsReference}, indexes={Indexes}, storage={Storage}
+            Nodes={Nodes}, saved={saved}
             Intercepted commands={commands}, peak retained={snapshot.ObservedPeak}
             Remaining retained={snapshot.ObservedRetained}
             MySqlConnector Execute activities={driverCommands?.ToString(CultureInfo.InvariantCulture) ?? "n/a"}

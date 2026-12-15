@@ -32,10 +32,10 @@ internal static class GraphBulkOperations
                 .ConfigureAwait(false)).Added),
         () => Inspect(request));
 
-    internal static GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
-        Created<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-            GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request
-        )
+    internal static GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation> Created<TGraphKey, TNodeKey,
+        TEdgeKey, TInput, TData, TCorrelation>(
+        GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

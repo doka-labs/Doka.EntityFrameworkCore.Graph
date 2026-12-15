@@ -79,11 +79,10 @@ internal sealed partial class SqlServerGraphWorkspaceDialect
                 // computed replacements are excluded and coordinate qualification checks the columns.
                 observed.Add(
                     (reader.GetString(0), reader.IsDBNull(1)
-                            ? -1
-                            : Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture),
-                        reader.IsDBNull(2)
-                            ? string.Empty
-                            : reader.GetString(2), reader.GetBoolean(3)));
+                        ? -1
+                        : Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture), reader.IsDBNull(2)
+                        ? string.Empty
+                        : reader.GetString(2), reader.GetBoolean(3)));
             }
         }
 

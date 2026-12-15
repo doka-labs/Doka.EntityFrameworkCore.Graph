@@ -204,9 +204,7 @@ public sealed partial class GraphAsOfTests
         await context
             .Set<Periodic>()
             .Where(row => row.GraphId == 7)
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(row => row.Enabled, true),
-                cancellationToken);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Enabled, true), cancellationToken);
 
         var malformed = await Record.ExceptionAsync(() => graph
             .AsOf(instant)

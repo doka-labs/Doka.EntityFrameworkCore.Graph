@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Synthetic catalog rows and nonunique modeled locators cannot certify native paging.</summary>
     [Theory]
     [MemberData(nameof(NativeIndexAuthorities))]
@@ -61,51 +63,12 @@ public sealed partial class GraphGuardCoverageTests
         }
         else
         {
-            foreach (var index in source
-                .Metadata
-                .GetIndexes()
-                .Where(index => index.Properties[0] == graph))
+            var changes = ForgeGraphPrefixIndexes(source, graph, locator, table, helper, forged);
+
+            foreach (var (drop, create) in changes)
             {
-                var name = index.GetDatabaseName()
-                    ?? throw new InvalidOperationException("The fixture index has no actual database name.");
-
-                forged.Expected.Add(
-                    name,
-                    index
-                        .Properties
-                        .Select(property => property.GetColumnName(table.Store)!)
-
-                        // WHY: Keep this eager materialization explicit instead of using a spread.
-                        // ReSharper disable once UseCollectionExpression
-                        .ToArray());
-
-                var changed = index.Properties.Count == 1
-                    ? locator.ToArray()
-                    : index
-                        .Properties
-                        .Skip(1)
-                        .Concat(index.Properties.Take(1))
-                        .ToArray();
-
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    $$"""DROP INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}""",
-                    cancellationToken);
-
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    $$"""
-                    CREATE {{(index.IsUnique
-                        ? "UNIQUE "
-                        : string.Empty)}}INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}
-                    ({{string.Join(", ", changed.Select(property => table.Column(property)))}})
-                    """,
-                    cancellationToken);
-            }
-
-            if (forged.Expected.Count == 0)
-            {
-                throw new InvalidOperationException("The fixture has no installed graph-prefix index to change.");
+                await MaintenanceFixture.ExecuteAsync(context, drop, cancellationToken);
+                await MaintenanceFixture.ExecuteAsync(context, create, cancellationToken);
             }
         }
 
@@ -195,5 +158,59 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.False(boundary.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static List<(string Drop, string Create)> ForgeGraphPrefixIndexes(
+        GraphSourceDescriptor source,
+        IProperty graph,
+        IReadOnlyList<IProperty> locator,
+        MySqlGraphMutationTable table,
+        ISqlGenerationHelper helper,
+        SyntheticIndexColumns forged
+    )
+    {
+        List<(string Drop, string Create)> changes = [];
+
+        foreach (var index in source
+            .Metadata
+            .GetIndexes()
+            .Where(index => index.Properties[0] == graph))
+        {
+            var name = index.GetDatabaseName()
+                ?? throw new InvalidOperationException("The fixture index has no actual database name.");
+
+            forged.Expected.Add(
+                name,
+                index
+                    .Properties
+                    .Select(property => property.GetColumnName(table.Store)!)
+
+                    // WHY: Keep this eager materialization explicit instead of using a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToArray());
+
+            var changed = index.Properties.Count == 1
+                ? locator.ToArray()
+                : index
+                    .Properties
+                    .Skip(1)
+                    .Concat(index.Properties.Take(1))
+                    .ToArray();
+
+            changes.Add(
+                ($$"""DROP INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}""", $$"""
+                    CREATE {{(index.IsUnique
+                        ? "UNIQUE "
+                        : string.Empty)}}INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}
+                    ({{string.Join(", ", changed.Select(property => table.Column(property)))}})
+                    """));
+        }
+
+        if (forged.Expected.Count == 0)
+        {
+            throw new InvalidOperationException("The fixture has no installed graph-prefix index to change.");
+        }
+
+        return changes;
     }
 }

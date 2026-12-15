@@ -91,10 +91,7 @@ internal static partial class GraphModelCompiler
             if (recurrence.ClearDeleteRow)
             {
                 source.Roles.Add(
-                    new GraphBoundRole(
-                        GraphRoleKind.RecurrenceClear,
-                        [],
-                        Flags: GraphRoleFlags.DeleteOnClear));
+                    new GraphBoundRole(GraphRoleKind.RecurrenceClear, [], Flags: GraphRoleFlags.DeleteOnClear));
             }
 
             // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
@@ -118,8 +115,8 @@ internal static partial class GraphModelCompiler
         {
             // WHY: Names are arbitrary nonempty strings. Preserve the actual declaration relation;
             // parsing the diagnostic source path would merge names with a shared colon prefix.
-            var duration = source.Owner!.Declaration.Edge!.Durations.Single(candidate =>
-                candidate.Segments.Any(child => ReferenceEquals(child, source.Declaration)));
+            var duration = source.Owner!.Declaration.Edge!.Durations.Single(candidate
+                => candidate.Segments.Any(child => ReferenceEquals(child, source.Declaration)));
 
             AddSelection(
                 source,
@@ -352,9 +349,7 @@ internal static partial class GraphModelCompiler
                             [],
                             duration.Name,
                             ValueType: typeof(TimeSpan),
-                            Constant: new GraphConstantValue(
-                                typeof(TimeSpan),
-                                duration.Constant),
+                            Constant: new GraphConstantValue(typeof(TimeSpan), duration.Constant),
                             Flags: flags));
 
                     break;
@@ -378,13 +373,7 @@ internal static partial class GraphModelCompiler
                             ValueType: typeof(TimeSpan),
                             Flags: flags | GraphRoleFlags.Multiple));
 
-                    BindChildren(
-                        model,
-                        definition,
-                        source,
-                        duration.Segments,
-                        "duration:" + duration.Name,
-                        sources);
+                    BindChildren(model, definition, source, duration.Segments, "duration:" + duration.Name, sources);
 
                     break;
                 default:

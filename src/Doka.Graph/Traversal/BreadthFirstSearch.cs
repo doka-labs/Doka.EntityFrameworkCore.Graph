@@ -11,8 +11,8 @@ namespace Doka.Graph;
 /// Current is borrowed until the next move. The explicit enumerator permits cleanup to preserve a
 /// primary read failure together with disposal failures, including when a consumer stops early.
 /// </remarks>
-internal sealed class BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey>
-    : IAsyncEnumerator<GraphSearchVisit<TNodeKey, TEdgeKey>>
+internal sealed class
+    BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey> : IAsyncEnumerator<GraphSearchVisit<TNodeKey, TEdgeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull
@@ -156,22 +156,14 @@ internal sealed class BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey>
                 if (_source is IGraphEdgePrefetchSource<TNodeKey> { IsPrefetchEnabled: true } prefetch)
                 {
                     await prefetch
-                        .PrefetchEdgesAsync(
-                            State.PendingNodes(),
-                            _direction,
-                            _execution,
-                            _cancellationToken)
+                        .PrefetchEdgesAsync(State.PendingNodes(), _direction, _execution, _cancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 _execution.Retain(1);
                 _cursorReserved = true;
                 _cursor = await _source
-                        .OpenEdgesAsync(
-                            _active.NodeKey,
-                            _direction,
-                            _execution,
-                            _cancellationToken)
+                        .OpenEdgesAsync(_active.NodeKey, _direction, _execution, _cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw new InvalidOperationException("The source returned a null edge cursor.");
             }
@@ -205,13 +197,7 @@ internal sealed class BreadthFirstSearch<TGraphKey, TNodeKey, TEdgeKey>
     {
         ref readonly var arc = ref batch[row];
 
-        if (!GraphArcRules.Admit(
-            _source.Rules,
-            _source.NodeComparer,
-            _active.NodeKey,
-            _direction,
-            in arc,
-            _execution))
+        if (!GraphArcRules.Admit(_source.Rules, _source.NodeComparer, _active.NodeKey, _direction, in arc, _execution))
         {
             visit = default;
 

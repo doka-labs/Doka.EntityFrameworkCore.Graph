@@ -60,8 +60,8 @@ public sealed class GraphHostCommandRewriteTests
             run.Failure switch
             {
                 GraphQueryException query => query.Reason is GraphQueryFailureReason.QualificationUndetermined,
-                GraphMutationRejectedException rejected =>
-                    rejected.Reason is GraphMutationRejectionReason.StateInvariantViolation,
+                GraphMutationRejectedException rejected => rejected.Reason is GraphMutationRejectionReason
+                    .StateInvariantViolation,
                 _ => false,
             });
 
@@ -100,10 +100,11 @@ public sealed class GraphHostCommandRewriteTests
         "ordinary-parameter" => (Ordinary, ChangeFirstParameter),
         "typed-parameter" => (Typed, ChangeFirstParameter),
         "witness-parameter" => (Witness, ChangeFirstParameter),
-        "witness-duplicate" => (Witness, command => command.CommandText = command.CommandText.Replace(
-            "`original`.`Id` = @guard1",
-            "`original`.`Id` IN (@guard1, 102)",
-            StringComparison.Ordinal)),
+        "witness-duplicate" => (Witness,
+            command => command.CommandText = command.CommandText.Replace(
+                "`original`.`Id` = @guard1",
+                "`original`.`Id` IN (@guard1, 102)",
+                StringComparison.Ordinal)),
         _ => throw new ArgumentOutOfRangeException(nameof(change), change, null),
     };
 

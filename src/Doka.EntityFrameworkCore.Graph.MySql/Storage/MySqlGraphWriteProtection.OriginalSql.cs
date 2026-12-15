@@ -36,8 +36,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 page,
                 row,
                 parameters,
-                processing
-                ?? throw Invariant("The native original read lost its actual scalar loan."));
+                processing ?? throw Invariant("The native original read lost its actual scalar loan."));
 
         var structure = BindStoredStructure(source, root, row, stored, parameters);
         return $$"""
@@ -123,12 +122,7 @@ internal sealed partial class MySqlGraphWriteProtection
             reserved = true;
             RequireNative(inputs, processing, cancellationToken);
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    Frame.Lease,
-                    Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(Frame.Lease, Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             RequireNative(inputs, processing, cancellationToken);
@@ -302,13 +296,12 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         return new StoredOriginalBinder(
-                this,
-                SourceWitnesses.ModelTable(source.Metadata),
-                root,
-                row,
-                parameters,
-                inputs)
-            .Bind(source);
+            this,
+            SourceWitnesses.ModelTable(source.Metadata),
+            root,
+            row,
+            parameters,
+            inputs).Bind(source);
     }
 
     /// <summary>Renders a captured or literal canonical value with its existing native mapping and collation.</summary>

@@ -43,8 +43,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             return;
         }
 
-        if (ReadArcs(native, protection.Descriptor.Rules, collector, page, ordinal)
-            is not { } arcs)
+        if (ReadArcs(native, protection.Descriptor.Rules, collector, page, ordinal) is not { } arcs)
         {
             return;
         }

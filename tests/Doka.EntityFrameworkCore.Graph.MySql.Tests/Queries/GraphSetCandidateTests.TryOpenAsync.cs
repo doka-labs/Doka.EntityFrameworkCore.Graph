@@ -19,11 +19,14 @@ public sealed partial class GraphSetCandidateTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        await using var read =
-            ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 4 }, cancellationToken);
+        await using var read = ReadContext(
+            host,
+            new GraphQueryOptions { MaxRetainedSearchStates = 4 },
+            cancellationToken);
 
         var source = host
             .Set<NativeNode>()
@@ -34,8 +37,8 @@ public sealed partial class GraphSetCandidateTests
         var relation = GraphQueryRelation.Create(source, id, [new GraphQueryOrder(id, false)]);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, cancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, cancellationToken));
 
         var retained = read.Execution.RetainedRecords;
         var ordinaryCount = await source.LongCountAsync(cancellationToken);

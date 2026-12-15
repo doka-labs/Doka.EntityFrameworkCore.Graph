@@ -48,18 +48,18 @@ internal static class MySqlGraphMutationBoundaryRunner
 
         var adapter = new UnitAdapter<T>(MySqlGraphMutationGroup.Compose(unit));
 
-        return GraphRelationalMutationBoundaryRunner.RunAsync<UnitAdapter<T>, MySqlGraphMutationScope,
-            MySqlGraphMutationWitness, T>(
-            adapter,
-            new MySqlGraphMutationBoundary(),
-            ScopeFactory.Instance,
-            cancellationToken,
-            preparationFailure);
+        return GraphRelationalMutationBoundaryRunner
+            .RunAsync<UnitAdapter<T>, MySqlGraphMutationScope, MySqlGraphMutationWitness, T>(
+                adapter,
+                new MySqlGraphMutationBoundary(),
+                ScopeFactory.Instance,
+                cancellationToken,
+                preparationFailure);
     }
 
     /// <summary>Bridges native witnesses without exporting MySQL transport or protection assumptions.</summary>
-    private readonly struct UnitAdapter<T>
-        : IGraphRelationalMutationUnit<MySqlGraphMutationScope, MySqlGraphMutationWitness, T>
+    private readonly struct
+        UnitAdapter<T> : IGraphRelationalMutationUnit<MySqlGraphMutationScope, MySqlGraphMutationWitness, T>
     {
         private readonly IMySqlGraphMutationUnit<T> _unit;
 
@@ -91,10 +91,10 @@ internal static class MySqlGraphMutationBoundaryRunner
                 .ConfigureAwait(false) switch
             {
                 MySqlGraphMutationReconciliation.NoTouchedState => GraphRelationalMutationReconciliation.NoTouchedState,
-                MySqlGraphMutationReconciliation.ProtectedPrefixRestored =>
-                    GraphRelationalMutationReconciliation.ProtectedPrefixRestored,
-                MySqlGraphMutationReconciliation.NativeHostAborted =>
-                    GraphRelationalMutationReconciliation.NativeHostAborted,
+                MySqlGraphMutationReconciliation.ProtectedPrefixRestored => GraphRelationalMutationReconciliation
+                    .ProtectedPrefixRestored,
+                MySqlGraphMutationReconciliation.NativeHostAborted => GraphRelationalMutationReconciliation
+                    .NativeHostAborted,
                 _ => GraphRelationalMutationReconciliation.Unverified,
             };
 

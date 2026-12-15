@@ -88,7 +88,12 @@ public sealed class GraphSetEmptyFrontierTests
                 : 0),
             WarningChecks(commands));
 
-        AssertReleased(database, transaction, context, installed, commands);
+        AssertReleased(
+            transaction,
+            context.Database.CurrentTransaction,
+            database.Probe.OpenReaders,
+            installed,
+            commands);
     }
 
     /// <summary>
@@ -144,7 +149,12 @@ public sealed class GraphSetEmptyFrontierTests
                 : 0),
             WarningChecks(commands));
 
-        AssertReleased(database, transaction, context, installed, commands);
+        AssertReleased(
+            transaction,
+            context.Database.CurrentTransaction,
+            database.Probe.OpenReaders,
+            installed,
+            commands);
     }
 
     /// <summary>Surfaces a cancellation requested while the empty final expansion releases its frontier.</summary>
@@ -177,19 +187,20 @@ public sealed class GraphSetEmptyFrontierTests
             .ReachableFrom(1)
             .ToListAsync(cancellation.Token));
 
-        // Assert
         var commands = database.Probe.Commands;
+        var openReadersAfterFailure = database.Probe.OpenReaders;
+        var transactionAfterFailure = context.Database.CurrentTransaction;
+        var recovered = await Scope(context)
+            .ReachableFrom(1)
+            .ToListAsync(cancellationToken);
+
+        // Assert
         string[] production = [.. s_firstRounds, "DELETE current"];
 
         Assert.True(interceptor.Canceled);
         Assert.IsAssignableFrom<OperationCanceledException>(failure);
         Assert.Equal(Expected(installed, production), Transitions(commands));
-        AssertReleased(database, transaction, context, installed, commands);
-
-        var recovered = await Scope(context)
-            .ReachableFrom(1)
-            .ToListAsync(cancellationToken);
-
+        AssertReleased(transaction, transactionAfterFailure, openReadersAfterFailure, installed, commands);
         Assert.Equal(
             new long[] { 2, 3 },
             recovered
@@ -233,9 +244,7 @@ public sealed class GraphSetEmptyFrontierTests
                 .Select(node => node.Key)
                 .Order());
 
-        Assert.Equal(
-            Expected(installed, [.. s_firstRounds, "DELETE current"]),
-            Transitions(database.Probe.Commands));
+        Assert.Equal(Expected(installed, [.. s_firstRounds, "DELETE current"]), Transitions(database.Probe.Commands));
     }
 
     /// <summary>
@@ -275,7 +284,12 @@ public sealed class GraphSetEmptyFrontierTests
                 .Budget);
 
         Assert.Equal(Expected(installed, s_firstRounds), Transitions(commands));
-        AssertReleased(database, transaction, context, installed, commands);
+        AssertReleased(
+            transaction,
+            context.Database.CurrentTransaction,
+            database.Probe.OpenReaders,
+            installed,
+            commands);
     }
 
     private static GraphScope<long, long, SimpleEdgeKey<long>> Scope(
@@ -352,9 +366,9 @@ public sealed class GraphSetEmptyFrontierTests
     };
 
     private static void AssertReleased(
-        NativeDatabase database,
         IDbContextTransaction transaction,
-        NativeContext context,
+        IDbContextTransaction? currentTransaction,
+        int openReaders,
         bool installed,
         IReadOnlyList<NativeCommandObservation> commands
     )
@@ -368,8 +382,8 @@ public sealed class GraphSetEmptyFrontierTests
                     StringComparison.Ordinal)));
         }
 
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Same(transaction, context.Database.CurrentTransaction);
+        Assert.Equal(0, openReaders);
+        Assert.Same(transaction, currentTransaction);
     }
 
     private async Task<NativeDatabase> CreateAsync(

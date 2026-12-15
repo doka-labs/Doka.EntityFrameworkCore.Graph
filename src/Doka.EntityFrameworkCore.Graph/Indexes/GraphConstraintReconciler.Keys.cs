@@ -78,14 +78,9 @@ internal static partial class GraphConstraintReconciler
                 }
 
                 existing.SetConstraintName(
-                    GraphIndexOwnership.CreateName(
-                        "DGFK_",
-                        requirement.EntityType,
-                        requirement.Properties)
+                    GraphIndexOwnership.CreateName("DGFK_", requirement.EntityType, requirement.Properties)
                     + "_"
-                    + StablePrincipalSuffix(
-                        requirement.PrincipalEntityType,
-                        requirement.PrincipalProperties));
+                    + StablePrincipalSuffix(requirement.PrincipalEntityType, requirement.PrincipalProperties));
 
                 ownership.ForeignKeys.Add(new GraphIndexOwnership.OwnedForeignKey(existing, plan.Definition.Identity));
             }
@@ -174,8 +169,7 @@ internal static partial class GraphConstraintReconciler
             ? entity.SetPrimaryKey(properties)
             : entity.AddKey(properties, fromDataAnnotation: properties.Any(property => property.IsShadowProperty()));
 
-        key = key
-            ?? throw Conflict("Another convention rejected a graph principal key.");
+        key = key ?? throw Conflict("Another convention rejected a graph principal key.");
 
         key.SetName(
             GraphIndexOwnership.CreateName(
@@ -188,10 +182,7 @@ internal static partial class GraphConstraintReconciler
         GraphIndexOwnership
             .For(entity.Model)
             .Keys
-            .Add(
-                new GraphIndexOwnership.OwnedKey(
-                    key,
-                    plan.Definition.Identity));
+            .Add(new GraphIndexOwnership.OwnedKey(key, plan.Definition.Identity));
 
         return key;
     }

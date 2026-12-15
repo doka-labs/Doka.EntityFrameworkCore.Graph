@@ -15,7 +15,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
     }
 
     /// <summary>Executes one actual 100,000-node native maintenance operation.</summary>
-    [Theory(DisableParallelization = true)]
+    [Theory(Explicit = true, DisableParallelization = true)]
     [InlineData(GraphNodeIndexStorage.Process)]
     [InlineData(GraphNodeIndexStorage.Database)]
     public async Task SetupCandidateAsync_LargeNativeQualificationRecordsThe_CompleteMaintenanceFootprint(
@@ -61,7 +61,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
 
     /// <summary>Runs the ordinary and active-index Host-save methods on the actual native engine, in both
     /// storage forms.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public void Run_BothNativeStorage_FormsExecuteRealDrySaves()
     {
         // Arrange

@@ -121,18 +121,16 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await using var context = database.CreateContext();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                INSERT INTO `FamilyProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
-                VALUES ({kind}, {flavor}, {7L}, {Guid.Empty})
-                """,
-                TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO `FamilyProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
+            VALUES ({kind}, {flavor}, {7L}, {Guid.Empty})
+            """,
+            TestContext.Current.CancellationToken));
 
         var count = await context
             .Database
-            .SqlQuery<long>(
-                $"SELECT COUNT(*) AS Value FROM `FamilyProofs`")
+            .SqlQuery<long>($"SELECT COUNT(*) AS Value FROM `FamilyProofs`")
             .SingleAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -145,9 +143,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         Assert.Contains(
             database.SchemaCommands,
-            command => command.Sql.Contains(
-                "CREATE TABLE `FamilyProofs`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("CREATE TABLE `FamilyProofs`", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -173,18 +169,16 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                INSERT INTO `LocalAProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
-                VALUES ({kind}, {0}, {owner}, {Guid.Empty})
-                """,
-                TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await context.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO `LocalAProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
+            VALUES ({kind}, {0}, {owner}, {Guid.Empty})
+            """,
+            TestContext.Current.CancellationToken));
 
         var count = await context
             .Database
-            .SqlQuery<long>(
-                $"SELECT COUNT(*) AS Value FROM `LocalAProofs`")
+            .SqlQuery<long>($"SELECT COUNT(*) AS Value FROM `LocalAProofs`")
             .SingleAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -240,8 +234,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         var address = await context
             .Database
-            .SqlQuery<long>(
-                $"SELECT `GraphAddress0` AS Value FROM `FixedProofs`")
+            .SqlQuery<long>($"SELECT `GraphAddress0` AS Value FROM `FixedProofs`")
             .SingleAsync(TestContext.Current.CancellationToken);
 
         // Assert
@@ -249,8 +242,6 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal(7L, address);
         Assert.Contains(
             database.SchemaCommands,
-            command => command.Sql.Contains(
-                "`GraphAddress0` bigint",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("`GraphAddress0` bigint", StringComparison.OrdinalIgnoreCase));
     }
 }

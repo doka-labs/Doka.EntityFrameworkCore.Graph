@@ -35,13 +35,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
             .ConfigureAwait(false);
 
         Protection = await MySqlGraphWriteProtection
-            .HostAsync(
-                scope,
-                Binding,
-                OperationBinding.GraphInstance,
-                operation,
-                SourceGuard,
-                cancellationToken)
+            .HostAsync(scope, Binding, OperationBinding.GraphInstance, operation, SourceGuard, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -53,8 +47,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         var observations = await RequireAffectedAsync(
                 row.Source,
                 row,
-                static (current, property) =>
-                    current.Value(property),
+                static (current, property) => current.Value(property),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -72,12 +65,11 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         var observations = await RequireAffectedAsync(
                 source,
                 values,
-                static (current, property) =>
-                    current.TryGetValue(property, out var value)
-                        ? value
-                        : throw new GraphQueryException(
-                            GraphQueryFailureReason.UnsupportedCombination,
-                            "A lifecycle write omitted a required affected proof-domain coordinate."),
+                static (current, property) => current.TryGetValue(property, out var value)
+                    ? value
+                    : throw new GraphQueryException(
+                        GraphQueryFailureReason.UnsupportedCombination,
+                        "A lifecycle write omitted a required affected proof-domain coordinate."),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -221,11 +213,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         if (MySqlGraphMutationGroup.Find(Binding) is { CaptureDirect: true })
         {
             var endpoints = await protection
-                .ReadOriginalEndpointsAsync(
-                    row.Source,
-                    row.Root,
-                    row.Values,
-                    cancellationToken)
+                .ReadOriginalEndpointsAsync(row.Source, row.Root, row.Values, cancellationToken)
                 .ConfigureAwait(false);
 
             Exception? failure = null;
@@ -315,12 +303,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
             && Binding.Descriptor.Adjacency is not null)
         {
             await MySqlGraphAdjacencyStore
-                .RemoveOriginalAsync(
-                    protection,
-                    row.Source,
-                    row.Root,
-                    row.Values,
-                    cancellationToken)
+                .RemoveOriginalAsync(protection, row.Source, row.Root, row.Values, cancellationToken)
                 .ConfigureAwait(false);
         }
 

@@ -83,6 +83,53 @@ public sealed partial class GraphJourneyContinuationTests
             true,
             true);
 
+        var edges = FloorEdges(reverse, kind);
+
+        var nodes = new[] { Node("S"), Node("V"), Node("T") };
+        var reference = new GraphJourneyReadSourceFixture<string>(nodes, edges, rules);
+        var reduced = new GraphJourneyReadSourceFixture<string>(nodes, edges, rules);
+        var direction = reverse
+            ? GraphTraversalDirection.Reverse
+            : GraphTraversalDirection.Forward;
+
+        var request = Request(objective, 5, 8);
+
+        // Act
+        var expected = await Engine(reference, GraphJourneyReduction.None)
+            .ExecuteAsync("S", "T", request, direction, s_bounded, TestContext.Current.CancellationToken);
+
+        var actual = await Engine(reduced, GraphJourneyReduction.R6)
+            .ExecuteAsync("S", "T", request, direction, s_bounded, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(expected.Exists);
+        Assert.True(actual.Exists);
+
+        if (objective is GraphJourneyObjective.EarliestArrival or GraphJourneyObjective.Fastest)
+        {
+            Assert.Equal(Utc(6), actual.Journey!.ArrivalUtc);
+            Assert.Equal(
+                3,
+                Assert.Single(actual.Journey)
+                    .Edge.Key);
+
+            Assert.Equal(TimeSpan.FromTicks(2), actual.Journey.Duration);
+        }
+
+        if (objective is not GraphJourneyObjective.EarliestArrival)
+        {
+            Assert.Equal(reference.JourneyOpenCalls, reduced.JourneyOpenCalls);
+        }
+
+        Closed(reference);
+        Closed(reduced);
+    }
+
+    private static JourneyTestEdge<string>[] FloorEdges(
+        bool reverse,
+        EdgeKind kind
+    )
+    {
         JourneyTestEdge<string>[] edges =
         [
             new(
@@ -119,56 +166,7 @@ public sealed partial class GraphJourneyContinuationTests
                 Kind: kind),
         ];
 
-        var nodes = new[] { Node("S"), Node("V"), Node("T") };
-        var reference = new GraphJourneyReadSourceFixture<string>(nodes, edges, rules);
-        var reduced = new GraphJourneyReadSourceFixture<string>(nodes, edges, rules);
-        var direction = reverse
-            ? GraphTraversalDirection.Reverse
-            : GraphTraversalDirection.Forward;
-
-        var request = Request(objective, 5, 8);
-
-        // Act
-        var expected = await Engine(reference, GraphJourneyReduction.None)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                direction,
-                s_bounded,
-                TestContext.Current.CancellationToken);
-
-        var actual = await Engine(reduced, GraphJourneyReduction.R6)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                direction,
-                s_bounded,
-                TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.True(expected.Exists);
-        Assert.True(actual.Exists);
-
-        if (objective is GraphJourneyObjective.EarliestArrival or GraphJourneyObjective.Fastest)
-        {
-            Assert.Equal(Utc(6), actual.Journey!.ArrivalUtc);
-            Assert.Equal(
-                3,
-                Assert.Single(actual.Journey)
-                    .Edge.Key);
-
-            Assert.Equal(TimeSpan.FromTicks(2), actual.Journey.Duration);
-        }
-
-        if (objective is not GraphJourneyObjective.EarliestArrival)
-        {
-            Assert.Equal(reference.JourneyOpenCalls, reduced.JourneyOpenCalls);
-        }
-
-        Closed(reference);
-        Closed(reduced);
+        return edges;
     }
 
     /// <summary>Includes an unbounded incoming edge when other target edges start later.</summary>
@@ -267,15 +265,14 @@ public sealed partial class GraphJourneyContinuationTests
         };
 
         // Act
-        var observed = await Record.ExceptionAsync(async () =>
-            await Engine(source, GraphJourneyReduction.R6)
-                .ExecuteAsync(
-                    "S",
-                    "T",
-                    Request(GraphJourneyObjective.EarliestArrival, 5, 8),
-                    options: s_bounded,
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var observed = await Record.ExceptionAsync(async () => await Engine(source, GraphJourneyReduction.R6)
+            .ExecuteAsync(
+                "S",
+                "T",
+                Request(GraphJourneyObjective.EarliestArrival, 5, 8),
+                options: s_bounded,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(failure, observed);
@@ -332,15 +329,14 @@ public sealed partial class GraphJourneyContinuationTests
                 direction: GraphTraversalDirection.Forward,
                 cancellationToken: TestContext.Current.CancellationToken);
 
-        var missing = await Record.ExceptionAsync(async () =>
-            await Engine(source, GraphJourneyReduction.R6)
-                .ExecuteAsync(
-                    "missing",
-                    "T",
-                    request,
-                    options: s_bounded,
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var missing = await Record.ExceptionAsync(async () => await Engine(source, GraphJourneyReduction.R6)
+            .ExecuteAsync(
+                "missing",
+                "T",
+                request,
+                options: s_bounded,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         var zero = await Engine(source, GraphJourneyReduction.R6)
             .ExecuteAsync(

@@ -187,8 +187,7 @@ public sealed class GraphTelemetryPublicTests
         // its ownership state.
         // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
-        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await reader.MoveNextAsync());
+        var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await reader.MoveNextAsync());
 
         // Assert
         Assert.True(first);
@@ -325,12 +324,11 @@ public sealed class GraphTelemetryPublicTests
         Assert.NotEmpty(database.Commands.ActivityNames);
         Assert.All(
             database.Commands.ActivityNames,
-            name =>
-                Assert.Equal(
-                    failStarted
-                        ? "Host native query"
-                        : "graph.query.contains_node",
-                    name));
+            name => Assert.Equal(
+                failStarted
+                    ? "Host native query"
+                    : "graph.query.contains_node",
+                name));
 
         Assert.NotNull(failing.Started);
         Assert.Same(failing.Started, failing.Stopped);
@@ -382,12 +380,11 @@ public sealed class GraphTelemetryPublicTests
         Assert.NotEmpty(database.Commands.ActivityNames);
         Assert.All(
             database.Commands.ActivityNames,
-            name =>
-                Assert.Equal(
-                    failStarted
-                        ? "Host stream consumer"
-                        : "graph.query.stream",
-                    name));
+            name => Assert.Equal(
+                failStarted
+                    ? "Host stream consumer"
+                    : "graph.query.stream",
+                name));
 
         Assert.NotNull(failing.Started);
         Assert.Same(failing.Started, failing.Stopped);

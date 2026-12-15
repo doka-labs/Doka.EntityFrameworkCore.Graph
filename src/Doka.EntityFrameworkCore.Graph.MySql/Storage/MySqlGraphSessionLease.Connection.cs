@@ -64,13 +64,7 @@ internal sealed partial class MySqlGraphSessionLease
 
             opened = true;
             openedServerThread = native.ServerThread;
-            scope = new MySqlGraphSessionLease(
-                rental,
-                connection,
-                native,
-                transaction,
-                contextLease,
-                connectionLease);
+            scope = new MySqlGraphSessionLease(rental, connection, native, transaction, contextLease, connectionLease);
 
             scope.ValidateNativeTransaction(requireOriginalWrapper: true);
             execution.Checkpoint(cancellationToken);

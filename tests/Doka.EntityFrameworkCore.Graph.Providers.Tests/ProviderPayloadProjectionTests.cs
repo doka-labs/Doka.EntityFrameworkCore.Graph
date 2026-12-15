@@ -28,46 +28,8 @@ public sealed class ProviderPayloadProjectionTests
                 .Options));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        var payload = new byte[1024 * 1024];
-
-        for (var index = 0; index < payload.Length; index++)
-        {
-            payload[index] = (byte)(index % 251);
-        }
-
-        host.Nodes.AddRange(
-            new PayloadNode
-            {
-                Id = 1,
-                Payload = payload,
-            },
-            new PayloadNode
-            {
-                Id = 2,
-                Payload = payload,
-            },
-            new PayloadNode
-            {
-                Id = 3,
-                Payload = payload,
-            });
-
-        host.Edges.AddRange(
-            new PayloadEdge
-            {
-                Id = 11,
-                Source = 1,
-                Target = 2,
-                Payload = payload,
-            },
-            new PayloadEdge
-            {
-                Id = 12,
-                Source = 2,
-                Target = 3,
-                Payload = payload,
-            });
-
+        var payload = LargePayload();
+        AddPayloadRows(host, payload);
         await ProviderExplicitKeys.SaveAsync<PayloadEdge>(
             host,
             () => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken),
@@ -137,20 +99,7 @@ public sealed class ProviderPayloadProjectionTests
             Assert.NotEmpty(observations);
             Assert.Contains(observations, read => read.Sql.Contains("PayloadNodes", StringComparison.Ordinal));
             Assert.Contains(observations, read => read.Sql.Contains("PayloadEdges", StringComparison.Ordinal));
-            Assert.All(
-                observations,
-                read =>
-                {
-                    Assert.True(read.NativeReader);
-                    Assert.False(read.Sql.Contains(quotedPayload, StringComparison.Ordinal), read.Sql);
-                    Assert.DoesNotContain(
-                        read.Fields,
-                        field => string.Equals(
-                            field,
-                            "HostPayload",
-                            StringComparison.OrdinalIgnoreCase));
-                });
-
+            AssertPayloadColumnsUnread(observations, quotedPayload);
             Assert.Equal(0, reads.Count);
             Assert.Equal(payload, retainedNodePayload);
             Assert.Equal(payload, retainedEdgePayload);
@@ -165,6 +114,72 @@ public sealed class ProviderPayloadProjectionTests
             PayloadReadGuard.Current.Value = previous;
         }
     }
+
+    private static byte[] LargePayload()
+    {
+        var payload = new byte[1024 * 1024];
+
+        for (var index = 0; index < payload.Length; index++)
+        {
+            payload[index] = (byte)(index % 251);
+        }
+
+        return payload;
+    }
+
+    /// <summary>Adds a two-edge chain whose every Host row carries the same large payload.</summary>
+    private static void AddPayloadRows(
+        PayloadContext host,
+        byte[] payload
+    )
+    {
+        host.Nodes.AddRange(
+            new PayloadNode
+            {
+                Id = 1,
+                Payload = payload,
+            },
+            new PayloadNode
+            {
+                Id = 2,
+                Payload = payload,
+            },
+            new PayloadNode
+            {
+                Id = 3,
+                Payload = payload,
+            });
+
+        host.Edges.AddRange(
+            new PayloadEdge
+            {
+                Id = 11,
+                Source = 1,
+                Target = 2,
+                Payload = payload,
+            },
+            new PayloadEdge
+            {
+                Id = 12,
+                Source = 2,
+                Target = 3,
+                Payload = payload,
+            });
+    }
+
+    private static void AssertPayloadColumnsUnread(
+        PayloadRead[] observations,
+        string quotedPayload
+    ) => Assert.All(
+        observations,
+        read =>
+        {
+            Assert.True(read.NativeReader);
+            Assert.False(read.Sql.Contains(quotedPayload, StringComparison.Ordinal), read.Sql);
+            Assert.DoesNotContain(
+                read.Fields,
+                field => string.Equals(field, "HostPayload", StringComparison.OrdinalIgnoreCase));
+        });
 
     /// <summary>
     /// Reads the retained bytes through the actual native reader, without invoking the EF payload converter.
@@ -218,8 +233,7 @@ public sealed class ProviderPayloadProjectionTests
     {
         public PayloadContext(
             DbContextOptions<PayloadContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<PayloadNode> Nodes => Set<PayloadNode>();
         internal DbSet<PayloadEdge> Edges => Set<PayloadEdge>();

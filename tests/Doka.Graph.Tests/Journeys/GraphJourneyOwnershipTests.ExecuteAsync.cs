@@ -115,19 +115,19 @@ public sealed partial class GraphJourneyOwnershipTests
             GraphJourneyObjective.EarliestArrival);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(
-            source,
-            reductions: GraphJourneyReduction.None).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions
-            {
-                MaxExaminedTransitions = 4,
-                MaxRetainedSearchStates = 256,
-            },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(source, reductions: GraphJourneyReduction.None)
+                .ExecuteAsync(
+                    "S",
+                    "T",
+                    request,
+                    options: new GraphQueryOptions
+                    {
+                        MaxExaminedTransitions = 4,
+                        MaxRetainedSearchStates = 256,
+                    },
+                    direction: GraphTraversalDirection.Forward,
+                    cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Exists);

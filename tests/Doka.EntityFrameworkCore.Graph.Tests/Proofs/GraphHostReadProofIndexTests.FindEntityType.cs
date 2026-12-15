@@ -22,16 +22,9 @@ public sealed partial class GraphHostReadProofIndexTests
 
         // Assert
         var path = Assert.Single(paths);
-        Assert.Equal(
-            "HostDomain",
-            path
-                .GetDatabaseName());
+        Assert.Equal("HostDomain", path.GetDatabaseName());
 
-        Assert.Equal(
-            [nameof(Rule.ScopeId), nameof(Rule.Id)],
-            path
-                .Properties
-                .Select(property => property.Name));
+        Assert.Equal([nameof(Rule.ScopeId), nameof(Rule.Id)], path.Properties.Select(property => property.Name));
 
         Assert.False(path.IsUnique);
         Assert.Equal(0, fixture.Guard.OpenAttempts);

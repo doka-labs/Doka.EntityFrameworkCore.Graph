@@ -13,6 +13,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     where TEdgeKey : notnull
 {
     private readonly GraphKeyDescriptor? _edgeKey;
+    private readonly Dictionary<GraphSourceDescriptor, GraphRelationalIntervalPredicate> _intervals = [];
     private readonly bool _needsEdges;
     private readonly GraphKeyDescriptor _nodeKey;
     private readonly GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> _request;
@@ -45,8 +46,8 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
         foreach (var owner in source.Identity.Nodes.Concat(source.EdgeSources))
         {
             if (owner.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
-                || request.Binding.Descriptor.Sources.Any(child =>
-                    StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
+                || request.Binding.Descriptor.Sources.Any(child
+                    => StringComparer.Ordinal.Equals(child.OwnerPath, owner.Path)
                     && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence))
             {
                 _restricted.Add(owner);
@@ -57,7 +58,17 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
     /// <summary>Gets exact SQL-root receipts produced by this live published temporal owner.</summary>
     internal IReadOnlySet<Expression> KnownRoots => _tables.KnownRoots;
 
+    /// <summary>Gets whether native endpoint pairing must avoid reopening a node work table.</summary>
+    internal bool UsesNodeTable => _nodes is not null;
+
     public ValueTask DisposeAsync() => _tables.DisposeAsync();
+
+    /// <summary>Returns the only temporal restriction if the complete owner scan validated it.</summary>
+    internal GraphRelationalIntervalPredicate? SingleEdgeInterval(
+        GraphSourceDescriptor edge
+    ) => _restricted.Count == 0 && _intervals.Count == 1
+        ? _intervals.GetValueOrDefault(edge)
+        : null;
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
@@ -73,13 +84,42 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
 
         try
         {
+            var features = source.Features(session.Execution, cancellationToken);
+            var owners = admission._needsEdges
+                ? source.Identity.Nodes.Concat(source.EdgeSources)
+                : source.Identity.Nodes;
+
+            // WHY: The owners concatenate the two stored source lists, which stay unchanged; validation reads
+            // them first and preparation reads them again for the owners that remain restricted.
+            // ReSharper disable once PossibleMultipleEnumeration
+            foreach (var owner in owners)
+            {
+                // WHY: Validate every present interval before inlining. A failed proof must replay the
+                // original projection to report its precise domain error, even for an unreachable owner.
+                var singleSource = owner.Kind is GraphSourceKind.Edge
+                    ? source.EdgeSources.Count == 1
+                    : source.Identity.Nodes.Count == 1;
+
+                if (singleSource
+                    && admission._restricted.Contains(owner)
+                    && GraphRelationalIntervalPredicate.TryCreate(
+                        request.Binding.Descriptor,
+                        owner,
+                        request.AsOfUtc!.Value) is { } interval
+                    && await features
+                        .IsValidAsync(owner, interval, cancellationToken)
+                        .ConfigureAwait(false))
+                {
+                    admission._intervals.Add(owner, interval);
+                    admission._restricted.Remove(owner);
+                }
+            }
+
             if (source.Identity.Nodes.Any(admission._restricted.Contains))
             {
                 admission._nodes = await admission
                     ._tables
-                    .CreateLookupAsync(
-                        [Columns(admission._nodeKey, "K")],
-                        cancellationToken)
+                    .CreateLookupAsync([Columns(admission._nodeKey, "K")], cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -88,22 +128,17 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
             {
                 admission._edges = await admission
                     ._tables
-                    .CreateLookupAsync(
-                        [admission.EdgeColumns()],
-                        cancellationToken)
+                    .CreateLookupAsync([admission.EdgeColumns()], cancellationToken)
                     .ConfigureAwait(false);
             }
 
-            var features = source.Features(session.Execution, cancellationToken);
             prepare = new GraphRelationalAvailabilityPreparation<TNodeKey>(
                 request.Binding.Descriptor,
                 features,
                 session.Execution);
 
-            var owners = admission._needsEdges
-                ? source.Identity.Nodes.Concat(source.EdgeSources)
-                : source.Identity.Nodes;
-
+            // WHY: The owners concatenate the two unchanged stored source lists; see the validation pass above.
+            // ReSharper disable once PossibleMultipleEnumeration
             foreach (var owner in owners.Where(admission._restricted.Contains))
             {
                 var roles = GraphRelationalAvailabilityPreparation<TNodeKey>.Roles(owner);
@@ -210,8 +245,7 @@ internal sealed partial class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, T
 
         var table = edge
             ? _edges
-            : _nodes
-            ?? throw new InvalidOperationException("Restricted nodes have no admission table.");
+            : _nodes ?? throw new InvalidOperationException("Restricted nodes have no admission table.");
 
         return (table, columns);
     }

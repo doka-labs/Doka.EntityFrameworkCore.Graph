@@ -65,10 +65,7 @@ public sealed partial class GraphJourneyCalendarTests
             new GraphRecurrenceAvailabilitySource(rule, cuts));
 
         // Act
-        var result = await Execute(
-            source,
-            Exact(departure),
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, Exact(departure), cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(exists, result.Exists);
@@ -87,15 +84,12 @@ public sealed partial class GraphJourneyCalendarTests
         // Arrange
         var rule = GraphDurationContributionTests.Rule(3, 4, 102, 2);
         var nodeAvailability = new AvailabilityRecorder(
-            new GraphRecurrenceAvailabilitySource(
-                GraphDurationContributionTests.Rule(2, 7, 99, 2)));
+            new GraphRecurrenceAvailabilitySource(GraphDurationContributionTests.Rule(2, 7, 99, 2)));
 
         var durations = new DurationRecorder(
             new GraphRecurringDurationSource(
                 GraphDurationContributionTests.Template(
-                    new GraphDurationSection.Constant(
-                        new GraphTimeWindow(Utc(3), Utc(4)),
-                        TimeSpan.Zero)),
+                    new GraphDurationSection.Constant(new GraphTimeWindow(Utc(3), Utc(4)), TimeSpan.Zero)),
                 rule));
 
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -137,10 +131,7 @@ public sealed partial class GraphJourneyCalendarTests
         var earlierVisit = new GraphTickRange(2, GraphTickRange.MaximumExclusive);
 
         // Act
-        var result = await Execute(
-            source,
-            request,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);
@@ -205,10 +196,7 @@ public sealed partial class GraphJourneyCalendarTests
         var request = Exact(0);
 
         // Act
-        var result = await Execute(
-            source,
-            request,
-            cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Execute(source, request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(request.MaximumWaitPerVisit);

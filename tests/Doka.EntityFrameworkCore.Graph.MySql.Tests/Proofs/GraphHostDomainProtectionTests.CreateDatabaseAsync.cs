@@ -193,38 +193,7 @@ public sealed partial class GraphHostDomainProtectionTests
             }
             else
             {
-                graph.Instances<Owner>(owner =>
-                {
-                    owner.HasGraphKey(row => row.Id);
-
-                    if (mode is "mixed" or "mixed-global")
-                    {
-                        owner.HasVersion(row => row.Revision);
-                    }
-
-                    if (mode is "mixed-reverse" or "mixed-global-reverse")
-                    {
-                        owner.HasIncarnation(row => row.Incarnation);
-                    }
-
-                    if (mode is "mixed" or "mixed-reverse" or "private" or "private-split")
-                    {
-                        owner.PrivateProofs(proof =>
-                        {
-                            if (mode is "mixed-reverse" or "private" or "private-split")
-                            {
-                                proof.Version();
-                            }
-
-                            if (mode is "mixed" or "private")
-                            {
-                                proof.Incarnation();
-                            }
-
-                            proof.ToTable("HostSourcePrivateProofs");
-                        });
-                    }
-                });
+                graph.Instances<Owner>(owner => ConfigurePrivateOwner(owner, mode));
             }
 
             graph.HostNodes<Node>(node =>
@@ -255,31 +224,70 @@ public sealed partial class GraphHostDomainProtectionTests
                 });
             }
 
-            graph.HasHostReadProof<long>(
-                "private-host-domain",
-                proof =>
-                {
-                    if (mode is "global" or "fixed")
-                    {
-                        proof.FromPrivateInstance();
-                    }
-                    else
-                    {
-                        proof.FromInstance<Owner>();
-                    }
-
-                    proof.HostNodes<Node>();
-
-                    if (mode is "fixed")
-                    {
-                        proof.FixedDependency<Barrier>();
-                    }
-                    else
-                    {
-                        proof.Dependency<Barrier>(row => row.DomainId);
-                    }
-                });
+            graph.HasHostReadProof<long>("private-host-domain", proof => ConfigurePrivateReadProof(proof, mode));
         });
+    }
+
+    private static void ConfigurePrivateOwner(
+        InstanceBuilder<Owner> owner,
+        string mode
+    )
+    {
+        owner.HasGraphKey(row => row.Id);
+
+        if (mode is "mixed" or "mixed-global")
+        {
+            owner.HasVersion(row => row.Revision);
+        }
+
+        if (mode is "mixed-reverse" or "mixed-global-reverse")
+        {
+            owner.HasIncarnation(row => row.Incarnation);
+        }
+
+        if (mode is "mixed" or "mixed-reverse" or "private" or "private-split")
+        {
+            owner.PrivateProofs(proof =>
+            {
+                if (mode is "mixed-reverse" or "private" or "private-split")
+                {
+                    proof.Version();
+                }
+
+                if (mode is "mixed" or "private")
+                {
+                    proof.Incarnation();
+                }
+
+                proof.ToTable("HostSourcePrivateProofs");
+            });
+        }
+    }
+
+    private static void ConfigurePrivateReadProof(
+        GraphHostReadProofBuilder<long> proof,
+        string mode
+    )
+    {
+        if (mode is "global" or "fixed")
+        {
+            proof.FromPrivateInstance();
+        }
+        else
+        {
+            proof.FromInstance<Owner>();
+        }
+
+        proof.HostNodes<Node>();
+
+        if (mode is "fixed")
+        {
+            proof.FixedDependency<Barrier>();
+        }
+        else
+        {
+            proof.Dependency<Barrier>(row => row.DomainId);
+        }
     }
 
     private static void ConfigureComposite(
@@ -287,63 +295,7 @@ public sealed partial class GraphHostDomainProtectionTests
         bool literal
     )
     {
-        model
-            .Entity<CompositeOwner>()
-            .ToTable("CompositeOwners")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.TenantId,
-                row.Id,
-            });
-
-        model
-            .Entity<CompositeOwner>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<CompositeNode>()
-            .ToTable("CompositeNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<CompositeNode>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<CompositeNode>()
-            .HasIndex(row => new
-            {
-                row.TenantId,
-                row.GraphId,
-            });
-
-        model
-            .Entity<CompositeNode>()
-            .HasIndex(row => row.GraphId);
-
-        model
-            .Entity<CompositeBarrier>()
-            .ToTable("CompositeBarriers")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<CompositeBarrier>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<CompositeBarrier>()
-            .HasIndex(row => new
-            {
-                row.TenantId,
-                row.GraphId,
-            });
-
+        ConfigureCompositeTables(model);
         var shape = GraphKey.Components(
             (Domain key) => new
             {
@@ -407,5 +359,67 @@ public sealed partial class GraphHostDomainProtectionTests
                             Id = row.GraphId,
                         }));
         });
+    }
+
+    private static void ConfigureCompositeTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<CompositeOwner>()
+            .ToTable("CompositeOwners")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.TenantId,
+                row.Id,
+            });
+
+        model
+            .Entity<CompositeOwner>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<CompositeNode>()
+            .ToTable("CompositeNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<CompositeNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<CompositeNode>()
+            .HasIndex(row => new
+            {
+                row.TenantId,
+                row.GraphId,
+            });
+
+        model
+            .Entity<CompositeNode>()
+            .HasIndex(row => row.GraphId);
+
+        model
+            .Entity<CompositeBarrier>()
+            .ToTable("CompositeBarriers")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<CompositeBarrier>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<CompositeBarrier>()
+            .HasIndex(row => new
+            {
+                row.TenantId,
+                row.GraphId,
+            });
     }
 }

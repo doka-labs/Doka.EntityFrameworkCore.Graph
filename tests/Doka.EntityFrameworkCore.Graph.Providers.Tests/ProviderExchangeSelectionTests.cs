@@ -68,8 +68,10 @@ public sealed class ProviderExchangeSelectionTests
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var previous =
-            await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
+        var previous = await typed.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
+            new ProviderEdgeData("old"),
+            cancellationToken);
 
         var parallel = await typed.CreateEdgeAsync(
             new EdgeInput<long>(1, 2),
@@ -125,15 +127,9 @@ public sealed class ProviderExchangeSelectionTests
         Assert.Equal(2L, receipt.Current.Source);
         Assert.Equal(3L, receipt.Current.Target);
         Assert.Equal(2, stored.Count);
-        Assert.Contains(
-            stored,
-            row => row.Id == parallel.Key
-                && row is { Source: 1, Target: 2, Label: "parallel" });
+        Assert.Contains(stored, row => row.Id == parallel.Key && row is { Source: 1, Target: 2, Label: "parallel" });
 
-        Assert.Contains(
-            stored,
-            row => row.Id == receipt.Current.Key
-                && row is { Source: 2, Target: 3, Label: "new" });
+        Assert.Contains(stored, row => row.Id == receipt.Current.Key && row is { Source: 2, Target: 3, Label: "new" });
 
         Assert.DoesNotContain(stored, row => row.Id == previous.Key);
         Assert.True(report.IsValid);
@@ -166,8 +162,10 @@ public sealed class ProviderExchangeSelectionTests
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var previous =
-            await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
+        var previous = await typed.CreateEdgeAsync(
+            new EdgeInput<long>(1, 2),
+            new ProviderEdgeData("old"),
+            cancellationToken);
 
         await typed.AddNamedEdgeAsync(
             301L,
@@ -211,10 +209,7 @@ public sealed class ProviderExchangeSelectionTests
 
         Assert.Equal(before.Export(), after.Export());
         Assert.Equal(2, stored.Count);
-        Assert.Contains(
-            stored,
-            row => row.Id == previous.Key
-                && row is { Source: 1, Target: 2, Label: "old" });
+        Assert.Contains(stored, row => row.Id == previous.Key && row is { Source: 1, Target: 2, Label: "old" });
 
         Assert.Contains(stored, row => row is { Id: 301, Source: 2, Target: 3, Label: "existing" });
         Assert.True(report.IsValid);

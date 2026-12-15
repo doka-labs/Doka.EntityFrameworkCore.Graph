@@ -106,8 +106,8 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.EdgeTemporal,
             binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

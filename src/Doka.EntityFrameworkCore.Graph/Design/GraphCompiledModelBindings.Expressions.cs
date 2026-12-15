@@ -175,9 +175,7 @@ internal static partial class GraphCompiledModelBindings
             }
 
             var constructor = constructedType.GetConstructor(
-                    BindingFlags.Instance
-                    | BindingFlags.Public
-                    | BindingFlags.NonPublic,
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                     null,
                     value[2]
                         .EnumerateArray()
@@ -196,8 +194,8 @@ internal static partial class GraphCompiledModelBindings
                     arguments,
                     value[4]
                         .EnumerateArray()
-                        .Select(name =>
-                            (MemberInfo?)constructedType.GetProperty(
+                        .Select(name
+                            => (MemberInfo?)constructedType.GetProperty(
                                 Text(name),
                                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                             ?? constructedType.GetField(
@@ -232,10 +230,7 @@ internal static partial class GraphCompiledModelBindings
                 .ToArray();
 
             foreach (var candidate in type.GetMethods(
-                BindingFlags.Public
-                | BindingFlags.NonPublic
-                | BindingFlags.Static
-                | BindingFlags.Instance))
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance))
             {
                 if (candidate.Name != name
                     || candidate.IsStatic != isStatic

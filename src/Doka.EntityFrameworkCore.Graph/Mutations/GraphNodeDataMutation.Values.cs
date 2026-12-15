@@ -43,8 +43,8 @@ public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
             GraphTelemetryOperation.NodeData,
             _node.Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ChangeNodeDataAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ChangeNodeDataAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

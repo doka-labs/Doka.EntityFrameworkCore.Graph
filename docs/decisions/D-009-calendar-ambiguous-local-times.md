@@ -1,7 +1,7 @@
 ---
 id: D-009
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -210,12 +210,15 @@ establish no new package dependency.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed CF acceptance tests exist.
-D-006 through D-008 are accepted domain contracts. Concrete implementation
-references will follow only for existing standalone repository artifacts.
+- [GraphClockFold](../../src/Doka.Graph/Recurrences/GraphClockFold.cs),
+  [CalendarClockResolver](../../src/Doka.Graph/Recurrences/CalendarClockResolver.cs),
+  [CalendarClockCandidates](../../src/Doka.Graph/Recurrences/CalendarClockCandidates.cs)
+  implement the fold strategies and the candidates of an ambiguous local time.
+- [CalendarClockFoldTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarClockFoldTests.cs) check it against the cases above.
 
 ### Sources
 

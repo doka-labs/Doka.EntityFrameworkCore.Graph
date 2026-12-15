@@ -32,8 +32,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
         _retained = retained;
         _forward = binding
             .Origins
-            .Select(coordinate =>
-                new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            .Select(coordinate => new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -41,8 +40,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
 
         _reverse = binding
             .Origins
-            .Select(coordinate =>
-                new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            .Select(coordinate => new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -50,8 +48,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
 
         _inverseForward = binding
             .Origins
-            .Select(coordinate =>
-                new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            .Select(coordinate => new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -59,8 +56,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
 
         _inverseReverse = binding
             .Origins
-            .Select(coordinate =>
-                new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
+            .Select(coordinate => new MySqlGraphNativeColumnFacts.Relation?[coordinate.Uses.Count])
 
             // WHY: Keep this eager materialization explicit instead of using a spread.
             // ReSharper disable once UseCollectionExpression
@@ -126,19 +122,10 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
         }
         catch (Exception primary)
         {
-            if (owner is not null)
-            {
-                GraphReadCleanup.Throw(owner.Release(primary));
-            }
-            else
-            {
-                GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        retained,
-                        primary));
-            }
+            GraphReadCleanup.Throw(
+                owner is not null
+                    ? owner.Release(primary)
+                    : MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, retained, primary));
 
             throw;
         }
@@ -158,8 +145,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
             {
                 AddRequest(requests, GraphPrivateProofSchema.Project(binding, coordinate, use, false));
 
-                if (binding.Owner?.Kind is GraphSourceKind.Edge
-                    && simpleGraph)
+                if (binding.Owner?.Kind is GraphSourceKind.Edge && simpleGraph)
                 {
                     AddRequest(requests, GraphPrivateProofSchema.Project(binding, coordinate, use, true));
                 }
@@ -261,12 +247,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
                 coordinate,
                 use,
                 SourceColumns(projection),
-                SourceColumns(
-                    GraphPrivateProofSchema.Project(
-                        _binding,
-                        coordinate,
-                        use,
-                        false)),
+                SourceColumns(GraphPrivateProofSchema.Project(_binding, coordinate, use, false)),
                 _privateColumns)
             : MySqlGraphNativeColumnFacts.Relation.ForPrivateUse(
                 frame,
@@ -311,8 +292,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
         var owner = _binding.Owner ?? throw Invalid("An instance private prefix has no source row occurrence.");
         var principal = true switch
         {
-            _ when projection is { Origin: GraphPrivateProofSchema.ForeignKeyOrigin, Reversed: true } => projection
-                .Key,
+            _ when projection is { Origin: GraphPrivateProofSchema.ForeignKeyOrigin, Reversed: true } => projection.Key,
             _ when projection is
             {
                 Origin: GraphPrivateProofSchema.EndpointOrigin,
@@ -323,8 +303,7 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
 
         var source = principal is null
             ? owner
-            : _definition.Descriptor.Sources.Single(candidate =>
-                candidate.Path == principal.PrincipalSourcePath);
+            : _definition.Descriptor.Sources.Single(candidate => candidate.Path == principal.PrincipalSourcePath);
 
         if (projection.Property is { } property
             && source

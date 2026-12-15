@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphGuardCoverageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records the actual native record that blocks a foreign-scope indexed update.</summary>
     [Theory]
     [MemberData(nameof(AuxiliaryLockPaths))]
@@ -76,16 +78,7 @@ public sealed partial class GraphGuardCoverageTests
             }
             else
             {
-                var values = new Dictionary<IProperty, object?>
-                {
-                    [source.Metadata.FindProperty("Tenant")!] = "ALPHA",
-                };
-
-                if (path is "owner-point")
-                {
-                    values.Add(source.Metadata.FindProperty(nameof(SourceControlWindow.Edge))!, 10L);
-                }
-
+                var values = AuxiliaryScopeValues(source, path);
                 range = await MySqlGraphPhysicalSource.AcquireAsync(frame, source.Metadata, values, cancellationToken);
 
                 if (path is "parent-page" or "parent-suffix")
@@ -134,10 +127,7 @@ public sealed partial class GraphGuardCoverageTests
                             lastFailure = primary;
                         }
 
-                        lastFailure = await MySqlGraphMutationCleanup.DisposeAsync(
-                            boundary,
-                            last.Reader,
-                            lastFailure);
+                        lastFailure = await MySqlGraphMutationCleanup.DisposeAsync(boundary, last.Reader, lastFailure);
 
                         GraphReadCleanup.Throw(lastFailure);
                         frame.Validate(cancellationToken);
@@ -145,20 +135,7 @@ public sealed partial class GraphGuardCoverageTests
                 }
             }
 
-            foreach (var command in database.Probe.Commands.Where(command =>
-                command.Sql.Contains("SourceControl", StringComparison.Ordinal)
-                && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)))
-            {
-                _output.WriteLine("Held " + path + ": " + command.Sql);
-                _output.WriteLine(
-                    "Native arguments: "
-                    + JsonSerializer.Serialize(
-                        command.Parameters.Select(parameter => new
-                        {
-                            parameter.Name,
-                            parameter.Value,
-                        })));
-            }
+            WriteHeldCommands(database, path);
 
             pending = competitor.Database.ExecuteSqlRawAsync(
                 """
@@ -286,17 +263,12 @@ public sealed partial class GraphGuardCoverageTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(
-                frame,
-                binding,
-                7L,
-                cancellationToken);
+            using var acquisition = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, cancellationToken);
         });
 
         var retained = execution.RetainedRecords;
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The native projection rewrite was not rejected."),
+            failure ?? throw new InvalidOperationException("The native projection rewrite was not rejected."),
             CancellationToken.None);
 
         // Assert
@@ -313,5 +285,44 @@ public sealed partial class GraphGuardCoverageTests
         Assert.True(boundary.MarkerRolledBack);
         Assert.True(boundary.MarkerReleased);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private void WriteHeldCommands(
+        NativeDatabase database,
+        string path
+    )
+    {
+        foreach (var command in database.Probe.Commands.Where(command
+            => command.Sql.Contains("SourceControl", StringComparison.Ordinal)
+            && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)))
+        {
+            _output.WriteLine("Held " + path + ": " + command.Sql);
+            _output.WriteLine(
+                "Native arguments: "
+                + JsonSerializer.Serialize(
+                    command.Parameters.Select(parameter => new
+                    {
+                        parameter.Name,
+                        parameter.Value,
+                    })));
+        }
+    }
+
+    private static Dictionary<IProperty, object?> AuxiliaryScopeValues(
+        GraphSourceDescriptor source,
+        string path
+    )
+    {
+        var values = new Dictionary<IProperty, object?>
+        {
+            [source.Metadata.FindProperty("Tenant")!] = "ALPHA",
+        };
+
+        if (path is "owner-point")
+        {
+            values.Add(source.Metadata.FindProperty(nameof(SourceControlWindow.Edge))!, 10L);
+        }
+
+        return values;
     }
 }

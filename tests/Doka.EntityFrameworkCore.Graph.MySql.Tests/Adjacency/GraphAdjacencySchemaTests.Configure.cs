@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     private static void Configure(
         ModelBuilder model,
         string layout,
@@ -10,49 +12,7 @@ public sealed partial class GraphAdjacencySchemaTests
         string tablePrefix = "StoreAdj_"
     )
     {
-        model
-            .Entity<InstanceRow>()
-            .ToTable("StoreInstances")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.Graph,
-                row.Tenant,
-            });
-
-        var node = model
-            .Entity<NodeRow>()
-            .ToTable("StoreNodes")
-            .UseStorageEngine("InnoDB");
-
-        node.HasKey(row => new
-        {
-            row.Graph,
-            row.Tenant,
-            row.Physical,
-        });
-
-        node
-            .Property(row => row.Physical)
-            .HasConversion<string>()
-            .HasColumnType("char(36)")
-            .UseCollation("utf8mb4_bin")
-            .ValueGeneratedNever();
-
-        node
-            .Property(row => row.Name)
-            .HasMaxLength(80)
-            .UseCollation("utf8mb4_unicode_ci");
-
-        node.HasAlternateKey(row => new
-        {
-            row.Graph,
-            row.Tenant,
-            row.Name,
-        });
-
-        OriginalMapping<OriginalA>(model, "StoreOriginalA", mode is "joined");
-        OriginalMapping<OriginalB>(model, "StoreOriginalB", mode is "joined");
+        ConfigureStoreEntities(model, mode);
         var scope = GraphKey.Components(
             (ScopeKey value) => new
             {
@@ -87,6 +47,8 @@ public sealed partial class GraphAdjacencySchemaTests
             model.HasGraph<SimpleStoreGraph>(Definition);
         }
 
+        // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+        // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
         void Definition<TGraph>(
             GraphModelBuilder<TGraph> graph
         )
@@ -365,5 +327,55 @@ public sealed partial class GraphAdjacencySchemaTests
                 .CompactNodeReferences()
                 .CompactOriginalReferences());
         });
+    }
+
+    private static void ConfigureStoreEntities(
+        ModelBuilder model,
+        string mode
+    )
+    {
+        model
+            .Entity<InstanceRow>()
+            .ToTable("StoreInstances")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Graph,
+                row.Tenant,
+            });
+
+        var node = model
+            .Entity<NodeRow>()
+            .ToTable("StoreNodes")
+            .UseStorageEngine("InnoDB");
+
+        node.HasKey(row => new
+        {
+            row.Graph,
+            row.Tenant,
+            row.Physical,
+        });
+
+        node
+            .Property(row => row.Physical)
+            .HasConversion<string>()
+            .HasColumnType("char(36)")
+            .UseCollation("utf8mb4_bin")
+            .ValueGeneratedNever();
+
+        node
+            .Property(row => row.Name)
+            .HasMaxLength(80)
+            .UseCollation("utf8mb4_unicode_ci");
+
+        node.HasAlternateKey(row => new
+        {
+            row.Graph,
+            row.Tenant,
+            row.Name,
+        });
+
+        OriginalMapping<OriginalA>(model, "StoreOriginalA", mode is "joined");
+        OriginalMapping<OriginalB>(model, "StoreOriginalB", mode is "joined");
     }
 }

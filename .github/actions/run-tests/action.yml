@@ -52,7 +52,8 @@ runs:
         while read -r project name coverage; do
           [ -n "$project" ] || continue
           echo "::group::$project"
-          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx")
+          # WHY: CI qualifies the entire selected project, including workloads excluded from local Run All.
+          arguments=(--explicit on --report-xunit-trx --report-xunit-trx-filename "$name.trx")
           if [ "$coverage" = "true" ]; then
             arguments+=(--coverlet)
           fi

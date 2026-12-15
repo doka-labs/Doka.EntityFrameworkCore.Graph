@@ -164,17 +164,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                 found = candidate;
             }
 
-            if (!_owner._hostEffectsStarted)
-            {
-                await CaptureBeforeAsync(source, locator, found?.Values, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else if (_owner._hostEffectsConfirmed
-                && found is not null)
-            {
-                await CaptureBeforeAsync(source, locator, null, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            await CapturePhysicalAsync(source, locator, found, cancellationToken)
+                .ConfigureAwait(false);
 
             var result = found;
             found = null;
@@ -300,10 +291,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 ?? throw Invariant("A Host graph coordinate lost its native mapping.");
 
             var facts = await ReadSession
-                .QualifyWorkspaceCoordinateAsync(
-                    Binding.Descriptor,
-                    component,
-                    cancellationToken)
+                .QualifyWorkspaceCoordinateAsync(Binding.Descriptor, component, cancellationToken)
                 .ConfigureAwait(false);
 
             var leftName = "left" + index.ToString(CultureInfo.InvariantCulture);

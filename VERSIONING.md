@@ -4,8 +4,10 @@
 
 The public API of Doka.EntityFrameworkCore.Graph is:
 
-- every element listed in `PublicAPI.Shipped.txt` of the six projects under
-  `src/`, with the behavior its XML documentation describes;
+- every element listed in `PublicAPI.Shipped.txt` of the projects under `src/`,
+  with the behavior its XML documentation describes; the project
+  `Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations` ships inside the
+  package `Doka.EntityFrameworkCore.Graph.MySql`;
 - the error codes in `GraphErrorCode` and the `GX-*` values of
   `GraphMappingException.DiagnosticCode`;
 - the names in `GraphTelemetry`, the activity and metric names and their tags;
@@ -29,7 +31,7 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 
 ## Pre-releases
 
-A pre-release carries the suffix `-rc.N`, for example `10.0.0-rc.1`. A
+A pre-release carries the suffix `-rc.N`, for example `10.1.0-rc.1`. A
 pre-release is not stable: its public API and behavior can change until the
 stable version of the same number.
 
@@ -59,8 +61,8 @@ changelog, and removed no earlier than the next major version.
 `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`; a public element missing
 from them fails the build, so every change of the public API is visible in a
 pull request. Package validation (`EnablePackageValidation`) runs at pack
-time; after the first stable release it also compares each package with the
-last stable version on nuget.org.
+time; from the release after `10.0.0` on, it also compares each package with
+the last stable version on nuget.org.
 
 ## Package versions
 

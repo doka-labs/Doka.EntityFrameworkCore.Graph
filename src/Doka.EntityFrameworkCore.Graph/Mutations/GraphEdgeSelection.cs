@@ -79,9 +79,7 @@ public sealed class GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>
             static (state, operationCancellationToken) => state
                 .Binding
                 .ResolveExecutor()
-                .ExecuteSelectionAsync(
-                    state,
-                    operationCancellationToken),
+                .ExecuteSelectionAsync(state, operationCancellationToken),
             null,
             cancellationToken);
     }

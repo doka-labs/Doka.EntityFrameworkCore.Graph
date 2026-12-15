@@ -3,8 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal static partial class GraphRelationalAdjacencyState
 {
     /// <summary>Supplies relational row IO to the provider-independent original publication order.</summary>
-    private readonly struct RelationalPublicationRows
-        : IGraphAdjacencyPublicationRows<GraphAdjacencyPublishedRow>
+    private readonly struct RelationalPublicationRows : IGraphAdjacencyPublicationRows<GraphAdjacencyPublishedRow>
     {
         private readonly GraphRelationalMutationStore _store;
         private readonly ulong _generation;
@@ -72,12 +71,7 @@ internal static partial class GraphRelationalAdjacencyState
             return PutExactAsync(
                 _store,
                 owner,
-                OwnerIdentity(
-                    _store,
-                    owner,
-                    _generation,
-                    _original,
-                    references.Original),
+                OwnerIdentity(_store, owner, _generation, _original, references.Original),
                 values,
                 cancellationToken);
         }

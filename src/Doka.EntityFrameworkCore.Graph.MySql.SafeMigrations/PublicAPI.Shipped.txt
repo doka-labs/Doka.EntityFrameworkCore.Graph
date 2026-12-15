@@ -1,0 +1,3 @@
+#nullable enable
+Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.GraphJournalOperation
+Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.GraphJournalOperation.GraphJournalOperation(string! mapping, string! owner, bool remove) -> void

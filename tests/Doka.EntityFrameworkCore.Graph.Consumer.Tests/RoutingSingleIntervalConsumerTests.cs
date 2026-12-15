@@ -12,6 +12,113 @@ public sealed class RoutingSingleIntervalConsumerTests
         _fixture = fixture;
     }
 
+    /// <summary>Compares a stored half-open interval at tick boundaries without an admission table.</summary>
+    [Theory]
+    [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
+    public async Task LongCountAsync_SingleInterval_UsesNativeBoundsAndKeepsSubmicrosecondRequests(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var start = RoutingConsumerSeed.Epoch;
+        var end = start.AddMicroseconds(1);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        var probe = new IntervalProbe();
+        await using var host = database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(
+            new DbContextOptionsBuilder<SingleRoutingContext>(options).AddInterceptors(probe)
+                .Options));
+
+        await SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
+
+        var scope = host
+            .Graph<SingleRoutingGraph>()
+            .InGraph(1L)
+            .Structural();
+
+        await scope
+            .Mutations()
+            .Edge(11)
+            .Availability
+            .ReplaceAsync(RoutingConsumerSeed.Windows(start, end), cancellationToken);
+
+        probe.Enabled = true;
+
+        // Act
+        var before = await scope
+            .AsOf(start.AddTicks(-1))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var first = await scope
+            .AsOf(start)
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var last = await scope
+            .AsOf(end.AddTicks(-1))
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        var after = await scope
+            .AsOf(end)
+            .Edges
+            .LongCountAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(0L, before);
+        Assert.Equal(1L, first);
+        Assert.Equal(1L, last);
+        Assert.Equal(0L, after);
+        Assert.True(probe.NativeBounds);
+    }
+
+    /// <summary>Preserves the original error for a present reversed window outside the requested instant.</summary>
+    [Theory]
+    [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
+    public async Task LongCountAsync_ReversedStoredBounds_ReportsTheOriginalWindowFailure(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var start = RoutingConsumerSeed.Epoch;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        await using var host =
+            database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
+
+        await SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
+
+        // WHY: Simulate an out-of-band write that bypassed the graph mutation validator.
+        await host.Links.ExecuteUpdateAsync(
+            update => update
+                .SetProperty(row => row.StartUtc, start)
+                .SetProperty(row => row.EndUtc, start.AddDays(-1)),
+            cancellationToken);
+
+        var edges = host
+            .Graph<SingleRoutingGraph>()
+            .InGraph(1L)
+            .Structural()
+            .AsOf(start.AddDays(1))
+            .Edges;
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () => await edges.LongCountAsync(cancellationToken));
+
+        // Assert
+        Assert.Equal(
+            GraphTimeFailureReason.ReversedWindow,
+            Assert.IsType<GraphTimeException>(failure)
+                .Reason);
+    }
+
     /// <summary>
     /// Rejects a disconnected single-interval result distinctly and represents empty availability by presence.
     /// </summary>
@@ -29,8 +136,9 @@ public sealed class RoutingSingleIntervalConsumerTests
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<SingleRoutingGraph>()
@@ -114,8 +222,9 @@ public sealed class RoutingSingleIntervalConsumerTests
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var edge = host
             .Graph<SingleRoutingGraph>()
@@ -191,8 +300,9 @@ public sealed class RoutingSingleIntervalConsumerTests
     )
     {
         await host.Database.EnsureCreatedAsync(cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<SingleRoutingGraph>()
@@ -231,5 +341,30 @@ public sealed class RoutingSingleIntervalConsumerTests
 
         await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
+    }
+
+    private sealed class IntervalProbe : DbCommandInterceptor
+    {
+        internal bool Enabled { get; set; }
+        internal bool NativeBounds { get; private set; }
+
+        /// <inheritdoc />
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (Enabled
+                && command.CommandText.Contains("SingleLinks", StringComparison.Ordinal)
+                && command.CommandText.Contains("StartUtc` <=", StringComparison.Ordinal)
+                && command.CommandText.Contains("EndUtc` >", StringComparison.Ordinal))
+            {
+                NativeBounds = true;
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 }

@@ -38,16 +38,13 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             && _temporal is null)
         {
             _temporal = await MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
-                .OpenAsync(
-                    _request,
-                    this,
-                    session,
-                    cancellationToken)
+                .OpenAsync(_request, this, session, cancellationToken)
                 .ConfigureAwait(false);
 
             Identity.UseTemporalAdmission(_temporal.Predicate);
 
-            if (!session.RuntimeFacts.IsMariaDb)
+            if (!session.RuntimeFacts.IsMariaDb
+                && _temporal.UsesNodeTable)
             {
                 Identity.UseTemporalPairAdmission(_temporal.EndpointMask);
             }
@@ -70,10 +67,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         if (!_adjacencyEligibilityKnown)
         {
             _adjacencyEligible = await GraphDerivedReadEligibility
-                .CanUseAsync(
-                    _request.Binding.HostBinding,
-                    session.Execution,
-                    cancellationToken)
+                .CanUseAsync(_request.Binding.HostBinding, session.Execution, cancellationToken)
                 .ConfigureAwait(false);
 
             _adjacencyEligibilityKnown = true;
@@ -85,10 +79,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         }
 
         return _adjacency ??= await MySqlGraphAdjacencyRead
-            .OpenAsync(
-                session,
-                _request.Binding.GraphInstance,
-                cancellationToken)
+            .OpenAsync(session, _request.Binding.GraphInstance, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -213,10 +204,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             {
                 await current
                     .RuntimeFacts
-                    .EnsureTransactionalAsync(
-                        current,
-                        Identity.ConsumedEntities(),
-                        cancellationToken)
+                    .EnsureTransactionalAsync(current, Identity.ConsumedEntities(), cancellationToken)
                     .ConfigureAwait(false);
 
                 await Identity
@@ -231,21 +219,14 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
         }
 
         var session = await MySqlGraphSession
-            .OpenAsync(
-                _request.Binding.HostBinding,
-                execution,
-                true,
-                cancellationToken)
+            .OpenAsync(_request.Binding.HostBinding, execution, true, cancellationToken)
             .ConfigureAwait(false);
 
         try
         {
             await session
                 .RuntimeFacts
-                .EnsureTransactionalAsync(
-                    session,
-                    Identity.ConsumedEntities(),
-                    cancellationToken)
+                .EnsureTransactionalAsync(session, Identity.ConsumedEntities(), cancellationToken)
                 .ConfigureAwait(false);
 
             await Identity

@@ -1,8 +1,8 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Captures required pair operands separately from the shared graph read description.</summary>
-internal sealed class GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>
-    : GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
+internal sealed class
+    GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> : GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

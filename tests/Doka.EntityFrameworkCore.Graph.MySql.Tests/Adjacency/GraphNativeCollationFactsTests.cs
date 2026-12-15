@@ -141,6 +141,24 @@ public sealed partial class GraphNativeCollationFactsTests
         string? facetOverride = null
     )
     {
+        ConfigureFacetRows(model);
+        ConfigureFacetKeyColumns(model, characterGuid, finiteType);
+        ConfigureFacetCollation(model, facetOverride);
+
+        if (named)
+        {
+            model.HasGraph<NamedFacetGraph>(graph => Declare(graph, layout, named));
+        }
+        else
+        {
+            model.HasGraph<SimpleFacetGraph>(graph => Declare(graph, layout, named));
+        }
+    }
+
+    private static void ConfigureFacetRows(
+        ModelBuilder model
+    )
+    {
         model
             .HasCharSet("utf8mb4")
             .UseCollation("utf8mb4_unicode_ci");
@@ -200,7 +218,14 @@ public sealed partial class GraphNativeCollationFactsTests
             .Entity<FacetOriginal>()
             .Property(row => row.Kind)
             .HasConversion<byte>();
+    }
 
+    private static void ConfigureFacetKeyColumns(
+        ModelBuilder model,
+        bool characterGuid,
+        string? finiteType
+    )
+    {
         if (characterGuid)
         {
             model
@@ -238,7 +263,13 @@ public sealed partial class GraphNativeCollationFactsTests
                 .HasColumnType(finiteType)
                 .HasMaxLength(length);
         }
+    }
 
+    private static void ConfigureFacetCollation(
+        ModelBuilder model,
+        string? facetOverride
+    )
+    {
         if (facetOverride is "column")
         {
             model
@@ -276,15 +307,6 @@ public sealed partial class GraphNativeCollationFactsTests
                     .Entity<FacetOriginal>()
                     .HasCharSet("ascii");
             }
-        }
-
-        if (named)
-        {
-            model.HasGraph<NamedFacetGraph>(graph => Declare(graph, layout, named));
-        }
-        else
-        {
-            model.HasGraph<SimpleFacetGraph>(graph => Declare(graph, layout, named));
         }
     }
 

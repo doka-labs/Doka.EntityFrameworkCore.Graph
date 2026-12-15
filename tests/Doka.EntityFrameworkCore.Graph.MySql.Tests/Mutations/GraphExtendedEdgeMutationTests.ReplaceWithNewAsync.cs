@@ -32,8 +32,9 @@ public sealed partial class GraphExtendedEdgeMutationTests
             .Edge(80L);
 
         // Act
-        var failure =
-            await Record.ExceptionAsync(() => edge.ReplaceWithNewAsync(new EdgeInput<long>(2, 999), cancellationToken));
+        var failure = await Record.ExceptionAsync(() => edge.ReplaceWithNewAsync(
+            new EdgeInput<long>(2, 999),
+            cancellationToken));
 
         var actual = await host
             .Set<ExtendedEdge>()

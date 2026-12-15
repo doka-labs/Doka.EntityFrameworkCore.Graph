@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeQualificationGapTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task CreateAsyncScope_PooledFilteredRentals_ReuseTheModelAndQueryShapeWithCurrentTenantAndFlagValues(
@@ -102,14 +104,14 @@ public sealed partial class GraphNativeQualificationGapTests
             Assert.Equal(0, rental.OpenReaders);
             Assert.Contains(
                 rental.Commands,
-                command => command.Parameters.Any(parameter =>
-                    parameter.Name.Contains("TenantId", StringComparison.Ordinal)
+                command => command.Parameters.Any(parameter
+                    => parameter.Name.Contains("TenantId", StringComparison.Ordinal)
                     && Equals(parameter.Value, tenants[index])));
 
             Assert.Contains(
                 rental.Commands,
-                command => command.Parameters.Any(parameter =>
-                    parameter.Name.Contains("IncludeDisabled", StringComparison.Ordinal)
+                command => command.Parameters.Any(parameter
+                    => parameter.Name.Contains("IncludeDisabled", StringComparison.Ordinal)
                     && Equals(parameter.Value, flags[index])));
         }
     }

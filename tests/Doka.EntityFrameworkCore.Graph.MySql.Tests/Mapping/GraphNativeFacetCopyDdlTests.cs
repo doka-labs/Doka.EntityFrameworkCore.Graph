@@ -126,8 +126,8 @@ public sealed partial class GraphNativeFacetCopyDdlTests
                         ",",
                         property
                             .GetAnnotations()
-                            .Where(annotation =>
-                                annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                            .Where(annotation
+                                => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                                 || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
                             .OrderBy(annotation => annotation.Name, StringComparer.Ordinal)
                             .Select(annotation => annotation.Name + "=" + annotation.Value)),
@@ -254,8 +254,7 @@ public sealed partial class GraphNativeFacetCopyDdlTests
         string? After { get; }
     }
 
-    private sealed class DriftPlugin<TDrift>
-        : IConventionSetPlugin, IFacetDriftProbe
+    private sealed class DriftPlugin<TDrift> : IConventionSetPlugin, IFacetDriftProbe
     {
         private readonly MySqlGraphWorksetModelPolicy _native;
 
@@ -275,8 +274,8 @@ public sealed partial class GraphNativeFacetCopyDdlTests
             _native.ModifyConventions(conventions);
             var capture = conventions.ModelFinalizingConventions.FindIndex(item => item is GraphModelCaptureConvention);
             conventions.ModelFinalizingConventions.Insert(capture, new DriftConvention<TDrift>(this));
-            CaptureImmediatelyFollows = conventions.ModelFinalizingConventions[capture + 1]
-                is GraphModelCaptureConvention;
+            CaptureImmediatelyFollows =
+                conventions.ModelFinalizingConventions[capture + 1] is GraphModelCaptureConvention;
 
             return conventions;
         }
@@ -301,8 +300,7 @@ public sealed partial class GraphNativeFacetCopyDdlTests
         }
     }
 
-    private sealed class DriftConvention<TDrift>
-        : IModelFinalizingConvention
+    private sealed class DriftConvention<TDrift> : IModelFinalizingConvention
     {
         private readonly DriftPlugin<TDrift> _probe;
 
@@ -315,8 +313,7 @@ public sealed partial class GraphNativeFacetCopyDdlTests
 
         public void ProcessModelFinalizing(
             IConventionModelBuilder builder,
-            IConventionContext<
-                IConventionModelBuilder> context
+            IConventionContext<IConventionModelBuilder> context
         )
         {
             var model = builder.Metadata;

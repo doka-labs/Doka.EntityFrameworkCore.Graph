@@ -30,6 +30,24 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         bool referenceFallback = false
     )
     {
+        if (referenceFallback
+            && session.MutationOwner is { } owner
+            && facts is { TableName: { } table, ColumnName: { } column }
+            && (facts.Collation is not null || facts.CharacterSet is null))
+        {
+            var address = new MySqlGraphNativeColumnFacts.Address(facts.Schema, table, column);
+            var observed = owner
+                .GetNativeTableFactsCache()
+                .SourceWidth(address, cancellationToken);
+
+            if (observed > 0)
+            {
+                session.Validate(cancellationToken);
+
+                return observed;
+            }
+        }
+
         var mapping = session
                 .Context
                 .GetService<IRelationalTypeMappingSource>()
@@ -109,8 +127,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                  information_schema.CHARACTER_SETS AS cs ON cs.CHARACTER_SET_NAME = c.CHARACTER_SET_NAME WHERE
                  c.TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND c.TABLE_NAME = @table AND c.COLUMN_NAME =
                  @column
-                """,
-            [
+                """, [
                 new MySqlGraphParameter("schema", mapping, facts.Schema, true),
                 new MySqlGraphParameter("table", mapping, facts.TableName, false),
                 new MySqlGraphParameter("column", mapping, facts.ColumnName, false),
@@ -137,7 +154,6 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         return ("""
             SELECT MAXLEN FROM information_schema.CHARACTER_SETS WHERE CHARACTER_SET_NAME =
              @@character_set_database
-            """,
-            null);
+            """, null);
     }
 }

@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Stress.Tests;
 public sealed partial class GraphScalabilityStressTests
 {
     /// <summary>Records actual same-session work for reads and both original-write entry points.</summary>
-    [Theory]
+    [Theory(Explicit = true)]
     [MemberData(nameof(Cases))]
     public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,
@@ -15,21 +15,7 @@ public sealed partial class GraphScalabilityStressTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                GraphScalabilityWorkload.Configure(model, adjacency);
-                model
-                    .Entity<GraphScaleInstance>()
-                    .UseStorageEngine("InnoDB");
-
-                model
-                    .Entity<GraphScaleNode>()
-                    .UseStorageEngine("InnoDB");
-
-                model
-                    .Entity<GraphScaleEdge>()
-                    .UseStorageEngine("InnoDB");
-            },
+            model => ConfigureInnoDbWorkload(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -68,10 +54,7 @@ public sealed partial class GraphScalabilityStressTests
                 stage =>
                 {
                     var compiled = database.Probe.QueryCompilations;
-                    compilationStages.Add(
-                        new CompilationStage(
-                            stage.Name,
-                            compiled - completedCompilations));
+                    compilationStages.Add(new CompilationStage(stage.Name, compiled - completedCompilations));
 
                     completedCompilations = compiled;
                     _output.WriteLine("GRAPH_SCALABILITY_STAGE " + JsonSerializer.Serialize(stage));
@@ -79,42 +62,7 @@ public sealed partial class GraphScalabilityStressTests
         }
         catch
         {
-            try
-            {
-                _output.WriteLine(
-                    "GRAPH_SCALABILITY_FAILED "
-                    + JsonSerializer.Serialize(
-                        new
-                        {
-                            Target = target,
-                            Layout = adjacency
-                                ? "adjacency"
-                                : "direct",
-                            Edges = edges,
-                            CompletedStages = stages,
-                            EfQueryCompilations = compilationStages,
-                        }));
-
-                var commands = database.Probe.Commands;
-
-                for (var index = commands.Count - 1; index >= 0; index--)
-                {
-                    var command = commands[index];
-
-                    if (command.Kind == "reader"
-                        && command.Sql.Contains("ScaleEdges", StringComparison.Ordinal)
-                        && command.Sql.Contains("ScaleNodes", StringComparison.Ordinal))
-                    {
-                        _output.WriteLine("GRAPH_SCALABILITY_FAILED_SQL " + command.Sql);
-
-                        break;
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                // WHY: A diagnostic sink must not replace the original native execution failure.
-            }
+            EmitFailureDiagnostics(database, target, adjacency, edges, stages, compilationStages);
 
             throw;
         }
@@ -134,10 +82,12 @@ public sealed partial class GraphScalabilityStressTests
                     SeedNative = seedNative,
                     Stages = stages,
                     EfQueryCompilations = compilationStages,
-                    EfQueryCompilationBoundary = "after authoritative seed and before execution through successive "
+                    EfQueryCompilationBoundary =
+                        "after authoritative seed and before execution through successive "
                         + "completed-stage callbacks; compilation counts are diagnostic, not an allocation attribution",
                     Result = result,
-                    ReadWarmthBoundary = "cold-read is the first workload read after model/schema/seed/rebuild; "
+                    ReadWarmthBoundary =
+                        "cold-read is the first workload read after model/schema/seed/rebuild; "
                         + "it is not a cold process, EF model or server buffer cache",
                     ObservationBoundary = "same native session; status deltas include the ending SHOW probe",
                 }));
@@ -147,5 +97,52 @@ public sealed partial class GraphScalabilityStressTests
         Assert.All(stages, stage => Assert.True(stage.Native["Questions"] > 0));
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private void EmitFailureDiagnostics(
+        NativeDatabase database,
+        string target,
+        bool adjacency,
+        int edges,
+        List<GraphScaleStage> stages,
+        List<CompilationStage> compilationStages
+    )
+    {
+        try
+        {
+            _output.WriteLine(
+                "GRAPH_SCALABILITY_FAILED "
+                + JsonSerializer.Serialize(
+                    new
+                    {
+                        Target = target,
+                        Layout = adjacency
+                            ? "adjacency"
+                            : "direct",
+                        Edges = edges,
+                        CompletedStages = stages,
+                        EfQueryCompilations = compilationStages,
+                    }));
+
+            var commands = database.Probe.Commands;
+
+            for (var index = commands.Count - 1; index >= 0; index--)
+            {
+                var command = commands[index];
+
+                if (command.Kind == "reader"
+                    && command.Sql.Contains("ScaleEdges", StringComparison.Ordinal)
+                    && command.Sql.Contains("ScaleNodes", StringComparison.Ordinal))
+                {
+                    _output.WriteLine("GRAPH_SCALABILITY_FAILED_SQL " + command.Sql);
+
+                    break;
+                }
+            }
+        }
+        catch
+        {
+            // WHY: A diagnostic sink must not replace the original native execution failure.
+        }
     }
 }

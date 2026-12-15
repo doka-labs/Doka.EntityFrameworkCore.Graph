@@ -41,64 +41,44 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        string? directory = null;
-        Exception? assertionFailure = null;
-
         // Act
         // WHY: Dispose the deliberately broken database owner inside the exception probe to capture and verify its
         // original cleanup diagnostics.
         // ReSharper disable once DisposeOnUsingVariable
         var failure = await Record.ExceptionAsync(async () => await database.DisposeAsync());
+        var directory = failure?.Data[NativeCleanupDiagnostics.DirectoryKey] as string;
+        var retainedLogs = string.Empty;
+        Exception? logReadFailure = null;
+        Exception? cleanupFailure = null;
 
-        // Assert
-        try
-        {
-            var aggregate = Assert.IsType<AggregateException>(failure);
-            directory = Assert.IsType<string>(aggregate.Data[NativeCleanupDiagnostics.DirectoryKey]);
-            Assert.Equal(
-                1008,
-                Assert.IsType<MySqlException>(Assert.Single(aggregate.InnerExceptions))
-                    .Number);
-
-            Assert.Contains(directory, aggregate.Message, StringComparison.Ordinal);
-            Assert.Equal(target, new DirectoryInfo(directory).Parent!.Parent!.Name);
-            var stdout = await File.ReadAllTextAsync(
-                Path.Combine(directory, "stdout.log"),
-                TestContext.Current.CancellationToken);
-
-            var stderr = await File.ReadAllTextAsync(
-                Path.Combine(directory, "stderr.log"),
-                TestContext.Current.CancellationToken);
-
-            Assert.NotEmpty(stdout + stderr);
-        }
-        catch (Exception error)
-        {
-            assertionFailure = error;
-        }
-
-        // WHY: Defer assertion rethrow until the owned leaf is removed, preserving both failures if needed.
+        // WHY: Read the retained evidence and remove the owned leaf before any assertion can fail, so a failed
+        // assertion never leaves diagnostic artifacts behind.
         if (directory is not null)
         {
-            try
-            {
-                DeleteOwnedDiagnosticDirectory(directory);
-            }
-            catch (Exception cleanup) when (assertionFailure is not null)
-            {
-                throw new AggregateException(
-                    "Diagnostic assertions and their owned artifact cleanup both failed.",
-                    assertionFailure,
-                    cleanup);
-            }
+            logReadFailure = await Record.ExceptionAsync(async () => retainedLogs =
+                await File.ReadAllTextAsync(Path.Combine(directory, "stdout.log"), cancellationToken)
+                + await File.ReadAllTextAsync(Path.Combine(directory, "stderr.log"), cancellationToken));
+
+            cleanupFailure = Record.Exception(() => DeleteOwnedDiagnosticDirectory(directory));
         }
 
-        if (assertionFailure is not null)
-        {
-            ExceptionDispatchInfo.Throw(assertionFailure);
-        }
+        var directoryRemains = Directory.Exists(directory);
 
-        Assert.False(Directory.Exists(directory));
+        // Assert
+        var aggregate = Assert.IsType<AggregateException>(failure);
+        Assert.NotNull(directory);
+        Assert.Equal(directory, Assert.IsType<string>(aggregate.Data[NativeCleanupDiagnostics.DirectoryKey]));
+        Assert.Equal(
+            1008,
+            Assert.IsType<MySqlException>(Assert.Single(aggregate.InnerExceptions))
+                .Number);
+
+        Assert.Contains(directory, aggregate.Message, StringComparison.Ordinal);
+        Assert.Equal(target, new DirectoryInfo(directory).Parent!.Parent!.Name);
+        Assert.Null(logReadFailure);
+        Assert.NotEmpty(retainedLogs);
+        Assert.Null(cleanupFailure);
+        Assert.False(directoryRemains);
     }
 
     /// <summary>Removes empty container parents while retaining unrelated failure evidence and the profile.</summary>

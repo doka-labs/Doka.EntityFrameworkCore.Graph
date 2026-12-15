@@ -116,8 +116,7 @@ public sealed partial class UtcPeriodCursorTests
     {
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
-        var rule = GraphRecurrencePreparation.Prepare(
-            GraphRecurrenceTestFixtures.Rule(maximum - 1, maximum, 1, 2));
+        var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(maximum - 1, maximum, 1, 2));
 
         var request = GraphTickRange.Point(DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc));
 

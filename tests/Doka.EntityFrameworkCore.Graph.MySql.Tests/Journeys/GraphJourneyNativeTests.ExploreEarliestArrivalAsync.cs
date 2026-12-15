@@ -31,18 +31,13 @@ public sealed partial class GraphJourneyNativeTests
             .WithQueryOptions(new GraphQueryOptions { MaxRetainedSearchStates = 0 });
 
         var query = scope
-            .JourneysBetween(
-                1,
-                3,
-                s_direct,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                JourneyWaiting.Forbidden)
+            .JourneysBetween(1, 3, s_direct, GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Forbidden)
             .DepartAt(s_epoch);
 
         // Act
         var exploration = await query.ExploreEarliestArrivalAsync(cancellationToken);
-        var exact = await Assert.ThrowsAsync<GraphBudgetExceededException>(() =>
-            query.EarliestArrivalAsync(cancellationToken));
+        var exact = await Assert.ThrowsAsync<GraphBudgetExceededException>(()
+            => query.EarliestArrivalAsync(cancellationToken));
 
         var transitionScope = context
             .Graph<JourneyGraph>()
@@ -50,29 +45,19 @@ public sealed partial class GraphJourneyNativeTests
             .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 0 });
 
         var zero = await transitionScope
-            .JourneysBetween(
-                1,
-                1,
-                s_direct,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                JourneyWaiting.Forbidden)
+            .JourneysBetween(1, 1, s_direct, GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Forbidden)
             .DepartAt(s_epoch)
             .FindAsync(cancellationToken);
 
         var transition = await transitionScope
-            .JourneysBetween(
-                1,
-                3,
-                s_direct,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                JourneyWaiting.Forbidden)
+            .JourneysBetween(1, 3, s_direct, GraphEdgeAvailabilityRule.AtDeparture, JourneyWaiting.Forbidden)
             .DepartAt(s_epoch)
             .ExploreFastestAsync(cancellationToken);
 
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
-        var cancellation = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            query.ExistsAsync(canceled.Token));
+        var cancellation =
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => query.ExistsAsync(canceled.Token));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
 

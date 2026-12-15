@@ -82,9 +82,7 @@ public sealed partial class GraphVirtualSourceLiteralTests
     )
     {
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await context.Database.ExecuteSqlRawAsync(
-            "SET collation_connection = 'utf8mb4_unicode_ci'",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("SET collation_connection = 'utf8mb4_unicode_ci'", cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
             """INSERT INTO `VirtualGraphs` (`Id`, `Revision`, `Incarnation`) VALUES (7, 'v1', 101)""",
@@ -162,49 +160,7 @@ public sealed partial class GraphVirtualSourceLiteralTests
         ModelBuilder model
     )
     {
-        model
-            .Entity<Instance>()
-            .ToTable("VirtualGraphs")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<Instance>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<Instance>()
-            .Property(row => row.Revision)
-            .IsRequired()
-            .HasMaxLength(40)
-            .UseCollation("utf8mb4_bin");
-
-        model
-            .Entity<Node>()
-            .ToTable("VirtualNodes")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.GraphId,
-                row.Id,
-            });
-
-        model
-            .Entity<Node>()
-            .Property(row => row.Id)
-            .ValueGeneratedNever();
-
-        model
-            .Entity<Edge>()
-            .ToTable("VirtualEdges")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => new
-            {
-                row.GraphId,
-                row.FromId,
-                row.ToId,
-            });
+        ConfigureTables(model);
 
         var key = GraphKey.Components(
             (ScopeKey value) => new
@@ -259,6 +215,55 @@ public sealed partial class GraphVirtualSourceLiteralTests
                     .Nodes<Node>()
                     .Edges<Edge>());
         });
+    }
+
+    private static void ConfigureTables(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<Instance>()
+            .ToTable("VirtualGraphs")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<Instance>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<Instance>()
+            .Property(row => row.Revision)
+            .IsRequired()
+            .HasMaxLength(40)
+            .UseCollation("utf8mb4_bin");
+
+        model
+            .Entity<Node>()
+            .ToTable("VirtualNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        model
+            .Entity<Node>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<Edge>()
+            .ToTable("VirtualEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.FromId,
+                row.ToId,
+            });
     }
 
     /// <summary>Identifies a graph by one virtual family and one actual mapped native coordinate.</summary>

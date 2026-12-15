@@ -10,10 +10,7 @@ internal static class GraphReferenceTestContexts
     {
         var builder = new DbContextOptionsBuilder<NativeContext>();
         builder
-            .UseMySql(
-                connectionString,
-                MySqlServerVersion.MariaDb(new Version(12, 3, 3)),
-                native => native.UseGraphs())
+            .UseMySql(connectionString, MySqlServerVersion.MariaDb(new Version(12, 3, 3)), native => native.UseGraphs())
             .ReplaceService<IModelCacheKeyFactory, NativeModelCacheKeyFactory>()
             .AddInterceptors(new ReferenceConnectionGuard());
 

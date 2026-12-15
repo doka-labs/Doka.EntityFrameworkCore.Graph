@@ -207,17 +207,11 @@ public sealed partial class GraphEntityProjectionSingleRootTests
 
         seed
             .Set<ProjectionSource>("ProjectionFirst")
-            .AddRange(
-                Source(2, 11),
-                Source(3, 33, projects: false),
-                Source(4, 44, visible: false));
+            .AddRange(Source(2, 11), Source(3, 33, projects: false), Source(4, 44, visible: false));
 
         seed
             .Set<ProjectionSource>("ProjectionSecond")
-            .AddRange(
-                Source(1, 92),
-                Source(5, 55),
-                Source(1, 66, graph: 8));
+            .AddRange(Source(1, 92), Source(5, 55), Source(1, 66, graph: 8));
 
         if (overlappingClaim)
         {
@@ -367,8 +361,7 @@ public sealed partial class GraphEntityProjectionSingleRootTests
         public HostOnlyContext(
             DbContextOptions<HostOnlyContext> options,
             ServiceProvider provider
-        )
-            : base(options)
+        ) : base(options)
         {
             _ownedProvider = provider;
         }

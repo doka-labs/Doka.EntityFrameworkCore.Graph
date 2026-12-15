@@ -63,8 +63,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                 else if (input.Count != 0)
                 {
                     var exceptions = Children(source)
-                        .Where(child => child.Kind is GraphSourceKind.Window
-                            && child.GraphOwned)
+                        .Where(child => child.Kind is GraphSourceKind.Window && child.GraphOwned)
                         .ToArray();
 
                     if (exceptions.Length != 1)

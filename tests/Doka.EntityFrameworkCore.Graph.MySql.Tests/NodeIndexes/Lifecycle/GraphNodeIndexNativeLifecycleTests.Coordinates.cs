@@ -4,6 +4,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
 {
     private const string TextValue = "Gr\u00FCn";
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Preserves native UTF8 charset and collation through the shared coordinate and workspace seam.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -59,9 +61,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             // WHY: The generated identifier is provider-delimited and column facts are qualified metadata;
             // the Unicode payload remains a command parameter rather than executable SQL.
             await context.Database.ExecuteSqlRawAsync(
-                platform.WorkspaceDialect.CreateTemporaryTableSql(
-                    address,
-                    $$"""`Value` {{column}}"""),
+                platform.WorkspaceDialect.CreateTemporaryTableSql(address, $$"""`Value` {{column}}"""),
                 cancellationToken);
 
             created = true;
@@ -127,13 +127,12 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             .HasMaxLength(64)
             .UseCollation("utf8mb4_unicode_ci");
 
-        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node
-            .HasOrderedIndex<string?>(
-                "text",
-                index => index
-                    .UseStorage(GraphNodeIndexStorage.Process)
-                    .WithVisibility(GraphNodeIndexVisibility.Fixed)
-                    .Key(row => row.Payload)
-                    .Nulls(GraphNodeIndexNullOrder.Last))));
+        model.HasGraph<NativeDirectedGraph>(graph => graph.Nodes<NativeNode>(node => node.HasOrderedIndex<string?>(
+            "text",
+            index => index
+                .UseStorage(GraphNodeIndexStorage.Process)
+                .WithVisibility(GraphNodeIndexVisibility.Fixed)
+                .Key(row => row.Payload)
+                .Nulls(GraphNodeIndexNullOrder.Last))));
     }
 }

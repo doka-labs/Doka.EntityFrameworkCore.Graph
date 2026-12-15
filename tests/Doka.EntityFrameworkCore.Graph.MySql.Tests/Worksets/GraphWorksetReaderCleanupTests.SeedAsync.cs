@@ -48,8 +48,9 @@ public sealed partial class GraphWorksetReaderCleanupTests
         interceptor.Armed = true;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await workset.SeedAsync(new NativeNodeKey(1, "a"), cancellationToken));
+        var error = await Record.ExceptionAsync(async () => await workset.SeedAsync(
+            new NativeNodeKey(1, "a"),
+            cancellationToken));
 
         var rowsBeforeCleanup = await ScalarAsync(
             context,
@@ -58,8 +59,9 @@ public sealed partial class GraphWorksetReaderCleanupTests
 
         interceptor.FailDrops = true;
         var disposal = await Record.ExceptionAsync(async () => await workset.DisposeAsync());
-        var reuse = await Record.ExceptionAsync(async () =>
-            await workset.SeedAsync(new NativeNodeKey(2, "b"), cancellationToken));
+        var reuse = await Record.ExceptionAsync(async () => await workset.SeedAsync(
+            new NativeNodeKey(2, "b"),
+            cancellationToken));
 
         await session.DisposeAsync();
         await transaction.RollbackAsync(cancellationToken);
@@ -67,8 +69,10 @@ public sealed partial class GraphWorksetReaderCleanupTests
         await context.Database.CloseConnectionAsync();
         await context.Database.OpenConnectionAsync(cancellationToken);
         var replacementThread = ((MySqlConnection)context.Database.GetDbConnection()).ServerThread;
-        var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""", cancellationToken));
+        var gone = await Record.ExceptionAsync(async () => await ScalarAsync(
+            context,
+            $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""",
+            cancellationToken));
 
         // Assert
         AssertObservation(error, primary, cleanup, "warnings", schedule);

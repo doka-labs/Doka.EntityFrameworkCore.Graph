@@ -29,6 +29,8 @@ public sealed partial class GraphReachabilityBackendTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Checks actual complete composite native keys, both directions and independently known pairs.</summary>
     [Theory]
     [MemberData(nameof(ComparisonCases))]
@@ -59,8 +61,9 @@ public sealed partial class GraphReachabilityBackendTests
         }
 
         await using var host = database.CreateContext();
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         List<ComparisonObservation> reports = [];
 
@@ -154,8 +157,7 @@ public sealed partial class GraphReachabilityBackendTests
         {
             Assert.Contains(
                 reports,
-                report =>
-                    report.Candidate.Capacity(GraphObservationStorage.StructuralPrefetchRows)
+                report => report.Candidate.Capacity(GraphObservationStorage.StructuralPrefetchRows)
                         .Peak
                     > 0);
         }

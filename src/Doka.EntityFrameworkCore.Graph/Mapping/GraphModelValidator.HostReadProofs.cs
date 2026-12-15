@@ -161,21 +161,18 @@ internal static partial class GraphModelValidator
                 || read.Parameters.Count != 1
                 || read.Parameters[0].Type != entity.ClrType
                 || key.Components.Count == 0
-                || key.Properties.Any(property => property.IsNullable
-                    || !properties.Contains(property.Metadata))
+                || key.Properties.Any(property => property.IsNullable || !properties.Contains(property.Metadata))
                 || key.BindingKind is not GraphEndpointBindingKind.Direct
                 || locator.Count == 0
                 || !locator.SequenceEqual(
-                    dependency.PhysicalLocator
-                        .Select(property => (IReadOnlyProperty)property.Metadata))
+                    dependency.PhysicalLocator.Select(property => (IReadOnlyProperty)property.Metadata))
                 || !properties.SetEquals(dependency.WriteProperties.Select(property => property.Metadata))
                 || dependency.WriteProperties.Count != properties.Count
                 || (canonical is not null
                     && (canonical.Components.Count != key.Components.Count
                         || canonical
                             .Components
-                            .Where((component, index) =>
-                                !component.Path.SequenceEqual(key.Components[index].Path)
+                            .Where((component, index) => !component.Path.SequenceEqual(key.Components[index].Path)
                                 || component.ClrType != key.Components[index].ClrType)
                             .Any())))
             {

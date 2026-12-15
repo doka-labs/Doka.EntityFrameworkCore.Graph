@@ -57,9 +57,9 @@ public sealed partial class GraphMutationBindingTests
             .AddNamedEdgeAsync(default, structure, values, TestContext.Current.CancellationToken);
 
         // Assert
-        var request = Assert.IsType<
-            GraphEdgeDataAddRequest<ScopeKey, ResourceKey, MembershipId, OptionalRelationValues>>(
-            fixture.Executor.LastRequest);
+        var request =
+            Assert.IsType<GraphEdgeDataAddRequest<ScopeKey, ResourceKey, MembershipId, OptionalRelationValues>>(
+                fixture.Executor.LastRequest);
 
         Assert.Same(values, request.Values);
         Assert.False(request.Values.Origin.IsSpecified);

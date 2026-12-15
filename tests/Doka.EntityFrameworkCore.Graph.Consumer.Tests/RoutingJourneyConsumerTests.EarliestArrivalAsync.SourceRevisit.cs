@@ -21,8 +21,9 @@ public sealed partial class RoutingJourneyConsumerTests
             RoutingConsumerSeed.Link(12, 2, 1, seconds: 5),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 0));
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var stops = await host
             .Stops
@@ -44,21 +45,15 @@ public sealed partial class RoutingJourneyConsumerTests
             .Writer(host)
             .Edge(13)
             .Availability
-            .ReplaceAsync(
-                RoutingConsumerSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(21)),
-                cancellationToken);
+            .ReplaceAsync(RoutingConsumerSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(21)), cancellationToken);
 
         var acceptedQuery = RoutingConsumerSeed
-            .Journey(
-                host,
-                waiting: JourneyWaiting.Allow(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)))
+            .Journey(host, waiting: JourneyWaiting.Allow(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)))
             .DepartAt(epoch)
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
 
         var rejectedQuery = RoutingConsumerSeed
-            .Journey(
-                host,
-                waiting: JourneyWaiting.Allow(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(9)))
+            .Journey(host, waiting: JourneyWaiting.Allow(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(9)))
             .DepartAt(epoch)
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
 

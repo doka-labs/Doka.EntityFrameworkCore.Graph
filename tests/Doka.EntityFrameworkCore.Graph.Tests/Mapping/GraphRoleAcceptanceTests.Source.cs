@@ -37,8 +37,9 @@ public sealed partial class GraphRoleAcceptanceTests
                 .Property<long>("RequiredInput")
                 .ValueGeneratedNever();
 
-            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
-                .HasData(new GraphData<string?>("provenance"), data => data.Value(row => row.Note))));
+            model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.HasData(
+                new GraphData<string?>("provenance"),
+                data => data.Value(row => row.Note))));
         });
 
         // Act
@@ -57,17 +58,14 @@ public sealed partial class GraphRoleAcceptanceTests
         Assert.Equal(GraphCreationValueSource.Required, provenance["RequiredInput"]);
         Assert.All(
             s_namesGraphIdFromIdToId,
-            name =>
-                Assert.Equal(GraphCreationValueSource.StructuralRole, provenance[name]));
+            name => Assert.Equal(GraphCreationValueSource.StructuralRole, provenance[name]));
 
         Assert.True(source.Metadata.FindProperty("Note")!.IsNullable);
         Assert.Equal(
             defaultedData
                 ? "host-note"
                 : null,
-            source.Metadata
-                .FindProperty("Note")!
-                .GetDefaultValue());
+            source.Metadata.FindProperty("Note")!.GetDefaultValue());
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

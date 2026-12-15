@@ -9,6 +9,28 @@ public sealed partial class GraphHostReadProofMappingTests
         bool mixed = false
     )
     {
+        ConfigureCreationTables(model);
+        ConfigureCreationMode(model, mode);
+
+        if (mode is "tph")
+        {
+            DeclareCreationGraph<DerivedCreationNode>(model, proofs);
+        }
+        else
+        {
+            DeclareCreationGraph<CreationNode>(model, proofs);
+        }
+
+        if (mixed)
+        {
+            ConfigureOtherCreationGraph(model);
+        }
+    }
+
+    private static void ConfigureCreationTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<CreationScope>()
             .ToTable("CreationScopes")
@@ -45,7 +67,13 @@ public sealed partial class GraphHostReadProofMappingTests
             .Entity<CreationNode>()
             .Property(row => row.Text)
             .HasMaxLength(64);
+    }
 
+    private static void ConfigureCreationMode(
+        ModelBuilder model,
+        string mode
+    )
+    {
         switch (mode)
         {
             case "literal":
@@ -124,41 +152,40 @@ public sealed partial class GraphHostReadProofMappingTests
 
                 break;
         }
+    }
 
-        if (mode is "tph")
+    private static void ConfigureOtherCreationGraph(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<OtherCreationNode>()
+            .ToTable("OtherCreationNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<OtherCreationNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model.HasGraph<OtherCreationGraph>(graph =>
         {
-            Define<DerivedCreationNode>();
-        }
-        else
-        {
-            Define<CreationNode>();
-        }
+            graph.IsDirected();
+            graph.Instances<CreationScope>(instance => instance.HasGraphKey(row => row.Id));
+            graph.HostNodes<OtherCreationNode>(node => node
+                .HasGraphKey(row => row.ScopeId)
+                .HasNodeKey(row => row.Id));
+        });
+    }
 
-        if (mixed)
-        {
-            model
-                .Entity<OtherCreationNode>()
-                .ToTable("OtherCreationNodes")
-                .UseStorageEngine("InnoDB")
-                .HasKey(row => row.Id);
-
-            model
-                .Entity<OtherCreationNode>()
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            model.HasGraph<OtherCreationGraph>(graph =>
-            {
-                graph.IsDirected();
-                graph.Instances<CreationScope>(instance => instance.HasGraphKey(row => row.Id));
-                graph.HostNodes<OtherCreationNode>(node => node
-                    .HasGraphKey(row => row.ScopeId)
-                    .HasNodeKey(row => row.Id));
-            });
-        }
-
-        void Define<TNode>()
-            where TNode : CreationNode => model.HasGraph<CreationGraph>(graph =>
+    private static void DeclareCreationGraph<TNode>(
+        ModelBuilder model,
+        bool proofs
+    )
+        where TNode : CreationNode
+    {
+        model.HasGraph<CreationGraph>(graph =>
         {
             graph.IsDirected();
             graph.Instances<CreationScope>(instance =>

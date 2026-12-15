@@ -19,33 +19,7 @@ public sealed partial class GraphWriteReadBasisTests
 
         await using (var seed = database.CreateContext())
         {
-            seed.Add(new NativeGraphInstance { Id = 7 });
-            seed.AddRange(
-                new NativeNode
-                {
-                    StorageId = 101,
-                    GraphId = 7,
-                    Id = 11,
-                    TenantId = 1,
-                    Enabled = true,
-                },
-                new NativeNode
-                {
-                    StorageId = 102,
-                    GraphId = 7,
-                    Id = 22,
-                    TenantId = 2,
-                    Enabled = true,
-                },
-                new NativeNode
-                {
-                    StorageId = 103,
-                    GraphId = 7,
-                    Id = 33,
-                    TenantId = 1,
-                    Enabled = false,
-                });
-
+            AddTenantNodes(seed);
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -76,8 +50,7 @@ public sealed partial class GraphWriteReadBasisTests
             var source = GraphModelMapping
                 .Get(context.Model, typeof(NativeDirectedGraph))
                 .Sources
-                .Single(item =>
-                    item.Kind is GraphSourceKind.Node);
+                .Single(item => item.Kind is GraphSourceKind.Node);
 
             using var root = MySqlGraphWriterSourceQuery.BindScope(
                 frame,
@@ -122,5 +95,37 @@ public sealed partial class GraphWriteReadBasisTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(first.ChangeTracker.Entries());
         Assert.Empty(second.ChangeTracker.Entries());
+    }
+
+    private static void AddTenantNodes(
+        DbContext seed
+    )
+    {
+        seed.Add(new NativeGraphInstance { Id = 7 });
+        seed.AddRange(
+            new NativeNode
+            {
+                StorageId = 101,
+                GraphId = 7,
+                Id = 11,
+                TenantId = 1,
+                Enabled = true,
+            },
+            new NativeNode
+            {
+                StorageId = 102,
+                GraphId = 7,
+                Id = 22,
+                TenantId = 2,
+                Enabled = true,
+            },
+            new NativeNode
+            {
+                StorageId = 103,
+                GraphId = 7,
+                Id = 33,
+                TenantId = 1,
+                Enabled = false,
+            });
     }
 }

@@ -48,12 +48,16 @@ public sealed partial class SharedTableReadBasisTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         var consumed = 0;
 
@@ -119,12 +123,16 @@ public sealed partial class SharedTableReadBasisTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         var consumed = 0;
 
@@ -142,8 +150,7 @@ public sealed partial class SharedTableReadBasisTests
         });
 
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The native source lock failure was not observed."),
+            failure ?? throw new InvalidOperationException("The native source lock failure was not observed."),
             CancellationToken.None);
 
         await held.RollbackAsync(cancellationToken);
@@ -191,12 +198,16 @@ public sealed partial class SharedTableReadBasisTests
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         List<long> actual = [];
 

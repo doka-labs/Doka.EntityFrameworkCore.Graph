@@ -122,9 +122,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         var metadata = Metadata(context);
         var groups = Enumerable
             .Range(0, 64)
-            .Select(_ => new MySqlGraphPhysicalSource.PointGroup(
-                Point("alpha", 1, 1),
-                Point("ALPHA", 1, 1)))
+            .Select(_ => new MySqlGraphPhysicalSource.PointGroup(Point("alpha", 1, 1), Point("ALPHA", 1, 1)))
             .ToArray();
 
         int count;

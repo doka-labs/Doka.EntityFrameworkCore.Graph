@@ -5,8 +5,7 @@ internal sealed class ProviderContext : DbContext
 {
     public ProviderContext(
         DbContextOptions<ProviderContext> options
-    )
-        : base(options) { }
+    ) : base(options) { }
 
     internal DbSet<ProviderNode> Nodes => Set<ProviderNode>();
     internal DbSet<ProviderEdge> Edges => Set<ProviderEdge>();
@@ -18,6 +17,17 @@ internal sealed class ProviderContext : DbContext
     internal DbSet<ProviderBulkInput> Inputs => Set<ProviderBulkInput>();
 
     protected override void OnModelCreating(
+        ModelBuilder model
+    )
+    {
+        ConfigureNodeTable(model);
+        ConfigureEdgeTable(model);
+        ConfigureOwnedRowTables(model);
+        UseUtcDateTimes(model);
+        DeclareGraph(model);
+    }
+
+    private static void ConfigureNodeTable(
         ModelBuilder model
     )
     {
@@ -43,7 +53,12 @@ internal sealed class ProviderContext : DbContext
         nodes
             .Property(row => row.MaximumWait)
             .HasConversion<long>();
+    }
 
+    private static void ConfigureEdgeTable(
+        ModelBuilder model
+    )
+    {
         var edges = model.Entity<ProviderEdge>();
         edges
             .ToTable("ProviderEdges")
@@ -79,7 +94,12 @@ internal sealed class ProviderContext : DbContext
             .Property(row => row.AvailabilityRule)
             .HasConversion<byte>()
             .HasDefaultValue(GraphEdgeAvailabilityRule.AtDeparture);
+    }
 
+    private static void ConfigureOwnedRowTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<ProviderNodeWindow>()
             .ToTable("ProviderNodeWindows")
@@ -139,7 +159,12 @@ internal sealed class ProviderContext : DbContext
             .Entity<ProviderBulkInput>()
             .Property(row => row.Correlation)
             .HasMaxLength(120);
+    }
 
+    private static void UseUtcDateTimes(
+        ModelBuilder model
+    )
+    {
         // WHY: A common CLR contract leaves native storage selection to the actual EF provider.
         // Restoring UTC metadata preserves Host converter compatibility without interpreting input twice.
         var utc = new ValueConverter<DateTime, DateTime>(
@@ -157,7 +182,12 @@ internal sealed class ProviderContext : DbContext
                 }
             }
         }
+    }
 
+    private static void DeclareGraph(
+        ModelBuilder model
+    )
+    {
         model.HasGraph<ProviderGraph>(graph =>
         {
             graph
@@ -173,85 +203,97 @@ internal sealed class ProviderContext : DbContext
                 .Incarnation()
                 .ToTable("ProviderGraphProofs"));
 
-            graph.Nodes<ProviderNode>(node => node
-                .HasNodeKey(row => row.Id)
-                .HasEntity(row => row)
-                .HasData(ProviderGraph.NodeData, data => data.Map(value => value.Name, row => row.Name))
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("ProviderNodeProofs"))
-                .TransferRules(row => row.MinimumTransfer, row => row.MaximumWait)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<ProviderNodeWindow>(window => window
-                        .GraphOwnedRows()
-                        .HasNodeKey(row => row.NodeId)
-                        .HasWindow(row => row.StartUtc, row => row.EndUtc))));
-
-            graph.Edges<ProviderEdge>(edge => edge
-                .HasEdgeKey(row => row.Id)
-                .HasSource(row => row.Source)
-                .HasTarget(row => row.Target)
-                .HasData(ProviderGraph.EdgeData, data => data.Map(value => value.Label, row => row.Label))
-                .PrivateProofs(proof => proof
-                    .Version()
-                    .Incarnation()
-                    .ToTable("ProviderEdgeProofs"))
-                .Costs(
-                    ProviderGraph.Cost,
-                    cost => cost
-                        .Read(row => row.Cost)
-                        .WriteTo(row => row.Cost))
-                .Costs(
-                    ProviderGraph.Fare,
-                    cost => cost
-                        .Read(row => row.Fare)
-                        .WriteTo(row => row.Fare))
-                .Costs(
-                    ProviderGraph.Balance,
-                    cost => cost
-                        .Read(row => row.Balance)
-                        .WriteTo(row => row.Balance))
-                .Durations(
-                    ProviderGraph.Fixed,
-                    duration => duration
-                        .Read(row => row.Duration)
-                        .WriteTo(row => row.Duration))
-                .Durations(
-                    ProviderGraph.Profile,
-                    duration => duration.Segments<ProviderDurationSection>(section =>
-                        section
-                            .GraphOwnedRows()
-                            .HasEdgeKey(row => row.EdgeId)
-                            .HasWindow(row => row.StartUtc, row => row.EndUtc)
-                            .HasKind(row => row.Kind)
-                            .HasBaseDuration(row => row.BaseDuration)
-                            .HasLinearOrigin(row => row.OriginUtc)
-                            .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks)))
-                .JourneyAvailabilityRule(row => row.AvailabilityRule)
-                .Validity(validity => validity
-                    .MultipleIntervals()
-                    .Intervals<ProviderEdgeWindow>(window => window
-                        .GraphOwnedRows()
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasWindow(row => row.StartUtc, row => row.EndUtc))
-                    .Recurring<ProviderUtcRule>(rule => rule
-                        .HasEdgeKey(row => row.EdgeId)
-                        .HasRuleKey(row => row.Id)
-                        .OnClearDeleteRow()
-                        .Read(row => new GraphRecurrence.UtcPeriodic(
-                            new GraphTimeWindow(row.StartUtc, row.EndUtc),
-                            row.Period,
-                            new GraphRecurrenceBounds(row.Count, null, null)))
-                        .Exceptions<ProviderRuleException>(window => window
-                            .GraphOwnedRows()
-                            .HasRuleKey(row => row.RuleId)
-                            .HasWindow(row => row.StartUtc, row => row.EndUtc)))));
+            graph.Nodes<ProviderNode>(DeclareNodes);
+            graph.Edges<ProviderEdge>(DeclareEdges);
 
             graph.Adjacency(storage => storage
                 .ToTables("ProviderAdjacency")
                 .CompactNodeReferences());
         });
+    }
+
+    private static void DeclareNodes(
+        NodeBuilder<ProviderNode> node
+    )
+    {
+        node
+            .HasNodeKey(row => row.Id)
+            .HasEntity(row => row)
+            .HasData(ProviderGraph.NodeData, data => data.Map(value => value.Name, row => row.Name))
+            .PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("ProviderNodeProofs"))
+            .TransferRules(row => row.MinimumTransfer, row => row.MaximumWait)
+            .Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<ProviderNodeWindow>(window => window
+                    .GraphOwnedRows()
+                    .HasNodeKey(row => row.NodeId)
+                    .HasWindow(row => row.StartUtc, row => row.EndUtc)));
+    }
+
+    private static void DeclareEdges(
+        EdgeBuilder<ProviderEdge> edge
+    )
+    {
+        edge
+            .HasEdgeKey(row => row.Id)
+            .HasSource(row => row.Source)
+            .HasTarget(row => row.Target)
+            .HasData(ProviderGraph.EdgeData, data => data.Map(value => value.Label, row => row.Label))
+            .PrivateProofs(proof => proof
+                .Version()
+                .Incarnation()
+                .ToTable("ProviderEdgeProofs"))
+            .Costs(
+                ProviderGraph.Cost,
+                cost => cost
+                    .Read(row => row.Cost)
+                    .WriteTo(row => row.Cost))
+            .Costs(
+                ProviderGraph.Fare,
+                cost => cost
+                    .Read(row => row.Fare)
+                    .WriteTo(row => row.Fare))
+            .Costs(
+                ProviderGraph.Balance,
+                cost => cost
+                    .Read(row => row.Balance)
+                    .WriteTo(row => row.Balance))
+            .Durations(
+                ProviderGraph.Fixed,
+                duration => duration
+                    .Read(row => row.Duration)
+                    .WriteTo(row => row.Duration))
+            .Durations(
+                ProviderGraph.Profile,
+                duration => duration.Segments<ProviderDurationSection>(section => section
+                    .GraphOwnedRows()
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.StartUtc, row => row.EndUtc)
+                    .HasKind(row => row.Kind)
+                    .HasBaseDuration(row => row.BaseDuration)
+                    .HasLinearOrigin(row => row.OriginUtc)
+                    .HasLinearRate(row => row.ChangeTicks, row => row.ElapsedTicks)))
+            .JourneyAvailabilityRule(row => row.AvailabilityRule)
+            .Validity(validity => validity
+                .MultipleIntervals()
+                .Intervals<ProviderEdgeWindow>(window => window
+                    .GraphOwnedRows()
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasWindow(row => row.StartUtc, row => row.EndUtc))
+                .Recurring<ProviderUtcRule>(rule => rule
+                    .HasEdgeKey(row => row.EdgeId)
+                    .HasRuleKey(row => row.Id)
+                    .OnClearDeleteRow()
+                    .Read(row => new GraphRecurrence.UtcPeriodic(
+                        new GraphTimeWindow(row.StartUtc, row.EndUtc),
+                        row.Period,
+                        new GraphRecurrenceBounds(row.Count, null, null)))
+                    .Exceptions<ProviderRuleException>(window => window
+                        .GraphOwnedRows()
+                        .HasRuleKey(row => row.RuleId)
+                        .HasWindow(row => row.StartUtc, row => row.EndUtc))));
     }
 }

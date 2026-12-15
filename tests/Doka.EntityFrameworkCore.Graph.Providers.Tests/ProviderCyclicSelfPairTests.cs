@@ -1,7 +1,7 @@
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Verifies connection pairs that include a self pair only for a path of at least one edge.</summary>
-public sealed class ProviderCyclicSelfPairTests
+public sealed partial class ProviderCyclicSelfPairTests
 {
     private readonly ProviderDatabaseFixture _fixture;
 
@@ -33,8 +33,9 @@ public sealed class ProviderCyclicSelfPairTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
 
@@ -63,9 +64,7 @@ public sealed class ProviderCyclicSelfPairTests
         Assert.Equal([(1L, 2L, true), (2L, 2L, false), (3L, 2L, true)], Shape(cycle));
         Assert.Equal([(4L, 4L, true), (5L, 4L, true)], Shape(selfEdge));
         Assert.Empty(isolated);
-        Assert.Equal(
-            [(1L, 2L, true), (2L, 2L, false), (3L, 2L, true), (4L, 4L, true), (5L, 4L, true)],
-            Shape(both));
+        Assert.Equal([(1L, 2L, true), (2L, 2L, false), (3L, 2L, true), (4L, 4L, true), (5L, 4L, true)], Shape(both));
     }
 
     /// <summary>Returns forward pairs with the same cyclic self pairs and one pair for parallel edges.</summary>
@@ -83,8 +82,9 @@ public sealed class ProviderCyclicSelfPairTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
 
@@ -139,8 +139,9 @@ public sealed class ProviderCyclicSelfPairTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var scope = Scope(host, candidate);
 

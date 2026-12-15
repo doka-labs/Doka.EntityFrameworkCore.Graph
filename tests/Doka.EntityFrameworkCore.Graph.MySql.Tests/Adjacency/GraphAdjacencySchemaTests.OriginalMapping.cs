@@ -119,8 +119,7 @@ public sealed partial class GraphAdjacencySchemaTests
     }
 
     /// <summary>Cancels the actual catalog operation only after its genuine native dispatch.</summary>
-    private sealed class CatalogCancellationFault
-        : DbCommandInterceptor
+    private sealed class CatalogCancellationFault : DbCommandInterceptor
     {
         private readonly Exception _cleanup;
         private readonly CancellationTokenSource _operation;

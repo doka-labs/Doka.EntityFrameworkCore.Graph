@@ -174,11 +174,7 @@ internal static partial class GraphMutationValues
                         Expression.Assign(input, expression.Body),
                         Expression.Condition(
                             hasValue,
-                            Expression.Call(
-                                present,
-                                Expression.Convert(
-                                    value,
-                                    typeof(object))),
+                            Expression.Call(present, Expression.Convert(value, typeof(object))),
                             Expression.Default(typeof(Supplied))));
                 }
                 else

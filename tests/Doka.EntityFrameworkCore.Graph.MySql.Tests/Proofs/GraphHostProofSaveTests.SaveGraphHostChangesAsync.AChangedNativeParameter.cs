@@ -74,6 +74,8 @@ public sealed partial class GraphHostProofSaveTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Proves a whole native abort through the actual admitted EF child and its command stage.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -115,9 +117,7 @@ public sealed partial class GraphHostProofSaveTests
 
         var stale = await context
             .Set<GraphHostSaveTestModel.Sentinel>()
-            .SingleAsync(
-                row => row.Id == 9,
-                cancellationToken);
+            .SingleAsync(row => row.Id == 9, cancellationToken);
 
         await using (var writer = database.CreateContext(tenant: 7))
         {
@@ -141,8 +141,9 @@ public sealed partial class GraphHostProofSaveTests
                 context,
                 contender,
                 "SELECT `Id` FROM `HostSaveSentinels` WHERE `Id`=9 FOR UPDATE",
-                async callbackCancellationToken =>
-                    _ = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken),
+                async callbackCancellationToken => _ = await context.SaveGraphHostChangesAsync(
+                    context.SaveChangesAsync,
+                    callbackCancellationToken),
                 cancellationToken);
 
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
@@ -232,15 +233,11 @@ public sealed partial class GraphHostProofSaveTests
             .IsModified = true;
 
         // Act
-        var first = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var first = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         secondRule.Value = 1;
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
-        var second = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var second = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var persisted = await GraphHostSaveTestModel.ScalarAsync(
             context,
@@ -255,9 +252,7 @@ public sealed partial class GraphHostProofSaveTests
         Assert.Equal(1, persisted);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "UPDATE `HostNoOpRulesA`",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("UPDATE `HostNoOpRulesA`", StringComparison.OrdinalIgnoreCase));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }

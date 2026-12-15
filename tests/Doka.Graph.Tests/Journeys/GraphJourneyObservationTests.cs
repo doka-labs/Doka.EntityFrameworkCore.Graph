@@ -143,8 +143,7 @@ public sealed partial class GraphJourneyObservationTests
                 final.PeakRoleCellsCopied,
                 final.SnapshotEntriesCopied,
                 execution.ExaminedTransitions,
-                note =
-                    "Logical global peak uses simultaneous roles; capacities are slots "
+                note = "Logical global peak uses simultaneous roles; capacities are slots "
                     + "and numeric widths are encoding. "
                     + "Clock snapshot reads are test observation work; "
                     + "no CPU or physical-byte threshold is asserted.",

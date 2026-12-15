@@ -45,8 +45,8 @@ public sealed partial class GraphNativeBudgetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await source.InspectNodeAsync(1, execution, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await source.InspectNodeAsync(1, execution, cancellationToken));
 
         await source.DisposeAsync();
 
@@ -59,10 +59,7 @@ public sealed partial class GraphNativeBudgetTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.StartsWith(
-                    "SELECT VERSION()",
-                    StringComparison.Ordinal)
-                && command.HasTransaction);
+            command => command.Sql.StartsWith("SELECT VERSION()", StringComparison.Ordinal) && command.HasTransaction);
 
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

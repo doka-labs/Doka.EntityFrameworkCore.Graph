@@ -12,10 +12,7 @@ public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
         ArgumentNullException.ThrowIfNull(version);
 
         return new GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphVersionOperations.Bind(
-                Binding,
-                version.State,
-                GraphVersionRole.Edge),
+            GraphVersionOperations.Bind(Binding, version.State, GraphVersionRole.Edge),
             _key,
             _referenceOperand);
     }

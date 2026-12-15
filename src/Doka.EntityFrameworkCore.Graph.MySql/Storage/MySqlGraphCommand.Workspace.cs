@@ -309,12 +309,11 @@ internal static partial class MySqlGraphCommand
                 "The scratch command lost its actual native completion.");
     }
 
-    private static (IRelationalCommand Command, MySqlGraphNativeParameter[] Inputs)
-        CreateWorkspaceCommand(
-            MySqlGraphSessionLease lease,
-            string sql,
-            IReadOnlyList<MySqlGraphParameter>? inputs
-        )
+    private static (IRelationalCommand Command, MySqlGraphNativeParameter[] Inputs) CreateWorkspaceCommand(
+        MySqlGraphSessionLease lease,
+        string sql,
+        IReadOnlyList<MySqlGraphParameter>? inputs
+    )
     {
         lease.ValidateNativeTransaction();
         var builder = lease

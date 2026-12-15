@@ -91,10 +91,8 @@ internal static partial class MySqlGraphPhysicalSource
             for (var index = 0; index < locator.Count; index++)
             {
                 var property = locator[index];
-                var mapping = property.GetRelationalTypeMapping();
-
                 if (property.IsNullable
-                    || !MySqlGraphIdentityFacts.PhysicalProviderSeekMapping(mapping, CarrierHint(mapping)))
+                    || !MySqlGraphIdentityFacts.IsPhysicalLocator(property.GetRelationalTypeMapping()))
                 {
                     throw Unsupported("The actual physical primary key has no closed native scalar seek profile.");
                 }
@@ -128,12 +126,7 @@ internal static partial class MySqlGraphPhysicalSource
             {
                 range = new Range(frame, metadata, prefix, alternative, locator);
                 var opened = await MySqlGraphNativeProtectionRead
-                    .OpenRangeAsync(
-                        frame,
-                        range.Table,
-                        range._prefix,
-                        cancellationToken,
-                        range._alternative)
+                    .OpenRangeAsync(frame, range.Table, range._prefix, cancellationToken, range._alternative)
                     .ConfigureAwait(false);
 
                 read = opened.Read;

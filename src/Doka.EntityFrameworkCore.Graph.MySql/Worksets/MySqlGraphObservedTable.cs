@@ -23,8 +23,7 @@ internal sealed class MySqlGraphObservedTable : IDisposable
     }
 
     internal string Address => _temporary?.Address
-        ?? _installed?.Address
-        ?? throw Invalid("The observed table has no genuine native storage owner.");
+        ?? _installed?.Address ?? throw Invalid("The observed table has no genuine native storage owner.");
 
     /// <summary>Revokes only this borrowed wrapper; its real workspace or installed claim owns cleanup.</summary>
     public void Dispose()
@@ -100,8 +99,7 @@ internal sealed class MySqlGraphObservedTable : IDisposable
         }
         else
         {
-            (_installed ?? throw Invalid("The observed table has no actual owner."))
-                .RequireCurrent(frame, binding);
+            (_installed ?? throw Invalid("The observed table has no actual owner.")).RequireCurrent(frame, binding);
         }
     }
 

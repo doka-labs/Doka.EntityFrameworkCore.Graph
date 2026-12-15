@@ -330,6 +330,51 @@ public sealed partial class GraphWriterReadBasisTests
         2,
         "after");
 
+    private static IQueryable<WriterReadRow> EnabledPrimaryOrdinaryNodes(
+        WriterReadBasisContext host
+    ) => WriterReadBasisFixture.ProjectNodes(
+        WriterReadBasisFixture
+            .OrdinaryRoot(host, 7, WriterReadBasisFixture.PrimaryNodeId)
+            .Where(row => row.Enabled));
+
+    private static void AssertAppliedSnapshotProfile(
+        WriterOwnedSessionProfile owned,
+        string profile
+    ) => Assert.Equal(
+        profile == "Default"
+            ? owned.Original.SnapshotIsolation
+            : owned.Original.IsMariaDb && profile == "On",
+        owned.Applied.SnapshotIsolation);
+
+    private static void AssertSessionIdentityRetained(
+        WriterSessionFacts beforeFacts,
+        WriterSessionFacts afterFacts
+    )
+    {
+        Assert.Equal(beforeFacts.Autocommit, afterFacts.Autocommit);
+        Assert.Equal(beforeFacts.SnapshotIsolation, afterFacts.SnapshotIsolation);
+        Assert.Equal(beforeFacts.OptimizerSwitch, afterFacts.OptimizerSwitch);
+        Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
+        Assert.Same(beforeFacts.Connection, afterFacts.Connection);
+        Assert.Equal(beforeFacts.ContextRental, afterFacts.ContextRental);
+        Assert.Equal(beforeFacts.TransactionId, afterFacts.TransactionId);
+        Assert.Same(beforeFacts.NativeTransaction, afterFacts.NativeTransaction);
+    }
+
+    private static void AssertNoTransactionControl(
+        IReadOnlyList<NativeCommandObservation> commands
+    )
+    {
+        Assert.DoesNotContain(
+            commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
+            command => Regex.IsMatch(
+                command.Sql,
+                @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
+                RegexOptions.IgnoreCase));
+    }
+
     private static async Task WriteHostSentinelAsync(
         WriterReadBasisContext host,
         CancellationToken cancellationToken

@@ -15,8 +15,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
     public ValueTask InitializeAsync()
     {
         // WHY: Configure defaults before parallel builders capture their module readiness strategies.
-        TestcontainersSettings.WaitStrategyTimeout =
-            GraphTestExecutionPolicy.ContainerWaitTimeout;
+        TestcontainersSettings.WaitStrategyTimeout = GraphTestExecutionPolicy.ContainerWaitTimeout;
 
         return ValueTask.CompletedTask;
     }
@@ -82,8 +81,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
     {
         // WHY: xUnit replaces and disposes its initialization context before running cases.
         // Capture the live assembly-running token so cancellation still reaches shared startup.
-        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            TestContext.Current.CancellationToken);
+        _lifetimeCancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         _lifetimeToken = _lifetimeCancellation.Token;
     }
@@ -179,9 +177,49 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 .ToString("N")
             + "!aA1";
 
+        var container = CreateContainer(target, password);
+
+        try
+        {
+            await container.StartAsync(cancellationToken);
+            var administration = target.IsPostgres
+                ? new NpgsqlConnectionStringBuilder
+                {
+                    Host = container.Hostname,
+                    Port = container.GetMappedPublicPort(5432),
+                    Database = "postgres",
+                    Username = "graph_admin",
+                    Password = password,
+                    Pooling = false,
+                    CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
+                    Timeout = 0,
+                }.ConnectionString
+                : SqlServerLoginWait.Administration(container, password);
+
+            return new ProviderServer(container, administration);
+        }
+        catch (Exception primary)
+        {
+            try
+            {
+                await container.DisposeAsync();
+            }
+            catch (Exception cleanup)
+            {
+                throw new AggregateException(primary, cleanup);
+            }
+
+            throw;
+        }
+    }
+
+    private static IContainer CreateContainer(
+        ProviderTarget target,
+        string password
+    )
+    {
         GraphContainerPolicy.InitializeDocker();
-        var builder = new ContainerBuilder(target.Image!)
-            .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint);
+        var builder = new ContainerBuilder(target.Image!).WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint);
 
         if (target.IsPostgres)
         {
@@ -217,8 +255,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 .WithWaitStrategy(
                     Wait
                         .ForUnixContainer()
-                        .UntilMessageIsLogged(
-                            "SQL Server is now ready for client connections")
+                        .UntilMessageIsLogged("SQL Server is now ready for client connections")
 
                         // WHY: The log line precedes the end of the system database upgrade, during which the
                         // administrator login still fails; see SqlServerLoginWait.
@@ -229,7 +266,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             ? "5432/tcp"
             : "1433/tcp";
 
-        var container = builder
+        return builder
             .WithCreateParameterModifier(parameters =>
             {
                 GraphContainerPolicy.ConfigureMemory(
@@ -253,38 +290,5 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 }
             })
             .Build();
-
-        try
-        {
-            await container.StartAsync(cancellationToken);
-            var administration = target.IsPostgres
-                ? new NpgsqlConnectionStringBuilder
-                {
-                    Host = container.Hostname,
-                    Port = container.GetMappedPublicPort(5432),
-                    Database = "postgres",
-                    Username = "graph_admin",
-                    Password = password,
-                    Pooling = false,
-                    CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds,
-                    Timeout = 0,
-                }.ConnectionString
-                : SqlServerLoginWait.Administration(container, password);
-
-            return new ProviderServer(container, administration);
-        }
-        catch (Exception primary)
-        {
-            try
-            {
-                await container.DisposeAsync();
-            }
-            catch (Exception cleanup)
-            {
-                throw new AggregateException(primary, cleanup);
-            }
-
-            throw;
-        }
     }
 }

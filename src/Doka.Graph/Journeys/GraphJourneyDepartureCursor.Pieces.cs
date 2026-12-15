@@ -21,8 +21,8 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
         var function = SelectDuration(ref last);
 
-        var throughout = (_edge.AvailabilityRule ?? _request.EdgeAvailabilityRule)
-            is GraphEdgeAvailabilityRule.Throughout;
+        var throughout =
+            (_edge.AvailabilityRule ?? _request.EdgeAvailabilityRule) is GraphEdgeAvailabilityRule.Throughout;
 
         if (!ProvePieceOccupancy(in function, available, last, throughout))
         {
@@ -155,8 +155,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
             _analysisCharged = true;
         }
 
-        var function = selected
-            ?? throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
+        var function = selected ?? throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
 
         // WHY: Check every active retained contribution against the selected function before accepting the slice.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -197,10 +196,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
         _ = GraphDurationArithmetic.EvaluateTicks(function.Function, rawEndpoint, function.OriginShift);
         var firstArrival = _position
-            + GraphDurationArithmetic.EvaluateTicks(
-                function.Function,
-                _position,
-                function.OriginShift);
+            + GraphDurationArithmetic.EvaluateTicks(function.Function, _position, function.OriginShift);
 
         var lastArrival = last + GraphDurationArithmetic.EvaluateTicks(function.Function, last, function.OriginShift);
         var maximumArrival = BigInteger.Max(firstArrival, lastArrival);

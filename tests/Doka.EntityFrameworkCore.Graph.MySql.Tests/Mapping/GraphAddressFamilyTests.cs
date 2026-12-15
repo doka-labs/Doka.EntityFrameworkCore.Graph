@@ -62,10 +62,8 @@ public sealed class GraphAddressFamilyTests
                 cancellationToken: cancellationToken);
 
             await using var context = database.CreateContext();
-            obligations = GraphBinding
-                .Create(context, typeof(FamilyGraph))
-                .Descriptor
-                .IntegrityObligations;
+            obligations = GraphBinding.Create(context, typeof(FamilyGraph))
+                .Descriptor.IntegrityObligations;
 
             await context.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `FamilyNodes` (`Id`,`Code`) VALUES (1,1.25),(2,2.5)",

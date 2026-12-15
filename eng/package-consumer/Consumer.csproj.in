@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Standalone package consumer">
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants Condition="'$(Guarded)' == 'true'">GUARDED</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Label="Published packages only">
+    <PackageVersion Include="Doka.EntityFrameworkCore.Graph.MySql" Version="[$(GraphVersion)]" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Graph.MySql" />
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" Condition="'$(Guarded)' == 'true'" />
+  </ItemGroup>
+</Project>

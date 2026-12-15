@@ -190,7 +190,7 @@ verified on 2026-11-04 and, for the smoke build ownership, on 2026-11-06:
 
 - [BDN compilation validation](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Validators/CompilationValidator.cs): measured declaring types must be unsealed.
 - [BDN logical grouping](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Order/DefaultOrderer.cs): method baselines group by parameters and job.
-- [EF Core 10.0.14 timeout setter](https://github.com/dotnet/efcore/blob/v10.0.14/src/EFCore.Relational/Storage/RelationalConnection.cs): the public runtime contract accepts zero without importing a provider builder default.
+- [EF Core 10.0.16 timeout setter](https://github.com/dotnet/efcore/blob/v10.0.16/src/EFCore.Relational/Storage/RelationalConnection.cs): the public runtime contract accepts zero without importing a provider builder default.
 - [BDN 0.15.8 GC statistics](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Engines/GcStats.cs): the modern-runtime implementation uses total managed allocation counters; it does not attribute bytes only to Graph.
 - [BDN run strategies](https://benchmarkdotnet.org/articles/guides/choosing-run-strategy.html): pilot/warmup/repetition behavior belongs to the selected BDN job.
 - [BDN setup and cleanup](https://benchmarkdotnet.org/articles/features/setup-and-cleanup.html): case resources are initialized outside measured invocations.

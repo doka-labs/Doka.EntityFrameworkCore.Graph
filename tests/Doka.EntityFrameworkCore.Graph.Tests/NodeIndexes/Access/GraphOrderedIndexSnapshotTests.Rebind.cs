@@ -17,12 +17,12 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         using (fixture.Snapshot.Rebind(binding))
         {
             fixture.Snapshot.Dispose();
-            retained = Record.Exception(() =>
-                GraphNodeIndexReaderPins<int, long>.RequireQuiescent(binding, generation));
+            retained = Record.Exception(()
+                => GraphNodeIndexReaderPins<int, long>.RequireQuiescent(binding, generation));
         }
 
-        var released = Record.Exception(() =>
-            GraphNodeIndexReaderPins<int, long>.RequireQuiescent(binding, generation));
+        var released =
+            Record.Exception(() => GraphNodeIndexReaderPins<int, long>.RequireQuiescent(binding, generation));
 
         // Assert
         Assert.IsType<GraphQueryException>(retained);

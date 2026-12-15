@@ -12,8 +12,7 @@ public sealed class GraphRequiredCancellationCompilationTests
         using Doka.EntityFrameworkCore.Graph;
         """;
 
-    private const string Positive =
-        """
+    private const string Positive = """
         public sealed class DependencyRow
         {
             public long Domain { get; set; }
@@ -236,16 +235,12 @@ public sealed class GraphRequiredCancellationCompilationTests
 
         foreach (var assembly in assemblies)
         {
-            var types = assembly
-                .GetExportedTypes();
+            var types = assembly.GetExportedTypes();
 
             foreach (var type in types)
             {
                 var methods = type.GetMethods(
-                    BindingFlags.Public
-                    | BindingFlags.Static
-                    | BindingFlags.Instance
-                    | BindingFlags.DeclaredOnly);
+                    BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly);
 
                 var constructors = type.GetConstructors();
 

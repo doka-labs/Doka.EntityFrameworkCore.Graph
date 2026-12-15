@@ -167,8 +167,7 @@ internal static class GraphIndexReconciler
         }
 
         return native.SupportsLeftPrefix
-            && (requirement.Purpose is "HostReadDomain"
-                || DirectionsMatch(index.IsDescending, requirement.Descending));
+            && (requirement.Purpose is "HostReadDomain" || DirectionsMatch(index.IsDescending, requirement.Descending));
     }
 
     private static bool HasSuitableKey(

@@ -76,8 +76,7 @@ public sealed partial class GraphWorksetModelTests
 
         Assert.Equal(
             s_expectedStringOperationIdG0G1,
-            owner.FindPrimaryKey()!.Properties.Select(property =>
-                property.Name));
+            owner.FindPrimaryKey()!.Properties.Select(property => property.Name));
 
         Assert.Contains("I|NativeWorkOwner|0|OperationId,G0,G1", native);
 
@@ -101,8 +100,7 @@ public sealed partial class GraphWorksetModelTests
                 index => index.IsUnique
                     && index
                         .Properties
-                        .Select(property =>
-                            property.Name)
+                        .Select(property => property.Name)
                         .SequenceEqual(["OperationId", "G0", "G1", "Sequence"]));
 
             Assert.Contains("T|" + table + "|InnoDB", native);
@@ -209,8 +207,7 @@ public sealed partial class GraphWorksetModelTests
         {
             Assert.Contains(
                 property.GetContainingForeignKeys(),
-                foreignKey =>
-                    foreignKey.PrincipalEntityType.Name.EndsWith(":Owner", StringComparison.Ordinal)
+                foreignKey => foreignKey.PrincipalEntityType.Name.EndsWith(":Owner", StringComparison.Ordinal)
                     && foreignKey.PrincipalKey.Properties.Any(principal => principal.Name == property.Name));
 
             // WHY: Required owner-scope columns keep nullable CLR slots only in the runtime result carrier.
@@ -248,18 +245,14 @@ public sealed partial class GraphWorksetModelTests
         .GetEntityTypes()
         .SelectMany(entity => entity
             .GetAnnotations()
-            .Select(annotation => entity.Name
-                + ":"
-                + annotation.Name
-                + ":"
-                + FacetValue(annotation.Value))
+            .Select(annotation => entity.Name + ":" + annotation.Name + ":" + FacetValue(annotation.Value))
             .Concat(
                 entity
                     .GetProperties()
                     .SelectMany(property => property
                         .GetAnnotations()
-                        .Select(annotation =>
-                            entity.Name
+                        .Select(annotation
+                            => entity.Name
                             + ":"
                             + property.Name
                             + ":"

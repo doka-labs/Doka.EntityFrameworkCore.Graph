@@ -17,8 +17,8 @@ internal sealed partial class MySqlGraphTemporalWritePlan
     {
         var plan = new MySqlGraphTemporalWritePlan(protection);
 
-        if (protection.Descriptor.Sources.All(source =>
-            !StringComparer.Ordinal.Equals(source.OwnerPath, owner.Source.Path)))
+        if (protection.Descriptor.Sources.All(source
+            => !StringComparer.Ordinal.Equals(source.OwnerPath, owner.Source.Path)))
         {
             return plan;
         }

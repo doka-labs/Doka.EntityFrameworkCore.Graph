@@ -112,8 +112,7 @@ internal static class GraphJourneyDominance
             && sameWindow
             && hopsFit
             && firstFits
-            && (request.MaximumTotalWait is null
-                || (BigInteger)left.TotalWait + arrival - left.Arrival <= waiting))
+            && (request.MaximumTotalWait is null || (BigInteger)left.TotalWait + arrival - left.Arrival <= waiting))
         {
             return true;
         }

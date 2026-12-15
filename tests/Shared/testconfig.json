@@ -1,7 +1,7 @@
 {
   "platformOptions": {
     "Coverlet": {
-      "include": "[Doka.Graph]*,[Doka.EntityFrameworkCore.Graph]*,[Doka.EntityFrameworkCore.Graph.MySql]*,[Doka.EntityFrameworkCore.Graph.Postgres]*,[Doka.EntityFrameworkCore.Graph.Sqlite]*,[Doka.EntityFrameworkCore.Graph.SqlServer]*",
+      "include": "[Doka.Graph]*,[Doka.EntityFrameworkCore.Graph]*,[Doka.EntityFrameworkCore.Graph.MySql]*,[Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations]*,[Doka.EntityFrameworkCore.Graph.Postgres]*,[Doka.EntityFrameworkCore.Graph.Sqlite]*,[Doka.EntityFrameworkCore.Graph.SqlServer]*",
       "excludeByAttribute": "ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute,CompilerGeneratedAttribute",
       "format": "cobertura",
       "singleHit": true

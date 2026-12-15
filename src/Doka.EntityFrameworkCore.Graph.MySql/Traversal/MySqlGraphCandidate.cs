@@ -4,6 +4,4 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // exchange them as object.
 /// <summary>Retains only a bounded original locator before any traversal admission is examined.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed record MySqlGraphCandidate(
-    object?[] Locator
-);
+internal sealed record MySqlGraphCandidate(object?[] Locator);

@@ -149,11 +149,7 @@ internal static partial class MySqlGraphPhysicalSource
             catch (Exception primary)
             {
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        retained,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, retained, primary));
 
                 throw;
             }

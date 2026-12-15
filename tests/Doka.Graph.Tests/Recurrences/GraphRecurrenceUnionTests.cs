@@ -104,9 +104,7 @@ public sealed class GraphRecurrenceUnionTests
             observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        var source = new ProbeRecurrenceRanges(
-            new GraphRecurrenceSegment(4, 6),
-            new GraphRecurrenceSegment(2, 5));
+        var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(4, 6), new GraphRecurrenceSegment(2, 5));
 
         var ranges = new GraphRecurrenceUnion(source, new GraphTickRange(0, 10), execution, finite);
 

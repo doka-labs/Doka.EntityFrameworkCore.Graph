@@ -14,6 +14,17 @@ internal sealed class GraphHostProofEntitySelection
         Metadata = metadata;
         Definitions = definitions;
         Properties = properties;
+
+        // WHY: Every tracked entry of this type has the same frozen property order.
+        // Share only model metadata. Values and write masks still belong to each entry.
+        var coordinates = new IProperty[properties.Count];
+
+        for (var index = 0; index < coordinates.Length; index++)
+        {
+            coordinates[index] = properties[index].Metadata;
+        }
+
+        Coordinates = Array.AsReadOnly(coordinates);
         DomainBindings = domainBindings ?? Array.Empty<GraphHostReadDomainBinding>();
         AdjacencyBindings = adjacencyBindings ?? Array.Empty<GraphHostAdjacencyBinding>();
         GeneratedOutputs = Array.AsReadOnly(
@@ -33,6 +44,9 @@ internal sealed class GraphHostProofEntitySelection
 
     /// <summary>Gets the actual selected properties and their immutable capture metadata.</summary>
     internal IReadOnlyList<GraphHostProofPropertySelection> Properties { get; }
+
+    /// <summary>Gets the ordered property identities shared by this selection's snapshots.</summary>
+    internal IReadOnlyList<IProperty> Coordinates { get; }
 
     /// <summary>Gets only indispensable potentially generated or propagated output addresses.</summary>
     internal IReadOnlyList<GraphHostProofPropertySelection> GeneratedOutputs { get; }

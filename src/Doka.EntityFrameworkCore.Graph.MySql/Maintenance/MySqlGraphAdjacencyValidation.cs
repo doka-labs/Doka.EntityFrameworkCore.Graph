@@ -9,8 +9,8 @@ internal static partial class MySqlGraphAdjacencyValidation
     internal const int BatchSize = 64;
 
     /// <summary>Inspects current participating sources and every selected stored role without Graph DML.</summary>
-    internal static async ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> InspectAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static async ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> InspectAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection.MaintenanceScope scope,
         GraphValidationOptions options,
@@ -20,20 +20,15 @@ internal static partial class MySqlGraphAdjacencyValidation
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        return await InspectCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                scope,
-                options,
-                false,
-                cancellationToken)
+        return await InspectCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, scope, options, false, cancellationToken)
             .ConfigureAwait(false);
     }
 
     /// <summary>
     /// Validates the actual rebuilding acquisition's repaired generations before coverage publication.
     /// </summary>
-    internal static ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> ValidateRebuildAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    internal static ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> ValidateRebuildAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection.MaintenanceScope scope,
         CancellationToken cancellationToken
@@ -43,8 +38,7 @@ internal static partial class MySqlGraphAdjacencyValidation
         where TEdgeKey : notnull
     {
         scope.RequireRebuildGeneration(
-            scope.Protection.GenerationState.TargetGeneration
-            ?? throw Invalid("The rebuild lost its owned target."));
+            scope.Protection.GenerationState.TargetGeneration ?? throw Invalid("The rebuild lost its owned target."));
 
         return InspectCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
             binding,
@@ -56,8 +50,8 @@ internal static partial class MySqlGraphAdjacencyValidation
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
-    private static async ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> InspectCoreAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    private static async ValueTask<Inspection<TGraphKey, TNodeKey, TEdgeKey>> InspectCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphWriteProtection.MaintenanceScope scope,
         GraphValidationOptions options,
@@ -83,10 +77,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             {
                 if (setPopulation is null
                     || !await MySqlGraphSetPopulation
-                        .StructureAsync(
-                            scope,
-                            setPopulation,
-                            cancellationToken)
+                        .StructureAsync(scope, setPopulation, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     await InspectAuthoritativeStructureAsync(scope, collector, cancellationToken)
@@ -148,11 +139,7 @@ internal static partial class MySqlGraphAdjacencyValidation
 
                 if (setPopulation is not null
                     && await MySqlGraphSetPopulation
-                        .GenerationAsync(
-                            scope,
-                            setPopulation,
-                            generation,
-                            cancellationToken)
+                        .GenerationAsync(scope, setPopulation, generation, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     continue;

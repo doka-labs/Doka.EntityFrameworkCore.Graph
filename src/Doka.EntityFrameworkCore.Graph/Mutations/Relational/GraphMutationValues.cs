@@ -123,9 +123,7 @@ internal static partial class GraphMutationValues
                 if ((role.Flags & GraphRoleFlags.Optional) != 0)
                 {
                     var optional = s_changeReaders
-                        .GetValue(
-                            assignment.Property.ReturnType,
-                            static type => new ChangeReader(type))
+                        .GetValue(assignment.Property.ReturnType, static type => new ChangeReader(type))
                         .Read(value);
 
                     if (!optional.IsSpecified)

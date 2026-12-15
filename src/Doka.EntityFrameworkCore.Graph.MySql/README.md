@@ -9,6 +9,9 @@ and maintenance. One package serves both engines.
 - Run graph queries, mutations and maintenance as native SQL on MariaDB and MySQL
 - Register Graph with `UseGraphs()` on the `UseMySql` options of a context
 - Keep the Graph schema in the migrations of the application
+- Compute the reachability effects of local changes in large graphs from an optional change journal
+- Install that journal with EF Core migrations, or guarded through `Doka.EntityFrameworkCore.SafeMigrations.MySql` 10.8.0
+- Keep several cascading foreign keys to an edge on MySQL 9.6 and later with `UseMySqlGraphCascadeGuards()`
 - Use Graph and `Doka.EntityFrameworkCore.NestedSet.MySql` in the same model
 
 ## Compatibility
@@ -22,7 +25,9 @@ and maintenance. One package serves both engines.
 The package targets `net10.0` and depends on `Doka.EntityFrameworkCore.Graph`,
 `Doka.EntityFrameworkCore.MySql` and `MySqlConnector`, which NuGet installs with
 it. The application needs a MariaDB or MySQL server of a supported version;
-adjacency storage on MySQL 9.6 and later requires `innodb_native_foreign_keys=ON`.
+on MySQL 9.6 and later, adjacency with multiple cascading foreign keys from
+one parent to an edge needs `modelBuilder.UseMySqlGraphCascadeGuards()` and
+the corresponding EF migration, or `innodb_native_foreign_keys=ON`.
 
 ```sh
 dotnet add package Doka.EntityFrameworkCore.Graph.MySql
@@ -64,6 +69,20 @@ options.UseMySql(connectionString, provider => provider.UseGraphs(graphs => grap
     .QueryDefaults(new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromSeconds(5) })));
 ```
 
+### Enable the change journal
+
+The example requests the journal in the graph mapping; the next EF Core
+migration installs its tables and triggers, which add work to every writer of
+the mapped tables:
+
+```csharp
+modelBuilder.HasGraph<FamilyTreeGraph>(graph =>
+{
+    // Identity, instances, nodes and edges of the graph.
+    graph.PreferChangeJournal();
+});
+```
+
 ### Check the registration from a library
 
 The example lets a library on top of Graph check that the host registered
@@ -91,6 +110,7 @@ if (!GraphRegistration.IsGraphRegistered(options))
 - [Repository README](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/README.md)
 - [Provider setup](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/provider-setup.md)
 - [Migrations](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/guides/migrations.md)
+- [When to enable the change journal](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/performance/scalability.md#optional-change-journal)
 - [Support and qualification](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/main/docs/support-and-qualification.md)
 - [API reference](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/)
 

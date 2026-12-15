@@ -44,8 +44,7 @@ public sealed partial class GraphNativeFacetCopyDdlTests
             .Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
                 && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
-        var restored = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
-            .GetValue(null)!;
+        var restored = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
         await using var compiled = Create<WithGraph>(target, profile, restored);
         var actual = GraphModelMapping.Get(compiled.Model, typeof(FacetGraph<string>));

@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Preserves native workspace facets before provider budgeting and checks their actual runtime use.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed partial class MySqlGraphWorksetModelPolicy
-    : IConventionSetPlugin
+internal sealed partial class MySqlGraphWorksetModelPolicy : IConventionSetPlugin
 {
     private readonly IRelationalTypeMappingSource _mappings;
     private readonly MySqlGraphModelPolicy _native;
@@ -69,14 +68,12 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
     internal static GraphKeyDescriptor NodeKey(
         GraphModelDescriptor descriptor
-    ) => descriptor.Sources
-        .First(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+    ) => descriptor.Sources.First(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
         .Key!;
 
     internal static GraphKeyDescriptor? GraphKey(
         GraphModelDescriptor descriptor
-    ) => descriptor.Sources
-        .FirstOrDefault(source => source.GraphKey is not null)
+    ) => descriptor.Sources.FirstOrDefault(source => source.GraphKey is not null)
         ?.GraphKey;
 
     /// <summary>Checks immutable component mappings before creating operation rows or temporary tables.</summary>
@@ -101,8 +98,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         if (facts.Count == 0
             || facts.Any(fact => fact.ColumnType is null)
             || facts
-                .Select(fact => (fact.ColumnType, fact.Collation, fact.ProviderClrType,
-                    fact.MaxLength, fact.Precision, fact.Scale, fact.Unicode, fact.CharacterSet))
+                .Select(fact => (fact.ColumnType, fact.Collation, fact.ProviderClrType, fact.MaxLength, fact.Precision,
+                    fact.Scale, fact.Unicode, fact.CharacterSet))
                 .Distinct()
                 .Count()
             != 1)
@@ -167,17 +164,21 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         {
             var source = key.Components[index];
             var facts = Native(source);
-            var target = query.FindProperty(prefix + index.ToString(CultureInfo.InvariantCulture));
+            var target = query.FindProperty(prefix + index.ToString(CultureInfo.InvariantCulture))
+                ?? throw Unsupported("A workset component differs from its mapped native source.");
 
-            if (target is null
-                || target.ClrType != source.ClrType
+            var mapping = target.GetRelationalTypeMapping();
+
+            // WHY: HasColumnType can supply facets through the relational mapping alone.
+            // Virtual literals have no source column and retain their standalone facet contract.
+            var dimensions = source.Property is null
+                ? (target.GetMaxLength(), target.GetPrecision(), target.GetScale())
+                : MySqlGraphModelPolicy.EffectiveDimensions(target, mapping);
+
+            if (target.ClrType != source.ClrType
                 || target.IsNullable
-                || target.GetTypeMapping()
-                    .Converter?.ProviderClrType
-                != source.Converter?.ProviderClrType
-                || target.GetMaxLength() != facts.MaxLength
-                || target.GetPrecision() != facts.Precision
-                || target.GetScale() != facts.Scale)
+                || mapping.Converter?.ProviderClrType != source.Converter?.ProviderClrType
+                || dimensions != (facts.MaxLength, facts.Precision, facts.Scale))
             {
                 throw Unsupported("A workset component differs from its mapped native source.");
             }

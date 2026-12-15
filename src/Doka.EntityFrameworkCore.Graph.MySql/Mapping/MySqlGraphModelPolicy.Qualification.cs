@@ -74,8 +74,7 @@ internal sealed partial class MySqlGraphModelPolicy
     {
         foreach (var key in definition
             .Sources
-            .SelectMany(source =>
-                new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
+            .SelectMany(source => new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
             .OfType<GraphBoundKey>()
             .Concat(
                 definition
@@ -207,8 +206,8 @@ internal sealed partial class MySqlGraphModelPolicy
                 || !StringComparer.OrdinalIgnoreCase.Equals(left.StoreTypeNameBase, right.StoreTypeNameBase)
                 || (left.Converter?.ProviderClrType ?? left.ClrType)
                 != (right.Converter?.ProviderClrType ?? right.ClrType)
-                || leftFacts.Any(first => rightFacts.Any(second =>
-                    (first.Collation is not null
+                || leftFacts.Any(first => rightFacts.Any(second
+                    => (first.Collation is not null
                         && second.Collation is not null
                         && !StringComparer.OrdinalIgnoreCase.Equals(first.Collation, second.Collation))
                     || (first.CharacterSet is not null
@@ -295,8 +294,7 @@ internal sealed partial class MySqlGraphModelPolicy
                     && right.Property is { } b
                     && PropertyCollations(a)
                         .Any(collation => PropertyCollations(b)
-                            .Any(other =>
-                                !StringComparer.OrdinalIgnoreCase.Equals(collation, other)))))
+                            .Any(other => !StringComparer.OrdinalIgnoreCase.Equals(collation, other)))))
             {
                 throw Unsupported("Canonical coordinates have incompatible native conversions or equality.");
             }
@@ -324,8 +322,8 @@ internal sealed partial class MySqlGraphModelPolicy
                 || (left.Converter?.ProviderClrType ?? left.ClrType)
                 != (right.Converter?.ProviderClrType ?? right.ClrType)
                 || !MySqlGraphIdentityFacts.ConvertersMatch(left.Converter, right.Converter)
-                || leftCollations.Any(collation => rightCollations.Any(other =>
-                    !StringComparer.OrdinalIgnoreCase.Equals(collation, other))))
+                || leftCollations.Any(collation
+                    => rightCollations.Any(other => !StringComparer.OrdinalIgnoreCase.Equals(collation, other))))
             {
                 throw Unsupported(
                     "Canonical graph identity components have incompatible native conversions or equality.");

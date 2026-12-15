@@ -16,8 +16,9 @@ public sealed partial class PublicMutationContractTests
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         await SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var writer = Writer(host);
         var node = writer.Node(9L);
@@ -40,12 +41,14 @@ public sealed partial class PublicMutationContractTests
             .IfVersion(imported)
             .RemoveAsync(cancellationToken));
 
+        var storedNodes = await host.Nodes.CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal(GraphAddOutcome.AlreadyPresent, repeated.Outcome);
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.NotEqual(version.Export(), recreated.Export());
         Assert.IsType<GraphMutationRejectedException>(failure);
-        Assert.Equal(4, await host.Nodes.CountAsync(cancellationToken));
+        Assert.Equal(4, storedNodes);
     }
 }

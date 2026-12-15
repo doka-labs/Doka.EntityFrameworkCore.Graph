@@ -11,23 +11,21 @@ public sealed partial class GraphCostReadOwnershipTests
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
             "Independent cleanup budget marker.");
 
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
-        {
-            QualificationDisposeFailure = marker,
-        };
+        var source =
+            new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
+            {
+                QualificationDisposeFailure = marker,
+            };
 
         var traversal = GraphCostTraversal.ForLong(source);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await traversal.ExploreMinimumCostAsync(
-                0,
-                1,
-                direction: GraphTraversalDirection.Forward,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await traversal.ExploreMinimumCostAsync(
+            0,
+            1,
+            direction: GraphTraversalDirection.Forward,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Same(marker, error);
@@ -41,24 +39,22 @@ public sealed partial class GraphCostReadOwnershipTests
         // Arrange
         var read = new InvalidOperationException("controlled weighted read");
         var cleanup = new IOException("controlled weighted dispose");
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
-        {
-            ReadFailure = read,
-            DisposeFailure = cleanup,
-        };
+        var source =
+            new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
+            {
+                ReadFailure = read,
+                DisposeFailure = cleanup,
+            };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .ExploreMinimumCostAsync(
-                    0,
-                    1,
-                    options: new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .ExploreMinimumCostAsync(
+                0,
+                1,
+                options: new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var aggregate = Assert
@@ -76,9 +72,7 @@ public sealed partial class GraphCostReadOwnershipTests
     {
         // Arrange
         var clock = new WeightedTestClock();
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             BeforeQualification = _ => clock.Advance(6),
             BeforeRead = _ => clock.Advance(5),
@@ -130,9 +124,7 @@ public sealed partial class GraphCostReadOwnershipTests
             },
         };
 
-        source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             BeforeRead = _ => armed = true,
         };
@@ -166,9 +158,7 @@ public sealed partial class GraphCostReadOwnershipTests
         // Arrange
         var read = new InvalidOperationException("controlled read");
         var cleanup = new IOException("controlled native cleanup");
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             ReadFailure = read,
             DisposeFailure = cleanup,
@@ -176,15 +166,14 @@ public sealed partial class GraphCostReadOwnershipTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .ExploreMinimumCostAsync(
-                    0,
-                    1,
-                    options: new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .ExploreMinimumCostAsync(
+                0,
+                1,
+                options: new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var failures = Assert

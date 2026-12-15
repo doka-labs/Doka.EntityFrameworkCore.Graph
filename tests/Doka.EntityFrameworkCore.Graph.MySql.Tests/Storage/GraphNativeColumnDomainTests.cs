@@ -108,9 +108,7 @@ public sealed partial class GraphNativeColumnDomainTests
 
     private static bool IsColumns(
         string sql
-    ) => sql.Contains(
-        "INNER JOIN information_schema.COLUMNS AS c",
-        StringComparison.Ordinal);
+    ) => sql.Contains("INNER JOIN information_schema.COLUMNS AS c", StringComparison.Ordinal);
 
     private static (int Coordinate, int Use) Copied(
         GraphPrivateProofSchema.Binding binding,
@@ -123,8 +121,8 @@ public sealed partial class GraphNativeColumnDomainTests
                 .Origins[coordinate]
                 .Uses
                 .ToList()
-                .FindIndex(origin =>
-                    origin is GraphPrivateProofSchema.OwnerPropertyOrigin copied
+                .FindIndex(origin
+                    => origin is GraphPrivateProofSchema.OwnerPropertyOrigin copied
                     && ReferenceEquals(copied.Property, property));
 
             if (use >= 0)
@@ -168,10 +166,7 @@ public sealed partial class GraphNativeColumnDomainTests
         CancellationToken cancellationToken
     )
     {
-        using var observation = frame.BeginNativeMetadataObservation(
-            range,
-            binding.Source.Metadata,
-            cancellationToken);
+        using var observation = frame.BeginNativeMetadataObservation(range, binding.Source.Metadata, cancellationToken);
 
         return await MySqlGraphNativeColumnFacts
             .ReadProtectedAsync(

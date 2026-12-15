@@ -64,6 +64,8 @@ public sealed partial class GraphMutationScopeTests
         Assert.Null(GraphFailures.Inspect(primary!));
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task CompleteAsync_APendingRealMarker_ReleaseCannotBeDisposedOrUnlockAnotherOwner(
@@ -96,8 +98,7 @@ public sealed partial class GraphMutationScopeTests
         var earlyGateRelease = false;
 
         // Act
-        var completing = scope
-            .CompleteAsync(cancellationToken);
+        var completing = scope.CompleteAsync(cancellationToken);
 
         try
         {

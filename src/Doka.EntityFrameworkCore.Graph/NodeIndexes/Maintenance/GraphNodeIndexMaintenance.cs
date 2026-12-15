@@ -63,8 +63,13 @@ internal static class GraphNodeIndexMaintenance
             new GraphReference<TGraphKey>(host.ReferenceDomain, graphKey.Require<TGraphKey>()),
             null);
 
-        var binding =
-            new GraphNodeIndexBinding<TGraphKey, TNodeKey>(execution, index.Name, index.Kind, index.SortKeyType);
+        var binding = new GraphNodeIndexBinding<TGraphKey, TNodeKey>(
+            execution,
+            index.Name,
+            index.Kind,
+            index.SortKeyType);
+
+        GraphNodeIndexStoredGeneration? active = null;
 
         if (index.Storage is GraphNodeIndexStorage.Process)
         {
@@ -109,9 +114,12 @@ internal static class GraphNodeIndexMaintenance
                 return;
             }
 
-            if (await store
+            // WHY: Reuse the protected activation proof as the compare-and-swap predecessor.
+            active = await store
                 .ReadActiveAsync(cancellationToken)
-                .ConfigureAwait(false) is null)
+                .ConfigureAwait(false);
+
+            if (active is null)
             {
                 // WHY: A mapped index is not an instruction to activate one during an ordinary Host save.
                 return;
@@ -121,25 +129,21 @@ internal static class GraphNodeIndexMaintenance
         if (index.Kind is GraphNodeIndexKind.Kd)
         {
             using var published = await GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
-                .BuildKdAsync(binding, session, cancellationToken)
+                .BuildKdAsync(binding, session, active, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
         {
             using var published = await GraphNodeIndexGenerationBuilder<TGraphKey, TNodeKey>
-                .BuildOrderedAsync<TSortKey>(
-                    binding,
-                    session,
-                    cancellationToken)
+                .BuildOrderedAsync<TSortKey>(binding, session, active, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
 
     private sealed class Dispatch
     {
-        private readonly Dictionary<GraphNodeIndexDescriptor,
-            Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey, GraphRelationalReadSession,
-                bool, CancellationToken, Task>> _publishers = new();
+        private readonly Dictionary<GraphNodeIndexDescriptor, Func<GraphBinding, GraphNodeIndexDescriptor,
+            GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, Task>> _publishers = new();
 
         internal Dispatch(
             GraphModelDescriptor definition
@@ -160,8 +164,8 @@ internal static class GraphNodeIndexMaintenance
 
                 _publishers.Add(
                     index,
-                    typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor,
-                        GraphInstanceKey, GraphRelationalReadSession, bool, CancellationToken, Task>>());
+                    typed.CreateDelegate<Func<GraphBinding, GraphNodeIndexDescriptor, GraphInstanceKey,
+                        GraphRelationalReadSession, bool, CancellationToken, Task>>());
             }
         }
 

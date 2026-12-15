@@ -1,7 +1,7 @@
 ---
 id: D-012
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -258,13 +258,15 @@ or new dependency is introduced.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed RC acceptance tests exist.
-The linked calendar records are accepted domain contracts, rather than
-executed implementation evidence. Further references will follow only
-for standalone repository artifacts that actually exist.
+- [GraphRecurrenceBounds](../../src/Doka.Graph/Recurrences/GraphRecurrenceBounds.cs),
+  [CalendarOccurrenceCursor](../../src/Doka.Graph/Recurrences/CalendarOccurrenceCursor.cs),
+  [UtcPeriodOccurrenceCursor](../../src/Doka.Graph/Recurrences/UtcPeriodOccurrenceCursor.cs)
+  implement the occurrence count and its proof.
+- [CalendarCountTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarCountTests.cs) check it against the cases above.
 
 ### Sources
 

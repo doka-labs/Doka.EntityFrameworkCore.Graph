@@ -238,9 +238,7 @@ internal static partial class Net10CalendarZoneMetadata
             if (IsMarker(previousRule, start: false)
                 || previousBounds.Start > previousBounds.End)
             {
-                return (previousBounds.Start
-                    - snapshot.BaseOffsetTicks
-                    - previousRule.BaseUtcOffsetDeltaTicks, true);
+                return (previousBounds.Start - snapshot.BaseOffsetTicks - previousRule.BaseUtcOffsetDeltaTicks, true);
             }
         }
 

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCompactReferenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ConflictModes))]
     public async Task ResolveAsync_ARealNativeDuplicate_RemainsPrimaryWhenFullRereadOrCleanupCannotComplete(
@@ -124,6 +126,8 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(ConflictModes))]
     public async Task ResolveAsync_AFullyCorrelatedRealDuplicate_IsBenignOnlyAfterCleanReaderRelease(
@@ -269,6 +273,8 @@ public sealed partial class GraphCompactReferenceTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
     public async Task ResolveAsync_ARolledBackMappingHandle_StaysRevokedWhenAFreshTargetReissuesTheGeneration(

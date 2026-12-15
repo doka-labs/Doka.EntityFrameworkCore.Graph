@@ -5,9 +5,22 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
 {
     internal static readonly SqliteGraphWorkspaceDialect Instance = new();
 
+    internal override bool SupportsTextSeeks => true;
+
+    internal override bool SupportsRecursiveClosure => true;
+
+    // WHY: SQLite can flatten a borrowed projection into two independent principal scans
+    // before probing the edge. Repeated recursive expansion then multiplies those scans.
+    internal override bool MaterializeBorrowedPairs => true;
+
     internal override bool CreationRollsBackWithSavepoint => true;
 
     internal override bool RequiresScalarOrderCollation => true;
+
+    internal override string MatchResult(
+        string left,
+        string right
+    ) => $$"""{{left}} IS {{right}}""";
 
     internal override string InputOrdinalSql(
         string ordinal,
@@ -48,8 +61,7 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
     internal override bool CanIndexLookup(
         IReadOnlyList<GraphNativeValueFacts> coordinates
     ) => coordinates.Count is > 0 and <= 2000
-        && coordinates.All(coordinate =>
-            coordinate.Mapping?.StoreTypeNameBase.ToUpperInvariant() is "INTEGER" or "REAL"
+        && coordinates.All(coordinate => coordinate.Mapping?.StoreTypeNameBase.ToUpperInvariant() is "INTEGER" or "REAL"
             || (coordinate.Mapping?.StoreTypeNameBase.ToUpperInvariant() == "TEXT"
                 && (coordinate.ProviderClrType == typeof(Guid) || coordinate.MaxLength is > 0)));
 
@@ -106,6 +118,8 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) => context.GetService<IQueryCompilationContextFactory>()
-        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>() is GraphRelationalPagingCompilationContextFactory
+    {
+        IsQualified: true,
+    };
 }

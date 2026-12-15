@@ -32,8 +32,9 @@ public sealed partial class GraphPublicVersionTests
                 cancellationToken);
         }
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -124,8 +125,9 @@ public sealed partial class GraphPublicVersionTests
             """,
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -157,25 +159,23 @@ public sealed partial class GraphPublicVersionTests
             .IfVersion(before)
             .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken));
 
+        var storedPayload = await host
+            .Set<VersionEdge>()
+            .Select(row => row.Payload)
+            .SingleAsync(cancellationToken);
+
+        var storedRevision = await host
+            .Set<VersionEdge>()
+            .Select(row => row.Revision)
+            .SingleAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
         Assert.Equal("REV-A", Assert.IsType<string>(before.State.Version.Value));
         Assert.Equal("rev-a", Assert.IsType<string>(after.State.Version.Value));
         Assert.IsType<GraphMutationRejectedException>(stale);
-        Assert.Equal(
-            "changed",
-            await host
-                .Set<VersionEdge>()
-                .Select(row => row.Payload)
-                .SingleAsync(cancellationToken));
-
-        Assert.Equal(
-            "rev-a",
-            await host
-                .Set<VersionEdge>()
-                .Select(row => row.Revision)
-                .SingleAsync(cancellationToken));
-
+        Assert.Equal("changed", storedPayload);
+        Assert.Equal("rev-a", storedRevision);
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

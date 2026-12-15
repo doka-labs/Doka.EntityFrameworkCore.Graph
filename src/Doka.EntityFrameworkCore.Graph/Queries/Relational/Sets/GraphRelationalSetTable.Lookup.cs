@@ -2,6 +2,27 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalSetTable
 {
+    private string? _borrowedPairs;
+
+    /// <summary>Installed result roles retain their explicit owner and physical layout.</summary>
+    internal bool CanBorrowPairs => !Installed;
+
+    /// <summary>Limits the statement-local fence to borrowed projections on the requesting dialect.</summary>
+    internal bool MaterializePairs => _borrowedPairs is not null && _dialect.MaterializeBorrowedPairs;
+
+    /// <summary>Keeps the edge before its two principal lookups on SQLite.</summary>
+    internal string BorrowedPairJoin => _dialect.MaterializeBorrowedPairs
+        ? "CROSS JOIN"
+        : "JOIN";
+
+    /// <inheritdoc />
+    internal override string SnapshotJoin(
+        string address,
+        bool reverse = false
+    ) => address == nameof(BorrowPairs)
+        ? BorrowedPairJoin
+        : base.SnapshotJoin(address, reverse);
+
     /// <inheritdoc />
     internal override async ValueTask<string> CreateLookupAsync(
         IReadOnlyList<IReadOnlyList<string>> tuples,
@@ -26,11 +47,7 @@ internal sealed partial class GraphRelationalSetTable
 
                 var native = !Installed && Coordinate(column) is { } component
                     ? await _session
-                        .QualifyWorkspaceCoordinateAsync(
-                            _binding.Descriptor,
-                            component,
-                            cancellationToken,
-                            property)
+                        .QualifyWorkspaceCoordinateAsync(_binding.Descriptor, component, cancellationToken, property)
                         .ConfigureAwait(false)
                     : GraphRelationalResultLookupLayout.Value(
                         property.GetRelationalTypeMapping(),
@@ -52,11 +69,7 @@ internal sealed partial class GraphRelationalSetTable
 
         foreach (var (name, columns) in separate)
         {
-            await ExecuteAsync(
-                    _dialect.CreateLookupIndexSql(address, name, columns),
-                    [],
-                    null,
-                    cancellationToken)
+            await ExecuteAsync(_dialect.CreateLookupIndexSql(address, name, columns), [], null, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -103,7 +116,7 @@ internal sealed partial class GraphRelationalSetTable
         return (inline, separate);
     }
 
-    /// <summary>Marks each ineligible tuple in the role's relation SQL instead of narrowing its native domain.</summary>
+    /// <summary>Marks ineligible tuples in the role SQL to preserve their native domain.</summary>
     private void MarkUnindexed(
         string address,
         IReadOnlyList<IReadOnlyList<string>> tuples,
@@ -117,8 +130,7 @@ internal sealed partial class GraphRelationalSetTable
                 // WHY: Optional access paths never truncate or reject a complete native equality domain.
                 Require(address)
                     .UnindexedLookups
-                    .Add(
-                        $$""" /* unindexed reference lookup: {{string.Join(",", tuples[index])}} */""");
+                    .Add($$""" /* unindexed reference lookup: {{string.Join(",", tuples[index])}} */""");
             }
         }
     }
@@ -165,10 +177,28 @@ internal sealed partial class GraphRelationalSetTable
             };
     }
 
+    /// <summary>Binds a private step projection without assuming ownership of a second native copy.</summary>
+    internal string BorrowPairs(
+        string projection
+    )
+    {
+        _borrowedPairs = projection;
+
+        return nameof(BorrowPairs);
+    }
+
     internal override string RelationSql(
         string address
     )
     {
+        if (address == nameof(BorrowPairs)
+            && _borrowedPairs is not null)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            return _borrowedPairs;
+        }
+
         var role = Require(address);
 
         return $$"""
@@ -182,11 +212,28 @@ internal sealed partial class GraphRelationalSetTable
         string address
     ) => RootSql(RelationSql(address));
 
+    internal override string Match(
+        string left,
+        string right
+    ) => _dialect.MatchResult(left, right);
+
     internal override IQueryable<Dictionary<string, object>> RootSql(
-        string sql
+        string sql,
+        GraphRelationalSetStorage? additional = null
     )
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        var scoped = ScopeParameters();
+
+        // WHY: Initial and final relations have independent parameter prefixes and installed ownership IDs.
+        if (additional is not null
+            && !ReferenceEquals(additional, this))
+        {
+            var other = (GraphRelationalSetTable)additional;
+            ObjectDisposedException.ThrowIf(other._disposed, other);
+            scoped.AddRange(other.ScopeParameters());
+        }
+
         _session.Validate(_execution, CancellationToken.None);
         using var command = _session
             .Context
@@ -194,7 +241,7 @@ internal sealed partial class GraphRelationalSetTable
             .GetDbConnection()
             .CreateCommand();
 
-        var parameters = ScopeParameters()
+        var parameters = scoped
             .Select(parameter => parameter.Create(command))
             .Cast<object>()
             .ToArray();
@@ -202,7 +249,7 @@ internal sealed partial class GraphRelationalSetTable
         var query = _session
             .Context
             .Set<Dictionary<string, object>>(Metadata.Name)
-            .FromSqlRaw(sql, parameters)
+            .FromSqlRaw(GraphRelationalSourceQuery.SqlRootLiteral(sql), parameters)
             .AsNoTracking();
 
         if (_published)

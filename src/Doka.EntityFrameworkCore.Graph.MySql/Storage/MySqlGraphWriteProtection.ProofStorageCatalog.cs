@@ -30,11 +30,7 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             var range = await MySqlGraphPhysicalSource
-                .AcquireAsync(
-                    Frame,
-                    actual.Source.Metadata,
-                    _owner.ScopeValues(actual.Source),
-                    cancellationToken)
+                .AcquireAsync(Frame, actual.Source.Metadata, _owner.ScopeValues(actual.Source), cancellationToken)
                 .ConfigureAwait(false);
 
             MySqlGraphNativeColumnFacts.ProtectedColumns? columns = null;
@@ -43,12 +39,7 @@ internal sealed partial class MySqlGraphWriteProtection
             try
             {
                 columns = await MySqlGraphPrivateProofStorage
-                    .RequireAsync(
-                        Frame,
-                        _owner._binding,
-                        actual,
-                        range,
-                        cancellationToken)
+                    .RequireAsync(Frame, _owner._binding, actual, range, cancellationToken)
                     .ConfigureAwait(false);
 
                 Frame.Execution.Retain(1);
@@ -87,8 +78,8 @@ internal sealed partial class MySqlGraphWriteProtection
         )
         {
             _owner.Validate();
-            var prepared = _proofStorages?.SingleOrDefault(storage =>
-                ReferenceEquals(storage.Binding.Owner, expected.Owner));
+            var prepared =
+                _proofStorages?.SingleOrDefault(storage => ReferenceEquals(storage.Binding.Owner, expected.Owner));
 
             if (prepared is null
                 || !ReferenceEquals(prepared.Binding.Storage, expected.Storage)

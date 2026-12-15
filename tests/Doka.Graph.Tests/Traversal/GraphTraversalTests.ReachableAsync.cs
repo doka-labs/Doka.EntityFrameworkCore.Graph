@@ -15,10 +15,7 @@ public sealed partial class GraphTraversalTests
         var direction = (GraphTraversalDirection)rawDirection;
         var edges = BuildEdges(mask, kind);
         var expected = Closure(edges, direction);
-        var source = new GraphReadSourceFixture<int>(
-            s_nodesZeroOneTwo,
-            edges,
-            new GraphRules(kind, true, true));
+        var source = new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, edges, new GraphRules(kind, true, true));
 
         var traversal = new GraphTraversal<string, int, int>(source);
 
@@ -130,14 +127,13 @@ public sealed partial class GraphTraversalTests
         var traversal = new GraphTraversal<string, int, int>(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await traversal.ReachableAsync(
-                9,
-                outputPredicate: static _ => false,
-                direction: GraphTraversalDirection.Forward,
-                includeAnchor: false,
-                options: null,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await traversal.ReachableAsync(
+            9,
+            outputPredicate: static _ => false,
+            direction: GraphTraversalDirection.Forward,
+            includeAnchor: false,
+            options: null,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphReferenceException>(failure);

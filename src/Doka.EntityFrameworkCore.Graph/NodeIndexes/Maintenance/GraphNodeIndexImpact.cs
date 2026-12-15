@@ -11,8 +11,7 @@ internal static class GraphNodeIndexImpact
         GraphModelDescriptor definition,
         GraphSourceDescriptor source
     ) => definition.NodeIndexes.Any(index => index.Visibility is GraphNodeIndexVisibility.Synchronous
-        && (source.Kind is GraphSourceKind.Instance
-            || index.Sources.Any(input => input.SourcePath == source.Path)));
+        && (source.Kind is GraphSourceKind.Instance || index.Sources.Any(input => input.SourcePath == source.Path)));
 
     /// <summary>Excludes fixed index inputs while retaining the existing shared source semantics.</summary>
     internal static GraphSourceDescriptor LiveSource(
@@ -28,11 +27,10 @@ internal static class GraphNodeIndexImpact
 
         var roles = source
             .Roles
-            .Where(role => (!IsIndexRole(role.Kind)
-                    && (!indexOnly || role.Kind is GraphRoleKind.SourceFilter))
+            .Where(role => (!IsIndexRole(role.Kind) && (!indexOnly || role.Kind is GraphRoleKind.SourceFilter))
                 || (IsIndexRole(role.Kind)
-                    && definition.NodeIndexes.Any(index =>
-                        index.Visibility is GraphNodeIndexVisibility.Synchronous
+                    && definition.NodeIndexes.Any(index
+                        => index.Visibility is GraphNodeIndexVisibility.Synchronous
                         && index.Sources.Any(input => input.SourcePath == source.Path)
                         && Matches(index, role))))
             .ToArray();

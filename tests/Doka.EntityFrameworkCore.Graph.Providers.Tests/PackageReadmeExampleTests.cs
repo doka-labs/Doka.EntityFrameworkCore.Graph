@@ -53,8 +53,7 @@ public sealed class PackageReadmeExampleTests
         const string connectionString = "Data Source=family.db";
 
         // Act
-        var options = new DbContextOptionsBuilder<FamilyTreeContext>()
-            .UseSqlite(connectionString)
+        var options = new DbContextOptionsBuilder<FamilyTreeContext>().UseSqlite(connectionString)
             .Options;
 
         // Assert

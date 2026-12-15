@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Native baseline address batches cannot outlive or substitute their genuine producing page.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
@@ -17,12 +19,16 @@ public sealed partial class SharedTableReadBasisTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var guard = new MySqlGraphNativeProofGuard(frame);
         await guard.ProtectAsync(
@@ -35,8 +41,13 @@ public sealed partial class SharedTableReadBasisTests
             ],
             cancellationToken);
 
-        using var scope =
-            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            guard,
+            cancellationToken);
 
         using var current = scope.OpenSource(source);
         using var page = await current.ReadAsync(1, cancellationToken)
@@ -56,11 +67,7 @@ public sealed partial class SharedTableReadBasisTests
         {
             Assert.NotNull(second);
             addresses.Add(
-                MySqlGraphHostDomainProtection.SourceAddress.FromNative(
-                    frame,
-                    binding,
-                    second.NativePage,
-                    0));
+                MySqlGraphHostDomainProtection.SourceAddress.FromNative(frame, binding, second.NativePage, 0));
         }
         else
         {
@@ -110,8 +117,7 @@ public sealed partial class SharedTableReadBasisTests
         // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
         await frame.CompensateAsync(
-            failure
-            ?? throw new InvalidOperationException("The native input was not rejected."),
+            failure ?? throw new InvalidOperationException("The native input was not rejected."),
             CancellationToken.None);
 
         // Assert
@@ -126,8 +132,8 @@ public sealed partial class SharedTableReadBasisTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Parameters.Any(parameter =>
-                parameter.Name.Contains("source_address_", StringComparison.Ordinal)));
+            command => command.Parameters.Any(parameter
+                => parameter.Name.Contains("source_address_", StringComparison.Ordinal)));
 
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

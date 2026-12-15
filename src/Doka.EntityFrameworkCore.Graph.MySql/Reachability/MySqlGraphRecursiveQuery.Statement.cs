@@ -70,27 +70,15 @@ internal static partial class MySqlGraphRecursiveQuery
             }
 
             var nodeSelect = SelectColumns(node, node.Key!.Components, "n", "N");
-            var edgeSelect = $$"""
-                {{
-                    SelectColumns(edge, edge.SourceKey.Components, "e", "F")
-                }}, {{
-                    SelectColumns(edge, edge.TargetKey.Components, "e", "T")
-                }}
-                """;
+            var edgeSelect = EdgeSelect(edge, edge.SourceKey, edge.TargetKey);
 
             var valid = $$"""
                 (EXISTS (SELECT 1 FROM dg_nodes AS f WHERE {{MatchNames("f", "N", "e", "F")}}) AND EXISTS
                  (SELECT 1 FROM dg_nodes AS t WHERE {{MatchNames("t", "N", "e", "T")}}))
                 """;
 
-            var arcs = ArcSelect(from, to, valid);
-
-            if (_kind is GraphKind.Undirected)
-            {
-                arcs += $$"""
-                     UNION ALL {{ArcSelect("T", "F", valid)}} WHERE NOT ({{MatchNames("e", "F", "e", "T")}})
-                    """;
-            }
+            var hint = EdgeHint(node, edge, edge.SourceKey, edge.TargetKey, direction);
+            var arcs = Arcs(from, to, valid);
 
             var names = Names("", "N");
             var reach = $$"""
@@ -113,7 +101,7 @@ internal static partial class MySqlGraphRecursiveQuery
 
             return $$"""
                 WITH RECURSIVE dg_nodes AS (SELECT {{nodeSelect}} FROM {{Table(node)}} AS n WHERE
-                 {{nodeScope}}), dg_edges AS (SELECT {{edgeSelect}} FROM {{Table(edge)}} AS e WHERE
+                 {{nodeScope}}), dg_edges AS (SELECT {{edgeSelect}} FROM {{Table(edge)}} AS e{{hint}} WHERE
                  {{edgeScope}}), dg_start AS (SELECT {{Names("s", "N")}} FROM dg_nodes AS s WHERE
                  {{startMatch}}), dg_arcs AS ({{arcs}}), dg_reach ({{names}}) AS ({{reach}})
                  SELECT {{Status(header, "GraphExists", graphExists)}}, {{
@@ -125,6 +113,62 @@ internal static partial class MySqlGraphRecursiveQuery
                      Status(header, "EndpointIntegrityValid", integrity)
                  }}
                 """;
+        }
+
+        private string EdgeSelect(
+            GraphSourceDescriptor edge,
+            GraphKeyDescriptor sourceKey,
+            GraphKeyDescriptor targetKey
+        ) => $$"""
+            {{
+                SelectColumns(edge, sourceKey.Components, "e", "F")
+            }}, {{
+                SelectColumns(edge, targetKey.Components, "e", "T")
+            }}
+            """;
+
+        private string EdgeHint(
+            GraphSourceDescriptor node,
+            GraphSourceDescriptor edge,
+            GraphKeyDescriptor sourceKey,
+            GraphKeyDescriptor targetKey,
+            GraphTraversalDirection direction
+        )
+        {
+            // WHY: With a skewed graph MariaDB may choose the reverse index and scan
+            // the entire instance for each hop. Force only a proven incident PK prefix.
+            var directed = _kind is GraphKind.Directed;
+            var opposite = direction is GraphTraversalDirection.Forward
+                ? targetKey
+                : sourceKey;
+
+            var index = directed
+                && _count == 1
+                && GraphRelationalFactLayout.Covers(node, edge)
+                && edge.Metadata.FindPrimaryKey()!.Properties[^1] == opposite.Properties[0].Metadata
+                    ? Quote("PRIMARY")
+                    : null;
+
+            return MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex: true);
+        }
+
+        /// <summary>Selects each traversable arc with its endpoint validity, both ways for undirected edges.</summary>
+        private string Arcs(
+            string from,
+            string to,
+            string valid
+        )
+        {
+            var arcs = ArcSelect(from, to, valid);
+
+            if (_kind is GraphKind.Undirected)
+            {
+                arcs += $$"""
+                     UNION ALL {{ArcSelect("T", "F", valid)}} WHERE NOT ({{MatchNames("e", "F", "e", "T")}})
+                    """;
+            }
+
+            return arcs;
         }
 
         private string ArcSelect(

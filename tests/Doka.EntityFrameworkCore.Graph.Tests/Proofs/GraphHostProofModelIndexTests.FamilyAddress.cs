@@ -131,12 +131,8 @@ public sealed partial class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => ConfigureRepresentation<byte[]>(
-            model,
-            first,
-            second,
-            second,
-            false));
+        using var context =
+            fixture.Create(model => ConfigureRepresentation<byte[]>(model, first, second, second, false));
 
         // Act
         var property = FamilyAddress(context, 1);
@@ -284,8 +280,7 @@ public sealed partial class GraphHostProofModelIndexTests
         var sourceName = context.Model.FindEntityType(typeof(RangeA<string>))!.Name;
         var sourceFacts = descriptor.NativeFacts!
             .Properties
-            .Where(fact => fact.PropertyName == "Id"
-                && fact.EntityName == sourceName)
+            .Where(fact => fact.PropertyName == "Id" && fact.EntityName == sourceName)
             .ToArray();
 
         // Assert

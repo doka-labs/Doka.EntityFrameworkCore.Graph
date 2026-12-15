@@ -65,6 +65,8 @@ public sealed partial class GraphNativeIdentityTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
     public async Task ShortestAsync_CanonicalGuidWitnesses_FollowExistingLongForeignKeysWithoutGuidLongRelationships(
@@ -256,9 +258,7 @@ public sealed partial class GraphNativeIdentityTests
         Assert.Equal(22, path.End.Key);
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "`Canonical`",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("`Canonical`", StringComparison.Ordinal));
 
         Assert.Equal(
             field

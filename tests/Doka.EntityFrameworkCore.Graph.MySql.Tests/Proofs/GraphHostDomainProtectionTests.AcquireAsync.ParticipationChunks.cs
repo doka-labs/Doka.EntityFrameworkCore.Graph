@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostDomainProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Publishes a complete bounded cohort or preserves failure without a partly merged witness.</summary>
     [Theory]
     [MemberData(nameof(ParticipationChunkCases))]
@@ -14,48 +16,15 @@ public sealed partial class GraphHostDomainProtectionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateDatabaseAsync(target, cancellationToken);
         const int count = 70;
-        var expected = new bool[count];
-        var nodes = new StringBuilder("INSERT INTO `HostProofNodes` (`Id`,`DomainId`) VALUES ");
-        var rules = new StringBuilder("INSERT INTO `HostProofRules` (`Id`,`DomainId`,`NodeId`,`Enabled`) VALUES ");
-
-        for (var index = 0; index < count; index++)
-        {
-            if (index > 0)
-            {
-                nodes.Append(',');
-            }
-
-            nodes
-                .Append('(')
-                .Append(1000 + index)
-                .Append(",7)");
-
-            expected[index] = index % 2 == 0;
-
-            if (expected[index])
-            {
-                if (index > 0)
-                {
-                    rules.Append(',');
-                }
-
-                rules
-                    .Append('(')
-                    .Append(2000 + index)
-                    .Append(",7,")
-                    .Append(1000 + index)
-                    .Append(",1)");
-            }
-        }
-
+        var (expected, nodes, rules) = ParticipationSeed(count);
         await using (var seed = database.CreateContext())
         await using (var connection = new MySqlConnection(
             seed.Database.GetDbConnection()
                 .ConnectionString))
         {
             await connection.OpenAsync(cancellationToken);
-            await ExecuteAsync(connection, nodes.ToString(), cancellationToken);
-            await ExecuteAsync(connection, rules.ToString(), cancellationToken);
+            await ExecuteAsync(connection, nodes, cancellationToken);
+            await ExecuteAsync(connection, rules, cancellationToken);
         }
 
         var fault = new ParticipationChunkFault(mode);
@@ -268,5 +237,46 @@ public sealed partial class GraphHostDomainProtectionTests
         Assert.True(facts.GatesReleased);
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static (bool[] Expected, string Nodes, string Rules) ParticipationSeed(
+        int count
+    )
+    {
+        var expected = new bool[count];
+        var nodes = new StringBuilder("INSERT INTO `HostProofNodes` (`Id`,`DomainId`) VALUES ");
+        var rules = new StringBuilder("INSERT INTO `HostProofRules` (`Id`,`DomainId`,`NodeId`,`Enabled`) VALUES ");
+
+        for (var index = 0; index < count; index++)
+        {
+            if (index > 0)
+            {
+                nodes.Append(',');
+            }
+
+            nodes
+                .Append('(')
+                .Append(1000 + index)
+                .Append(",7)");
+
+            expected[index] = index % 2 == 0;
+
+            if (expected[index])
+            {
+                if (index > 0)
+                {
+                    rules.Append(',');
+                }
+
+                rules
+                    .Append('(')
+                    .Append(2000 + index)
+                    .Append(",7,")
+                    .Append(1000 + index)
+                    .Append(",1)");
+            }
+        }
+
+        return (expected, nodes.ToString(), rules.ToString());
     }
 }

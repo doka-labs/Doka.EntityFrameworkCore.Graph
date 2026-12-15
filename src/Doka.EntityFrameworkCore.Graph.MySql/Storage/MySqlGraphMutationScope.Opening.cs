@@ -20,22 +20,9 @@ internal sealed partial class MySqlGraphMutationScope
 
         try
         {
-            binding.Validate();
-            execution.Checkpoint(cancellationToken);
-            binding.ValidateReferenceAddress();
-            var transaction = binding.Context.GetService<IRelationalConnection>()
-                    .CurrentTransaction
-                ?? throw new GraphQueryException(
-                    GraphQueryFailureReason.IncompatibleReadView,
-                    "A graph mutation requires an existing host transaction.");
-
+            var transaction = RequireHostTransaction(binding, execution, cancellationToken);
             var lease = await MySqlGraphSessionLease
-                .OpenAsync(
-                    binding.Rental,
-                    execution,
-                    transaction,
-                    facts,
-                    cancellationToken)
+                .OpenAsync(binding.Rental, execution, transaction, facts, cancellationToken)
                 .ConfigureAwait(false);
 
             facts.LeaseAcquired = true;
@@ -43,26 +30,19 @@ internal sealed partial class MySqlGraphMutationScope
             lease.BindMutationBoundary(facts);
             scope.EnterNativeFrame();
 
+            var combine = SharesEntryProbe(lease, binding);
+            MySqlGraphRuntimeFacts? runtimeFacts = null;
             var entry = await MySqlGraphRuntimeFacts
                 .ReadTransactionStateAsync(
                     lease,
                     execution,
-                    cancellationToken)
+                    cancellationToken,
+                    combine
+                        ? value => runtimeFacts = value
+                        : null)
                 .ConfigureAwait(false);
 
-            facts.EntryTransactionActive = entry.Active;
-            lease.HostProofAuthority?.ObserveActivity(entry.Active);
-            scope.ValidateAddress(entry.Database);
-
-            if (facts.EntryTransactionActive is not true)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.IncompatibleReadView,
-                    "The required native host transaction is not active at mutation entry.");
-            }
-
-            var current = scope.CurrentTransaction();
-            facts.SupportsSavepoints = current.SupportsSavepoints;
+            scope.AcceptEntryState(lease, facts, entry, runtimeFacts);
 
             if (binding.Descriptor.Adjacency is not null)
             {
@@ -70,7 +50,9 @@ internal sealed partial class MySqlGraphMutationScope
                     .GetRuntimeFactsAsync(cancellationToken)
                     .ConfigureAwait(false);
 
-                runtime.RequireCompleteCascades();
+                await runtime
+                    .RequireCompleteCascadesAsync(lease, execution, binding.Descriptor.Adjacency, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             scope.Validate(cancellationToken);
@@ -95,6 +77,57 @@ internal sealed partial class MySqlGraphMutationScope
 
             throw;
         }
+    }
+
+    private static IDbContextTransaction RequireHostTransaction(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    )
+    {
+        binding.Validate();
+        execution.Checkpoint(cancellationToken);
+        binding.ValidateReferenceAddress();
+
+        return binding.Context.GetService<IRelationalConnection>()
+                .CurrentTransaction
+            ?? throw new GraphQueryException(
+                GraphQueryFailureReason.IncompatibleReadView,
+                "A graph mutation requires an existing host transaction.");
+    }
+
+    // WHY: Only stable server facts share the entry probe. Check transaction activity
+    // and the current database again before locks and at the final boundary.
+    private static bool SharesEntryProbe(
+        MySqlGraphSessionLease lease,
+        GraphBinding binding
+    ) => lease.NativeConnection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase)
+        && (binding.Context.Model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName) is not null
+            || MySqlGraphJournalDefinition.Find(binding.Context) is not null
+            || MySqlGraphJournalDefinition.Supports(binding.Descriptor));
+
+    /// <summary>Records the entry probe and requires an active native host transaction.</summary>
+    private void AcceptEntryState(
+        MySqlGraphSessionLease lease,
+        MySqlGraphMutationBoundary facts,
+        (bool Active, string? Database) entry,
+        MySqlGraphRuntimeFacts? runtimeFacts
+    )
+    {
+        _runtimeFacts = runtimeFacts;
+        facts.EntryTransactionActive = entry.Active;
+        lease.HostProofAuthority?.ObserveActivity(entry.Active);
+        ValidateAddress(entry.Database);
+
+        if (facts.EntryTransactionActive is not true)
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.IncompatibleReadView,
+                "The required native host transaction is not active at mutation entry.");
+        }
+
+        var current = CurrentTransaction();
+        facts.SupportsSavepoints = current.SupportsSavepoints;
     }
 
     private void EnterNativeFrame()

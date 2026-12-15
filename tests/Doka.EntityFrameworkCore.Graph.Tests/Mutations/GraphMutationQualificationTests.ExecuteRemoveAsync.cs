@@ -80,10 +80,7 @@ public sealed partial class GraphMutationQualificationTests
                     default),
                 TestContext.Current.CancellationToken)
             : fixture.Executor.ExecuteRemoveAsync(
-                new GraphEdgeRemoveRequest<Guid, long, Guid>(
-                    binding,
-                    Guid.Empty,
-                    default),
+                new GraphEdgeRemoveRequest<Guid, long, Guid>(binding, Guid.Empty, default),
                 TestContext.Current.CancellationToken));
 
         // Assert

@@ -16,7 +16,7 @@ public sealed class NodeIndexBenchmarkSmokeTests
 
     /// <summary>Executes both measured variants of all four logical operations of both index workloads, rather
     /// than discovery alone.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public void Run_EveryIndexOperation_ExecutesRealDryWork()
     {
         // Arrange

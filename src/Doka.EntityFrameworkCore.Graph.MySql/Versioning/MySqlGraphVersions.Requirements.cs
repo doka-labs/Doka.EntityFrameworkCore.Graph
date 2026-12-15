@@ -22,13 +22,7 @@ internal static partial class MySqlGraphVersions
         var property = metadata.FindProperty(current.Property)
             ?? throw Invalid("The actual proof component is absent.");
 
-        await RequireFieldsAsync(
-                scope,
-                binding,
-                metadata,
-                supplied.Address,
-                current.Address,
-                cancellationToken)
+        await RequireFieldsAsync(scope, binding, metadata, supplied.Address, current.Address, cancellationToken)
             .ConfigureAwait(false);
 
         await RequireScalarAsync(
@@ -181,7 +175,8 @@ internal static partial class MySqlGraphVersions
     {
         var definition = binding.Descriptor;
         var entity = property.DeclaringType.Name;
-        var native = (definition.PrivateInstanceProofs is not null
+        var native =
+            (definition.PrivateInstanceProofs is not null
                 && entity == GraphConstraintReconciler.ProofEntityName(definition.Identity, null))
             || definition.Sources.Any(source => source.PrivateProofs is not null
                 && entity == GraphConstraintReconciler.ProofEntityName(definition.Identity, source.Path));
@@ -196,8 +191,8 @@ internal static partial class MySqlGraphVersions
             _ => property.GetRelationalTypeMapping(),
         };
 
-        var facts = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-            fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
+        var facts = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+            => fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
 
         await RequireProviderScalarAsync(scope, mapping, facts?.Collation, expected, actual, cancellationToken)
             .ConfigureAwait(false);
@@ -230,13 +225,7 @@ internal static partial class MySqlGraphVersions
             : actual;
 
         if (!await MySqlGraphNativeLiteralEquality
-            .MatchMappedAsync(
-                scope,
-                mapping,
-                collation,
-                left,
-                right,
-                cancellationToken)
+            .MatchMappedAsync(scope, mapping, collation, left, right, cancellationToken)
             .ConfigureAwait(false))
         {
             throw Conflict("The supplied optimistic proof is stale or belongs to another incarnation or address.");

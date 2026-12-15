@@ -38,34 +38,10 @@ public sealed partial class GraphGuardCoverageTests
             """,
             cancellationToken);
 
-        var kind = mode is "reversed-undirected"
-            ? "U"
-            : "D";
-
-        await MaintenanceFixture.ExecuteAsync(
-            context,
-            $$"""
-            INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
-            VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', '{{kind}}', 1)
-            """,
-            cancellationToken);
-
+        await MaintenanceFixture.ExecuteAsync(context, FirstOriginalClaimSql(mode), cancellationToken);
         if (mode is not "alias")
         {
-            var second = mode switch
-            {
-                "disjoint" => "99, 'FIRST', 'first', 'D'",
-                "reversed-undirected" => "7, 'SECOND', 'FIRST', 'U'",
-                _ => "7, 'FIRST', 'SECOND', 'D'",
-            };
-
-            await MaintenanceFixture.ExecuteAsync(
-                context,
-                $$"""
-                INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
-                VALUES (UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), {{second}}, 1)
-                """,
-                cancellationToken);
+            await MaintenanceFixture.ExecuteAsync(context, SecondOriginalClaimSql(mode), cancellationToken);
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -116,5 +92,36 @@ public sealed partial class GraphGuardCoverageTests
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    private static string FirstOriginalClaimSql(
+        string mode
+    )
+    {
+        var kind = mode is "reversed-undirected"
+            ? "U"
+            : "D";
+
+        return $$"""
+            INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+            VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', '{{kind}}', 1)
+            """;
+    }
+
+    private static string SecondOriginalClaimSql(
+        string mode
+    )
+    {
+        var second = mode switch
+        {
+            "disjoint" => "99, 'FIRST', 'first', 'D'",
+            "reversed-undirected" => "7, 'SECOND', 'FIRST', 'U'",
+            _ => "7, 'FIRST', 'SECOND', 'D'",
+        };
+
+        return $$"""
+            INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+            VALUES (UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), {{second}}, 1)
+            """;
     }
 }

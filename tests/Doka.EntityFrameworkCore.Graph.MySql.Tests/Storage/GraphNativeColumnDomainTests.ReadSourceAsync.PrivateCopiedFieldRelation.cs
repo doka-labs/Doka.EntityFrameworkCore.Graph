@@ -103,6 +103,8 @@ public sealed partial class GraphNativeColumnDomainTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Distinguishes a declared FK comparison from private copied-column identity.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -139,15 +141,19 @@ public sealed partial class GraphNativeColumnDomainTests
         var coordinate = binding
             .Origins
             .ToList()
-            .FindIndex(item => item.Uses.Any(origin =>
-                origin is GraphPrivateProofSchema.ForeignKeyOrigin { Dependent.Name: nameof(DomainEdge.FromCode) }));
+            .FindIndex(item => item.Uses.Any(origin => origin is GraphPrivateProofSchema.ForeignKeyOrigin
+            {
+                Dependent.Name: nameof(DomainEdge.FromCode),
+            }));
 
         var use = binding
             .Origins[coordinate]
             .Uses
             .ToList()
-            .FindIndex(origin =>
-                origin is GraphPrivateProofSchema.ForeignKeyOrigin { Dependent.Name: nameof(DomainEdge.FromCode) });
+            .FindIndex(origin => origin is GraphPrivateProofSchema.ForeignKeyOrigin
+            {
+                Dependent.Name: nameof(DomainEdge.FromCode),
+            });
 
         var projected = GraphPrivateProofSchema.Project(binding, coordinate, use, true);
         var original = projected.Property!;
@@ -244,6 +250,8 @@ public sealed partial class GraphNativeColumnDomainTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects a fresh native declaration mismatch even after the actual table locator was held.</summary>
     [Theory]
     [MemberData(nameof(Facets))]

@@ -1,8 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Shares lifetime delegation while native providers retain read-view qualification.</summary>
-internal abstract class GraphRelationalOwnedReadSession
-    : GraphRelationalCoordinateReadSession
+internal abstract class GraphRelationalOwnedReadSession : GraphRelationalCoordinateReadSession
 {
     protected GraphRelationalOwnedReadSession(
         GraphRelationalSessionLease lease

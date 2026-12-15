@@ -70,8 +70,7 @@ public sealed class ForwardingReaderLifetimeTests
         public DisposalProbe(
             DbDataReader inner,
             Exception? failure
-        )
-            : base(inner)
+        ) : base(inner)
         {
             _failure = failure;
         }

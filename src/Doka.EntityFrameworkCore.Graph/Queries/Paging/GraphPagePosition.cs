@@ -104,9 +104,7 @@ public sealed class GraphPagePosition
 
         try
         {
-            using var document = JsonDocument.Parse(
-                bytes,
-                new JsonDocumentOptions { MaxDepth = 8 });
+            using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 8 });
 
             var root = document.RootElement;
 
@@ -146,9 +144,7 @@ public sealed class GraphPagePosition
                     .GetString()!,
                 result);
         }
-        catch (Exception exception) when (exception is JsonException
-            or InvalidOperationException
-            or OverflowException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or OverflowException)
         {
             throw new FormatException("The graph position is malformed.", exception);
         }

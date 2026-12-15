@@ -4,7 +4,7 @@ title: Doka.EntityFrameworkCore.Graph
 authors:
   - given-names: Dominic
     family-names: Kalkbrenner
-version: 10.0.0-rc.2
-date-released: 2026-12-11
+version: 10.0.0
+date-released: 2026-12-15
 license: MIT
 repository-code: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph

@@ -8,8 +8,7 @@ internal sealed class GraphModelFinalizedConvention : IModelFinalizedConvention
     )
     {
         if (model.FindRuntimeAnnotation(GraphManifest.PendingAnnotationName)
-                ?.Value
-            is not GraphPendingModelBindings pending)
+                ?.Value is not GraphPendingModelBindings pending)
         {
             return model;
         }

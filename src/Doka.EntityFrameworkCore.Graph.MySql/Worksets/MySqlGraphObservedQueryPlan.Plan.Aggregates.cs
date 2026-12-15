@@ -103,9 +103,7 @@ internal static partial class MySqlGraphObservedQueryPlan
 
             protected override Expression VisitMember(
                 MemberExpression node
-            ) => ReferenceEquals(
-                node.Expression,
-                _plan._base)
+            ) => ReferenceEquals(node.Expression, _plan._base)
                 ? OwnerScalar(node)
                 : base.VisitMember(node);
 

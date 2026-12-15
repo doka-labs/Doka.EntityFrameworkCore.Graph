@@ -9,7 +9,8 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         MySqlGraphSession session,
         CancellationToken cancellationToken,
-        MySqlGraphWriteProtection? protection = null
+        MySqlGraphWriteProtection? protection = null,
+        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None
     )
     {
         var source = new MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey>(request);
@@ -20,10 +21,11 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         {
             if (protection is not null)
             {
+                relation.Tables.CapturingForWrite = true;
                 var roots = new Dictionary<GraphSourceDescriptor, IQueryable>();
 
-                foreach (var mapped in request.Binding.Descriptor.Sources.Where(mapped => mapped.Kind is
-                        GraphSourceKind.Instance
+                foreach (var mapped in request.Binding.Descriptor.Sources.Where(mapped
+                    => mapped.Kind is GraphSourceKind.Instance
                         or GraphSourceKind.Node
                         or GraphSourceKind.HostNode
                         or GraphSourceKind.Edge
@@ -32,6 +34,34 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 {
                     var current = MySqlGraphWriterSourceQuery.BindScope(protection, mapped, MySqlGraphWriterLock.Share);
                     relation._currentRoots.Add(current);
+                    if (snapshotPairs is not GraphPairSnapshot.None
+                        && session.Execution is
+                        {
+                            RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null,
+                        }
+                        && protection.TryRequireSourceScope(mapped) is not null
+                        && MySqlGraphIdentityFacts.IsPlainHostSource(mapped)
+                        && mapped
+                            .Metadata
+                            .GetProperties()
+                            .All(IsPlainScalar))
+                    {
+                        // WHY: The native range is already held. A private endpoint projection
+                        // needs current SQL and its column proofs, not a cursor loan of the first row.
+                        await session
+                            .RuntimeFacts
+                            .EnsureTransactionalAsync(session, [mapped.Metadata], cancellationToken)
+                            .ConfigureAwait(false);
+
+                        roots.Add(
+                            mapped,
+                            await current
+                                .PrepareCurrentQueryAsync(cancellationToken)
+                                .ConfigureAwait(false));
+
+                        continue;
+                    }
+
                     using var prepared = await current
                         .ReadAsync(session.Execution, 1, cancellationToken)
                         .ConfigureAwait(false);
@@ -46,8 +76,15 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
                 .InitializeAsync(session.Execution, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (request.AsOfUtc is not null
+                && protection is null
+                && request.Anchors.Count == 1)
+            {
+                relation.Tables.EdgeInterval = source.SingleEdgeInterval;
+            }
+
             await relation
-                .InitializeAsync(cancellationToken)
+                .InitializeAsync(cancellationToken, snapshotPairs)
                 .ConfigureAwait(false);
 
             return relation;
@@ -63,6 +100,12 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             throw;
         }
     }
+
+    private static bool IsPlainScalar(
+        IProperty property
+    ) => property.GetRelationalTypeMapping()
+            .Converter is null
+        && (property.ClrType == typeof(int) || property.ClrType == typeof(long) || property.ClrType == typeof(string));
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
@@ -84,10 +127,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             _session.Execution);
 
         using var address = position is null
-            ? MySqlGraphAddressQuery.Bind(
-                _session,
-                source,
-                _currentRoots.FirstOrDefault(root => root.IsSource(source)))
+            ? MySqlGraphAddressQuery.Bind(_session, source, _currentRoots.FirstOrDefault(root => root.IsSource(source)))
             : null;
 
         var row = projection.Parameters[0];
@@ -139,11 +179,7 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             }
 
             using var rows = await MySqlGraphRows<object?[]>
-                .ReadAsync(
-                    page,
-                    _session.Execution,
-                    capacity,
-                    cancellationToken)
+                .ReadAsync(page, _session.Execution, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             _session.Validate(cancellationToken);
@@ -233,22 +269,17 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
             : (Expression)row;
 
         var sequence = joined
-            ? MySqlGraphProjection.Property(
-                Expression.Property(row, "Current"),
-                RowMetadata.FindProperty("Sequence")!)
+            ? MySqlGraphProjection.Property(Expression.Property(row, "Current"), RowMetadata.FindProperty("Sequence")!)
             : Expression.Constant(0L);
 
         var nativePosition = new[] { sequence }
             .Concat(
-                locator.Select(property =>
-                    MySqlGraphBinaryProjection.Wrap(
-                        MySqlGraphProjection.Property(sourceRow, property),
-                        property.GetRelationalTypeMapping())))
+                locator.Select(property => MySqlGraphBinaryProjection.Wrap(
+                    MySqlGraphProjection.Property(sourceRow, property),
+                    property.GetRelationalTypeMapping())))
             .Select(value => Expression.Convert(value, typeof(object)));
 
-        return Expression.Lambda(
-            Expression.NewArrayInit(typeof(object), payload.Concat(nativePosition)),
-            row);
+        return Expression.Lambda(Expression.NewArrayInit(typeof(object), payload.Concat(nativePosition)), row);
     }
 
     /// <summary>Bounds the next batch by the remaining transition and retained-record budgets.</summary>
@@ -306,8 +337,9 @@ internal sealed partial class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKe
         if (position is null
             && address is null)
         {
-            var supportsLongOffset = _session.Context.GetService<IQueryCompilationContextFactory>()
-                is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
+            var supportsLongOffset =
+                _session.Context.GetService<IQueryCompilationContextFactory>() is
+                    MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 
             page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(page, offset, supportsLongOffset);
         }

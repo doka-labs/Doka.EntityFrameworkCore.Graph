@@ -71,6 +71,8 @@ public sealed partial class GraphMutationGroupTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Borrows the real EF child for unselected business fields and generated journal output.</summary>
     [Theory]
     [MemberData(nameof(BusinessCases))]
@@ -127,40 +129,21 @@ public sealed partial class GraphMutationGroupTests
         var failure = await Record.ExceptionAsync(() => writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, callbackCancellationToken) =>
-                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken),
+                async (children, callbackCancellationToken)
+                    => await children.AddEdgeAsync(1L, 2L, callbackCancellationToken),
                 async (effects, callbackCancellationToken) =>
                 {
                     direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken);
                     business.Payload = "host-business";
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     host.Add(journal);
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(
-
-                        // WHY: The awaited Host save runs this save callback before the context is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
-                        host.SaveChangesAsync,
-                        callbackCancellationToken);
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
                     generated = journal.Id;
                     business.Payload = "host-business-final";
 
-                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                    // disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(
-
-                        // WHY: The awaited Host save runs this save callback before the context is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
-                        host.SaveChangesAsync,
-                        callbackCancellationToken);
+                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
                     if (fail)
                     {
@@ -278,16 +261,12 @@ public sealed partial class GraphMutationGroupTests
             .ExecuteAsync(
                 async (_, callbackCancellationToken) =>
                 {
-                    first = await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        callbackCancellationToken);
+                    first = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
-                    second = await host.SaveGraphHostChangesAsync(
-                        host.SaveChangesAsync,
-                        callbackCancellationToken);
+                    second = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
                 },
-                async (effects, callbackCancellationToken) =>
-                    direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken),
+                async (effects, callbackCancellationToken)
+                    => direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken),
                 cancellationToken);
 
         var nodes = await host

@@ -4,6 +4,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateInstanceProofSchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Records catalog spelling and preserves prepared native values with their row oracle.</summary>
     [Theory]
     [MemberData(nameof(CatalogModeCases))]
@@ -57,8 +59,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             ?? throw new InvalidOperationException("The actual finite source is absent.");
 
         var store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()
-            ?? throw new InvalidOperationException("The actual finite source table is absent."),
+            metadata.GetTableName() ?? throw new InvalidOperationException("The actual finite source table is absent."),
             metadata.GetSchema());
 
         var property = metadata.FindProperty(nameof(RangeA<>.Id))
@@ -69,7 +70,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             new MySqlGraphNativeColumnFacts.Address(
                 store.Schema,
                 store.Name,
-                property.GetColumnName(store) ?? throw new InvalidOperationException("The physical column is absent.")),
+                property.GetColumnName(store)
+                ?? throw new InvalidOperationException("The physical column is absent.")),
         };
 
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
@@ -352,8 +354,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var host = await context
             .Set<RangeA<byte[]>>()
             .AsNoTracking()
-            .SingleAsync(
-                TestContext.Current.CancellationToken);
+            .SingleAsync(TestContext.Current.CancellationToken);
 
         var proof = context
             .Model
@@ -364,8 +365,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             .Set<Dictionary<string, object>>(proof.Name)
             .AsNoTracking()
             .Select(row => EF.Property<byte[]>(row, "GraphAddress1"))
-            .SingleAsync(
-                TestContext.Current.CancellationToken);
+            .SingleAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(value, host.Id);

@@ -17,8 +17,8 @@ public sealed partial class GraphAdjacencyHostSaveTests
             model =>
             {
                 GraphHostSaveTestModel.Configure(model, combined);
-                model.HasGraph<GraphHostSaveTestModel.Graph>(graph =>
-                    graph.Adjacency(storage => storage.ToTables("ProofAdj_")));
+                model.HasGraph<GraphHostSaveTestModel.Graph>(graph
+                    => graph.Adjacency(storage => storage.ToTables("ProofAdj_")));
             },
             accessRuleFilter: true,
             hostFilters: false,
@@ -63,9 +63,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
             });
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var reaches = await context
             .Graph<GraphHostSaveTestModel.Graph>()
@@ -102,8 +100,8 @@ public sealed partial class GraphAdjacencyHostSaveTests
             model =>
             {
                 GraphHostSaveTestModel.Configure(model, combined);
-                model.HasGraph<GraphHostSaveTestModel.Graph>(graph =>
-                    graph.Adjacency(storage => storage.ToTables("ProofAdj_")));
+                model.HasGraph<GraphHostSaveTestModel.Graph>(graph
+                    => graph.Adjacency(storage => storage.ToTables("ProofAdj_")));
             },
             accessRuleFilter: true,
             hostFilters: false,
@@ -196,8 +194,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_fixture, target, layout, named, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _fixture,
+            target,
+            layout,
+            named,
+            cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -224,16 +226,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
         var id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         var original = await context
             .Set<MaintenanceFixture.Original>()
-            .SingleAsync(
-                row => row.StorageId == id,
-                cancellationToken);
+            .SingleAsync(row => row.StorageId == id, cancellationToken);
 
         original.Enabled = false;
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var table = named
             ? "Maint_MultiArc"
@@ -269,8 +267,12 @@ public sealed partial class GraphAdjacencyHostSaveTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _fixture,
+            target,
+            "native",
+            false,
+            cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -285,10 +287,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
 
         var node = await context
             .Set<MaintenanceFixture.Node>()
-            .SingleAsync(
-                row => row.GraphId == 7
-                    && row.Id == "first",
-                cancellationToken);
+            .SingleAsync(row => row.GraphId == 7 && row.Id == "first", cancellationToken);
 
         node.Enabled = false;
 
@@ -360,9 +359,7 @@ public sealed partial class GraphAdjacencyHostSaveTests
         context.AddRange(first, second);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         var reaches = await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()

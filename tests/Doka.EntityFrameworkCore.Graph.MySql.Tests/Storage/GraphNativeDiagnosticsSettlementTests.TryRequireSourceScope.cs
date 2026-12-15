@@ -15,11 +15,13 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         await using var context = database.CreateContext();
         context.AddRange(new NativeGraphInstance { Id = 702L }, new NativeGraphInstance { Id = 703L });
         await context.SaveChangesAsync(cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
@@ -27,8 +29,11 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
             .InGraph(702L)
             .Binding;
 
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var first = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 702L, cancellationToken);
         using var second = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 703L, cancellationToken);
@@ -43,13 +48,9 @@ public sealed partial class GraphNativeDiagnosticsSettlementTests
         prefix.RequireCurrent(frame, table);
         var firstCatalog = PrivateField(firstProtection, "_sourceWitnesses");
         var secondCatalog = PrivateField(secondProtection, "_sourceWitnesses");
-        var firstWitnesses = Assert.IsType<IDictionary>(
-            PrivateField(firstCatalog, "_witnesses"),
-            exactMatch: false);
+        var firstWitnesses = Assert.IsType<IDictionary>(PrivateField(firstCatalog, "_witnesses"), exactMatch: false);
 
-        var secondWitnesses = Assert.IsType<IDictionary>(
-            PrivateField(secondCatalog, "_witnesses"),
-            exactMatch: false);
+        var secondWitnesses = Assert.IsType<IDictionary>(PrivateField(secondCatalog, "_witnesses"), exactMatch: false);
 
         var ownWitness = secondWitnesses[source];
         Exception? failure;

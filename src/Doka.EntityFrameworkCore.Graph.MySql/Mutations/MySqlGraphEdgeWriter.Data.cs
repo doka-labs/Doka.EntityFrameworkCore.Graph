@@ -9,9 +9,7 @@ internal static partial class MySqlGraphEdgeWriter
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            request,
-            cancellationToken),
+        new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(request, cancellationToken),
         cancellationToken);
 
     private sealed partial class DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData> : Unit<TGraphKey, GraphChangeReceipt>
@@ -103,19 +101,10 @@ internal static partial class MySqlGraphEdgeWriter
 
             Protection = SourceGuard is { } guard
                 ? await MySqlGraphWriteProtection
-                    .LocalAsync(
-                        scope,
-                        _operation,
-                        guard,
-                        cancellationToken,
-                        OwnProtection)
+                    .LocalAsync(scope, _operation, guard, cancellationToken, OwnProtection)
                     .ConfigureAwait(false)
                 : await MySqlGraphWriteProtection
-                    .LocalAsync(
-                        scope,
-                        _operation,
-                        cancellationToken,
-                        OwnProtection)
+                    .LocalAsync(scope, _operation, cancellationToken, OwnProtection)
                     .ConfigureAwait(false);
 
             await MySqlGraphVersions
@@ -183,12 +172,7 @@ internal static partial class MySqlGraphEdgeWriter
             if (Binding.Descriptor.Adjacency is not null)
             {
                 await MySqlGraphAdjacencyStore
-                    .RemoveOriginalAsync(
-                        Protection,
-                        original.Source,
-                        original.Root,
-                        original.Values,
-                        cancellationToken)
+                    .RemoveOriginalAsync(Protection, original.Source, original.Root, original.Values, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -224,10 +208,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ConfigureAwait(false);
 
             await MySqlGraphConfiguredValueValidation
-                .ValidateOriginalAsync(
-                    Protection,
-                    current ?? original,
-                    cancellationToken)
+                .ValidateOriginalAsync(Protection, current ?? original, cancellationToken)
                 .ConfigureAwait(false);
 
             if (current is not null

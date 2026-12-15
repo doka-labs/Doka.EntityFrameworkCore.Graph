@@ -3,7 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRebuildExecutor
 {
     /// <inheritdoc />
-    public IsolationLevel OnlineRebuildIsolation => IsolationLevel.Serializable;
+    internal override IsolationLevel RequiredIsolation => IsolationLevel.Serializable;
+
+    /// <inheritdoc />
+    public IsolationLevel OnlineRebuildIsolation => RequiredIsolation;
 
     /// <inheritdoc />
     public GraphSupport InspectOnlineRebuildSupport<TGraphKey, TNodeKey, TEdgeKey>(

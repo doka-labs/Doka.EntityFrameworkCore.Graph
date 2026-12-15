@@ -7,22 +7,22 @@ internal abstract partial class GraphRelationalEfQueryExecutor : GraphRelational
     protected abstract GraphRelationalReadPlatform ReadPlatform { get; }
 
     /// <inheritdoc />
-    protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        ) => new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
+    protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateSource<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    ) => new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
     /// <inheritdoc />
-    protected override IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
-        CreateCostSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(
-            GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
-        ) => new GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(request, ReadPlatform);
+    protected override IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> CreateCostSource<TGraphKey,
+        TNodeKey, TEdgeKey, TCost>(
+        GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
+    ) => new GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(request, ReadPlatform);
 
     /// <inheritdoc />
-    protected override IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
-        CreateJourneySource<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        ) => new GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
+    protected override IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateJourneySource<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
+    ) => new GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(

@@ -51,7 +51,7 @@ internal static class MySqlTestDeadlock
     internal static Task<Exception?> AbortHostAsync(
         DbContext host,
         DbContext writer,
-        Func<string, CancellationToken, Task> dispatchHost,
+        [InstantHandle(RequireAwait = true)] Func<string, CancellationToken, Task> dispatchHost,
         CancellationToken cancellationToken
     ) => AbortHostCoreAsync(
         host,
@@ -67,7 +67,7 @@ internal static class MySqlTestDeadlock
         DbContext host,
         DbContext writer,
         string competingRecord,
-        Func<CancellationToken, Task> dispatchHost,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> dispatchHost,
         CancellationToken cancellationToken
     ) => AbortHostCoreAsync(host, writer, competingRecord, dispatchHost, cancellationToken);
 
@@ -75,12 +75,13 @@ internal static class MySqlTestDeadlock
         DbContext host,
         DbContext writer,
         string? competingRecord,
-        Func<CancellationToken, Task> dispatchHost,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task> dispatchHost,
         CancellationToken cancellationToken
     )
     {
-        await using var competing =
-            await writer.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var competing = await writer.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var hostAffected = await host.Database.ExecuteSqlRawAsync(
             "UPDATE `GraphTestDeadlockRows` SET `Value`=1 WHERE `Id`=1",

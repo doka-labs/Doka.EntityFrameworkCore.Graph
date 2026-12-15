@@ -27,8 +27,9 @@ public sealed partial class GraphNodeLifecycleTests
         var expected = new InvalidOperationException("Injected after the first genuine incident-original delete.");
         var interceptor = new FailIncidentDelete(expected);
         await using var host = database.CreateContext(interceptor: interceptor);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -51,9 +52,7 @@ public sealed partial class GraphNodeLifecycleTests
         Assert.Equal(1, interceptor.ActualEffects);
         Assert.Equal(3, nodeCount);
         Assert.Equal(3, edgeCount);
-        Assert.Equal(
-            GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(expected)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(expected)!.Disposition);
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -90,8 +89,9 @@ public sealed partial class GraphNodeLifecycleTests
                 cancellationToken);
         }
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = database.Probe.Commands.Count;
 
@@ -108,6 +108,10 @@ public sealed partial class GraphNodeLifecycleTests
             .Set<NativeEdge>()
             .CountAsync(cancellationToken);
 
+        var nodeCount = await host
+            .Set<NativeNode>()
+            .CountAsync(cancellationToken);
+
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.Equal(0, remaining);
@@ -115,12 +119,7 @@ public sealed partial class GraphNodeLifecycleTests
             commands <= degree * 24 + 256,
             "Native lifecycle commands exceeded the fixed setup plus linear per-original envelope: " + commands);
 
-        Assert.Equal(
-            degree + 2,
-            await host
-                .Set<NativeNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(degree + 2, nodeCount);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 }

@@ -280,8 +280,7 @@ public sealed class GraphCaptureTraversalTests
 
         public CaptureProbe(
             object? value
-        )
-            : base(value) { }
+        ) : base(value) { }
 
         internal int GetterCalls { get; private set; }
         internal int CallbackCalls { get; private set; }

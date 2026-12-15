@@ -12,6 +12,69 @@ public sealed class ProviderCalendarConsumerTests
         0,
         DateTimeKind.Utc);
 
+    private static readonly DateTime s_marchMonthEnd = new(
+        2026,
+        3,
+        31,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_februaryMonthEndRead = new(
+        2026,
+        2,
+        28,
+        0,
+        30,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_marchBeforeMonthEndRead = new(
+        2026,
+        3,
+        28,
+        0,
+        30,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_marchAnchor = new(
+        2026,
+        3,
+        1,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_octoberAnchor = new(
+        2026,
+        10,
+        1,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_marchDstDay = new(
+        2026,
+        3,
+        29,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
+
+    private static readonly DateTime s_octoberDstDay = new(
+        2026,
+        10,
+        25,
+        0,
+        0,
+        0,
+        DateTimeKind.Utc);
+
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderCalendarConsumerTests(
@@ -37,42 +100,8 @@ public sealed class ProviderCalendarConsumerTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        host.CalendarRules.AddRange(
-            Rule(
-                31,
-                11,
-                s_epoch,
-                31,
-                "UTC",
-                TimeSpan.Zero,
-                count: 3),
-            Rule(
-                32,
-                12,
-                s_epoch,
-                31,
-                "UTC",
-                TimeSpan.Zero,
-                GraphMissingDay.LastDay,
-                count: 3));
-
-        var march = new DateTime(
-            2026,
-            3,
-            31,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        host.CalendarExceptions.Add(
-            new RoutingCalendarExceptionRow
-            {
-                RuleId = 32,
-                StartUtc = march.AddMinutes(10),
-                EndUtc = march.AddMinutes(20),
-            });
-
+        var march = s_marchMonthEnd;
+        AddMonthEndRules(host, march);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var scope = host
@@ -82,28 +111,12 @@ public sealed class ProviderCalendarConsumerTests
 
         // Act
         var february = await scope
-            .AsOf(
-                new DateTime(
-                    2026,
-                    2,
-                    28,
-                    0,
-                    30,
-                    0,
-                    DateTimeKind.Utc))
+            .AsOf(s_februaryMonthEndRead)
             .Edges
             .ToListAsync(cancellationToken);
 
         var marchEarly = await scope
-            .AsOf(
-                new DateTime(
-                    2026,
-                    3,
-                    28,
-                    0,
-                    30,
-                    0,
-                    DateTimeKind.Utc))
+            .AsOf(s_marchBeforeMonthEndRead)
             .Edges
             .LongCountAsync(cancellationToken);
 
@@ -155,12 +168,7 @@ public sealed class ProviderCalendarConsumerTests
                 .Order());
 
         Assert.Equal(GraphChangeOutcome.Changed, clear.Outcome);
-        Assert.False(retained.Enabled);
-        Assert.Equal(32L, retained.Id);
-        Assert.Equal(12L, retained.LinkId);
-        Assert.Equal(31, retained.Day);
-        Assert.Equal("UTC", retained.ZoneId);
-        Assert.Equal(GraphMissingDay.LastDay, retained.MissingDay);
+        AssertClearedLastDayRule(retained);
         Assert.Equal(0, exceptions);
         Assert.Equal(
             11L,
@@ -187,57 +195,9 @@ public sealed class ProviderCalendarConsumerTests
             ProviderTarget.MutationIsolation,
             cancellationToken);
 
-        var marchAnchor = new DateTime(
-            2026,
-            3,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        var octoberAnchor = new DateTime(
-            2026,
-            10,
-            1,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        var skippedRule = Rule(31, 11, marchAnchor, 29, "Europe/Berlin", TimeSpan.FromMinutes(150));
-        var shiftedRule = Rule(32, 12, marchAnchor, 29, "Europe/Berlin", TimeSpan.FromMinutes(150));
-        var earlierRule = Rule(33, 13, octoberAnchor, 25, "Europe/Berlin", TimeSpan.FromMinutes(150));
-        var laterRule = Rule(34, 14, octoberAnchor, 25, "Europe/Berlin", TimeSpan.FromMinutes(150));
-        shiftedRule.Gap = GraphClockGap.ShiftForward;
-        laterRule.Fold = GraphClockFold.Later;
-        host.CalendarRules.AddRange(skippedRule, shiftedRule, earlierRule, laterRule);
-        var march = new DateTime(
-            2026,
-            3,
-            29,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        var october = new DateTime(
-            2026,
-            10,
-            25,
-            0,
-            0,
-            0,
-            DateTimeKind.Utc);
-
-        host.CalendarExceptions.Add(
-            new RoutingCalendarExceptionRow
-            {
-                RuleId = 32,
-                StartUtc = march.AddMinutes(90),
-                EndUtc = march.AddMinutes(95),
-            });
-
+        var march = s_marchDstDay;
+        var october = s_octoberDstDay;
+        AddDstRules(host, march);
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var service = new RoutingService(host);
@@ -307,6 +267,74 @@ public sealed class ProviderCalendarConsumerTests
 
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>Adds two month-end rules on day 31, skipping or using the last day, and one March exception.</summary>
+    private static void AddMonthEndRules(
+        RoutingGraphContext host,
+        DateTime march
+    )
+    {
+        host.CalendarRules.AddRange(
+            Rule(
+                31,
+                11,
+                s_epoch,
+                31,
+                "UTC",
+                TimeSpan.Zero,
+                count: 3),
+            Rule(
+                32,
+                12,
+                s_epoch,
+                31,
+                "UTC",
+                TimeSpan.Zero,
+                GraphMissingDay.LastDay,
+                count: 3));
+
+        host.CalendarExceptions.Add(
+            new RoutingCalendarExceptionRow
+            {
+                RuleId = 32,
+                StartUtc = march.AddMinutes(10),
+                EndUtc = march.AddMinutes(20),
+            });
+    }
+
+    /// <summary>Adds Berlin rules in the spring gap and autumn fold, plus an exception on the shifted rule.</summary>
+    private static void AddDstRules(
+        RoutingGraphContext host,
+        DateTime march
+    )
+    {
+        var skippedRule = Rule(31, 11, s_marchAnchor, 29, "Europe/Berlin", TimeSpan.FromMinutes(150));
+        var shiftedRule = Rule(32, 12, s_marchAnchor, 29, "Europe/Berlin", TimeSpan.FromMinutes(150));
+        var earlierRule = Rule(33, 13, s_octoberAnchor, 25, "Europe/Berlin", TimeSpan.FromMinutes(150));
+        var laterRule = Rule(34, 14, s_octoberAnchor, 25, "Europe/Berlin", TimeSpan.FromMinutes(150));
+        shiftedRule.Gap = GraphClockGap.ShiftForward;
+        laterRule.Fold = GraphClockFold.Later;
+        host.CalendarRules.AddRange(skippedRule, shiftedRule, earlierRule, laterRule);
+        host.CalendarExceptions.Add(
+            new RoutingCalendarExceptionRow
+            {
+                RuleId = 32,
+                StartUtc = march.AddMinutes(90),
+                EndUtc = march.AddMinutes(95),
+            });
+    }
+
+    private static void AssertClearedLastDayRule(
+        RoutingCalendarRule retained
+    )
+    {
+        Assert.False(retained.Enabled);
+        Assert.Equal(32L, retained.Id);
+        Assert.Equal(12L, retained.LinkId);
+        Assert.Equal(31, retained.Day);
+        Assert.Equal("UTC", retained.ZoneId);
+        Assert.Equal(GraphMissingDay.LastDay, retained.MissingDay);
     }
 
     private static RoutingCalendarRule Rule(

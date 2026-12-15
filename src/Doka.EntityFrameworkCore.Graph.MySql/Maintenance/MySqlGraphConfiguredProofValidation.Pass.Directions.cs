@@ -43,12 +43,7 @@ internal static partial class MySqlGraphConfiguredProofValidation
                     EdgePrincipals(source));
 
                 using var values = await _features
-                    .ProjectObservedScalarsAsync(
-                        page,
-                        projection.Row,
-                        projection.Reads,
-                        inputs,
-                        cancellationToken)
+                    .ProjectObservedScalarsAsync(page, projection.Row, projection.Reads, inputs, cancellationToken)
                     .ConfigureAwait(false);
 
                 for (var ordinal = 0; ordinal < page.Count; ordinal++)

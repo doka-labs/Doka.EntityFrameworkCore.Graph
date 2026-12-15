@@ -17,7 +17,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private readonly GraphRelationalSetStorage? _ownedTables;
     private long _currentCount;
     private bool _disposed;
-    private string _next = null!;
+    private string? _liveNodes;
+    private string? _next;
     private long _nextCount;
     private string _visited = null!;
 
@@ -56,8 +57,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     protected GraphRelationalSetStorage Storage => Tables;
     protected string CurrentAddress { get; private set; } = null!;
 
+    /// <summary>The next-frontier workspace, which exists only after a production path created it.</summary>
+    private string Next => _next
+        ?? throw new InvalidOperationException("The set producer has not created its next-frontier workspace.");
+
     internal IReadOnlySet<Expression> KnownRoots => Tables.KnownRoots;
-    internal GraphKeyDescriptor NodeKey { get; }
+    private GraphKeyDescriptor NodeKey { get; }
     internal IEntityType RowMetadata { get; }
 
     private GraphKeyDescriptor? GraphKey => Request.Binding.Descriptor.Sources
@@ -147,9 +152,58 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
     /// <summary>Creates finite roles and publishes only the completed producer's actual SQL roots.</summary>
     protected async Task InitializeAsync(
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphPairSnapshot snapshotPairs = GraphPairSnapshot.None,
+        Func<GraphSourceDescriptor, string>? beforeSource = null
     )
     {
+        // WHY: Ordinary primary-key pages must use the caller's read view. INSERT ... SELECT
+        // can take current locks on InnoDB. Leave ordering and seek predicates on the live source.
+        // Old-view captures include their anchors and must remain materialized across the callback.
+        if (Request is
+            {
+                Kind: GraphSetKind.Nodes, IsUnfilteredStatic: true, AnchorPredicate: null, IncludeAnchor: false,
+            }
+            && Execution is { RemainingTransitions: null, RemainingRetainedRecords: null, Observations: null }
+            && Identity.Nodes is [var node]
+            && GraphKey?.Components.Count == node.GraphKey?.Components.Count
+            && GraphRelationalFactLayout.CoversNodes(node))
+        {
+            _liveNodes = GraphRelationalFactLayout.Nodes(Tables, node);
+            Tables.Publish();
+
+            return;
+        }
+
+        if (Request is
+            {
+                Kind: GraphSetKind.Neighbors, Anchors.Count: 1, AnchorPredicate: null,
+                Binding.Descriptor: { IsMultigraph: false, Adjacency: null },
+            }
+            && HasDirectOrientation
+            && Execution.RemainingRetainedRecords is null)
+        {
+            await ProduceNeighborsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            Tables.Publish();
+
+            return;
+        }
+
+        var borrow = Tables is GraphRelationalSetTable { CanBorrowPairs: true }
+            && (snapshotPairs is GraphPairSnapshot.Final
+                || (snapshotPairs is GraphPairSnapshot.Initial && beforeSource is not null));
+
+        if (CanProjectFacts(borrow)
+            && await TryProjectFactsAsync(snapshotPairs, borrow, beforeSource, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            Tables.Publish();
+
+            return;
+        }
+
         await CreateProductionRolesAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -172,6 +226,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .Concat(Columns("K"))
             .ToArray();
 
+        // WHY: Reverse discovery joins on the destination. Forward expansion joins on the origin.
+        // A physical edge identity starts with neither canonical lookup prefix.
         IReadOnlyList<IReadOnlyList<string>> visited = transitive switch
         {
             true => true switch
@@ -179,6 +235,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                 _ when Request.Kind is GraphSetKind.Connections => [pairs],
                 _ => [pairs, Columns("K")],
             },
+            _ when Request.Kind is GraphSetKind.OrientedEdges => [pairs, Columns("K")],
             _ => [OutputIdentity()],
         };
 
@@ -197,9 +254,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         _next = await Tables
             .CreateLookupAsync(
                 [
-                    transitive
-                        ? pairs
-                        : OutputIdentity(),
+                    Request.Kind switch
+                    {
+                        GraphSetKind.OrientedEdges => Columns("K"),
+                        _ when transitive => pairs,
+                        _ => OutputIdentity(),
+                    },
                 ],
                 cancellationToken)
             .ConfigureAwait(false);

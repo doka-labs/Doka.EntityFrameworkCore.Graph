@@ -68,11 +68,7 @@ public sealed partial class GraphPagingIntegrationTests
         var guids = scope.Nodes.Select(node => node.Key);
         var bytes = scope
             .Nodes
-            .Join(
-                context.Set<NativeJoinedNode>(),
-                node => node.Key,
-                row => row.PublicId,
-                (node, row) => row)
+            .Join(context.Set<NativeJoinedNode>(), node => node.Key, row => row.PublicId, (node, row) => row)
             .OrderBy(row => EF.Property<byte[]>(row, "SortBytes"))
             .Select(row => row.PublicId);
 

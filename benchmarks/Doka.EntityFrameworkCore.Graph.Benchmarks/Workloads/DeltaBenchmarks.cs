@@ -10,11 +10,7 @@ public class DeltaBenchmarks : NativeBenchmarkCase
 
     private protected override Task VerifyAsync(
         CancellationToken cancellationToken
-    ) => VerifyResultAsync(
-        Execute,
-        11,
-        cancellationToken
-    );
+    ) => VerifyResultAsync(Execute, 11, cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -23,11 +19,7 @@ public class DeltaBenchmarks : NativeBenchmarkCase
     private protected override Task SeedAsync(
         GraphBenchmarkContext host,
         CancellationToken cancellationToken
-    ) => GraphBenchmarkModel.SeedAsync(
-        host,
-        8,
-        cancellationToken
-    );
+    ) => GraphBenchmarkModel.SeedAsync(host, 8, cancellationToken);
 
     /// <summary>Includes complete initial/final reachability, real mutations, net-difference consumption and
     /// cleanup.</summary>
@@ -80,6 +72,5 @@ public class DeltaBenchmarks : NativeBenchmarkCase
 
             return pairs;
         },
-        cancellationToken
-    );
+        cancellationToken);
 }

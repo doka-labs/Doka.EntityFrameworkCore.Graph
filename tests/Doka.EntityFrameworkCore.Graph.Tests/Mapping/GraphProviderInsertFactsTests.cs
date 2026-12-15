@@ -30,8 +30,7 @@ public sealed class GraphProviderInsertFactsTests
         var property = (IConventionProperty)context
             .GetService<IDesignTimeModel>()
             .Model
-            .FindEntityType(typeof(InsertRow))!
-            .FindProperty(nameof(InsertRow.Id))!;
+            .FindEntityType(typeof(InsertRow))!.FindProperty(nameof(InsertRow.Id))!;
 
         // Act
         var actualIdentity = policy.IsServerIdentity(property);
@@ -65,10 +64,7 @@ public sealed class GraphProviderInsertFactsTests
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        var typeMapping = context
-            .Model
-            .FindEntityType(typeof(InsertRow))!
-            .FindProperty(nameof(InsertRow.Text))!
+        var typeMapping = context.Model.FindEntityType(typeof(InsertRow))!.FindProperty(nameof(InsertRow.Text))!
             .GetRelationalTypeMapping();
 
         // Act
@@ -88,10 +84,7 @@ public sealed class GraphProviderInsertFactsTests
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        var typeMapping = context
-            .Model
-            .FindEntityType(typeof(InsertRow))!
-            .FindProperty(nameof(InsertRow.Id))!
+        var typeMapping = context.Model.FindEntityType(typeof(InsertRow))!.FindProperty(nameof(InsertRow.Id))!
             .GetRelationalTypeMapping();
 
         // Act

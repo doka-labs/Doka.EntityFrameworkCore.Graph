@@ -73,6 +73,15 @@ public sealed partial class GraphJourneyNativeTests
         string scenario
     )
     {
+        ConfigureEntities(model, scenario);
+        ConfigureGraph(model, scenario);
+    }
+
+    private static void ConfigureEntities(
+        ModelBuilder model,
+        string scenario
+    )
+    {
         model
             .Entity<JourneyInstance>()
             .ToTable("JourneyInstances")
@@ -138,7 +147,13 @@ public sealed partial class GraphJourneyNativeTests
             .Property(row => row.Base)
             .HasConversion(
                 new ValueConverter<TimeSpan, long>(value => value.Ticks, value => TimeSpan.FromTicks(value)));
+    }
 
+    private static void ConfigureGraph(
+        ModelBuilder model,
+        string scenario
+    )
+    {
         model.HasGraph<JourneyGraph>(graph =>
         {
             graph
@@ -234,25 +249,7 @@ public sealed partial class GraphJourneyNativeTests
                 cancellationToken);
         }
 
-        var edges = scenario switch
-        {
-            "ties" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10), CreateEdge(3, 1, 3, 20) },
-            "waiting" => new[] { CreateEdge(1, 1, 2, 0), CreateEdge(2, 2, 3, 0, 20, 30) },
-            "revisit" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 1, 10), CreateEdge(3, 1, 3, 0, 20, 30) },
-            "affine" => new[] { CreateEdge(1, 1, 2, 0, 0, 30), CreateEdge(2, 2, 3, 0, 30, 40) },
-            "nonfifo" or "fifo-required" => new[] { CreateEdge(1, 1, 3, 0, 0, 20) },
-            "missing-unavailable" => new[] { CreateEdge(1, 1, 3, 0, 100, 110) },
-            "missing-available" => new[] { CreateEdge(1, 1, 3, 0) },
-            "negative-unavailable" => new[] { CreateEdge(1, 1, 3, -1, 100, 110) },
-            "negative-available" => new[] { CreateEdge(1, 1, 3, -1) },
-            "conflict-unavailable" => new[] { CreateEdge(1, 1, 3, 0, 100, 110) },
-            "conflict-available" => new[] { CreateEdge(1, 1, 3, 0, 0, 20) },
-            "heterogeneous-unavailable" or "heterogeneous-filtered" => new[] { CreateEdge(1, 1, 3, 10) },
-            "heterogeneous-applicable" => new[] { CreateEdge(1, 1, 2, 10) },
-            "throughout" or "override" => new[] { CreateEdge(1, 1, 3, 20, 0, 10) },
-            "transfer" or "maximum-stay" => new[] { CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10) },
-            _ => throw new InvalidOperationException("Unknown journey seed."),
-        };
+        var edges = EdgesFor(scenario);
 
         foreach (var edge in edges)
         {
@@ -284,6 +281,50 @@ public sealed partial class GraphJourneyNativeTests
                 cancellationToken);
         }
 
+        var sections = SectionsFor(scenario);
+
+        // WHY: Persist the prepared section list in fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
+        {
+            var section = sections[sectionIndex];
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO `JourneySections` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Base`,
+                    `Origin`, `Change`, `Elapsed`)
+                VALUES ({section.Id}, {section.GraphId}, {section.Edge}, {section.Start}, {section.End},
+                    {(int)section.Kind}, {section.Base.Ticks}, {section.Origin}, {section.Change}, {section.Elapsed})
+                """,
+                cancellationToken);
+        }
+    }
+
+    private static JourneyEdge[] EdgesFor(
+        string scenario
+    ) => scenario switch
+    {
+        "ties" => [CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10), CreateEdge(3, 1, 3, 20)],
+        "waiting" => [CreateEdge(1, 1, 2, 0), CreateEdge(2, 2, 3, 0, 20, 30)],
+        "revisit" => [CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 1, 10), CreateEdge(3, 1, 3, 0, 20, 30)],
+        "affine" => [CreateEdge(1, 1, 2, 0, 0, 30), CreateEdge(2, 2, 3, 0, 30, 40)],
+        "nonfifo" or "fifo-required" => [CreateEdge(1, 1, 3, 0, 0, 20)],
+        "missing-unavailable" => [CreateEdge(1, 1, 3, 0, 100, 110)],
+        "missing-available" => [CreateEdge(1, 1, 3, 0)],
+        "negative-unavailable" => [CreateEdge(1, 1, 3, -1, 100, 110)],
+        "negative-available" => [CreateEdge(1, 1, 3, -1)],
+        "conflict-unavailable" => [CreateEdge(1, 1, 3, 0, 100, 110)],
+        "conflict-available" => [CreateEdge(1, 1, 3, 0, 0, 20)],
+        "heterogeneous-unavailable" or "heterogeneous-filtered" => [CreateEdge(1, 1, 3, 10)],
+        "heterogeneous-applicable" => [CreateEdge(1, 1, 2, 10)],
+        "throughout" or "override" => [CreateEdge(1, 1, 3, 20, 0, 10)],
+        "transfer" or "maximum-stay" => [CreateEdge(1, 1, 2, 10), CreateEdge(2, 2, 3, 10)],
+        _ => throw new InvalidOperationException("Unknown journey seed."),
+    };
+
+    private static List<JourneySection> SectionsFor(
+        string scenario
+    )
+    {
         List<JourneySection> sections = [];
 
         if (scenario is "affine")
@@ -301,20 +342,7 @@ public sealed partial class GraphJourneyNativeTests
             sections.AddRange([Section(1, 1, 0, 20, 10), Section(2, 1, 0, 20, 20)]);
         }
 
-        // WHY: Persist the prepared section list in fixture order.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
-        {
-            var section = sections[sectionIndex];
-            await context.Database.ExecuteSqlInterpolatedAsync(
-                $"""
-                INSERT INTO `JourneySections` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Base`,
-                    `Origin`, `Change`, `Elapsed`)
-                VALUES ({section.Id}, {section.GraphId}, {section.Edge}, {section.Start}, {section.End},
-                    {(int)section.Kind}, {section.Base.Ticks}, {section.Origin}, {section.Change}, {section.Elapsed})
-                """,
-                cancellationToken);
-        }
+        return sections;
     }
 
     private static DateTime At(

@@ -101,8 +101,7 @@ internal static class GraphJourneyAdmission
         var rule = edge.AvailabilityRule ?? request.EdgeAvailabilityRule;
 
         if ((request.LatestArrivalUtc is { } deadline && computed > deadline.Ticks)
-            || (rule is GraphEdgeAvailabilityRule.Throughout
-                && computed > edgeWindow.Known.EndExclusive))
+            || (rule is GraphEdgeAvailabilityRule.Throughout && computed > edgeWindow.Known.EndExclusive))
         {
             return false;
         }

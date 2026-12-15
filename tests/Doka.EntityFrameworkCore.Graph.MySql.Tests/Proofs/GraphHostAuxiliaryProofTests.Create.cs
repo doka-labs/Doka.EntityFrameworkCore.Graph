@@ -61,8 +61,7 @@ public sealed partial class GraphHostAuxiliaryProofTests
 
             Assert.All(
                 domain.InputKey.Properties,
-                property => Assert.True(
-                    domain.Properties.ContainsKey(property.Metadata)));
+                property => Assert.True(domain.Properties.ContainsKey(property.Metadata)));
 
             var rebound = reconstructed.Sources.Single(candidate => candidate.Path == source.Path);
             var reboundSelection = Assert.IsType<GraphHostProofEntitySelection>(

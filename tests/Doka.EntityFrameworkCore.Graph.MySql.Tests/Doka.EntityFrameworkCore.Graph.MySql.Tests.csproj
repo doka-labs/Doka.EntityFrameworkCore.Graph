@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Shared Arrange resource ownership">
+    <Compile Include="../Shared/GraphPathWindowScenario.cs" Link="Queries/GraphPathWindowScenario.cs" />
     <Compile Include="../Shared/GraphTestResources.cs" Link="Infrastructure/GraphTestResources.cs" />
   </ItemGroup>
 
@@ -40,6 +41,9 @@
     <Compile Include="../Shared/GraphScaleOutcome.cs" Link="Scalability/GraphScaleOutcome.cs" />
     <Compile Include="../Shared/GraphScaleStage.cs" Link="Scalability/GraphScaleStage.cs" />
     <Compile Include="../Shared/GraphScaleExpectations.cs" Link="Scalability/GraphScaleExpectations.cs" />
+    <Compile Include="../Shared/GraphCyclicSelfPairDeltaScenario.cs" Link="Mutations/GraphCyclicSelfPairDeltaScenario.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaAccess.cs" Link="Mutations/GraphCyclicDeltaAccess.cs" />
+    <Compile Include="../Shared/GraphCyclicDeltaObservation.cs" Link="Mutations/GraphCyclicDeltaObservation.cs" />
     <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
     <Compile Include="../Shared/GraphPopulationRepairResult.cs" Link="Scalability/GraphPopulationRepairResult.cs" />
     <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
@@ -120,6 +124,13 @@
   </ItemGroup>
 
   <ItemGroup Label="Topic partial nesting">
+    <Compile Update="Queries/GraphSelectedClosureTests.*.cs">
+      <DependentUpon>GraphSelectedClosureTests.cs</DependentUpon>
+    </Compile>
+
+    <Compile Update="Mutations/GraphDirectHostBatchTests.*.cs">
+      <DependentUpon>GraphDirectHostBatchTests.cs</DependentUpon>
+    </Compile>
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
     <Compile Update="Adjacency/GraphAdjacencyComparisonTests.*.cs">
       <DependentUpon>GraphAdjacencyComparisonTests.cs</DependentUpon>
@@ -133,6 +144,9 @@
       <DependentUpon>GraphJourneyNativeTests.cs</DependentUpon>
     </Compile>
 
+    <Compile Update="Maintenance/GraphSetPopulationTests.*.cs">
+      <DependentUpon>GraphSetPopulationTests.cs</DependentUpon>
+    </Compile>
     <Compile Update="Maintenance/GraphOnlineRebuildTests.*.cs">
       <DependentUpon>GraphOnlineRebuildTests.cs</DependentUpon>
     </Compile>
@@ -147,6 +161,10 @@
 
     <Compile Update="Queries/GraphSetCandidateTests.*.cs">
       <DependentUpon>GraphSetCandidateTests.cs</DependentUpon>
+    </Compile>
+
+    <Compile Update="Adjacency/GraphAdjacencyNodeDeletionTests.*.cs">
+      <DependentUpon>GraphAdjacencyNodeDeletionTests.cs</DependentUpon>
     </Compile>
 
     <Compile Update="Adjacency/GraphAdjacencyIntegrationTests.*.cs">
@@ -243,6 +261,10 @@
 
     <Compile Update="Mutations/GraphLocalEdgeMutationTests.*.cs">
       <DependentUpon>GraphLocalEdgeMutationTests.cs</DependentUpon>
+    </Compile>
+
+    <Compile Update="Mutations/GraphJournalTests.*.cs">
+      <DependentUpon>GraphJournalTests.cs</DependentUpon>
     </Compile>
 
     <Compile Update="Mutations/GraphMutationComparisonTests.*.cs">

@@ -47,9 +47,7 @@ public sealed class FamilyTreeReadmeExampleTests
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
-        Assert.Equal(
-            [FamilyTreeConsumerScenario.Isolated],
-            descendants.Select(person => person.Key));
+        Assert.Equal([FamilyTreeConsumerScenario.Isolated], descendants.Select(person => person.Key));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());

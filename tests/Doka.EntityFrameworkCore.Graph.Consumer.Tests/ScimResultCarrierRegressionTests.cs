@@ -34,22 +34,20 @@ public sealed class ScimResultCarrierRegressionTests
             .InGraph(directory)
             .Structural();
 
-        var selected = context.Model.FindEntityType(typeof(ScimDirectory))!.FindProperty("Id")!
-            .GetRelationalTypeMapping();
+        var selected =
+            context.Model.FindEntityType(typeof(ScimDirectory))!.FindProperty("Id")!.GetRelationalTypeMapping();
 
         var result = context
             .Model
             .GetEntityTypes()
-            .Single(entity =>
-                entity.Name.EndsWith(":Result", StringComparison.Ordinal));
+            .Single(entity => entity.Name.EndsWith(":Result", StringComparison.Ordinal));
 
         var copied = result.FindProperty("G0")!.GetRelationalTypeMapping();
 
         // Act
         var users = await graph
             .Nodes
-            .Where(node => node.Graph.Key == directory
-                && node.Key.Kind == ScimResourceKinds.User)
+            .Where(node => node.Graph.Key == directory && node.Key.Kind == ScimResourceKinds.User)
             .ToListAsync(cancellationToken);
 
         var targets = await graph

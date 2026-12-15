@@ -125,8 +125,11 @@ public sealed partial class GraphArcSetTests
         var comparer = new CountingComparer(qualifiedIsSelf);
 
         // Act
-        var error = Record.Exception(() =>
-            rules.ValidateEdge("original-source", "original-target", edgeKind, comparer));
+        var error = Record.Exception(() => rules.ValidateEdge(
+            "original-source",
+            "original-target",
+            edgeKind,
+            comparer));
 
         // Assert
         if (qualifiedIsSelf)

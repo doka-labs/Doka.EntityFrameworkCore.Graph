@@ -109,8 +109,7 @@ public sealed partial class GraphAdmittedSourceLayoutTests
         Assert.Empty(definition.Workset.InstalledObservedEntities);
         Assert.Contains(
             sources.Select(GraphSourceScope.OwnerRole),
-            role =>
-                role.KeyBinding!.Components.Any(component => component.Path.Count > 0));
+            role => role.KeyBinding!.Components.Any(component => component.Path.Count > 0));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -154,9 +153,7 @@ public sealed partial class GraphAdmittedSourceLayoutTests
 
         Configure(builder, false, complete);
         var bound = Assert.Single(
-            GraphModelCompiler.Bind(
-                (IConventionModel)builder.Model,
-                GraphDeclarationStore.Get(builder.Model)));
+            GraphModelCompiler.Bind((IConventionModel)builder.Model, GraphDeclarationStore.Get(builder.Model)));
 
         // Act
         var before = bound

@@ -8,8 +8,7 @@ internal static partial class MySqlGraphIdentityFacts
         StoreObjectIdentifier table
     ) => property.GetCollation(table)
         ?? TableAnnotation(entity.Model, table, RelationalAnnotationNames.Collation)
-        ?? TableAnnotation(entity.Model, table, "Doka:MySql:Collation")
-        ?? entity.Model.GetCollation();
+        ?? TableAnnotation(entity.Model, table, "Doka:MySql:Collation") ?? entity.Model.GetCollation();
 
     internal static bool IsInnoDb(
         IReadOnlyModel model,

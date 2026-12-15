@@ -107,9 +107,7 @@ public sealed partial class GraphAdjacencySchemaTests
         {
             var mapping = Assert.IsType<GraphMappingException>(failure);
             Assert.Equal(GraphMappingFailureReason.NativeFacetUnsupported, mapping.Reason);
-            Assert.Equal(
-                "An adjacency table requires a native identifier of at most 64 characters.",
-                mapping.Message);
+            Assert.Equal("An adjacency table requires a native identifier of at most 64 characters.", mapping.Message);
         }
     }
 

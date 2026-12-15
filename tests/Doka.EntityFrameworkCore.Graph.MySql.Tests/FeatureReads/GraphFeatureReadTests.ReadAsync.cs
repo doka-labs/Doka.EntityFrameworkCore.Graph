@@ -58,6 +58,15 @@ public sealed partial class GraphFeatureReadTests
         Assert.Equal(24, windowPage.Count);
         Assert.Equal(Enumerable.Range(0, 24), windowPage.Rows.Select(row => row.OwnerOrdinal));
         Assert.All(windowPage.Rows, row => Assert.Equal(new DateTime(2026, 1, 1), row.Values[0]));
+
+        // WHY: One bounded candidate read and one projection suffice for every owner on this page.
+        // An individual probe per occurrence would still return all the right values and ordinals.
+        var table = window.Metadata.GetTableName()!;
+        Assert.InRange(
+            database.Probe.Commands.Count(command => command.Sql.Contains(table, StringComparison.Ordinal)),
+            1,
+            2);
+
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
     }

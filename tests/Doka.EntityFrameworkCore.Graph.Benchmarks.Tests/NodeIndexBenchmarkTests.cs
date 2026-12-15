@@ -225,8 +225,7 @@ public sealed class NodeIndexBenchmarkTests
                 // ReSharper disable once UseCollectionExpression
                 .ToArray(),
             "radius" => ordered
-                .Where(point =>
-                    (point.X - 3) * (point.X - 3) + (point.Y + 7) * (point.Y + 7) <= 5625)
+                .Where(point => (point.X - 3) * (point.X - 3) + (point.Y + 7) * (point.Y + 7) <= 5625)
                 .Select(point => point.Key)
 
                 // WHY: Keep this eager materialization explicit instead of using a spread.

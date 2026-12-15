@@ -135,8 +135,7 @@ internal static partial class MySqlGraphWriterSourceQuery
             var index = Array.IndexOf(_properties, property);
 
             if (index < 0
-                || (row.Length != _properties.Length
-                    && (row.Length != _properties.Length + 1 || row[^1] is not int)))
+                || (row.Length != _properties.Length && (row.Length != _properties.Length + 1 || row[^1] is not int)))
             {
                 throw new ArgumentException("The scalar row or property does not belong to this writer root.");
             }

@@ -6,9 +6,7 @@ namespace Doka.Graph;
 /// Profile preparation interprets stored time fields and validates every section before combining it.
 /// </remarks>
 [PublicAPI]
-public abstract record GraphDurationSection(
-    GraphTimeWindow Window
-)
+public abstract record GraphDurationSection(GraphTimeWindow Window)
 {
     /// <summary>Defines one nonnegative elapsed duration throughout its departure domain.</summary>
     /// <param name="Window">The raw half-open departure domain.</param>

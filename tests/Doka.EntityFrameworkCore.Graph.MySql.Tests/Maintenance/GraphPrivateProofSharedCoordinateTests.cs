@@ -118,11 +118,7 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
                 command.Parameters.Add(
                     property
                         .GetRelationalTypeMapping()
-                        .CreateParameter(
-                            command,
-                            parameters[index],
-                            values[index],
-                            property.IsNullable));
+                        .CreateParameter(command, parameters[index], values[index], property.IsNullable));
             }
 
             command.CommandText = $$"""
@@ -249,8 +245,8 @@ public sealed partial class GraphPrivateProofSharedCoordinateTests
     )
     {
         Configure(model);
-        model.HasGraph<SharedProofGraph>(graph => graph.Nodes<SharedProofNode>(node =>
-            node.WhereSource(row => row.Id != 2)));
+        model.HasGraph<SharedProofGraph>(graph
+            => graph.Nodes<SharedProofNode>(node => node.WhereSource(row => row.Id != 2)));
     }
 
     private static void ConfigureAmbiguous(

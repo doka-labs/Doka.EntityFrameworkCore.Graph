@@ -57,11 +57,7 @@ public sealed partial class GraphHostReadProofIndexTests
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         var registration = Assert.Single(actual);
-        Assert.Equal(
-            [nameof(Rule.ScopeId)],
-            registration
-                .Properties
-                .Select(property => property.Name));
+        Assert.Equal([nameof(Rule.ScopeId)], registration.Properties.Select(property => property.Name));
 
         Assert.False(registration.IsUnique);
         Assert.Equal(

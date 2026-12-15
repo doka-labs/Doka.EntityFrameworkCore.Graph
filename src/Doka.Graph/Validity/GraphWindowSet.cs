@@ -117,8 +117,7 @@ public sealed partial class GraphWindowSet
 
         var index = FindWindow(departureUtc);
 
-        return index >= 0
-            && (_windows[index].End is not { } end || arrivalUtc <= end);
+        return index >= 0 && (_windows[index].End is not { } end || arrivalUtc <= end);
     }
 
     /// <summary>Finds one containing window in the sorted, nonoverlapping set.</summary>

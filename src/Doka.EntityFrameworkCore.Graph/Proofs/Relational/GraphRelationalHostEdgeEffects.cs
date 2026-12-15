@@ -14,8 +14,7 @@ internal abstract class GraphRelationalHostEdgeEffects
     ) => s_cache.GetValue(
         definition,
         static value => (GraphRelationalHostEdgeEffects)Activator.CreateInstance(
-            typeof(Typed<,,>)
-                .MakeGenericType(value.GraphKeyType, value.NodeKeyType, value.EdgeKeyType),
+            typeof(Typed<,,>).MakeGenericType(value.GraphKeyType, value.NodeKeyType, value.EdgeKeyType),
             nonPublic: true)!);
 
     /// <summary>Captures the genuine original reference before its endpoint/kind witnesses can disappear.</summary>
@@ -93,11 +92,7 @@ internal abstract class GraphRelationalHostEdgeEffects
                 restricted: false);
 
             return await GraphRelationalMutationRows
-                .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    store,
-                    binding,
-                    row,
-                    cancellationToken)
+                .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, row, cancellationToken)
                 .ConfigureAwait(false);
         }
 

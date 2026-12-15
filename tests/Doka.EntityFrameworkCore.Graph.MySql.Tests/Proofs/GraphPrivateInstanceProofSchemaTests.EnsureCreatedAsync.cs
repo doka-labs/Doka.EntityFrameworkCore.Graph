@@ -89,8 +89,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             cancellationToken);
 
         // Act
-        var unsupported = await Record.ExceptionAsync(async () =>
-            await context.Database.EnsureCreatedAsync(cancellationToken));
+        var unsupported =
+            await Record.ExceptionAsync(async () => await context.Database.EnsureCreatedAsync(cancellationToken));
 
         // Assert
         var native = Assert.IsType<MySqlException>(unsupported);

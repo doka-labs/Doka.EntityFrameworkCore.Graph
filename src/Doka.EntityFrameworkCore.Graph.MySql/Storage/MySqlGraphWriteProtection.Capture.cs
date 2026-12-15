@@ -12,9 +12,11 @@ internal sealed partial class MySqlGraphWriteProtection
         MySqlGraphMutationTable table,
         IReadOnlyDictionary<IProperty, object?> values,
         IReadOnlyDictionary<IProperty, object?>? alternative,
-        string index,
+        string? index,
         CancellationToken cancellationToken,
-        MySqlGraphWriterLock locking = MySqlGraphWriterLock.Update
+        MySqlGraphWriterLock locking = MySqlGraphWriterLock.Update,
+        bool scopeOnly = false,
+        MySqlGraphJournalLease? journal = null
     )
     {
         // WHY: The sole native range producer captures the prefix once and chooses wide S
@@ -31,25 +33,22 @@ internal sealed partial class MySqlGraphWriteProtection
                     values,
                     locking,
                     cancellationToken,
-                    alternative)
+                    alternative,
+                    scopeOnly: scopeOnly,
+                    journal: journal)
                 .ConfigureAwait(false);
 
             protectionRead = opened.Read;
 
-            if (opened.Index != index)
+            if (index is not null
+                && opened.Index != index)
             {
                 throw Unsupported("The actual source guard changed before its protected native read.");
             }
 
-            while (await protectionRead
-                .ReadNativeAsync(cancellationToken)
-                .ConfigureAwait(false))
-            {
-                // WHY: Every protected physical row is search work even when a later EF
-                // participation predicate excludes it; the scanned population is never retained.
-                Frame.Execution.AcquireTransition();
-                Frame.Execution.Checkpoint(cancellationToken);
-            }
+            await protectionRead
+                .DrainRangeAsync(cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (Exception primary)
         {
@@ -124,11 +123,7 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 var table = SourceWitnesses.ModelTable(source.Metadata);
                 var guardIndex = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        values.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, values.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(

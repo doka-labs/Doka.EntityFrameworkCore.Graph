@@ -97,29 +97,9 @@ public sealed partial class GraphJourneyContractTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var k = GraphTickRange.MaximumExclusive;
-        GraphJourneyTemporalRange[] windows = profile switch
-        {
-            "finite" => [new GraphJourneyTemporalRange(0, 1)],
-            "empty-source" => [],
-            "empty-demand-past" => [new GraphJourneyTemporalRange(0, k)],
-            "handed-tail" => [new GraphJourneyTemporalRange(0, (BigInteger)k + 10)],
-            _ => throw new ArgumentOutOfRangeException(nameof(profile)),
-        };
-
-        var demand = profile switch
-        {
-            "empty-demand-past" => new GraphTickRange(k, k),
-            "handed-tail" => new GraphTickRange(DateTime.MaxValue.Ticks, k),
-            _ => new GraphTickRange(0, 4),
-        };
-
-        var contributions = new GraphDurationContribution[windows.Length];
-
-        for (var index = 0; index < windows.Length; index++)
-        {
-            contributions[index] = new GraphDurationContribution(windows[index], new GraphDurationFunction(2, 0, 1), 0);
-        }
-
+        var windows = LiteralProfileWindows(profile, k);
+        var demand = LiteralProfileDemand(profile, k);
+        var contributions = ConstantContributions(windows);
         var availability = new JourneyLiteralAvailability(windows);
         var durations = new JourneyLiteralDurations(contributions);
         var execution = Scope();
@@ -196,5 +176,41 @@ public sealed partial class GraphJourneyContractTests
         Assert.Equal(0, availability.LiveCursors);
         Assert.Equal(0, durations.LiveCursors);
         Assert.Equal(0, execution.RetainedRecords);
+    }
+
+    private static GraphJourneyTemporalRange[] LiteralProfileWindows(
+        string profile,
+        long k
+    ) => profile switch
+    {
+        "finite" => [new GraphJourneyTemporalRange(0, 1)],
+        "empty-source" => [],
+        "empty-demand-past" => [new GraphJourneyTemporalRange(0, k)],
+        "handed-tail" => [new GraphJourneyTemporalRange(0, (BigInteger)k + 10)],
+        _ => throw new ArgumentOutOfRangeException(nameof(profile)),
+    };
+
+    private static GraphTickRange LiteralProfileDemand(
+        string profile,
+        long k
+    ) => profile switch
+    {
+        "empty-demand-past" => new GraphTickRange(k, k),
+        "handed-tail" => new GraphTickRange(DateTime.MaxValue.Ticks, k),
+        _ => new GraphTickRange(0, 4),
+    };
+
+    private static GraphDurationContribution[] ConstantContributions(
+        GraphJourneyTemporalRange[] windows
+    )
+    {
+        var contributions = new GraphDurationContribution[windows.Length];
+
+        for (var index = 0; index < windows.Length; index++)
+        {
+            contributions[index] = new GraphDurationContribution(windows[index], new GraphDurationFunction(2, 0, 1), 0);
+        }
+
+        return contributions;
     }
 }

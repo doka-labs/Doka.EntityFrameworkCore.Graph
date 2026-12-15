@@ -26,6 +26,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Internal binary generation identities remain exact across native publication and public reads.
     /// </summary>

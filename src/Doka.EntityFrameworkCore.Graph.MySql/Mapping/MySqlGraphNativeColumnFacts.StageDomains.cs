@@ -289,8 +289,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             if (!SameCopiedDomain(original, observed)
                 || !original.NativeFiniteMemberHex!.SequenceEqual(observed.NativeFiniteMemberHex!))
             {
-                throw Unsupported(
-                    "The actual staged finite members differ from their complete native source bytes.");
+                throw Unsupported("The actual staged finite members differ from their complete native source bytes.");
             }
         }
 

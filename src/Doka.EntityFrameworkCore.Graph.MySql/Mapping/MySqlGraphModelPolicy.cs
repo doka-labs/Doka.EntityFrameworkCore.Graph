@@ -2,12 +2,23 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Qualifies MySQL-family model metadata while leaving graph rules in the shared compiler.</summary>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
+internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy, IGraphChangeJournalPolicy
 {
+    private readonly ICurrentDbContext? _current;
     private readonly ISqlGenerationHelper _sql;
     private readonly IRelationalTypeMappingSource _typeMappings;
 
+    /// <summary>Obtains the configured server family without opening a connection during model building.</summary>
     public MySqlGraphModelPolicy(
+        IRelationalTypeMappingSource typeMappings,
+        ISqlGenerationHelper sql,
+        ICurrentDbContext current
+    ) : this(typeMappings, sql)
+    {
+        _current = current;
+    }
+
+    internal MySqlGraphModelPolicy(
         IRelationalTypeMappingSource typeMappings,
         ISqlGenerationHelper sql
     )

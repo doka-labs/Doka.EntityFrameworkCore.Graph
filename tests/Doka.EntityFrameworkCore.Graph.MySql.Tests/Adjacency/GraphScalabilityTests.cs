@@ -51,8 +51,7 @@ public sealed partial class GraphScalabilityTests
                 Observed = true;
 
                 return ValueTask.FromResult(
-                    InterceptionResult<DbDataReader>.SuppressWithResult(
-                        new DataTableReader(new DataTable())));
+                    InterceptionResult<DbDataReader>.SuppressWithResult(new DataTableReader(new DataTable())));
             }
 
             return ValueTask.FromResult(result);

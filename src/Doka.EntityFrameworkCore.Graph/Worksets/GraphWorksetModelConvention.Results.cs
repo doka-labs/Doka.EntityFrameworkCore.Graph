@@ -9,8 +9,8 @@ internal static partial class GraphWorksetModelConvention
         ITypeMappingSource mappings
     )
     {
-        var node = definition.Sources.FirstOrDefault(source =>
-                source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+        var node = definition.Sources
+            .FirstOrDefault(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
             ?.Key;
 
         if (node is null)
@@ -72,8 +72,8 @@ internal static partial class GraphWorksetModelConvention
 
             if (component.Property is { } origin)
             {
-                var mapping = (origin.FindTypeMapping() ?? mappings.FindMapping((IProperty)origin))
-                    as RelationalTypeMapping
+                var mapping =
+                    (origin.FindTypeMapping() ?? mappings.FindMapping((IProperty)origin)) as RelationalTypeMapping
                     ?? throw Conflict("An operation-result coordinate lost its actual native source mapping.");
 
                 property.SetMaxLength(origin.GetMaxLength());
@@ -95,8 +95,7 @@ internal static partial class GraphWorksetModelConvention
 
                 foreach (var annotation in origin
                     .GetAnnotations()
-                    .Where(annotation =>
-                        annotation.Name.Contains("CharSet", StringComparison.Ordinal)
+                    .Where(annotation => annotation.Name.Contains("CharSet", StringComparison.Ordinal)
                         || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal)))
                 {
                     property.SetAnnotation(annotation.Name, annotation.Value);

@@ -114,7 +114,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     }
 
     /// <summary>
-    /// A single Host cascade path removes only the cascaded edge and its adjacency rows; the other edge stays reachable.
+    /// A Host cascade removes only the affected edge and its adjacency rows. The other edge stays reachable.
     /// </summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(DeletionCases))]
@@ -240,8 +240,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         protected DeletionContext(
             DbContextOptions options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<DeletionNode> Nodes => Set<DeletionNode>();
         internal DbSet<DeletionEdge> Edges => Set<DeletionEdge>();
@@ -277,12 +276,11 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     }
 
     /// <summary>Binds both edge endpoints through Host navigations whose relationships cascade.</summary>
-    private sealed class CascadeContext : DeletionContext
+    private class CascadeContext : DeletionContext
     {
         public CascadeContext(
-            DbContextOptions<CascadeContext> options
-        )
-            : base(options) { }
+            DbContextOptions options
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken
@@ -329,13 +327,12 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
         }
     }
 
-    /// <summary>Cascades edges from their source node only, as a single Host cascade path every engine accepts.</summary>
+    /// <summary>Cascades edges from the source node only, a path supported by every engine.</summary>
     private sealed class SingleCascadeContext : DeletionContext
     {
         public SingleCascadeContext(
             DbContextOptions<SingleCascadeContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken
@@ -387,8 +384,7 @@ public sealed partial class GraphAdjacencyNodeDeletionTests
     {
         public GuardedContext(
             DbContextOptions<GuardedContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal override Task RebuildAsync(
             CancellationToken cancellationToken

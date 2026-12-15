@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostDomainProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Consumes new addresses only under the previously captured mapped ordinary header.</summary>
     [Theory]
     [MemberData(nameof(CapturedParticipationCases))]
@@ -171,6 +173,8 @@ public sealed partial class GraphHostDomainProtectionTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects a different captured header despite equal values or shared Host entity metadata.</summary>
     [Theory]
     [MemberData(nameof(ParticipationOwnershipCases))]
@@ -191,9 +195,8 @@ public sealed partial class GraphHostDomainProtectionTests
         var other = GraphBinding.Create(context, typeof(OtherHostGraph));
         var proof = binding.Descriptor.HostReadProofs.Single();
         var node = (mode is "foreign-source"
-                ? other
-                : binding).Descriptor.Sources
-            .Single(source => source.Kind is GraphSourceKind.HostNode);
+            ? other
+            : binding).Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode);
 
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 1000 },

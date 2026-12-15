@@ -20,8 +20,6 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphTemporalMutatio
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
-        new MySqlGraphTemporalWriter.Unit<TGraphKey, TNodeKey, TEdgeKey>(
-            request,
-            cancellationToken),
+        new MySqlGraphTemporalWriter.Unit<TGraphKey, TNodeKey, TEdgeKey>(request, cancellationToken),
         cancellationToken);
 }

@@ -89,10 +89,7 @@ internal static partial class GraphRelationalAdjacencyState
             var table = Table(store, role.Role);
 
             await foreach (var stored in store
-                .ReadScanRowsAsync(
-                    table,
-                    Scope(store, table, generation),
-                    cancellationToken)
+                .ReadScanRowsAsync(table, Scope(store, table, generation), cancellationToken)
 
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
@@ -118,11 +115,9 @@ internal static partial class GraphRelationalAdjacencyState
 
     private static bool IsStoredViolation(
         GraphException failure
-    ) => failure is
-            GraphMutationRejectedException { Reason: GraphMutationRejectionReason.StateInvariantViolation }
+    ) => failure is GraphMutationRejectedException { Reason: GraphMutationRejectionReason.StateInvariantViolation }
             or GraphReferenceException
-        || (failure.GetType() == typeof(GraphException)
-            && failure.Code is GraphErrorCode.InvalidData);
+        || (failure.GetType() == typeof(GraphException) && failure.Code is GraphErrorCode.InvalidData);
 
     // WHY: Mapped column values and key components carry the CLR types of their EF Core properties; EF Core and ADO.NET
     // exchange them as object.
@@ -146,8 +141,8 @@ internal static partial class GraphRelationalAdjacencyState
 
         if (role is GraphAdjacencyTableRole.CompactNode)
         {
-            var key = store.Binding.Descriptor.Sources.First(source =>
-                    source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            var key = store.Binding.Descriptor.Sources
+                .First(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
                 .Key!;
 
             var parts = new object?[key.Components.Count];
@@ -158,14 +153,12 @@ internal static partial class GraphRelationalAdjacencyState
                 parts[index] = stored.Value(Property(stored.Source, name));
             }
 
-            using var node =
-                await FindNodeAsync(
+            using var node = await FindNodeAsync(
                         store,
                         GraphSourceKey.FromTracked(key.CanonicalType, GraphRelationalProjection.Compose(key, parts)),
                         cancellationToken)
                     .ConfigureAwait(false)
-                ?? throw Invalid(
-                    "A compact node has no participating canonical population owner.");
+                ?? throw Invalid("A compact node has no participating canonical population owner.");
 
             var reference = await NodeAsync(store, generation, node, false, cancellationToken)
                 .ConfigureAwait(false);
@@ -275,13 +268,7 @@ internal static partial class GraphRelationalAdjacencyState
                     var predicates = WitnessPredicates(decoder, address);
 
                     await foreach (var original in store
-                        .ReadRowsAsync(
-                            source,
-                            null,
-                            null,
-                            predicates,
-                            cancellationToken,
-                            maximumRows: 1)
+                        .ReadRowsAsync(source, null, null, predicates, cancellationToken, maximumRows: 1)
 
                         // WHY: ReadRowsAsync already receives the same token;
                         // keep the enumeration cancellation contract explicit.

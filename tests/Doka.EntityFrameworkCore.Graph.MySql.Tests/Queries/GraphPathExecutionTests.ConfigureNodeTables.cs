@@ -211,16 +211,13 @@ public sealed partial class GraphPathExecutionTests
 
     /// <summary>An independent logical multiedge identity, unrelated to the host's physical locator.</summary>
     /// <param name="Value">The logical edge value retained in typed path witnesses.</param>
-    public readonly record struct PathEdgeId(
-        long Value
-    );
+    public readonly record struct PathEdgeId(long Value);
 
     /// <summary>Maps the explicit logical edge wrapper through the host's ordinary EF converter.</summary>
     public sealed class PathEdgeIdConverter : ValueConverter<PathEdgeId, long>
     {
         /// <summary>Preserves the independent logical ID in its native long column.</summary>
-        public PathEdgeIdConverter()
-            : base(value => value.Value, value => new PathEdgeId(value)) { }
+        public PathEdgeIdConverter() : base(value => value.Value, value => new PathEdgeId(value)) { }
     }
 
     /// <summary>The undirected simple graph exercised through public path terminals.</summary>

@@ -21,24 +21,15 @@ public sealed partial class ProviderHostIncrementalTests
             .ExecuteAsync(
                 async (_, callbackCancellationToken) =>
                 {
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     await state.Host.SaveGraphHostChangesAsync(
                         async currentCancellationToken =>
                         {
                             callbacks++;
 
-                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
-                            // the captured Host.
-                            // ReSharper disable once AccessToDisposedClosure
                             return await state.Host.SaveChangesAsync(currentCancellationToken);
                         },
                         callbackCancellationToken);
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     var second = await state
                         .Host
                         .Set<Node>()
@@ -46,17 +37,11 @@ public sealed partial class ProviderHostIncrementalTests
 
                     second.Label = "second-owner";
 
-                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
-                    // captured Host.
-                    // ReSharper disable once AccessToDisposedClosure
                     await state.Host.SaveGraphHostChangesAsync(
                         async currentCancellationToken =>
                         {
                             callbacks++;
 
-                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
-                            // the captured Host.
-                            // ReSharper disable once AccessToDisposedClosure
                             return await state.Host.SaveChangesAsync(currentCancellationToken);
                         },
                         callbackCancellationToken);

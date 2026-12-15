@@ -16,17 +16,14 @@ public sealed partial class GraphInstalledObservedModelTests
         var dependent = definition.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
 
         return definition.Workset.InstalledObserved(
-            GraphWorksetDescriptor.ObservedLayout(
-                definition,
-                dependent,
-                dependent.SourceKey!));
+            GraphWorksetDescriptor.ObservedLayout(definition, dependent, dependent.SourceKey!));
     }
 
     private static object FieldShape(
         IProperty field
-    ) => (field.Name, field.GetColumnName(), field.ClrType, field.IsNullable, field.GetMaxLength(),
-        field.GetRelationalTypeMapping()
-            .StoreType, field.ValueGenerated);
+    ) => (field.Name, field.GetColumnName(), field.ClrType, field.IsNullable, field.GetMaxLength(), field
+        .GetRelationalTypeMapping()
+        .StoreType, field.ValueGenerated);
 
     private static string IndexShape(
         IIndex index
@@ -74,6 +71,15 @@ public sealed partial class GraphInstalledObservedModelTests
         bool unused = false
     )
     {
+        ConfigureInstalledTables(model);
+        ConfigureInstalledVariant(model, mode, unused);
+        DeclareInstalledGraph(model, installed, mode, unused);
+    }
+
+    private static void ConfigureInstalledTables(
+        ModelBuilder model
+    )
+    {
         model
             .Entity<Node>()
             .ToTable("InstalledNodes")
@@ -109,7 +115,14 @@ public sealed partial class GraphInstalledObservedModelTests
             .WithMany()
             .HasForeignKey(row => row.ToId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
 
+    private static void ConfigureInstalledVariant(
+        ModelBuilder model,
+        string mode,
+        bool unused
+    )
+    {
         if (mode is not "plain")
         {
             model
@@ -156,7 +169,15 @@ public sealed partial class GraphInstalledObservedModelTests
                 .Property(row => row.StorageId)
                 .ValueGeneratedNever();
         }
+    }
 
+    private static void DeclareInstalledGraph(
+        ModelBuilder model,
+        bool installed,
+        string mode,
+        bool unused
+    )
+    {
         model.HasGraph<InstalledGraph>(graph =>
         {
             graph

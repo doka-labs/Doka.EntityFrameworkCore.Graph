@@ -175,6 +175,13 @@ internal static partial class GraphRelationalAdjacencyState
         CancellationToken cancellationToken
     )
     {
+        if (await store
+                .TryPopulateOnlinePageAsync(observed.Generation, cancellationToken)
+                .ConfigureAwait(false) is { } exhausted)
+        {
+            return exhausted;
+        }
+
         var remaining = OnlineBatchSize;
         var sources = store.Binding.Descriptor.Sources;
 
@@ -194,11 +201,7 @@ internal static partial class GraphRelationalAdjacencyState
                 }
 
                 await foreach (var row in store
-                    .ReadOnlineMissingRowsAsync(
-                        source,
-                        observed.Generation,
-                        remaining,
-                        cancellationToken)
+                    .ReadOnlineMissingRowsAsync(source, observed.Generation, remaining, cancellationToken)
 
                     // WHY: ReadOnlineMissingRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
@@ -324,10 +327,7 @@ internal static partial class GraphRelationalAdjacencyState
                 }
 
                 remaining = await GraphAdjacencyMaintenance
-                    .CleanupOnlineRolesAsync(
-                        new RelationalCleanupRows(store, number),
-                        remaining,
-                        cancellationToken)
+                    .CleanupOnlineRolesAsync(new RelationalCleanupRows(store, number), remaining, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (remaining == 0)
@@ -380,6 +380,12 @@ internal static partial class GraphRelationalAdjacencyState
         {
             long removed = 0;
             var table = Table(_store, role);
+            if (await _store
+                    .TryDeleteRetiredPageAsync(table, _generation, maximum, cancellationToken)
+                    .ConfigureAwait(false) is { } deleted)
+            {
+                return deleted;
+            }
 
             await foreach (var row in _store
                 .ReadRowsAsync(

@@ -4,8 +4,8 @@ namespace Doka.Graph;
 internal static class GraphPathReconstruction
 {
     /// <summary>Reconstructs exact weighted history using the same owned structural step representation.</summary>
-    internal static GraphPath<TGraphKey, TNodeKey, TEdgeKey> Create<
-        TGraphKey, TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>(
+    internal static GraphPath<TGraphKey, TNodeKey, TEdgeKey> Create<TGraphKey, TNodeKey, TEdgeKey, TCost, TExact,
+        TArithmetic>(
         GraphReference<TGraphKey> graph,
         GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic> state,
         int targetIndex,

@@ -13,8 +13,7 @@ internal sealed class GraphRelationalMutationTable
         Metadata = metadata;
         _sql = sql;
         Store = StoreObjectIdentifier.Table(
-            metadata.GetTableName()
-            ?? throw Invariant("A graph mutation requires a mapped native table."),
+            metadata.GetTableName() ?? throw Invariant("A graph mutation requires a mapped native table."),
             metadata.GetSchema());
 
         Properties = metadata
@@ -89,11 +88,7 @@ internal sealed class GraphRelationalMutationTable
         var snapshot = GraphRelationalProjection.Snapshot(property, value);
         var parameter = property
             .GetRelationalTypeMapping()
-            .CreateParameter(
-                command,
-                name,
-                snapshot,
-                property.IsNullable);
+            .CreateParameter(command, name, snapshot, property.IsNullable);
 
         if (exactComparison)
         {

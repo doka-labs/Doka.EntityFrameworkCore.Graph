@@ -148,14 +148,10 @@ public sealed class GraphSafeMigrationTests
         // Act
         var report = await context
             .GetService<ISafeMigrationRunner>()
-            .AnalyzeAsync(
-                context,
-                [operation],
-                new SafeMigrationRunOptions("graph-index-drift"),
-                cancellationToken);
+            .AnalyzeAsync(context, [operation], new SafeMigrationRunOptions("graph-index-drift"), cancellationToken);
 
-        var exception = await Record.ExceptionAsync(() =>
-            GraphSafeMigrationServices.ExecuteAsync(context, [operation], cancellationToken));
+        var exception = await Record.ExceptionAsync(()
+            => GraphSafeMigrationServices.ExecuteAsync(context, [operation], cancellationToken));
 
         var dataAfter = await database.ReadDataAsync(cancellationToken);
         var historyAfter = await database.ReadHistoryAsync(cancellationToken);

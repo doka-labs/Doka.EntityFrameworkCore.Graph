@@ -117,9 +117,11 @@ internal sealed partial class GraphRelationalHostSaveWork
                 .ConfigureAwait(false))
             {
                 view.ExistingInstance = instance is not null
-                    || store.Binding.Descriptor.Sources
-                        .All(source => source.Kind is not GraphSourceKind.Instance);
+                    || store.Binding.Descriptor.Sources.All(source => source.Kind is not GraphSourceKind.Instance);
             }
+
+            await ReadBeforeSetsAsync(view, cancellationToken)
+                .ConfigureAwait(false);
 
             // WHY: Keep ordered index access to prepare retained owners and sources in capture order.
             // ReSharper disable once ForCanBeConvertedToForeach
@@ -284,8 +286,8 @@ internal sealed partial class GraphRelationalHostSaveWork
         var entry = effect.Entry;
         var store = effect.View.Store;
 
-        if (entry.State is not EntityState.Added
-            || !UnknownLocator(entry))
+        if (!effect.BeforeRead
+            && (entry.State is not EntityState.Added || !UnknownLocator(entry)))
         {
             effect.Before = await store
                 .ReadPhysicalRowAsync(
@@ -313,17 +315,15 @@ internal sealed partial class GraphRelationalHostSaveWork
                 continue;
             }
 
-            source.Before = await LogicalAsync(
-                    store,
-                    source.Source,
-                    SourceLocator(
-                        entry,
+            if (!source.BeforeRead)
+            {
+                source.Before = await LogicalAsync(
+                        store,
                         source.Source,
-                        source.Aliases,
-                        original: true,
-                        null),
-                    cancellationToken)
-                .ConfigureAwait(false);
+                        SourceLocator(entry, source.Source, source.Aliases, original: true, null),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             if (source.Before is { } before)
             {

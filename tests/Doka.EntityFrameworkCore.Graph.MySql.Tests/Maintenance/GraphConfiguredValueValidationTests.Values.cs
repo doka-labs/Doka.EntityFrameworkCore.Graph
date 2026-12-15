@@ -201,6 +201,8 @@ public sealed partial class GraphConfiguredValueValidationTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     private async Task<NativeDatabase> CreateAsync(
         string target,
         string scenario,
@@ -237,33 +239,7 @@ public sealed partial class GraphConfiguredValueValidationTests
 
             for (var index = 0; index < count; index++)
             {
-                var id = (index + 1).ToString(CultureInfo.InvariantCulture);
-                var missing = scenario is "cost-missing" or "cost-fallback"
-                    ? "NULL"
-                    : "1";
-
-                var absent = scenario is "window-absent"
-                    ? "0"
-                    : "1";
-
-                var start = scenario.StartsWith("window-converter", StringComparison.Ordinal)
-                    ? "'2026-01-01 01:00:00'"
-                    : "NULL";
-
-                var end = scenario.StartsWith("window-converter", StringComparison.Ordinal)
-                    ? "'2026-01-01 03:00:00'"
-                    : "NULL";
-
-                await MaintenanceFixture.ExecuteAsync(
-                    context,
-                    $$"""
-                    INSERT INTO `ValueEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
-                    `DecimalCost`, `WriteCost`, `DurationTicks`, `Start`, `End`, `Present`, `Mode`,
-                    `Enabled`)
-                    VALUES ({{id}}, 7, 'edge{{id}}', 1, 2, {{missing}}, 1.25, 900, 0, {{start}}, {{end}},
-                    {{absent}}, 0, 1)
-                    """,
-                    cancellationToken);
+                await MaintenanceFixture.ExecuteAsync(context, ScenarioEdgeSql(scenario, index), cancellationToken);
             }
 
             var outside = scenario is "window-owner-scope"
@@ -349,5 +325,36 @@ public sealed partial class GraphConfiguredValueValidationTests
 
             throw;
         }
+    }
+
+    private static string ScenarioEdgeSql(
+        string scenario,
+        int index
+    )
+    {
+        var id = (index + 1).ToString(CultureInfo.InvariantCulture);
+        var missing = scenario is "cost-missing" or "cost-fallback"
+            ? "NULL"
+            : "1";
+
+        var absent = scenario is "window-absent"
+            ? "0"
+            : "1";
+
+        var start = scenario.StartsWith("window-converter", StringComparison.Ordinal)
+            ? "'2026-01-01 01:00:00'"
+            : "NULL";
+
+        var end = scenario.StartsWith("window-converter", StringComparison.Ordinal)
+            ? "'2026-01-01 03:00:00'"
+            : "NULL";
+
+        return $$"""
+            INSERT INTO `ValueEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
+            `DecimalCost`, `WriteCost`, `DurationTicks`, `Start`, `End`, `Present`, `Mode`,
+            `Enabled`)
+            VALUES ({{id}}, 7, 'edge{{id}}', 1, 2, {{missing}}, 1.25, 900, 0, {{start}}, {{end}},
+            {{absent}}, 0, 1)
+            """;
     }
 }

@@ -48,8 +48,7 @@ public sealed partial class GraphObservedRelationLayoutTests
         Assert.Contains($$"""`{{locator.Name}}`""", projection, StringComparison.Ordinal);
         Assert.All(
             fields.Where(field => field.Origin.Name is "AltA" or "AltB"),
-            field =>
-                Assert.DoesNotContain($$"""`{{field.Carrier.Name}}`""", projection, StringComparison.Ordinal));
+            field => Assert.DoesNotContain($$"""`{{field.Carrier.Name}}`""", projection, StringComparison.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

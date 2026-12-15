@@ -14,8 +14,9 @@ public sealed partial class ProviderConsumerTests
         await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
         await SeedRoutingAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new RoutingService(host);
 

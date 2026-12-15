@@ -11,8 +11,7 @@ public sealed partial class GraphObservedRelationLayoutTests
         GraphWorksetDescriptor.AddressField field
     ) => (field.Origin.DeclaringType.Name, field.Origin.Name, field.Carrier.Name, field.Carrier.ClrType,
         field.Carrier.IsNullable, field.Carrier.Sentinel, field.Carrier.GetRelationalTypeMapping()
-            .StoreType,
-        field.Carrier.GetMaxLength(), field.Carrier.GetPrecision(), field.Carrier.GetScale(),
+            .StoreType, field.Carrier.GetMaxLength(), field.Carrier.GetPrecision(), field.Carrier.GetScale(),
         field.Carrier.IsUnicode(), field.Carrier.IsFixedLength());
 
     private static void Configure(
@@ -32,6 +31,42 @@ public sealed partial class GraphObservedRelationLayoutTests
 
     /// <summary>Declares real inherited alternate principal keys and a direct canonical target key.</summary>
     internal static void ConfigureLookup(
+        ModelBuilder model
+    )
+    {
+        ConfigureLookupTables(model);
+
+        var key = GraphKey.Components(
+            (LookupKey value) => new
+            {
+                value.Kind,
+                value.Id,
+            },
+            value => new LookupKey(value.Kind, value.Id));
+
+        model.HasGraph<LookupGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .IsMultigraph()
+                .FixedInstance(1L);
+
+            graph.HostNodes<LookupNode>(node => node.HasNodeKey(
+                key,
+                row => new
+                {
+                    Kind = (byte)7,
+                    row.Id,
+                }));
+
+            graph.Edges<LookupEdge>(edge => edge
+                .HasEdgeKey(row => row.StorageId)
+                .HasSourceReference(row => row.From)
+                .HasTargetReference(row => row.To));
+        });
+    }
+
+    private static void ConfigureLookupTables(
         ModelBuilder model
     )
     {
@@ -109,35 +144,6 @@ public sealed partial class GraphObservedRelationLayoutTests
             .HasForeignKey(row => row.ToId)
             .HasPrincipalKey(row => row.Id)
             .OnDelete(DeleteBehavior.Restrict);
-
-        var key = GraphKey.Components(
-            (LookupKey value) => new
-            {
-                value.Kind,
-                value.Id,
-            },
-            value => new LookupKey(value.Kind, value.Id));
-
-        model.HasGraph<LookupGraph>(graph =>
-        {
-            graph
-                .IsDirected()
-                .IsMultigraph()
-                .FixedInstance(1L);
-
-            graph.HostNodes<LookupNode>(node => node.HasNodeKey(
-                key,
-                row => new
-                {
-                    Kind = (byte)7,
-                    row.Id,
-                }));
-
-            graph.Edges<LookupEdge>(edge => edge
-                .HasEdgeKey(row => row.StorageId)
-                .HasSourceReference(row => row.From)
-                .HasTargetReference(row => row.To));
-        });
     }
 
     private static void ConfigureAliases(
@@ -279,9 +285,7 @@ public sealed partial class GraphObservedRelationLayoutTests
         model
             .Entity<SharedNode>()
             .Property(row => row.When)
-            .HasConversion(
-                value => value.UtcTicks,
-                value => new DateTimeOffset(value, TimeSpan.Zero))
+            .HasConversion(value => value.UtcTicks, value => new DateTimeOffset(value, TimeSpan.Zero))
             .HasColumnType("bigint")
             .HasSentinel(new DateTimeOffset(638600000000000000L, TimeSpan.Zero));
 

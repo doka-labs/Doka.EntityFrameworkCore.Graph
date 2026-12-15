@@ -25,8 +25,8 @@ public sealed partial class GraphOrderedIndexSnapshotTests
 
         // Act
         fixture.Snapshot.Dispose();
-        var navigation = await Record.ExceptionAsync(async () =>
-            await fixture.Snapshot.MinimumAsync(cancellationToken));
+        var navigation =
+            await Record.ExceptionAsync(async () => await fixture.Snapshot.MinimumAsync(cancellationToken));
 
         var terminal = await Record.ExceptionAsync(async () => await deferred.CountAsync(cancellationToken));
         var count = await other

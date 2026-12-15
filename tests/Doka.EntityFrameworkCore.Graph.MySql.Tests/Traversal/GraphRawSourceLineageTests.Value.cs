@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphRawSourceLineageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A page cannot lend raw authority after disposal or to a different genuine frame or source.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -78,9 +80,7 @@ public sealed partial class GraphRawSourceLineageTests
 
         // Act
         var initialCount = page.Count;
-        var initialValue = page.Root.Value(
-            page[0],
-            source.Metadata.FindProperty(nameof(RawLineageEdge.Id))!);
+        var initialValue = page.Root.Value(page[0], source.Metadata.FindProperty(nameof(RawLineageEdge.Id))!);
 
         var ownConnection = frame.Lease.NativeConnection;
         var otherConnection = otherFrame.Lease.NativeConnection;

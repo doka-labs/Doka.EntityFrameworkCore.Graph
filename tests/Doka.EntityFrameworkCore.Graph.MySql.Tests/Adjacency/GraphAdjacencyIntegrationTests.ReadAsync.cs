@@ -60,9 +60,7 @@ public sealed partial class GraphAdjacencyIntegrationTests
 
         var commands = database.Probe.Commands;
         var coverageCommands = commands
-            .Where(command => command.Sql.Contains(
-                "Maint_Scope",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("Maint_Scope", StringComparison.Ordinal))
             .ToArray();
 
         // Assert
@@ -82,10 +80,7 @@ public sealed partial class GraphAdjacencyIntegrationTests
         Assert.Equal(5, coverageCommands.Length);
         Assert.All(
             coverageCommands,
-            command => Assert.Contains(
-                "Maint_Generation",
-                command.Sql,
-                StringComparison.Ordinal));
+            command => Assert.Contains("Maint_Generation", command.Sql, StringComparison.Ordinal));
 
         Assert.DoesNotContain(
             commands,

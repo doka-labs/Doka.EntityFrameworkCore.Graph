@@ -161,10 +161,7 @@ internal static partial class GraphCompiledModelBindings
                 }
 
                 foreach (var property in type.GetProperties(
-                    BindingFlags.Public
-                    | BindingFlags.Instance
-                    | BindingFlags.Static
-                    | BindingFlags.DeclaredOnly))
+                    BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
                 {
                     Add(
                         property.PropertyType,

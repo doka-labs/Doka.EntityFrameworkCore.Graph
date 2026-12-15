@@ -37,6 +37,52 @@ public sealed class GraphMigrationContext : DbContext
         ModelBuilder modelBuilder
     )
     {
+        var instances = ConfigureInstances(modelBuilder);
+        var nodes = ConfigureNodes(modelBuilder);
+        var edges = ConfigureEdges(modelBuilder);
+
+        if (Database.ProviderName is "Doka.EntityFrameworkCore.MySql")
+        {
+            // WHY: Native adjacency witnesses require an explicitly qualified transactional principal engine.
+            // Preserve that physical host contract in every historical model, not only after Graph is enabled.
+            instances.UseStorageEngine("InnoDB");
+            nodes.UseStorageEngine("InnoDB");
+            edges.UseStorageEngine("InnoDB");
+        }
+
+        if (Stage is GraphMigrationStage.JournalHost
+            or GraphMigrationStage.PreferredJournal
+            or GraphMigrationStage.LegacyJournal
+            or GraphMigrationStage.Journal
+            or GraphMigrationStage.RenamedJournal)
+        {
+            ConfigureJournal(modelBuilder);
+
+            return;
+        }
+
+        if (Stage is GraphMigrationStage.PreparedParents
+            or GraphMigrationStage.CurrentOnPreparedParents
+            or GraphMigrationStage.RetiredToPreparedParents
+            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents)
+        {
+            ConfigureHostParentKeys(nodes, edges);
+        }
+
+        if (Stage is not (GraphMigrationStage.Current
+            or GraphMigrationStage.CurrentOnPreparedParents
+            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents))
+        {
+            return;
+        }
+
+        ConfigureGraph(modelBuilder);
+    }
+
+    private static EntityTypeBuilder<GraphMigrationInstance> ConfigureInstances(
+        ModelBuilder modelBuilder
+    )
+    {
         var instances = modelBuilder.Entity<GraphMigrationInstance>();
         instances
             .ToTable("MigrationInstances")
@@ -46,6 +92,13 @@ public sealed class GraphMigrationContext : DbContext
             .Property(row => row.Id)
             .ValueGeneratedNever();
 
+        return instances;
+    }
+
+    private static EntityTypeBuilder<GraphMigrationNode> ConfigureNodes(
+        ModelBuilder modelBuilder
+    )
+    {
         var nodes = modelBuilder.Entity<GraphMigrationNode>();
         nodes
             .ToTable("MigrationNodes")
@@ -63,6 +116,13 @@ public sealed class GraphMigrationContext : DbContext
             .HasIndex(row => row.Payload)
             .HasDatabaseName("HostNodePayloadLookup");
 
+        return nodes;
+    }
+
+    private static EntityTypeBuilder<GraphMigrationEdge> ConfigureEdges(
+        ModelBuilder modelBuilder
+    )
+    {
         var edges = modelBuilder.Entity<GraphMigrationEdge>();
         edges
             .ToTable("MigrationEdges")
@@ -80,46 +140,37 @@ public sealed class GraphMigrationContext : DbContext
             .HasIndex(row => row.Payload)
             .HasDatabaseName("HostEdgePayloadLookup");
 
-        if (Database.ProviderName is "Doka.EntityFrameworkCore.MySql")
-        {
-            // WHY: Native adjacency witnesses require an explicitly qualified transactional principal engine.
-            // Preserve that physical host contract in every historical model, not only after Graph is enabled.
-            instances.UseStorageEngine("InnoDB");
-            nodes.UseStorageEngine("InnoDB");
-            edges.UseStorageEngine("InnoDB");
-        }
+        return edges;
+    }
 
-        if (Stage is GraphMigrationStage.PreparedParents
-            or GraphMigrationStage.CurrentOnPreparedParents
-            or GraphMigrationStage.RetiredToPreparedParents
-            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents)
-        {
-            // WHY: These complete tuples belong to an explicit host migration. Graph subsequently reuses
-            // their actual metadata instead of relying on provider-generated Graph constraint names.
-            nodes
-                .HasAlternateKey(row => new
-                {
-                    row.GraphId,
-                    row.Id,
-                })
-                .HasName(NodeParentKeyName);
+    private static void ConfigureHostParentKeys(
+        EntityTypeBuilder<GraphMigrationNode> nodes,
+        EntityTypeBuilder<GraphMigrationEdge> edges
+    )
+    {
+        // WHY: These complete tuples belong to an explicit host migration. Graph subsequently reuses
+        // their actual metadata instead of relying on provider-generated Graph constraint names.
+        nodes
+            .HasAlternateKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            })
+            .HasName(NodeParentKeyName);
 
-            edges
-                .HasAlternateKey(row => new
-                {
-                    row.GraphId,
-                    row.Id,
-                })
-                .HasName(EdgeParentKeyName);
-        }
+        edges
+            .HasAlternateKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            })
+            .HasName(EdgeParentKeyName);
+    }
 
-        if (Stage is not (GraphMigrationStage.Current
-            or GraphMigrationStage.CurrentOnPreparedParents
-            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents))
-        {
-            return;
-        }
-
+    private void ConfigureGraph(
+        ModelBuilder modelBuilder
+    )
+    {
         modelBuilder.HasGraph<GraphMigrationAccess>(graph =>
         {
             graph
@@ -158,6 +209,71 @@ public sealed class GraphMigrationContext : DbContext
             }
 
             graph.UseInstalledWorksets("MigrationWork");
+        });
+    }
+
+    private void ConfigureJournal(
+        ModelBuilder modelBuilder
+    )
+    {
+        modelBuilder
+            .Entity<GraphMigrationNode>()
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+
+        modelBuilder
+            .Entity<GraphMigrationEdge>()
+            .HasKey(row => new
+            {
+                row.GraphId,
+                row.Source,
+                row.Target,
+            });
+
+        if (Stage is GraphMigrationStage.RenamedJournal)
+        {
+            modelBuilder
+                .Entity<GraphMigrationEdge>()
+                .Property(row => row.Target)
+                .HasColumnName("MemberId");
+        }
+
+        modelBuilder.HasGraph<JournalMigrationAccess>(graph =>
+        {
+            graph
+                .HasIdentity("migration.journal")
+                .IsDirected()
+                .AllowSelfEdges();
+
+            graph.Instances<GraphMigrationInstance>(instance => instance.HasGraphKey(row => row.Id));
+            graph.Nodes<GraphMigrationNode>(node => node
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<GraphMigrationEdge>(edge => edge
+                .HasGraphKey(row => row.GraphId)
+                .HasSource(row => row.Source)
+                .HasTarget(row => row.Target));
+
+            if (Stage is GraphMigrationStage.LegacyJournal)
+            {
+                // WHY: Freeze the historical snapshot without depending on the current journal writer.
+                modelBuilder.HasAnnotation("Doka:Graph:MariaDbJournalOwner", "migration.journal");
+                modelBuilder.HasAnnotation(
+                    "Doka:Graph:MariaDbJournal",
+                    "MigrationInstances|Id|MigrationNodes|GraphId|Id|MigrationEdges|GraphId|Source|Target");
+            }
+            else if (Stage is GraphMigrationStage.PreferredJournal)
+            {
+                graph.PreferChangeJournal();
+            }
+            else if (Stage is not GraphMigrationStage.JournalHost)
+            {
+                graph.UseMariaDbChangeJournal();
+            }
         });
     }
 }

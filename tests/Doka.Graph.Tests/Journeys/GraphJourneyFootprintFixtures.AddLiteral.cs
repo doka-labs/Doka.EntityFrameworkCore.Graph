@@ -128,39 +128,7 @@ internal static partial class GraphJourneyFootprintFixtures
 
             if (scene.Family is Family.NoWaitAntichain)
             {
-                Assert.Equal(0, run.Diagnostics.Dominated);
-                Assert.Equal(0, run.Diagnostics.Plateaus);
-                Assert.False(run.Diagnostics.TranslationUsed);
-
-                if (run.Diagnostics.Snapshot is { } snapshot)
-                {
-                    if (run.Mode is Mode.ObservedNone)
-                    {
-                        Assert.Equal(
-                            0,
-                            snapshot.Role(GraphRetainedRole.DominanceBucket)
-                                .Acquired);
-
-                        Assert.Equal(
-                            0,
-                            snapshot.Role(GraphRetainedRole.DominanceEntry)
-                                .Acquired);
-                    }
-                    else
-                    {
-                        Assert.True(
-                            snapshot.Role(GraphRetainedRole.DominanceBucket)
-                                .Acquired
-                            > 0);
-
-                        Assert.True(
-                            snapshot.Role(GraphRetainedRole.DominanceEntry)
-                                .Acquired
-                            > 0);
-
-                        Assert.True(snapshot.Work(GraphObservationMetric.DominanceComparisons) > 0);
-                    }
-                }
+                AssertNoWaitAntichain(run);
             }
 
             return;
@@ -191,29 +159,7 @@ internal static partial class GraphJourneyFootprintFixtures
 
                 break;
             case Family.WideRaw:
-                var wideStep = Assert.Single(journey);
-                Assert.Equal(80000, wideStep.Edge.Key);
-                Assert.Equal(0, wideStep.DepartureUtc.Ticks);
-                Assert.Equal(1, journey.ArrivalUtc.Ticks);
-                Assert.Equal(1, journey.Duration.Ticks);
-                var origin = -(BigInteger.One << 100);
-                Assert.Equal(BigInteger.One, origin + 1 + (0 - origin));
-
-                if (run.Diagnostics.Snapshot is { } snapshot)
-                {
-                    Assert.Equal(
-                        13,
-                        snapshot.Magnitude(GraphObservationNumeric.DurationOrigin)
-                            .MaximumSignedBytes);
-
-                    Assert.Equal(
-                        13,
-                        snapshot.Magnitude(GraphObservationNumeric.DurationCoefficient)
-                            .MaximumSignedBytes);
-
-                    Assert.True(snapshot.Work(GraphObservationMetric.PreparedSectionsScanned) >= 128);
-                    Assert.True(snapshot.Work(GraphObservationMetric.DurationAgreementChecks) > 0);
-                }
+                AssertWideRaw(run, journey);
 
                 break;
             case Family.DiamondHistory:
@@ -224,6 +170,75 @@ internal static partial class GraphJourneyFootprintFixtures
             default:
                 // WHY: These outcomes use owner-specific assertions or return before terminal-witness checks.
                 throw new InvalidOperationException("This family is an owner protocol rather than a terminal proof.");
+        }
+    }
+
+    private static void AssertNoWaitAntichain(
+        TerminalRun run
+    )
+    {
+        Assert.Equal(0, run.Diagnostics.Dominated);
+        Assert.Equal(0, run.Diagnostics.Plateaus);
+        Assert.False(run.Diagnostics.TranslationUsed);
+
+        if (run.Diagnostics.Snapshot is { } snapshot)
+        {
+            if (run.Mode is Mode.ObservedNone)
+            {
+                Assert.Equal(
+                    0,
+                    snapshot.Role(GraphRetainedRole.DominanceBucket)
+                        .Acquired);
+
+                Assert.Equal(
+                    0,
+                    snapshot.Role(GraphRetainedRole.DominanceEntry)
+                        .Acquired);
+            }
+            else
+            {
+                Assert.True(
+                    snapshot.Role(GraphRetainedRole.DominanceBucket)
+                        .Acquired
+                    > 0);
+
+                Assert.True(
+                    snapshot.Role(GraphRetainedRole.DominanceEntry)
+                        .Acquired
+                    > 0);
+
+                Assert.True(snapshot.Work(GraphObservationMetric.DominanceComparisons) > 0);
+            }
+        }
+    }
+
+    private static void AssertWideRaw(
+        TerminalRun run,
+        GraphJourney<string, string, int> journey
+    )
+    {
+        var wideStep = Assert.Single(journey);
+        Assert.Equal(80000, wideStep.Edge.Key);
+        Assert.Equal(0, wideStep.DepartureUtc.Ticks);
+        Assert.Equal(1, journey.ArrivalUtc.Ticks);
+        Assert.Equal(1, journey.Duration.Ticks);
+        var origin = -(BigInteger.One << 100);
+        Assert.Equal(BigInteger.One, origin + 1 + (0 - origin));
+
+        if (run.Diagnostics.Snapshot is { } snapshot)
+        {
+            Assert.Equal(
+                13,
+                snapshot.Magnitude(GraphObservationNumeric.DurationOrigin)
+                    .MaximumSignedBytes);
+
+            Assert.Equal(
+                13,
+                snapshot.Magnitude(GraphObservationNumeric.DurationCoefficient)
+                    .MaximumSignedBytes);
+
+            Assert.True(snapshot.Work(GraphObservationMetric.PreparedSectionsScanned) >= 128);
+            Assert.True(snapshot.Work(GraphObservationMetric.DurationAgreementChecks) > 0);
         }
     }
 

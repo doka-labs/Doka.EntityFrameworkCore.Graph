@@ -32,6 +32,8 @@ public sealed class GraphFrontierSeekRegressionTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(Limits))]
     public async Task ExploreAsync_TemporaryFrontier_SeekKeepsLowerPhysicalKeysAtALaterAnchorWithoutDoubleCharging(
@@ -178,15 +180,11 @@ public sealed class GraphFrontierSeekRegressionTests
 
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "CREATE TEMPORARY TABLE",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("CREATE TEMPORARY TABLE", StringComparison.OrdinalIgnoreCase));
 
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "OFFSET",
-                StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("OFFSET", StringComparison.OrdinalIgnoreCase));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0, database.Probe.OpenReaders);

@@ -75,8 +75,7 @@ internal abstract class GraphReferenceProvider
         {
             var factory = typeof(ExactComparison).GetMethod(
                     nameof(CreateTyped),
-                    BindingFlags.NonPublic
-                    | BindingFlags.Static)
+                    BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw new InvalidOperationException("The exact-key adapter is absent.");
 
             var create = factory

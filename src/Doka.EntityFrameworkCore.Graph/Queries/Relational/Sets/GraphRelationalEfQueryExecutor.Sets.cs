@@ -29,12 +29,12 @@ internal abstract partial class GraphRelationalEfQueryExecutor
                 ]));
     }
 
-    protected override async ValueTask<GraphQueryRelation<TResult>>
-        OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
-            GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphQueryReadContext context,
-            CancellationToken cancellationToken
-        )
+    protected override async ValueTask<GraphQueryRelation<TResult>> OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey,
+        TResult>(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphQueryReadContext context,
+        CancellationToken cancellationToken
+    )
     {
         context.SupportsLongPageOffsets = ReadPlatform.WorkspaceDialect.SupportsLongOffsets(request.Binding.Context);
         var owner = context.GetOrCreate(request.Binding.Context, () => new GraphRelationalSetReadOwner(ReadPlatform));
@@ -58,8 +58,8 @@ internal abstract partial class GraphRelationalEfQueryExecutor
                 dialect.DropTemporaryTableSql,
                 dialect.CountInputSql,
                 dialect.CopiedResultBasisNumericOrderOnly,
-                requestIndex: request.Binding.Options.Algorithms?.ResultBasisStrategy
-                    is GraphResultBasisStrategy.SharedIndexed,
+                requestIndex:
+                request.Binding.Options.Algorithms?.ResultBasisStrategy is GraphResultBasisStrategy.SharedIndexed,
                 canIndex: facts => dialect.CanIndexLookup(facts, session),
                 createOrderIndex: (name, fields) => dialect.CreateLookupIndexSql(
                     name,
@@ -75,12 +75,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
         }
 
         var relation = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-            .OpenAsync(
-                request,
-                ReadPlatform,
-                ReadPlatform.WorkspaceDialect,
-                session,
-                cancellationToken)
+            .OpenAsync(request, ReadPlatform, ReadPlatform.WorkspaceDialect, session, cancellationToken)
             .ConfigureAwait(false);
 
         context.GetOrCreate(relation, () => relation);
@@ -170,9 +165,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
     {
         request.Binding.Validate();
 
-        if (!ReferenceEquals(
-            source.Provider,
-            request.Binding.Context.GetService<IAsyncQueryProvider>()))
+        if (!ReferenceEquals(source.Provider, request.Binding.Context.GetService<IAsyncQueryProvider>()))
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,

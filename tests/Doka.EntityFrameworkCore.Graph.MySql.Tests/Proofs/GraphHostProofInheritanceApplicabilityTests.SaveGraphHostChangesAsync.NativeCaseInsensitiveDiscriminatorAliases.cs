@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostProofInheritanceApplicabilityTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Native discriminator aliases cannot be dismissed by CLR subtype or ordinal label equality.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
@@ -31,8 +33,9 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             """INSERT INTO `ActualTphRows` (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')""",
             cancellationToken);
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var row = await context
             .Set<SourceA>()
@@ -57,9 +60,6 @@ public sealed partial class GraphHostProofInheritanceApplicabilityTests
             {
                 calls++;
 
-                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
-                // disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;

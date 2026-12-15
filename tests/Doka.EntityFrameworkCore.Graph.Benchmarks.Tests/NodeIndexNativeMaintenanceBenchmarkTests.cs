@@ -30,10 +30,15 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
 
     /// <summary>Both context representations preserve host values and record real maintenance work.</summary>
     [Theory]
-    [InlineData(GraphNodeIndexStorage.Process)]
-    [InlineData(GraphNodeIndexStorage.Database)]
+    [InlineData(GraphNodeIndexStorage.Process, "Ordered")]
+    [InlineData(GraphNodeIndexStorage.Process, "Kd")]
+    [InlineData(GraphNodeIndexStorage.Process, "Both")]
+    [InlineData(GraphNodeIndexStorage.Database, "Ordered")]
+    [InlineData(GraphNodeIndexStorage.Database, "Kd")]
+    [InlineData(GraphNodeIndexStorage.Database, "Both")]
     public async Task SetupReferenceAsync_FunctionalQualification_UsesActualEfSaves(
-        GraphNodeIndexStorage storage
+        GraphNodeIndexStorage storage,
+        string indexes
     )
     {
         // Arrange
@@ -42,6 +47,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
             Engine = "sqlite",
             Nodes = 31,
             Storage = storage,
+            Indexes = indexes,
         };
 
         var candidate = new NativeNodeIndexMaintenanceBenchmarks
@@ -49,6 +55,7 @@ public sealed class NodeIndexNativeMaintenanceBenchmarkTests
             Engine = "sqlite",
             Nodes = 31,
             Storage = storage,
+            Indexes = indexes,
         };
 
         try

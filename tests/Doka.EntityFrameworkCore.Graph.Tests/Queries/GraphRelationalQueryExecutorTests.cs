@@ -54,8 +54,8 @@ public sealed class GraphRelationalQueryExecutorTests
         var executor = new ProbeExecutor(source);
 
         // Act
-        var failure = await Assert.ThrowsAsync<AggregateException>(() =>
-            executor.ContainsNodeAsync(request, TestContext.Current.CancellationToken));
+        var failure = await Assert.ThrowsAsync<AggregateException>(()
+            => executor.ContainsNodeAsync(request, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Collection(
@@ -80,8 +80,8 @@ public sealed class GraphRelationalQueryExecutorTests
 
         // Act
         var failure =
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                executor.ContainsNodeAsync(request, cancellation.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(()
+                => executor.ContainsNodeAsync(request, cancellation.Token));
 
         // Assert
         Assert.Equal(cancellation.Token, failure.CancellationToken);
@@ -103,8 +103,8 @@ public sealed class GraphRelationalQueryExecutorTests
 
         // Act
         var failure =
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                executor.ContainsNodeAsync(request, cancellation.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(()
+                => executor.ContainsNodeAsync(request, cancellation.Token));
 
         // Assert
         Assert.Equal(cancellation.Token, failure.CancellationToken);
@@ -192,10 +192,10 @@ public sealed class GraphRelationalQueryExecutorTests
             GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
         ) => GraphSupport.Supported;
 
-        protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
-            CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
-                GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
-            )
+        protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateSource<TGraphKey, TNodeKey,
+            TEdgeKey>(
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+        )
         {
             StructuralSources++;
             _source.Graph = (GraphReference<Guid>)(object)request.Binding.Graph;
@@ -203,20 +203,20 @@ public sealed class GraphRelationalQueryExecutorTests
             return (IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>)(object)_source;
         }
 
-        protected override IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
-            CreateCostSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(
-                GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
-            )
+        protected override IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost> CreateCostSource<
+            TGraphKey, TNodeKey, TEdgeKey, TCost>(
+            GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
+        )
         {
             FeatureSources++;
 
             throw new InvalidOperationException("A structural terminal must not create a cost owner.");
         }
 
-        protected override IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
-            CreateJourneySource<TGraphKey, TNodeKey, TEdgeKey>(
-                GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
-            )
+        protected override IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey> CreateJourneySource<
+            TGraphKey, TNodeKey, TEdgeKey>(
+            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
+        )
         {
             FeatureSources++;
 

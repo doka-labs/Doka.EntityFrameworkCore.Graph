@@ -91,8 +91,7 @@ public sealed class SqliteGraphWorkspaceDialectTests
     {
         // Arrange
         using var context = new DbContext(
-            new DbContextOptionsBuilder()
-                .UseSqlite("Data Source=:memory:", provider => provider.UseGraphs())
+            new DbContextOptionsBuilder().UseSqlite("Data Source=:memory:", provider => provider.UseGraphs())
                 .Options);
 
         // Act
@@ -103,7 +102,6 @@ public sealed class SqliteGraphWorkspaceDialectTests
     }
 
     private static DbContext CreateContext() => new(
-        new DbContextOptionsBuilder()
-            .UseSqlite("Data Source=:memory:")
+        new DbContextOptionsBuilder().UseSqlite("Data Source=:memory:")
             .Options);
 }

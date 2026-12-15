@@ -25,9 +25,7 @@ public sealed class GraphTelemetryExecutionTests
 
         // Assert
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
-        Assert.Contains(
-            listener.Measurements,
-            item => item is { Name: "doka.graph.execution.work", Value: > 0 });
+        Assert.Contains(listener.Measurements, item => item is { Name: "doka.graph.execution.work", Value: > 0 });
 
         Assert.Contains(
             listener.Measurements,
@@ -92,13 +90,12 @@ public sealed class GraphTelemetryExecutionTests
             GraphTelemetryOperation.Path,
             "Microsoft.EntityFrameworkCore.Sqlite",
             new GraphQueryOptions(),
-            static (options, operationCancellationToken) =>
-                Task.FromResult(
-                    new GraphExecutionScope(
-                        options,
-                        timeProvider: null,
-                        observations: null,
-                        cancellationToken: operationCancellationToken).Observations),
+            static (options, operationCancellationToken) => Task.FromResult(
+                new GraphExecutionScope(
+                    options,
+                    timeProvider: null,
+                    observations: null,
+                    cancellationToken: operationCancellationToken).Observations),
             null,
             TestContext.Current.CancellationToken);
 
@@ -156,9 +153,7 @@ public sealed class GraphTelemetryExecutionTests
         Assert.Equal(0, snapshot.ObservedRetained);
         Assert.Equal(
             2,
-            Assert.Single(
-                    listener.Measurements,
-                    item => item.Name == GraphTelemetry.ExecutionScopesInstrumentName)
+            Assert.Single(listener.Measurements, item => item.Name == GraphTelemetry.ExecutionScopesInstrumentName)
                 .Value);
 
         Assert.Single(listener.Activities);
@@ -196,12 +191,11 @@ public sealed class GraphTelemetryExecutionTests
         var stale = captured.Ledger;
         ExecutionContext.Run(
             captured.Context,
-            _ =>
-                stale = new GraphExecutionScope(
-                    new GraphQueryOptions(),
-                    timeProvider: null,
-                    observations: null,
-                    cancellationToken: TestContext.Current.CancellationToken).Observations,
+            _ => stale = new GraphExecutionScope(
+                new GraphQueryOptions(),
+                timeProvider: null,
+                observations: null,
+                cancellationToken: TestContext.Current.CancellationToken).Observations,
             null);
 
         // Assert
@@ -210,10 +204,7 @@ public sealed class GraphTelemetryExecutionTests
         Assert.True(snapshot.IsValid, snapshot.Invalidity.ToString());
         Assert.Equal(1, snapshot.ScopeCount);
         Assert.Equal(1, snapshot.Work(GraphObservationMetric.ExaminedTransitions));
-        Assert.Equal(
-            1,
-            listener.Measurements.Count(item =>
-                item.Name == GraphTelemetry.ExecutionWorkInstrumentName));
+        Assert.Equal(1, listener.Measurements.Count(item => item.Name == GraphTelemetry.ExecutionWorkInstrumentName));
     }
 
     /// <summary>Numeric subscriber failures cannot replace the graph failure or stop operation completion.</summary>
@@ -232,8 +223,8 @@ public sealed class GraphTelemetryExecutionTests
             }
         };
 
-        throwing.SetMeasurementEventCallback<long>(static (_, _, _, _) =>
-            throw new InvalidOperationException("private listener payload"));
+        throwing.SetMeasurementEventCallback<long>(static (_, _, _, _)
+            => throw new InvalidOperationException("private listener payload"));
 
         throwing.Start();
         var original = new InvalidOperationException("private graph failure payload");

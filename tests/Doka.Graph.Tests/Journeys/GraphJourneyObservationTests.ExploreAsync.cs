@@ -118,15 +118,14 @@ public sealed partial class GraphJourneyObservationTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await Traversal(source, diagnostics, clock)
-                .ExploreAsync(
-                    "S",
-                    "T",
-                    Exact(),
-                    options: options,
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await Traversal(source, diagnostics, clock)
+            .ExploreAsync(
+                "S",
+                "T",
+                Exact(),
+                options: options,
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         AssertClosed(source, diagnostics);

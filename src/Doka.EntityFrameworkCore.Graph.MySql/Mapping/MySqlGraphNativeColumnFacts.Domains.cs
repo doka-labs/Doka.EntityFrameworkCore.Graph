@@ -50,8 +50,8 @@ internal static partial class MySqlGraphNativeColumnFacts
 
         return first.DataType.ToLowerInvariant() switch
         {
-            "char" or "varchar" or "binary" or "varbinary" =>
-                first.Precision == second.Precision && first.Scale == second.Scale,
+            "char" or "varchar" or "binary" or "varbinary" => first.Precision == second.Precision
+                && first.Scale == second.Scale,
             "decimal" or "numeric" => first.Length == second.Length && first.Precision == second.Precision,
             _ => false,
         };
@@ -93,8 +93,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             == mapping.StoreType.Contains("unsigned", StringComparison.OrdinalIgnoreCase)
             && (type is not ("char" or "varchar" or "binary" or "varbinary") || lengthMatches)
             && (type != "decimal"
-                || ((precision is null || column.Precision == precision)
-                    && (scale is null || column.Scale == scale)))
+                || ((precision is null || column.Precision == precision) && (scale is null || column.Scale == scale)))
             && (time is null || column.TimePrecision == time)
             && (type is not ("enum" or "set")
                 || (column.FiniteMembers is { } members

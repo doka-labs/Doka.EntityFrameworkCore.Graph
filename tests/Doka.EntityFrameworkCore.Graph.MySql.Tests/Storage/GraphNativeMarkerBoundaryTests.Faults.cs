@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeMarkerBoundaryTests
 {
-    private sealed class Faults
-        : DbCommandInterceptor, IDbTransactionInterceptor
+    private sealed class Faults : DbCommandInterceptor, IDbTransactionInterceptor
     {
         private readonly DataTable _fake;
         private readonly string _mode;
@@ -100,8 +99,7 @@ public sealed partial class GraphNativeMarkerBoundaryTests
                 if (_mode == "suppress-read")
                 {
                     return ValueTask.FromResult(
-                        InterceptionResult<DbDataReader>.SuppressWithResult(
-                            _fake.CreateDataReader()));
+                        InterceptionResult<DbDataReader>.SuppressWithResult(_fake.CreateDataReader()));
                 }
             }
 

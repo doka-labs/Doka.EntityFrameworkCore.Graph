@@ -16,7 +16,7 @@ public sealed class BenchmarkSmokeTests
 
     /// <summary>Every selected method of every workload produces a successful actual result in an isolated
     /// .NET 10 Dry job.</summary>
-    [Fact(DisableParallelization = true)]
+    [Fact(Explicit = true, DisableParallelization = true)]
     public void Run_EveryWorkload_ExecutesItsRealDryMethods()
     {
         // Arrange

@@ -38,9 +38,7 @@ public sealed partial class GraphAddressCarrierModelTests
                     : typeof(AddressGraph)).FullName!;
 
                 var carrier = model.FindEntityType(
-                    GraphWorksetDescriptor.Name(identity)
-                    + ":Address:"
-                    + GraphWorksetDescriptor.Name(origin.Name))!;
+                    GraphWorksetDescriptor.Name(identity) + ":Address:" + GraphWorksetDescriptor.Name(origin.Name))!;
 
                 if (variant is "codec")
                 {

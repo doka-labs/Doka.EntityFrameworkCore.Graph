@@ -152,12 +152,25 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                     : null;
             }
 
-            var width = await CharacterWidthAsync(session, native, cancellationToken, true)
-                .ConfigureAwait(false);
+            // WHY: O and K project the same immutable node component across result roles. Share
+            // only a positive observation for that exact physical property within this native operation.
+            var (observed, width) = session.RuntimeFacts.LookupWidth;
 
-            if (width == 0)
+            if (native is null
+                || !ReferenceEquals(observed, native))
             {
-                return false;
+                width = await CharacterWidthAsync(session, native, cancellationToken, true)
+                    .ConfigureAwait(false);
+
+                if (width == 0)
+                {
+                    return false;
+                }
+
+                if (native is { TableName: not null, ColumnName: not null })
+                {
+                    session.RuntimeFacts.LookupWidth = (native, width);
+                }
             }
 
             characterWidths[property] = width;

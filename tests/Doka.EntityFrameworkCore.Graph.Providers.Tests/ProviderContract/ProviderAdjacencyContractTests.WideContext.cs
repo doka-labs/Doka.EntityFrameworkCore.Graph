@@ -6,8 +6,7 @@ public sealed partial class ProviderAdjacencyContractTests
     {
         public WideContext(
             DbContextOptions<WideContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

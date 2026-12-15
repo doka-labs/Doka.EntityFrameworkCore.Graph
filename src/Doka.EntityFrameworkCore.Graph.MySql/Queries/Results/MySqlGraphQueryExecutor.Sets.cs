@@ -56,16 +56,16 @@ internal sealed partial class MySqlGraphQueryExecutor
             ]);
     }
 
-    protected override async ValueTask<GraphQueryRelation<TResult>>
-        OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
-            GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphQueryReadContext context,
-            CancellationToken cancellationToken
-        )
+    protected override async ValueTask<GraphQueryRelation<TResult>> OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey,
+        TResult>(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphQueryReadContext context,
+        CancellationToken cancellationToken
+    )
     {
-        context.SupportsLongPageOffsets = request.Binding.Context.GetService<
-                IQueryCompilationContextFactory>()
-            is MySqlGraphPagingCompilationContextFactory { IsQualified: true };
+        context.SupportsLongPageOffsets =
+            request.Binding.Context.GetService<IQueryCompilationContextFactory>() is
+                MySqlGraphPagingCompilationContextFactory { IsQualified: true };
 
         if (!context.SupportsLongPageOffsets)
         {
@@ -116,8 +116,8 @@ internal sealed partial class MySqlGraphQueryExecutor
                         dependencies.Entities,
                         callbackCancellationToken);
                 },
-                requestIndex: request.Binding.Options.Algorithms?.ResultBasisStrategy
-                    is GraphResultBasisStrategy.SharedIndexed,
+                requestIndex: request.Binding.Options.Algorithms?.ResultBasisStrategy is GraphResultBasisStrategy
+                    .SharedIndexed,
 
                 // WHY: Sixteen complete integer cells require at most 128 bytes; actual page capacity
                 // is still checked by the same native DYNAMIC key budget as other private worksets.
@@ -130,10 +130,7 @@ internal sealed partial class MySqlGraphQueryExecutor
         }
 
         var relation = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-            .OpenAsync(
-                request,
-                session,
-                cancellationToken)
+            .OpenAsync(request, session, cancellationToken)
             .ConfigureAwait(false);
 
         context.GetOrCreate(relation, () => relation);

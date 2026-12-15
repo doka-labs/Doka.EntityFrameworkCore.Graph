@@ -74,9 +74,8 @@ public sealed partial class GraphIndexAcceptanceTests
 
         Assert.Single(
             node.GetIndexes(),
-            index =>
-                Names(index.Properties)
-                    .SequenceEqual(s_namesGraphIdRankId));
+            index => Names(index.Properties)
+                .SequenceEqual(s_namesGraphIdRankId));
     }
 
     [Theory]
@@ -96,14 +95,13 @@ public sealed partial class GraphIndexAcceptanceTests
             var index = model
                 .Entity<BasicEdge>()
                 .HasIndex(
-                    row =>
-                        new
-                        {
-                            row.GraphId,
-                            row.FromId,
-                            row.ToId,
-                            row.StorageId,
-                        },
+                    row => new
+                    {
+                        row.GraphId,
+                        row.FromId,
+                        row.ToId,
+                        row.StorageId,
+                    },
                     "UnqualifiedHostPath")
                 .HasDatabaseName("UnqualifiedHostPath");
 
@@ -139,9 +137,8 @@ public sealed partial class GraphIndexAcceptanceTests
         Assert.NotNull(native.Reason);
         var replacements = edge
             .GetIndexes()
-            .Where(index =>
-                Names(index.Properties)
-                    .SequenceEqual(s_namesGraphIdFromIdToId))
+            .Where(index => Names(index.Properties)
+                .SequenceEqual(s_namesGraphIdFromIdToId))
             .ToArray();
 
         Assert.NotEmpty(replacements);
@@ -155,8 +152,8 @@ public sealed partial class GraphIndexAcceptanceTests
         {
             Assert.Contains(
                 descriptor.NativeFacts.Indexes,
-                index => replacements.Any(replacement =>
-                        index.Name == replacement.Name || index.Name == replacement.GetDatabaseName())
+                index => replacements.Any(replacement
+                        => index.Name == replacement.Name || index.Name == replacement.GetDatabaseName())
                     && index is { SupportsLeftPrefix: true, HasPrefixLengths: false, HasUnsupportedOptions: false });
         }
 
@@ -182,9 +179,8 @@ public sealed partial class GraphIndexAcceptanceTests
         // Assert
         Assert.DoesNotContain(
             node.GetKeys(),
-            key =>
-                Names(key.Properties)
-                    .SequenceEqual(s_namesGraphIdId));
+            key => Names(key.Properties)
+                .SequenceEqual(s_namesGraphIdId));
 
         Assert.DoesNotContain(
             node.GetIndexes(),

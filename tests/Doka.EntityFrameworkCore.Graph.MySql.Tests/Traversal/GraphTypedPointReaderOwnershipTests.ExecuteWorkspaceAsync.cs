@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphTypedPointReaderOwnershipTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps genuine input lifetimes through scratch callbacks without erasing completed effects.</summary>
     [Theory]
     [MemberData(nameof(WorkspaceInputSchedules))]
@@ -68,25 +70,24 @@ public sealed partial class GraphTypedPointReaderOwnershipTests
         Assert.True(boundary.HasQualifiedRollbackMarker);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await MySqlGraphCommand.ExecuteWorkspaceAsync(
-                frame,
-                $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
-                [parameter],
-                dependency,
-                count =>
-                {
-                    completions.Add(count);
+        var failure = await Record.ExceptionAsync(async () => await MySqlGraphCommand.ExecuteWorkspaceAsync(
+            frame,
+            $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
+            [parameter],
+            dependency,
+            count =>
+            {
+                completions.Add(count);
 
-                    if (schedule is "completed-release")
-                    {
-                        // WHY: The completed-release schedule intentionally disposes its borrowed page during
-                        // callback settlement to qualify revocation behavior.
-                        // ReSharper disable once DisposeOnUsingVariable
-                        page.Dispose();
-                    }
-                },
-                cancellationToken));
+                if (schedule is "completed-release")
+                {
+                    // WHY: The completed-release schedule intentionally disposes its borrowed page during
+                    // callback settlement to qualify revocation behavior.
+                    // ReSharper disable once DisposeOnUsingVariable
+                    page.Dispose();
+                }
+            },
+            cancellationToken));
 
         fault.Armed = false;
         var stored = await ReadWorkspaceInputsAsync(context, name, cancellationToken);

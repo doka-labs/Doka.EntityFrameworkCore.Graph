@@ -28,12 +28,11 @@ internal static class GraphDockerClientObservation
     {
         // WHY: Testcontainers exposes no public cache accessor. Only tests inspect this pinned field;
         // reading GraphContainerPolicy.DockerEndpoint here would initialize it and mask wrong startup order.
-        var clientType = typeof(NativeContainerBuilder).Assembly
-            .GetType("DotNet.Testcontainers.Clients.DockerApiClient", throwOnError: true)!;
+        var clientType = typeof(NativeContainerBuilder).Assembly.GetType(
+            "DotNet.Testcontainers.Clients.DockerApiClient",
+            throwOnError: true)!;
 
-        var field = clientType.GetField(
-            "Clients",
-            ReflectionFlags.NonPublic | ReflectionFlags.Static);
+        var field = clientType.GetField("Clients", ReflectionFlags.NonPublic | ReflectionFlags.Static);
 
         return Assert.IsType<DockerClientCache>(field?.GetValue(null));
     }

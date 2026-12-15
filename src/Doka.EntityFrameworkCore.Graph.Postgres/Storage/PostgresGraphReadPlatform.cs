@@ -40,11 +40,7 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
     )
     {
         var lease = await GraphRelationalSessionLease
-            .OpenAsync<NpgsqlConnection>(
-                binding,
-                execution,
-                static native => new Identity(native),
-                cancellationToken)
+            .OpenAsync<NpgsqlConnection>(binding, execution, static native => new Identity(native), cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -103,8 +99,7 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
     {
         public Session(
             GraphRelationalSessionLease lease
-        )
-            : base(lease) { }
+        ) : base(lease) { }
 
         internal PostgresGraphLookupLimits? LookupLimits { get; private set; }
 

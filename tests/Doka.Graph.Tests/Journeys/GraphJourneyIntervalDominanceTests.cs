@@ -29,35 +29,9 @@ public sealed class GraphJourneyIntervalDominanceTests
             0,
             DateTimeKind.Utc);
 
-        List<JourneyTestEdge<string>> edges =
-        [
-            Profile(11, "S", "V", TimeSpan.FromMinutes(2 * scale)),
-            Profile(12, "V", "T", TimeSpan.FromMinutes(2 * scale)),
-            Profile(13, "S", "T", TimeSpan.FromMinutes(10 * scale)),
-        ];
+        var edges = DominatedProfileEdges(ready, scale, parallel, connectionWait);
 
-        if (parallel)
-        {
-            edges.Insert(1, Profile(14, "S", "V", TimeSpan.FromMinutes(2 * scale)));
-        }
-
-        if (connectionWait)
-        {
-            edges[1] = edges[1] with
-            {
-                Availability = new JourneyLiteralAvailability(
-                [
-                    new GraphJourneyTemporalRange(
-                        ready.AddMinutes(5)
-                            .Ticks,
-                        null),
-                ]),
-            };
-        }
-
-        var source = new GraphJourneyReadSourceFixture<string>(
-            [Node("S"), Node("V"), Node("T")],
-            edges);
+        var source = new GraphJourneyReadSourceFixture<string>([Node("S"), Node("V"), Node("T")], edges);
 
         var request = new GraphJourneyRequest(
             ready,
@@ -71,8 +45,8 @@ public sealed class GraphJourneyIntervalDominanceTests
         var diagnostics = new GraphJourneyDiagnostics();
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(source, diagnostics: diagnostics)
-            .ExecuteAsync(
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(source, diagnostics: diagnostics).ExecuteAsync(
                 "S",
                 "T",
                 request,
@@ -115,6 +89,42 @@ public sealed class GraphJourneyIntervalDominanceTests
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
         Assert.Equal(0, source.LiveJourneyCursors);
         Assert.False(source.ReaderOpen);
+    }
+
+    private static List<JourneyTestEdge<string>> DominatedProfileEdges(
+        DateTime ready,
+        int scale,
+        bool parallel,
+        bool connectionWait
+    )
+    {
+        List<JourneyTestEdge<string>> edges =
+        [
+            Profile(11, "S", "V", TimeSpan.FromMinutes(2 * scale)),
+            Profile(12, "V", "T", TimeSpan.FromMinutes(2 * scale)),
+            Profile(13, "S", "T", TimeSpan.FromMinutes(10 * scale)),
+        ];
+
+        if (parallel)
+        {
+            edges.Insert(1, Profile(14, "S", "V", TimeSpan.FromMinutes(2 * scale)));
+        }
+
+        if (connectionWait)
+        {
+            edges[1] = edges[1] with
+            {
+                Availability = new JourneyLiteralAvailability(
+                [
+                    new GraphJourneyTemporalRange(
+                        ready.AddMinutes(5)
+                            .Ticks,
+                        null),
+                ]),
+            };
+        }
+
+        return edges;
     }
 
     /// <summary>
@@ -180,17 +190,16 @@ public sealed class GraphJourneyIntervalDominanceTests
 
         // Act
         var result = await new GraphJourneyTraversal<string, string, int>(
-                source,
-                reductions: reduce
-                    ? GraphJourneyReduction.R2
-                    : GraphJourneyReduction.None)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                GraphTraversalDirection.Forward,
-                new GraphQueryOptions { MaxRetainedSearchStates = 100_000 },
-                TestContext.Current.CancellationToken);
+            source,
+            reductions: reduce
+                ? GraphJourneyReduction.R2
+                : GraphJourneyReduction.None).ExecuteAsync(
+            "S",
+            "T",
+            request,
+            GraphTraversalDirection.Forward,
+            new GraphQueryOptions { MaxRetainedSearchStates = 100_000 },
+            TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(expected is not null, result.Exists);

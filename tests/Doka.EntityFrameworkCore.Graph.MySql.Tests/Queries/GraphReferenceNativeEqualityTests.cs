@@ -187,9 +187,7 @@ public sealed partial class GraphReferenceNativeEqualityTests
                         value => value)
                     : new ValueComparer<string>(
                         (left, right) => left == right
-                            || (left != null
-                                && right != null
-                                && TextKey.Normalize(left) == TextKey.Normalize(right)),
+                            || (left != null && right != null && TextKey.Normalize(left) == TextKey.Normalize(right)),
                         value => TextKey
                             .Normalize(value)
                             .GetHashCode(),
@@ -242,8 +240,8 @@ public sealed partial class GraphReferenceNativeEqualityTests
 
             if (count == 1)
             {
-                var duplicate = await Record.ExceptionAsync(async () =>
-                    await command.ExecuteNonQueryAsync(cancellationToken));
+                var duplicate =
+                    await Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(cancellationToken));
 
                 Assert.Equal(
                     1062,

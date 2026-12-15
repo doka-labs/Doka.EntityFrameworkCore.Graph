@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Genuine protected pages retain complete native PK positions and exact EF admission.</summary>
     [Theory]
     [MemberData(nameof(Shapes))]
@@ -42,12 +44,16 @@ public sealed partial class SharedTableReadBasisTests
         counter.Calls = 0;
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var guard = configured
             ? new MySqlGraphNativeProofGuard(frame)
@@ -73,8 +79,13 @@ public sealed partial class SharedTableReadBasisTests
         using var observation = database.Probe.Observe();
 
         // Act
-        using (var scope =
-            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken))
+        using (var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            guard,
+            cancellationToken))
         {
             using var current = scope.OpenSource(source, properties);
             var ended = false;
@@ -137,6 +148,8 @@ public sealed partial class SharedTableReadBasisTests
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A source used only inside membership still requires fresh presence facts after native MDL.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
@@ -162,12 +175,16 @@ public sealed partial class SharedTableReadBasisTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         List<int> admitted = [];
         var composed = false;
@@ -175,8 +192,13 @@ public sealed partial class SharedTableReadBasisTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var scope =
-                await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, cancellationToken);
+            using var scope = await MySqlGraphWriteProtection.InspectAsync(
+                frame,
+                binding,
+                7L,
+                [source],
+                null,
+                cancellationToken);
 
             using var current = scope.OpenSource(source);
             var inner = current.CurrentQuery();
@@ -188,9 +210,7 @@ public sealed partial class SharedTableReadBasisTests
 
             var nodes = MySqlGraphSourceQuery.Where(
                 context.Set<Node>(),
-                Expression.Lambda(
-                    MySqlGraphSourceQuery.Any(inner, Expression.Lambda(match, edge)),
-                    node));
+                Expression.Lambda(MySqlGraphSourceQuery.Any(inner, Expression.Lambda(match, edge)), node));
 
             var selected = MySqlGraphSourceQuery.Select<int>(
                 nodes,
@@ -248,8 +268,13 @@ public sealed partial class SharedTableReadBasisTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await CreateAsync(target, false, false, configured, cancellationToken, nullablePresence: true);
+        await using var database = await CreateAsync(
+            target,
+            false,
+            false,
+            configured,
+            cancellationToken,
+            nullablePresence: true);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -262,12 +287,16 @@ public sealed partial class SharedTableReadBasisTests
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var guard = configured
             ? new MySqlGraphNativeProofGuard(frame)
@@ -294,8 +323,13 @@ public sealed partial class SharedTableReadBasisTests
         List<object?[]> actual = [];
 
         // Act
-        using (var scope =
-            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken))
+        using (var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            guard,
+            cancellationToken))
         {
             using var current = scope.OpenSource(source, properties);
             using var page = await current.ReadAsync(8, cancellationToken)
@@ -317,6 +351,18 @@ public sealed partial class SharedTableReadBasisTests
 
         // Assert
         Assert.Equal([11L, 12L, 13L], expected.Select(row => (long)row[0]!));
+        AssertSameRows(expected, actual);
+        AssertNullablePresence(source.Metadata);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static void AssertSameRows(
+        List<object?[]> expected,
+        List<object?[]> actual
+    )
+    {
         Assert.Equal(expected.Count, actual.Count);
         actual = actual
             .OrderBy(row => (long)row[0]!)
@@ -329,8 +375,13 @@ public sealed partial class SharedTableReadBasisTests
         {
             Assert.Equal(expected[index], actual[index]);
         }
+    }
 
-        var presence = GraphModelFactSelection.ImplicitPresence(source.Metadata);
+    private static void AssertNullablePresence(
+        IEntityType entity
+    )
+    {
+        var presence = GraphModelFactSelection.ImplicitPresence(entity);
         Assert.Equal(
             "NullablePresence",
             Assert.Single(presence.AnyNonNull)
@@ -338,11 +389,6 @@ public sealed partial class SharedTableReadBasisTests
 
         Assert.DoesNotContain(
             presence.Required,
-            property => property.Name is nameof(Detail.Cost)
-                or nameof(Detail.PresenceMarker));
-
-        Assert.Equal(0L, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Empty(context.ChangeTracker.Entries());
+            property => property.Name is nameof(Detail.Cost) or nameof(Detail.PresenceMarker));
     }
 }

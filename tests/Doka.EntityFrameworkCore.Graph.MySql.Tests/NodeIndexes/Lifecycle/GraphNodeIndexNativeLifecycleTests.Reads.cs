@@ -30,6 +30,8 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Executes public spatial and ordered queries through the actual native read platform.</summary>
     [Theory]
     [MemberData(nameof(IndexCases))]
@@ -73,9 +75,7 @@ public sealed partial class GraphNodeIndexNativeLifecycleTests
             .Set<NativeNode>()
             .AddRange(nodes);
 
-        await context.SaveGraphHostChangesAsync(
-            context.SaveChangesAsync,
-            cancellationToken);
+        await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         context.ChangeTracker.Clear();
         var graph = context

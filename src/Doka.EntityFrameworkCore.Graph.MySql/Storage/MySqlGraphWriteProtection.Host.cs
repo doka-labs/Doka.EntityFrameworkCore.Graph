@@ -81,11 +81,7 @@ internal sealed partial class MySqlGraphWriteProtection
             var table = protection._tables[GraphAdjacencyTableRole.Scope];
             var values = protection.ScopeValues(table);
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    protection.Frame,
-                    table,
-                    values.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(protection.Frame, table, values.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             if (index is not "PRIMARY")
@@ -98,10 +94,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 .ConfigureAwait(false);
 
             await MySqlGraphNativeIndexQualification
-                .EnsureHeaderUniqueAsync(
-                    protection.Frame,
-                    table,
-                    cancellationToken)
+                .EnsureHeaderUniqueAsync(protection.Frame, table, cancellationToken)
                 .ConfigureAwait(false);
 
             if (header is not null)
@@ -143,11 +136,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         var table = SourceWitnesses.ModelTable(source.Metadata);
         var index = await MySqlGraphNativeIndexQualification
-            .QualifyIndexAsync(
-                Frame,
-                table,
-                address.Keys.ToArray(),
-                cancellationToken)
+            .QualifyIndexAsync(Frame, table, address.Keys.ToArray(), cancellationToken)
             .ConfigureAwait(false);
 
         var read = await DrainAsync(table, address, null, index, cancellationToken)
@@ -304,11 +293,7 @@ internal sealed partial class MySqlGraphWriteProtection
         if (address.Count != 0)
         {
             var index = await MySqlGraphNativeIndexQualification
-                .QualifyIndexAsync(
-                    Frame,
-                    table,
-                    address.Keys.ToArray(),
-                    cancellationToken)
+                .QualifyIndexAsync(Frame, table, address.Keys.ToArray(), cancellationToken)
                 .ConfigureAwait(false);
 
             var read = await DrainAsync(table, address, null, index, cancellationToken)
@@ -324,12 +309,7 @@ internal sealed partial class MySqlGraphWriteProtection
             throw Invariant("An inherited Host impact needs the captured complete native domain guard.");
         }
 
-        var purpose = new HostRangeRead(
-            this,
-            source,
-            address,
-            native,
-            SourceWitnesses.TryRequireGuardedRead(source));
+        var purpose = new HostRangeRead(this, source, address, native, SourceWitnesses.TryRequireGuardedRead(source));
 
         // WHY: Only this actual capture publishes the purpose. A copied address/native prefix
         // cannot manufacture a reusable range capability outside the owning capture lifetime.

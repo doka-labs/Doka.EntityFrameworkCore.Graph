@@ -11,6 +11,20 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
     // lock acquired later before comparing its genuine stored before-image.
     internal override bool ProtectionSurvivesSavepointRollback => true;
 
+    // WHY: Hold the DML relation lock before checking the actual schema-qualified table. Rules,
+    // inherited rows and partition descendants can carry effects beyond this relation's triggers.
+    internal override (string Sql, string Relation)? IndependentEdgeCheck(
+        GraphRelationalMutationTable table
+    ) => ($$"""
+        LOCK TABLE {{table.Address}} IN ROW EXCLUSIVE MODE;
+        SELECT EXISTS (
+            SELECT 1 FROM pg_catalog.pg_class AS c
+            WHERE c.oid = pg_catalog.to_regclass(@relation) AND c.relkind = 'r'
+                AND NOT c.relhassubclass AND NOT c.relhasrules AND NOT c.relrowsecurity
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_trigger AS t WHERE t.tgrelid = c.oid AND NOT t.tgisinternal))
+        """, table.Address);
+
     internal override async Task RequireTransactionAsync(
         GraphRelationalSessionLease lease,
         CancellationToken cancellationToken
@@ -71,9 +85,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
 
         // WHY: Local writers share the lifecycle anchor and lock their actual owners separately.
         // Relation protection preserves the bootstrap/DDL boundary without scanning every graph row.
-        var command = lease.CreateCommand(
-            $$"""LOCK TABLE {{table.Address}} IN ROW SHARE MODE""",
-            cancellationToken);
+        var command = lease.CreateCommand($$"""LOCK TABLE {{table.Address}} IN ROW SHARE MODE""", cancellationToken);
 
         await using var commandDisposal = command.ConfigureAwait(false);
 

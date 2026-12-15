@@ -21,13 +21,7 @@ public sealed partial class GraphHostProofNormalPathTests
 
         using var scope = provider.CreateScope();
         var wrapper = scope.ServiceProvider.GetRequiredService<IRelationalCommandDiagnosticsLogger>();
-        var options = new DbContextOptionsBuilder<NativeContext>();
-        options.UseMySql(
-            "Server=127.0.0.1;Database=Offline;UserID=offline;",
-            MySqlServerVersion.MariaDb(new Version(12, 3, 3)),
-            native => native.UseGraphs());
-
-        await using var context = new NativeContext(options.Options);
+        await using var context = new NativeContext(OfflineGraphOptions());
         var connection = context.GetService<IRelationalConnection>();
         await using var command = connection.DbConnection.CreateCommand();
         var commandId = Guid.NewGuid();
@@ -105,5 +99,16 @@ public sealed partial class GraphHostProofNormalPathTests
             original.FaultArguments);
 
         Assert.Null(MySqlGraphSessionLease.PeekAuthority(connection.DbConnection));
+    }
+
+    private static DbContextOptions<NativeContext> OfflineGraphOptions()
+    {
+        var options = new DbContextOptionsBuilder<NativeContext>();
+        options.UseMySql(
+            "Server=127.0.0.1;Database=Offline;UserID=offline;",
+            MySqlServerVersion.MariaDb(new Version(12, 3, 3)),
+            native => native.UseGraphs());
+
+        return options.Options;
     }
 }

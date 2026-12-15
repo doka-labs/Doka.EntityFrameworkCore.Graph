@@ -5,21 +5,17 @@ internal static partial class GraphRelationalCanonicalIdentity
     private static readonly ConditionalWeakTable<Type, SimpleFactory> s_simpleFactories = new();
 
     // WHY: Cache the existing pure simple-owner mechanism once; typed owner composition adds no per-call closure.
-    private static readonly Func<
-        GraphModelDescriptor,
-        GraphSourceDescriptor,
-        Expression,
-        SimpleParts,
-        Func<GraphSourceDescriptor, IQueryable>,
-        Expression> s_simpleOwnerValue = GraphRelationalOriginalIdentity.FeatureOwnerValue;
+    private static readonly
+        Func<GraphModelDescriptor, GraphSourceDescriptor, Expression, SimpleParts,
+            Func<GraphSourceDescriptor, IQueryable>, Expression> s_simpleOwnerValue =
+            GraphRelationalOriginalIdentity.FeatureOwnerValue;
 
     /// <summary>Gets the actual ordinary identity of a parent, or null for a structural simple edge.</summary>
     internal static GraphKeyDescriptor? ParentKey(
         GraphSourceDescriptor source
     ) => source.Kind switch
     {
-        GraphSourceKind.Recurrence => source.Roles.Single(role =>
-                    role.Kind is GraphRoleKind.RecurrenceRuleKey)
+        GraphSourceKind.Recurrence => source.Roles.Single(role => role.Kind is GraphRoleKind.RecurrenceRuleKey)
                 .KeyBinding
             ?? throw Unqualified("A recurrence owner has no complete declared rule identity."),
         GraphSourceKind.Instance => source.GraphKey,
@@ -40,13 +36,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         ownerRow,
         ownerRole,
         featureRow,
-        key => GraphRelationalOriginalIdentity.FeatureOwner(
-            descriptor,
-            owner,
-            ownerRow,
-            key,
-            featureRow,
-            currentRoot));
+        key => GraphRelationalOriginalIdentity.FeatureOwner(descriptor, owner, ownerRow, key, featureRow, currentRoot));
 
     /// <summary>Composes shared owner-key semantics while retaining the caller's simple-edge root mechanism.</summary>
     /// <param name="descriptor">The actual graph definition.</param>
@@ -73,8 +63,7 @@ internal static partial class GraphRelationalCanonicalIdentity
             return simple(key);
         }
 
-        var identity = ParentKey(owner)
-            ?? throw Unqualified("A feature parent has no complete canonical identity.");
+        var identity = ParentKey(owner) ?? throw Unqualified("A feature parent has no complete canonical identity.");
 
         if (identity.Components.Count != key.Components.Count)
         {
@@ -89,9 +78,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         for (var index = 0; index < identity.Components.Count; index++)
         {
             var component = identity.Components[index];
-            match = Expression.AndAlso(
-                match,
-                Equal(component, ownerRow, Component(key, component.Path), featureRow));
+            match = Expression.AndAlso(match, Equal(component, ownerRow, Component(key, component.Path), featureRow));
         }
 
         return match;
@@ -148,16 +135,10 @@ internal static partial class GraphRelationalCanonicalIdentity
         if (owner.Kind is GraphSourceKind.Edge
             && !descriptor.IsMultigraph)
         {
-            return simple(
-                descriptor,
-                owner,
-                ownerRow,
-                ReadSimpleKey(typedOwnerModel),
-                currentRoot);
+            return simple(descriptor, owner, ownerRow, ReadSimpleKey(typedOwnerModel), currentRoot);
         }
 
-        var identity = ParentKey(owner)
-            ?? throw Unqualified("A feature parent has no complete canonical identity.");
+        var identity = ParentKey(owner) ?? throw Unqualified("A feature parent has no complete canonical identity.");
 
         var values = typedOwnerModel.Split(key);
         var ordered = new object?[identity.Components.Count];

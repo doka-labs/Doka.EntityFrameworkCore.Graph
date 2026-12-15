@@ -8,7 +8,7 @@ internal static partial class GraphRelationalVersions
     /// <summary>Reports every inspected semantic violation without hiding later selected proof owners.</summary>
     internal static async Task InspectAsync(
         GraphRelationalMutationStore store,
-        Action<string> issue,
+        [InstantHandle(RequireAwait = true)] Action<string> issue,
         CancellationToken cancellationToken
     )
     {
@@ -16,8 +16,8 @@ internal static partial class GraphRelationalVersions
         {
             await CheckAsync(
                     issue,
-                    operationCancellationToken =>
-                        RequirePrivateInitializedAsync(store, null, operationCancellationToken),
+                    operationCancellationToken
+                        => RequirePrivateInitializedAsync(store, null, operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -29,8 +29,7 @@ internal static partial class GraphRelationalVersions
             var source = store.Binding.Descriptor.Sources[index];
 
             if (source.PrivateProofs is null
-                && source.Roles.All(role =>
-                    role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
+                && source.Roles.All(role => role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation)))
             {
                 continue;
             }
@@ -52,8 +51,10 @@ internal static partial class GraphRelationalVersions
                     {
                         await CheckAsync(
                                 issue,
-                                operationCancellationToken =>
-                                    RequirePrivateInitializedAsync(store, row, operationCancellationToken),
+                                operationCancellationToken => RequirePrivateInitializedAsync(
+                                    store,
+                                    row,
+                                    operationCancellationToken),
                                 cancellationToken)
                             .ConfigureAwait(false);
                     }
@@ -224,13 +225,7 @@ internal static partial class GraphRelationalVersions
         }
 
         await foreach (var owner in store
-            .ReadRowsAsync(
-                source,
-                key,
-                value,
-                predicates,
-                cancellationToken,
-                maximumRows: 1)
+            .ReadRowsAsync(source, key, value, predicates, cancellationToken, maximumRows: 1)
 
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.

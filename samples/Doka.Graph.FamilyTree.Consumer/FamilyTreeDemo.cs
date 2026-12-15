@@ -29,8 +29,10 @@ public static class FamilyTreeDemo
     {
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
-        var options = new DbContextOptionsBuilder<FamilyTreeContext>()
-            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+        var options = new DbContextOptionsBuilder<FamilyTreeContext>().UseMySql(
+                connectionString,
+                version,
+                provider => provider.UseGraphs())
             .Options;
 
         var family = Guid.NewGuid();
@@ -85,8 +87,8 @@ public static class FamilyTreeDemo
                 .ToListAsync(cancellationToken);
 
             await output.WriteLineAsync(
-                ("Shared child's ancestors: "
-                    + string.Join(", ", ancestors.Select(person => person.DisplayName))).AsMemory(),
+                ("Shared child's ancestors: " + string.Join(", ", ancestors.Select(person => person.DisplayName)))
+                .AsMemory(),
                 cancellationToken);
 
             var descendants = await service

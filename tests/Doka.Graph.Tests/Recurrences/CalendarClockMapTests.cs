@@ -98,12 +98,7 @@ public sealed class CalendarClockMapTests
             DateTimeKind.Utc).Ticks;
 
         var snapshot = CalendarZonePreparation.Capture(
-            CalendarReferenceOracle.Steps(
-                origin + 10,
-                origin + 20,
-                20,
-                10,
-                0));
+            CalendarReferenceOracle.Steps(origin + 10, origin + 20, 20, 10, 0));
 
         var execution = CalendarReferenceOracle.Scope();
         var map = new CalendarClockMap(snapshot, execution);

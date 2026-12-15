@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostAuxiliaryParticipationTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses typed converted owners and native parent identity, including undirected reversal.</summary>
     [Theory]
     [MemberData(nameof(AtomicOwnerCases))]
@@ -136,6 +138,8 @@ public sealed partial class GraphHostAuxiliaryParticipationTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Does not replace an older ordinary parent with the current protected parent population.</summary>
     [Theory]
     [MemberData(nameof(HistoricalParentCases))]
@@ -270,6 +274,8 @@ public sealed partial class GraphHostAuxiliaryParticipationTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Seeks beyond a larger ordinary parent population while retaining fewer states than candidates.
     /// </summary>

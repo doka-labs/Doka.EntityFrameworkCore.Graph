@@ -79,12 +79,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
                     Array.Clear(models);
                 }
 
-                GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        Frame.Boundary,
-                        Frame.Execution,
-                        1,
-                        primary));
+                GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, 1, primary));
 
                 throw;
             }
@@ -127,13 +122,7 @@ internal static partial class MySqlGraphOrdinarySourceRead
                         var columns = SourceColumns
                             ?? throw Unqualified("The native binary column witness was released.");
 
-                        value = MySqlGraphNativeBinaryCarrier.Read(
-                            Frame,
-                            _definition,
-                            Source,
-                            origin,
-                            columns,
-                            native);
+                        value = MySqlGraphNativeBinaryCarrier.Read(Frame, _definition, Source, origin, columns, native);
                     }
                 }
                 else
@@ -229,8 +218,8 @@ internal static partial class MySqlGraphOrdinarySourceRead
                     var ordinal = _useOrdinals[index];
                     var origin = _origins[ordinal];
 
-                    return (MySqlGraphNativeParameter.SnapshotNative(_rows[row][ordinal]),
-                        origin.TransportMapping, origin.IsNullable);
+                    return (MySqlGraphNativeParameter.SnapshotNative(_rows[row][ordinal]), origin.TransportMapping,
+                        origin.IsNullable);
                 }
             }
 

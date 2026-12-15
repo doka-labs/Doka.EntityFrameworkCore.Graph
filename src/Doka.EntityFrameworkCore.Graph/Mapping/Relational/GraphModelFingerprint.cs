@@ -68,10 +68,7 @@ internal static class GraphModelFingerprint
                 builder,
                 index.Descending is null
                     ? null
-                    : string.Join(
-                        ",",
-                        index.Descending
-                            .Select(value => value.ToString(CultureInfo.InvariantCulture))));
+                    : string.Join(",", index.Descending.Select(value => value.ToString(CultureInfo.InvariantCulture))));
 
             Add(
                 builder,
@@ -79,8 +76,7 @@ internal static class GraphModelFingerprint
                     ? null
                     : string.Join(
                         ",",
-                        index.PrefixLengths
-                            .Select(value => value.ToString(CultureInfo.InvariantCulture))));
+                        index.PrefixLengths.Select(value => value.ToString(CultureInfo.InvariantCulture))));
 
             Add(builder, index.Filter);
             Add(builder, index.FullText.ToString(CultureInfo.InvariantCulture));

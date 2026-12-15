@@ -5,11 +5,16 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Resolves and retains logical original addresses through their actual protected endpoint families.</summary>
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: Custom equality or mutable operands cannot establish identical database inputs.
+    private bool CanReuseEndpoints<TNodeKey>() => IsJournalChild
+        && (typeof(TNodeKey) == typeof(int) || typeof(TNodeKey) == typeof(long) || typeof(TNodeKey) == typeof(string));
+
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
     private async Task ResolveOriginalsAsync<TNodeKey, TEdgeKey>(
         TEdgeKey key,
         EdgeKind? requestedKind,
+        bool sameOperands,
         CancellationToken cancellationToken
     )
         where TNodeKey : notnull
@@ -26,19 +31,39 @@ internal sealed partial class MySqlGraphWriteProtection
 
             simple.EnsureValid();
             kind = simple.Kind;
-            _addressFrom = await RequireNodeAsync(GraphSourceKey.Of(simple.First), cancellationToken)
-                .ConfigureAwait(false);
 
-            _addressTo = await RequireNodeAsync(GraphSourceKey.Of(simple.Second), cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: The same local acquisition just locked these exact scalar operands. No callback
+            // or write intervenes. Different spellings still require independent native resolution.
+            if (sameOperands)
+            {
+                _addressFrom = From;
+                _addressTo = To;
+            }
+            else
+            {
+                _addressFrom = await RequireNodeAsync(GraphSourceKey.Of(simple.First), cancellationToken)
+                    .ConfigureAwait(false);
+
+                _addressTo = await RequireNodeAsync(GraphSourceKey.Of(simple.Second), cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         if (kind is { } actualKind)
         {
             var from = _addressFrom ?? From!;
             var to = _addressTo ?? To!;
-            var self = await SameNodeAsync(from, to, cancellationToken)
-                .ConfigureAwait(false);
+
+            // WHY: A directed edge has one orientation even when both native operands are aliases
+            // of the same principal. If self-loops are allowed, equality cannot affect admission
+            // or orientation. Keep both native row lookups and never infer identity from CLR keys.
+            var needsEquality = !sameOperands
+                || actualKind is not EdgeKind.Directed
+                || !Descriptor.Rules.AllowSelfLoops;
+
+            var self = needsEquality
+                && await SameNodeAsync(from, to, cancellationToken)
+                    .ConfigureAwait(false);
 
             _arcs = GraphArcSet.Create(Descriptor.Rules, actualKind, self);
             _addressKind = actualKind;
@@ -101,11 +126,7 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 table = SourceWitnesses.ModelTable(source.Metadata);
                 var guardIndex = await MySqlGraphNativeIndexQualification
-                    .QualifyIndexAsync(
-                        Frame,
-                        table,
-                        address.Keys.ToArray(),
-                        cancellationToken)
+                    .QualifyIndexAsync(Frame, table, address.Keys.ToArray(), cancellationToken)
                     .ConfigureAwait(false);
 
                 var completed = await DrainAsync(table, address, reverse, guardIndex, cancellationToken)
@@ -122,8 +143,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     cancellationToken,
                     nativeAddress?.Primary(
                         Frame,
-                        table
-                        ?? throw Invariant("The captured original address has no actual native table.")))
+                        table ?? throw Invariant("The captured original address has no actual native table.")))
                 .ConfigureAwait(false);
 
             if (reverse is not null)
@@ -134,8 +154,7 @@ internal sealed partial class MySqlGraphWriteProtection
                         cancellationToken,
                         nativeAddress?.Alternative(
                             Frame,
-                            table
-                            ?? throw Invariant("The captured reverse address has no actual native table.")))
+                            table ?? throw Invariant("The captured reverse address has no actual native table.")))
                     .ConfigureAwait(false);
             }
         }
@@ -176,8 +195,7 @@ internal sealed partial class MySqlGraphWriteProtection
     ) => _originalAddresses?.Add(
         source,
         new OriginalAddress(
-            table
-            ?? throw Invariant("A derived original lost its actual guarded native table."),
+            table ?? throw Invariant("A derived original lost its actual guarded native table."),
             address,
             reverse,
             nativeAddress));

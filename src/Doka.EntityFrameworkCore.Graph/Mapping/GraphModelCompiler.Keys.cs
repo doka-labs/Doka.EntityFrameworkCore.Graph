@@ -23,18 +23,16 @@ internal static partial class GraphModelCompiler
         var property = (selection.PropertyName, body) switch
         {
             ({ } name, _) => entity.FindProperty(name),
-            (null, MemberExpression member) when member.Expression == selection.Expression?.Parameters[0]
-                => entity
+            (null, MemberExpression member) when member.Expression == selection.Expression?.Parameters[0] => entity
                     .GetProperties()
-                    .FirstOrDefault(item => item.PropertyInfo == member.Member
-                        || item.FieldInfo == member.Member)
+                    .FirstOrDefault(item => item.PropertyInfo == member.Member || item.FieldInfo == member.Member)
                 ?? entity.FindProperty(member.Member.Name),
             (null, MethodCallExpression call) when call.Method.DeclaringType == typeof(EF)
                 && call.Method.Name == nameof(EF.Property)
                 && call.Arguments.Count == 2
                 && GraphExpressionProperties.IsSourceParameter(call.Arguments[0], selection.Expression?.Parameters[0])
-                && call.Arguments[1] is ConstantExpression { Value: string propertyName }
-                => entity.FindProperty(propertyName),
+                && call.Arguments[1] is ConstantExpression { Value: string propertyName } => entity.FindProperty(
+                    propertyName),
             _ => null,
         };
 
@@ -137,8 +135,8 @@ internal static partial class GraphModelCompiler
                 : ((GraphPropertySelection)component).Expression!.Body)
             .ToArray();
 
-        var body = new GraphComponentSubstitution(components.Compose.Parameters[0], paths, reads)
-            .Visit(components.Compose.Body)!;
+        var body = new GraphComponentSubstitution(components.Compose.Parameters[0], paths, reads).Visit(
+            components.Compose.Body)!;
 
         var leaves = GraphKeyExpressionShape.Projection(components.Split.Body, components.Split.Parameters[0]);
         var canonicalPaths = leaves
@@ -149,15 +147,14 @@ internal static partial class GraphModelCompiler
         var physicalIndex = 0;
         var boundComponents = components
             .Components
-            .Select((component, index) =>
-                new GraphBoundKeyComponent(
-                    index,
-                    canonicalPaths[index],
-                    component.ValueType,
-                    component is GraphLiteralSelection
-                        ? null
-                        : properties[physicalIndex++],
-                    (component as GraphLiteralSelection)?.Literal))
+            .Select((component, index) => new GraphBoundKeyComponent(
+                index,
+                canonicalPaths[index],
+                component.ValueType,
+                component is GraphLiteralSelection
+                    ? null
+                    : properties[physicalIndex++],
+                (component as GraphLiteralSelection)?.Literal))
             .ToArray();
 
         var input = Expression.Parameter(typeof(object[]), "components");
@@ -167,8 +164,9 @@ internal static partial class GraphModelCompiler
                 leaf.Type))
             .ToArray();
 
-        var compose = new GraphComponentSubstitution(components.Compose.Parameters[0], paths, arguments)
-            .Visit(components.Compose.Body)!;
+        var compose =
+            new GraphComponentSubstitution(components.Compose.Parameters[0], paths, arguments).Visit(
+                components.Compose.Body)!;
 
         // WHY: Only boundary input decomposition uses a temporary leaf array. The row read
         // inlines native members directly into canonical construction, with no per-row array

@@ -74,10 +74,6 @@ public static class GraphFailures
 
         s_annotations.AddOrUpdate(
             exception,
-            new GraphFailureInfo(
-                previous?.Disposition
-                ?? GraphRollbackDisposition.Unknown,
-                combined,
-                online));
+            new GraphFailureInfo(previous?.Disposition ?? GraphRollbackDisposition.Unknown, combined, online));
     }
 }

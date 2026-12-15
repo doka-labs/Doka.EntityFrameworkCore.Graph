@@ -124,11 +124,7 @@ internal sealed class GraphUnionAvailabilitySource : IGraphJourneyAvailabilitySo
 
                     if (selected < 0)
                     {
-                        Coverage = new GraphJourneyTemporalCoverage(
-                            _demand,
-                            _demand.EndExclusive,
-                            true,
-                            IsExhausted());
+                        Coverage = new GraphJourneyTemporalCoverage(_demand, _demand.EndExclusive, true, IsExhausted());
 
                         return output;
                     }
@@ -268,8 +264,7 @@ internal sealed class GraphUnionAvailabilitySource : IGraphJourneyAvailabilitySo
 
                 if (selected < 0
                     || head[0].StartInclusive is null
-                    || (_heads[selected]![0].StartInclusive is { } current
-                        && head[0].StartInclusive < current))
+                    || (_heads[selected]![0].StartInclusive is { } current && head[0].StartInclusive < current))
                 {
                     selected = index;
                 }

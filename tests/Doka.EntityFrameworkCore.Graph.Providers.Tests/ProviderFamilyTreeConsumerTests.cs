@@ -26,8 +26,9 @@ public sealed class ProviderFamilyTreeConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new FamilyTreeService(host);
         var graph = Scope(host);
@@ -38,16 +39,12 @@ public sealed class ProviderFamilyTreeConsumerTests
             .ToListAsync(cancellationToken);
 
         var ancestors = await service
-            .AncestorPeople(
-                FamilyTreeConsumerScenario.FamilyId,
-                FamilyTreeConsumerScenario.Child)
+            .AncestorPeople(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
             .OrderBy(person => person.DisplayName)
             .ToListAsync(cancellationToken);
 
         var descendants = await service
-            .DescendantsOf(
-                FamilyTreeConsumerScenario.FamilyId,
-                FamilyTreeConsumerScenario.Grandparent)
+            .DescendantsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Grandparent)
             .ToListAsync(cancellationToken);
 
         var path = await graph
@@ -66,9 +63,7 @@ public sealed class ProviderFamilyTreeConsumerTests
                 .Select(person => person.Key)
                 .Order());
 
-        Assert.Equal(
-            s_expectedProviderFamilyTreeConsumer1,
-            ancestors.Select(person => person.DisplayName));
+        Assert.Equal(s_expectedProviderFamilyTreeConsumer1, ancestors.Select(person => person.DisplayName));
 
         Assert.All(ancestors, person => Assert.Equal(FamilyTreeConsumerScenario.FamilyId, person.FamilyId));
         Assert.Equal(
@@ -100,8 +95,9 @@ public sealed class ProviderFamilyTreeConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new FamilyTreeService(host);
 
@@ -114,9 +110,7 @@ public sealed class ProviderFamilyTreeConsumerTests
             .ToListAsync(cancellationToken);
 
         var children = await service
-            .ChildrenOf(
-                FamilyTreeConsumerScenario.FamilyId,
-                FamilyTreeConsumerScenario.Isolated)
+            .ChildrenOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Isolated)
             .ToListAsync(cancellationToken);
 
         // Assert
@@ -137,16 +131,15 @@ public sealed class ProviderFamilyTreeConsumerTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var service = new FamilyTreeService(host);
 
         // Act
         var failure = await Record.ExceptionAsync(() => service
-            .AncestorsOf(
-                FamilyTreeConsumerScenario.FamilyId,
-                FamilyTreeConsumerScenario.Missing)
+            .AncestorsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Missing)
             .ToListAsync(cancellationToken));
 
         // Assert
@@ -281,13 +274,12 @@ public sealed class ProviderFamilyTreeConsumerTests
 
         await transaction.RollbackAsync(cancellationToken);
         await using var fresh = Context(database);
-        await using var read =
-            await fresh.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+        await using var read = await fresh.Database.BeginTransactionAsync(
+            database.Target.ReadIsolation,
+            cancellationToken);
 
         var after = await new FamilyTreeService(fresh)
-            .ParentsOf(
-                FamilyTreeConsumerScenario.FamilyId,
-                FamilyTreeConsumerScenario.Child)
+            .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
             .ToListAsync(cancellationToken);
 
         // Assert
@@ -305,6 +297,129 @@ public sealed class ProviderFamilyTreeConsumerTests
 
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Empty(fresh.ChangeTracker.Entries());
+    }
+
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task RemoveEdgeAsync_ControlledParentage_PreservesTheAlternativePathAndReportsAbsenceOnRepeat(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        var writer = Scope(host)
+            .Mutations();
+
+        var capture = writer
+            .WithReachabilityDelta(
+                writer
+                    .ReachabilityDelta()
+                    .Structural())
+            .WithDirectChanges();
+
+        var parent = FamilyTreeConsumerScenario.FirstParent;
+        var child = FamilyTreeConsumerScenario.Child;
+        List<(Guid Source, Guid Target)> lost = [];
+        List<GraphGroupReceipt> groups = [];
+        List<long> direct = [];
+
+        // Act
+        // WHY: The repeat is the contract: after a published removal, the same controlled removal
+        // must report absence and publish no second effect. Splitting it would only replay the first
+        // removal as Arrange.
+        var removed = await capture.RemoveEdgeAsync(
+            parent,
+            child,
+            (effects, readCancellationToken) => RecordRemovalAsync(
+                effects,
+                groups,
+                direct,
+                lost,
+                readCancellationToken),
+            cancellationToken);
+
+        var repeated = await capture.RemoveEdgeAsync(
+            parent,
+            child,
+            (effects, readCancellationToken) => RecordRemovalAsync(
+                effects,
+                groups,
+                direct,
+                lost,
+                readCancellationToken),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
+        Assert.Equal(new SimpleEdgeKey<Guid>(parent, child, EdgeKind.Directed), removed.Key);
+        Assert.Equal(GraphRemoveOutcome.AlreadyAbsent, repeated.Outcome);
+        Assert.Equal(removed.Key, repeated.Key);
+        Assert.Equal([(parent, child)], lost);
+        Assert.Equal([new GraphGroupReceipt(1, true), new GraphGroupReceipt(1, false)], groups);
+        Assert.Equal([1L, 0L], direct);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task AddEdgeAsync_ExistingParentage_ReportsNoChangeAndOmitsUnrequestedEffects(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            cancellationToken);
+
+        var capture = Scope(host)
+            .Mutations()
+            .WithDirectChanges();
+
+        var parent = FamilyTreeConsumerScenario.FirstParent;
+        var child = FamilyTreeConsumerScenario.Child;
+        long? direct = null;
+        bool? hasDelta = null;
+
+        // Act
+        var receipt = await capture.AddEdgeAsync(
+            parent,
+            child,
+            async (effects, readCancellationToken) =>
+            {
+                direct = await effects.DirectEdges!.LongCountAsync(readCancellationToken);
+                hasDelta = effects.Reachability is not null;
+            },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(GraphAddOutcome.AlreadyPresent, receipt.Outcome);
+        Assert.Equal(new SimpleEdgeKey<Guid>(parent, child, EdgeKind.Directed), receipt.Edge.Key);
+        Assert.Equal(0L, direct);
+        Assert.False(hasDelta);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    private static async Task RecordRemovalAsync(
+        GraphMutationEffects<Guid, Guid, SimpleEdgeKey<Guid>> effects,
+        List<GraphGroupReceipt> groups,
+        List<long> direct,
+        List<(Guid Source, Guid Target)> lost,
+        CancellationToken cancellationToken
+    )
+    {
+        groups.Add(effects.Receipt);
+        direct.Add(await effects.DirectEdges!.LongCountAsync(cancellationToken));
+        var changes = await effects.Reachability!.Removed.ToListAsync(cancellationToken);
+        lost.AddRange(changes.Select(change => (change.Source.Key, change.Target.Key)));
     }
 
     private async Task<ProviderDatabase> CreateAsync(

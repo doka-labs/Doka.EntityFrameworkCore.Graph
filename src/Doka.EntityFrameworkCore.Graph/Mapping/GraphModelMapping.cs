@@ -17,7 +17,8 @@ internal static class GraphModelMapping
         var mutable = (IMutableModel)model;
         var previous = model
             .GetAnnotations()
-            .Where(annotation => annotation.Name.StartsWith(
+            .Where(annotation
+                => annotation.Name.StartsWith(
                     GraphCompiledModelBindings.AccessTypesAnnotationName + ":",
                     StringComparison.Ordinal)
                 || annotation.Name.StartsWith(
@@ -119,8 +120,7 @@ internal static class GraphModelMapping
     /// <summary>Initializes each access binding once without serializing other bindings or warm reads.</summary>
     private sealed class ModelMappings
     {
-        private readonly ConcurrentDictionary<Type, Lazy<GraphModelDescriptor>>
-            _descriptors = new();
+        private readonly ConcurrentDictionary<Type, Lazy<GraphModelDescriptor>> _descriptors = new();
 
         private readonly Lazy<GraphHostProofModelIndex> _hostProofIndex;
         private readonly Lazy<GraphHostProofModelIndex> _hostSaveIndex;
@@ -131,13 +131,11 @@ internal static class GraphModelMapping
         )
         {
             _hostProofIndex = new Lazy<GraphHostProofModelIndex>(
-                () =>
-                    GraphHostProofModelIndex.Create(Descriptors(model)),
+                () => GraphHostProofModelIndex.Create(Descriptors(model)),
                 LazyThreadSafetyMode.ExecutionAndPublication);
 
             _hostSaveIndex = new Lazy<GraphHostProofModelIndex>(
-                () =>
-                    HostProofIndex.WithFeatureCapture(Descriptors(model)),
+                () => HostProofIndex.WithFeatureCapture(Descriptors(model)),
                 LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
@@ -176,10 +174,9 @@ internal static class GraphModelMapping
             // reconstructs this access type; unrelated access types initialize independently.
             var binding = _descriptors.GetOrAdd(
                 accessType,
-                static (type, actualModel) =>
-                    new Lazy<GraphModelDescriptor>(
-                        () => GraphCompiledModelBindings.Read(actualModel, type),
-                        LazyThreadSafetyMode.ExecutionAndPublication),
+                static (type, actualModel) => new Lazy<GraphModelDescriptor>(
+                    () => GraphCompiledModelBindings.Read(actualModel, type),
+                    LazyThreadSafetyMode.ExecutionAndPublication),
                 model);
 
             try
@@ -217,9 +214,7 @@ internal static class GraphModelMapping
                     catch
                     {
                         _descriptors.TryRemove(
-                            new KeyValuePair<Type, Lazy<GraphModelDescriptor>>(
-                                descriptor.AccessType,
-                                binding));
+                            new KeyValuePair<Type, Lazy<GraphModelDescriptor>>(descriptor.AccessType, binding));
 
                         continue;
                     }

@@ -43,12 +43,12 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         var probe = new Probe { Present = false };
 
         // Act
-        var error = await Record.ExceptionAsync(async () => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<
-            OriginalAdapter, int>(
-            new OriginalAdapter(probe),
-            GraphAdjacencyGenerationParticipation.Complete,
-            GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,
-            CancellationToken.None));
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<OriginalAdapter, int>(
+                new OriginalAdapter(probe),
+                GraphAdjacencyGenerationParticipation.Complete,
+                GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,
+                CancellationToken.None));
 
         // Assert
         Assert.Equal(
@@ -109,12 +109,12 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(async () => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<
-            OriginalAdapter, int>(
-            new OriginalAdapter(probe),
-            GraphAdjacencyGenerationParticipation.Complete,
-            GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,
-            CancellationToken.None));
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<OriginalAdapter, int>(
+                new OriginalAdapter(probe),
+                GraphAdjacencyGenerationParticipation.Complete,
+                GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,
+                CancellationToken.None));
 
         // Assert
         Assert.Same(failure, error);
@@ -138,8 +138,12 @@ public sealed partial class GraphAdjacencyMaintenanceTests
         var probe = new Probe();
 
         // Act
-        var error = await Record.ExceptionAsync(async () => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<
-            OriginalAdapter, int>(new OriginalAdapter(probe), participation, intent, CancellationToken.None));
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<OriginalAdapter, int>(
+                new OriginalAdapter(probe),
+                participation,
+                intent,
+                CancellationToken.None));
 
         // Assert
         Assert.IsType<InvalidOperationException>(error);

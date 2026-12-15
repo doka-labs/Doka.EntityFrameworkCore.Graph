@@ -45,12 +45,12 @@ public sealed partial class ProviderIdentityContractTests
         IdentitySeekProbe probe
     ) => locator switch
     {
-        "guid" => database.CreateContext<SeekIdentityContext<Guid>>(options =>
-            new SeekIdentityContext<Guid>(options, probe)),
-        "binary" => database.CreateContext<SeekIdentityContext<byte[]>>(options =>
-            new SeekIdentityContext<byte[]>(options, probe)),
-        "text" => database.CreateContext<SeekIdentityContext<string>>(options =>
-            new SeekIdentityContext<string>(options, probe)),
+        "guid" => database.CreateContext<SeekIdentityContext<Guid>>(options
+            => new SeekIdentityContext<Guid>(options, probe)),
+        "binary" => database.CreateContext<SeekIdentityContext<byte[]>>(options
+            => new SeekIdentityContext<byte[]>(options, probe)),
+        "text" => database.CreateContext<SeekIdentityContext<string>>(options
+            => new SeekIdentityContext<string>(options, probe)),
         _ => throw new ArgumentOutOfRangeException(nameof(locator)),
     };
 
@@ -220,8 +220,7 @@ public sealed partial class ProviderIdentityContractTests
         };
 
         var selected = operations
-            .Where(operation => operation == create
-                || operation is CreateIndexOperation { Table: table })
+            .Where(operation => operation == create || operation is CreateIndexOperation { Table: table })
             .ToArray();
 
         var generator = host.GetService<IMigrationsSqlGenerator>();

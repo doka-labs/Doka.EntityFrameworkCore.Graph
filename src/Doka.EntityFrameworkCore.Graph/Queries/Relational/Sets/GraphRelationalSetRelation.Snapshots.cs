@@ -13,7 +13,8 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         GraphRelationalReadSession session,
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> nodes,
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> steps,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
     )
     {
         var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform);
@@ -43,7 +44,8 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
                     steps,
                     callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
                     dialect.SupportsLongOffsets(session.Context),
-                    cancellationToken)
+                    cancellationToken,
+                    finalFacts)
                 .ConfigureAwait(false);
 
             return relation;
@@ -114,8 +116,9 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
 
                 if ((mapping.Converter?.ProviderClrType ?? mapping.ClrType) != typeof(string)
                     || (_identity.Nodes.Count == 1
-                        && source.Key!.Components.Any(component =>
-                            ReferenceEquals(component.Property?.Metadata, property))))
+                        && source.Key!.Components.Any(component => ReferenceEquals(
+                            component.Property?.Metadata,
+                            property))))
                 {
                     continue;
                 }

@@ -2,8 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests.Adjacency;
 
 public sealed partial class GraphAdjacencyMaintenanceTests
 {
-    private readonly struct OriginalAdapter
-        : IGraphAdjacencyPublicationRows<int>, IGraphAdjacencyWithdrawalRows<int>
+    private readonly struct OriginalAdapter : IGraphAdjacencyPublicationRows<int>, IGraphAdjacencyWithdrawalRows<int>
     {
         private readonly Probe _probe;
 
@@ -32,9 +31,7 @@ public sealed partial class GraphAdjacencyMaintenanceTests
 
         public Exception Failure(
             string message
-        ) => new GraphMutationRejectedException(
-            GraphMutationRejectionReason.StateInvariantViolation,
-            message);
+        ) => new GraphMutationRejectedException(GraphMutationRejectionReason.StateInvariantViolation, message);
 
         public ValueTask<ulong> ResolveReferenceAsync(
             GraphAdjacencyTableRole role,

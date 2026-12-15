@@ -7,8 +7,8 @@ internal static class GraphRelationalPagingServices
         IServiceCollection services,
         Assembly nativeAssembly,
         Type? factoryType = null,
-        Func<IServiceProvider, IQueryTranslationPostprocessorFactory,
-            IQueryTranslationPostprocessorFactory>? decorate = null
+        Func<IServiceProvider, IQueryTranslationPostprocessorFactory, IQueryTranslationPostprocessorFactory>? decorate =
+            null
     )
     {
         if (services.Any(descriptor => descriptor.ServiceType == typeof(OriginalCompilationDescriptor)))
@@ -42,12 +42,10 @@ internal static class GraphRelationalPagingServices
                 original.Lifetime));
 
         services.TryAddEnumerable(
-            ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin,
-                GraphRelationalPagingComparisonPlugin>());
+            ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, GraphRelationalPagingComparisonPlugin>());
 
         services.TryAddEnumerable(
-            ServiceDescriptor.Singleton<IEvaluatableExpressionFilterPlugin,
-                OffsetEvaluationFilter>());
+            ServiceDescriptor.Singleton<IEvaluatableExpressionFilterPlugin, OffsetEvaluationFilter>());
     }
 
     internal static ServiceDescriptor OriginalCompilation(

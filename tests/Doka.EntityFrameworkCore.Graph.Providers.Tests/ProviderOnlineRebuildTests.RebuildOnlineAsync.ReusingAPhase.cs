@@ -21,17 +21,15 @@ public sealed partial class ProviderOnlineRebuildTests
             .RebuildOnlineAsync(
                 async (phase, callbackCancellationToken) =>
                 {
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = Context(database);
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
                         callbackCancellationToken);
 
                     await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
-                    caught = await Record.ExceptionAsync(() =>
-                        phase.ExecuteAsync(Scope(host), callbackCancellationToken));
+                    caught = await Record.ExceptionAsync(() => phase.ExecuteAsync(
+                        Scope(host),
+                        callbackCancellationToken));
 
                     await transaction.RollbackAsync(callbackCancellationToken);
                 },
@@ -64,9 +62,6 @@ public sealed partial class ProviderOnlineRebuildTests
             .RebuildOnlineAsync(
                 async (phase, callbackCancellationToken) =>
                 {
-                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
-                    // is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = database.CreateContext<OnlineContext>(
                         options => new OnlineContext(
                             new DbContextOptionsBuilder<OnlineContext>(options).EnableServiceProviderCaching(false)

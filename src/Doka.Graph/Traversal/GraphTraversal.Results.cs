@@ -104,11 +104,7 @@ internal sealed partial class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
 
             if (kind is RequestKind.Path)
             {
-                var path = GraphPathReconstruction.Create(
-                    _source.Graph,
-                    search.State,
-                    visit.WitnessIndex,
-                    execution);
+                var path = GraphPathReconstruction.Create(_source.Graph, search.State, visit.WitnessIndex, execution);
 
                 // WHY: The final witness remains search-owned until cleanup and terminal transfer finish.
                 output.Reservations += path.Count;

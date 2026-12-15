@@ -15,9 +15,7 @@ internal static partial class GraphRelationalCanonicalIdentity
 
         for (var index = 0; index < first.Components.Count; index++)
         {
-            match = Expression.AndAlso(
-                match,
-                Equal(first.Components[index], left, second.Components[index], right));
+            match = Expression.AndAlso(match, Equal(first.Components[index], left, second.Components[index], right));
         }
 
         return match;

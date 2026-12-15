@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativePhysicalSourceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps native numeric PK identity before the driver's tinyint Boolean normalization.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -129,8 +131,7 @@ public sealed partial class GraphNativePhysicalSourceTests
             payloadReads,
             command => Assert.Contains(
                 command.Parameters,
-                parameter =>
-                    parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
+                parameter => parameter.Name.StartsWith("@upper", StringComparison.Ordinal)
                     && Equals(parameter.Value, nativePositions[^1])));
 
         Assert.Equal(0L, execution.RetainedRecords);
@@ -141,6 +142,8 @@ public sealed partial class GraphNativePhysicalSourceTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Replays the actual original native scope even when a Host encoder changes later.</summary>
     [Theory]
     [MemberData(nameof(RangeCases))]
@@ -245,9 +248,7 @@ public sealed partial class GraphNativePhysicalSourceTests
         var physical = database
             .Probe
             .Commands
-            .Where(command => command.Sql.Contains(
-                "FROM `PrefixNodes`",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.Contains("FROM `PrefixNodes`", StringComparison.Ordinal))
             .ToArray();
 
         Assert.True(physical.Length >= 2);

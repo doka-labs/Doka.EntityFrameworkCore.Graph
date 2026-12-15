@@ -30,9 +30,7 @@ public sealed partial class GraphDurationProfileTests
         // Arrange
         GraphDurationSection[] input =
         [
-            new GraphDurationSection.Constant(
-                new GraphTimeWindow(null, null),
-                TimeSpan.Zero),
+            new GraphDurationSection.Constant(new GraphTimeWindow(null, null), TimeSpan.Zero),
         ];
 
         // Act

@@ -5,6 +5,26 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal sealed partial class MySqlGraphWriteProtection
 {
+    // WHY: Only an unmetered journal inspection owns the same anchor, source mapping and
+    // transaction across the entire local operation. A previous local writer cannot lend facts.
+    private bool IsJournalChild => _acquisitionKind is AcquisitionKind.Local
+        && _sourceGuard is null
+        && Frame is
+        {
+            Journal: { } journal,
+            LocalScopeOwner:
+            {
+                _acquisitionKind: AcquisitionKind.Inspection, _disposed: false, _invalidated: false,
+            } inspection,
+            Execution:
+            {
+                HasElapsedTimeLimit: false, Observations: null, RemainingTransitions: null,
+                RemainingRetainedRecords: null,
+            },
+        }
+        && ReferenceEquals(inspection._binding, _binding)
+        && Equals(GraphKey.UntypedValue, journal.GraphKey);
+
     /// <summary>Acquires actual current graph/endpoints/originals and complete logical addition guards.</summary>
     internal static ValueTask<MySqlGraphWriteProtection> LocalAsync<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphMutationScope frame,
@@ -69,8 +89,13 @@ internal sealed partial class MySqlGraphWriteProtection
                 .ConfigureAwait(false);
 
             var kind = request.Binding.ResolveKind(request.Structure);
+            var sameOperands = protection.CanReuseEndpoints<TNodeKey>()
+                && request.Key is SimpleEdgeKey<TNodeKey> simple
+                && EqualityComparer<TNodeKey>.Default.Equals(simple.First, request.Structure.Source)
+                && EqualityComparer<TNodeKey>.Default.Equals(simple.Second, request.Structure.Target);
+
             await protection
-                .ResolveOriginalsAsync<TNodeKey, TEdgeKey>(request.Key, kind, cancellationToken)
+                .ResolveOriginalsAsync<TNodeKey, TEdgeKey>(request.Key, kind, sameOperands, cancellationToken)
                 .ConfigureAwait(false);
 
             await protection
@@ -175,7 +200,11 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             await protection
-                .ResolveOriginalsAsync<TNodeKey, TEdgeKey>(request.Key, kind, cancellationToken)
+                .ResolveOriginalsAsync<TNodeKey, TEdgeKey>(
+                    request.Key,
+                    kind,
+                    protection.CanReuseEndpoints<TNodeKey>(),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             await protection

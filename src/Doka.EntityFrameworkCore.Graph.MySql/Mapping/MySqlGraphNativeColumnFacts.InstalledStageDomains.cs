@@ -128,8 +128,8 @@ internal static partial class MySqlGraphNativeColumnFacts
             ? rows.Store
             : owner.Store;
 
-        var captured = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-                fact.EntityName == property.DeclaringType.Name
+        var captured = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+                => fact.EntityName == property.DeclaringType.Name
                 && fact.PropertyName == property.Name
                 && fact.TableName == store.Name
                 && fact.Schema == store.Schema)
@@ -283,13 +283,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             try
             {
                 preparation = await InstalledPreparation
-                    .ReadAsync(
-                        frame,
-                        binding,
-                        layout,
-                        sourceColumns,
-                        pending,
-                        cancellationToken)
+                    .ReadAsync(frame, binding, layout, sourceColumns, pending, cancellationToken)
                     .ConfigureAwait(false);
 
                 await pending

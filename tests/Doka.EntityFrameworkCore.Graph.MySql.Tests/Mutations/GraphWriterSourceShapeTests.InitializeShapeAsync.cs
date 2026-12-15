@@ -17,105 +17,11 @@ public sealed partial class GraphWriterSourceShapeTests
 
         if (profile is ShapeProfile.Converted)
         {
-            context.AddRange(
-                new ConvertedNode
-                {
-                    StorageId = 101,
-                    TenantId = 1,
-                    GraphId = 7,
-                    PublicId = s_primaryId,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "before",
-                },
-                new ConvertedNode
-                {
-                    StorageId = 801,
-                    TenantId = 1,
-                    GraphId = 8,
-                    PublicId = s_primaryId,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "other-scope",
-                },
-                new ConvertedNode
-                {
-                    StorageId = 201,
-                    TenantId = 2,
-                    GraphId = 7,
-                    PublicId = s_primaryId,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "other-tenant",
-                },
-                new ConvertedEdge
-                {
-                    StorageId = 301,
-                    TenantId = 1,
-                    GraphId = 7,
-                    FromStorageId = 101,
-                    ToStorageId = 101,
-                });
+            context.AddRange(ConvertedShapeRows());
         }
         else if (profile is ShapeProfile.Tph)
         {
-            context.AddRange(
-                new MemberNode
-                {
-                    StorageId = 101,
-                    GraphId = 7,
-                    PublicId = s_primaryId,
-                    TenantId = 1,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "owner-before",
-                    MemberNote = "member-before",
-                },
-                new OtherNode
-                {
-                    StorageId = 102,
-                    GraphId = 7,
-                    PublicId = WriterReadBasisFixture.SecondaryNodeId,
-                    TenantId = 1,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "other",
-                    OtherNote = "not-member",
-                },
-                new MemberNode
-                {
-                    StorageId = 103,
-                    GraphId = 7,
-                    PublicId = WriterReadBasisFixture.DisabledNodeId,
-                    TenantId = 1,
-                    Enabled = false,
-                    Version = 1,
-                    Payload = "disabled",
-                    MemberNote = "disabled",
-                },
-                new MemberNode
-                {
-                    StorageId = 104,
-                    GraphId = 7,
-                    PublicId = WriterReadBasisFixture.DeletedNodeId,
-                    TenantId = 1,
-                    Enabled = true,
-                    Deleted = true,
-                    Version = 1,
-                    Payload = "deleted",
-                    MemberNote = "deleted",
-                },
-                new MemberNode
-                {
-                    StorageId = 105,
-                    GraphId = 7,
-                    PublicId = WriterReadBasisFixture.OtherTenantNodeId,
-                    TenantId = 2,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "tenant-two",
-                    MemberNote = "tenant-two",
-                });
+            context.AddRange(TphShapeRows());
         }
         else
         {
@@ -140,6 +46,108 @@ public sealed partial class GraphWriterSourceShapeTests
 
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    private static object[] ConvertedShapeRows() =>
+    [
+        new ConvertedNode
+        {
+            StorageId = 101,
+            TenantId = 1,
+            GraphId = 7,
+            PublicId = s_primaryId,
+            Enabled = true,
+            Version = 1,
+            Payload = "before",
+        },
+        new ConvertedNode
+        {
+            StorageId = 801,
+            TenantId = 1,
+            GraphId = 8,
+            PublicId = s_primaryId,
+            Enabled = true,
+            Version = 1,
+            Payload = "other-scope",
+        },
+        new ConvertedNode
+        {
+            StorageId = 201,
+            TenantId = 2,
+            GraphId = 7,
+            PublicId = s_primaryId,
+            Enabled = true,
+            Version = 1,
+            Payload = "other-tenant",
+        },
+        new ConvertedEdge
+        {
+            StorageId = 301,
+            TenantId = 1,
+            GraphId = 7,
+            FromStorageId = 101,
+            ToStorageId = 101,
+        },
+    ];
+
+    private static object[] TphShapeRows() =>
+    [
+        new MemberNode
+        {
+            StorageId = 101,
+            GraphId = 7,
+            PublicId = s_primaryId,
+            TenantId = 1,
+            Enabled = true,
+            Version = 1,
+            Payload = "owner-before",
+            MemberNote = "member-before",
+        },
+        new OtherNode
+        {
+            StorageId = 102,
+            GraphId = 7,
+            PublicId = WriterReadBasisFixture.SecondaryNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Version = 1,
+            Payload = "other",
+            OtherNote = "not-member",
+        },
+        new MemberNode
+        {
+            StorageId = 103,
+            GraphId = 7,
+            PublicId = WriterReadBasisFixture.DisabledNodeId,
+            TenantId = 1,
+            Enabled = false,
+            Version = 1,
+            Payload = "disabled",
+            MemberNote = "disabled",
+        },
+        new MemberNode
+        {
+            StorageId = 104,
+            GraphId = 7,
+            PublicId = WriterReadBasisFixture.DeletedNodeId,
+            TenantId = 1,
+            Enabled = true,
+            Deleted = true,
+            Version = 1,
+            Payload = "deleted",
+            MemberNote = "deleted",
+        },
+        new MemberNode
+        {
+            StorageId = 105,
+            GraphId = 7,
+            PublicId = WriterReadBasisFixture.OtherTenantNodeId,
+            TenantId = 2,
+            Enabled = true,
+            Version = 1,
+            Payload = "tenant-two",
+            MemberNote = "tenant-two",
+        },
+    ];
 
     private static async Task<ProtectionResult> FinishWithProtectionAsync(
         DbContext host,

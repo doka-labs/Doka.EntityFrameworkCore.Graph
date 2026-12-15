@@ -34,8 +34,9 @@ public sealed partial class ScimMembershipConsumerTests
             .EndUsingHostAsync(
                 async callbackCancellationToken =>
                 {
-                    var directory =
-                        await context.Directories.SingleAsync(row => row.Id == DirectoryId, callbackCancellationToken);
+                    var directory = await context.Directories.SingleAsync(
+                        row => row.Id == DirectoryId,
+                        callbackCancellationToken);
 
                     directory.IsActive = false;
                     await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken);

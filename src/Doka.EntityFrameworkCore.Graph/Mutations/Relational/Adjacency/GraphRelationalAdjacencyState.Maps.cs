@@ -177,11 +177,7 @@ internal static partial class GraphRelationalAdjacencyState
         var compact = Number(retained, "Node");
         await GraphAdjacencyMaintenance
             .WithdrawNodeAsync(
-                new RelationalRetiringNodeWithdrawal(
-                    store,
-                    generation,
-                    map,
-                    identity),
+                new RelationalRetiringNodeWithdrawal(store, generation, map, identity),
                 compact,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -206,11 +202,7 @@ internal static partial class GraphRelationalAdjacencyState
         GraphSourceDescriptor table,
         string prefix,
         object?[] parts
-    ) => GraphAdjacencyRowEncoding.AddCanonical(
-        values,
-        prefix,
-        parts,
-        new RelationalRowValues(null, table, null));
+    ) => GraphAdjacencyRowEncoding.AddCanonical(values, prefix, parts, new RelationalRowValues(null, table, null));
 
     private static async ValueTask<GraphAdjacencyPublishedRow> PutExactAsync(
         GraphRelationalMutationStore store,

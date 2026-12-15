@@ -179,14 +179,13 @@ internal static partial class GraphModelCompiler
 
         var canonicalBody = direct
             ? new GraphDirectEndpointRead(
-                    node.EntityType,
-                    canonicalRead.Parameters[0],
-                    reference.Navigation.Parameters[0],
-                    nodeKey.Properties,
-                    properties)
-                .Visit(canonicalRead.Body)
-            : new GraphParameterSubstitution(canonicalRead.Parameters[0], reference.Navigation.Body)
-                .Visit(canonicalRead.Body);
+                node.EntityType,
+                canonicalRead.Parameters[0],
+                reference.Navigation.Parameters[0],
+                nodeKey.Properties,
+                properties).Visit(canonicalRead.Body)
+            : new GraphParameterSubstitution(canonicalRead.Parameters[0], reference.Navigation.Body).Visit(
+                canonicalRead.Body);
 
         return Expression.Lambda(canonicalBody, reference.Navigation.Parameters);
     }
@@ -216,8 +215,8 @@ internal static partial class GraphModelCompiler
             for (var index = 0; index < principalScope.Components.Count; index++)
             {
                 var component = principalScope.Components[index];
-                var local = dependentScope.Components.SingleOrDefault(candidate =>
-                        candidate.Path.SequenceEqual(component.Path))
+                var local =
+                    dependentScope.Components.SingleOrDefault(candidate => candidate.Path.SequenceEqual(component.Path))
                     ?? throw new GraphMappingException(
                         GraphMappingFailureReason.EndpointIdentityMismatch,
                         "The endpoint graph scope omits a declared canonical coordinate.");

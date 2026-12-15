@@ -76,8 +76,7 @@ public sealed partial class GraphReferenceStoreBindingTests
         Assert.IsType<InvalidOperationException>(error);
         Assert.DoesNotContain(
             firstDatabase.Probe.Commands,
-            command =>
-                command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
+            command => command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
 
         Assert.Equal(firstDatabase.Name, copied.Domain!.StoreAddress.Database);
         Assert.Equal(
@@ -135,8 +134,7 @@ public sealed partial class GraphReferenceStoreBindingTests
         Assert.IsType<InvalidOperationException>(error);
         Assert.DoesNotContain(
             firstDatabase.Probe.Commands,
-            command =>
-                command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
+            command => command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
 
         Assert.Equal(0, firstDatabase.Probe.OpenReaders);
         Assert.Equal(

@@ -19,9 +19,17 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         var records = values.Length + 1L;
 
-        if (!_created
-            && _direct.Count < MaximumBufferedRows
-            && (Execution.RemainingRetainedRecords is not { } remaining || remaining >= records + 1))
+        if (_direct.Count == MaximumBufferedRows)
+        {
+            await EnsureTableAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            await FlushAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (Execution.RemainingRetainedRecords is not { } remaining
+            || (!_created && remaining >= records + 1))
         {
             Execution.Retain(records);
 
@@ -73,9 +81,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         if (_sealed
             || _count != 0
-            || projected.Provider
-            != _lease.Context.GetService<
-                IAsyncQueryProvider>())
+            || projected.Provider != _lease.Context.GetService<IAsyncQueryProvider>())
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,
@@ -83,8 +89,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         }
 
         if (!GraphRelationalInputProjection.IsCarrier(projected.ElementType)
-            || _lease.Context.GetService<IQueryCompilationContextFactory>()
-                is not GraphRelationalPagingCompilationContextFactory { IsQualified: true })
+            || _lease.Context.GetService<IQueryCompilationContextFactory>() is not
+                GraphRelationalPagingCompilationContextFactory { IsQualified: true })
         {
             throw new GraphQueryException(
                 GraphQueryFailureReason.QualificationUndetermined,

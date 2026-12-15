@@ -12,8 +12,7 @@ public sealed partial class GraphTraversalTests
     private static readonly int[] s_nodesZeroOneTwoThree = [0, 1, 2, 3];
     private static readonly string[] s_userNode = ["User"];
 
-    public static TheoryData<int, GraphKind, int, int> ReachabilityCases { get; }
-        = CreateCases();
+    public static TheoryData<int, GraphKind, int, int> ReachabilityCases { get; } = CreateCases();
 
     internal static GraphReadSourceFixture<int> Chain() => new(
         s_nodesZeroOneTwo,

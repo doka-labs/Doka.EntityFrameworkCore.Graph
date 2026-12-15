@@ -90,15 +90,14 @@ public sealed partial class DijkstraSearchTests
             ]);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .MinimumCostAsync(
-                    0,
-                    2,
-                    direction: GraphTraversalDirection.Forward,
-                    options: null,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .MinimumCostAsync(
+                0,
+                2,
+                direction: GraphTraversalDirection.Forward,
+                options: null,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         var contract = Assert.IsType<GraphCostContractException>(error);
@@ -121,15 +120,14 @@ public sealed partial class DijkstraSearchTests
         source.Exclude(0);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .MinimumCostAsync(
-                    0,
-                    99,
-                    direction: GraphTraversalDirection.Forward,
-                    options: null,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .MinimumCostAsync(
+                0,
+                99,
+                direction: GraphTraversalDirection.Forward,
+                options: null,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphReferenceException>(error);
@@ -310,15 +308,14 @@ public sealed partial class DijkstraSearchTests
             ]);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .MinimumCostAsync(
-                    0,
-                    2,
-                    direction: GraphTraversalDirection.Forward,
-                    options: null,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .MinimumCostAsync(
+                0,
+                2,
+                direction: GraphTraversalDirection.Forward,
+                options: null,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphCostRangeException>(error);
@@ -328,22 +325,19 @@ public sealed partial class DijkstraSearchTests
     public async Task MinimumCostAsync_HostHardTransitionCap_AppliesBeforeQualificationExaminesAnEdge()
     {
         // Arrange
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)]);
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)]);
 
         var traversal = GraphCostTraversal.ForLong(
             source,
             hardLimits: new GraphQueryOptions { MaxExaminedTransitions = 0 });
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await traversal.MinimumCostAsync(
-                0,
-                1,
-                options: new GraphQueryOptions { MaxExaminedTransitions = 100 },
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await traversal.MinimumCostAsync(
+            0,
+            1,
+            options: new GraphQueryOptions { MaxExaminedTransitions = 100 },
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphBudgetExceededException>(error);
@@ -393,15 +387,14 @@ public sealed partial class DijkstraSearchTests
             ]);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphCostTraversal
-                .ForLong(source)
-                .MinimumCostAsync(
-                    0,
-                    2,
-                    options: new GraphQueryOptions { MaxExaminedTransitions = 4 },
-                    direction: GraphTraversalDirection.Forward,
-                    cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await GraphCostTraversal
+            .ForLong(source)
+            .MinimumCostAsync(
+                0,
+                2,
+                options: new GraphQueryOptions { MaxExaminedTransitions = 4 },
+                direction: GraphTraversalDirection.Forward,
+                cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<GraphBudgetExceededException>(error);

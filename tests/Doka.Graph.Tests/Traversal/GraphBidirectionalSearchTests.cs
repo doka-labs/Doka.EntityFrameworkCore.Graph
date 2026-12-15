@@ -48,10 +48,7 @@ public sealed class GraphBidirectionalSearchTests
         var direction = (GraphTraversalDirection)directionValue;
         var originals = Edges(mask, kind);
         var expected = Distance(originals, direction, 0, 2);
-        var source = new GraphReadSourceFixture<int>(
-            s_nodesZeroOneTwo,
-            originals,
-            new GraphRules(kind, true, true));
+        var source = new GraphReadSourceFixture<int>(s_nodesZeroOneTwo, originals, new GraphRules(kind, true, true));
 
         var options = new GraphQueryOptions
         {
@@ -159,8 +156,8 @@ public sealed class GraphBidirectionalSearchTests
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await new GraphTraversal<string, int, int>(source).CanReachAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await new GraphTraversal<string, int, int>(source).CanReachAsync(
                 0,
                 2,
                 options: options,
@@ -193,8 +190,8 @@ public sealed class GraphBidirectionalSearchTests
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await new GraphTraversal<string, int, int>(source).CanReachAsync(
+        var failure = await Record.ExceptionAsync(async ()
+            => await new GraphTraversal<string, int, int>(source).CanReachAsync(
                 0,
                 1,
                 options: options,

@@ -17,8 +17,7 @@ public sealed class GraphPrivateProofOriginTests
         var binding = GraphPrivateProofSchema.Bind(descriptor, source);
         var coordinate = Assert.Single(
             binding.Origins,
-            candidate => candidate.Uses.Any(use =>
-                use is GraphPrivateProofSchema.ForeignKeyOrigin));
+            candidate => candidate.Uses.Any(use => use is GraphPrivateProofSchema.ForeignKeyOrigin));
 
         var uses = coordinate
             .Uses

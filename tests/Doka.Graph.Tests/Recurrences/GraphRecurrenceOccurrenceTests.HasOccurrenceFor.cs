@@ -50,9 +50,7 @@ public sealed partial class GraphRecurrenceOccurrenceTests
         // Assert
         Assert.True(hasNext);
         Assert.Equal(position, row.Position);
-        Assert.Equal(
-            countReceipt,
-            row.ValidOccurrenceNumber);
+        Assert.Equal(countReceipt, row.ValidOccurrenceNumber);
 
         Assert.Equal(
             (Int128)day.AddHours(9)

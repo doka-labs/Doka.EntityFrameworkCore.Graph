@@ -1,7 +1,7 @@
 ---
 id: D-013
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -271,13 +271,15 @@ is introduced.
   11.4, 11.8 and 12.3 and MySQL 8.4 and 9.7, and all six portable targets, each
   with no failures. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed RB acceptance tests exist.
-The linked calendar records are accepted domain contracts, rather than
-executed implementation evidence. Further references will follow only
-for standalone repository artifacts that actually exist.
+- [GraphRecurrenceBounds](../../src/Doka.Graph/Recurrences/GraphRecurrenceBounds.cs),
+  [CalendarRecurrenceRangeSource](../../src/Doka.Graph/Recurrences/CalendarRecurrenceRangeSource.cs),
+  [GraphRecurrenceContribution](../../src/Doka.Graph/Recurrences/GraphRecurrenceContribution.cs)
+  implement the end bounds and their effect on a window.
+- [CalendarBoundsTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarBoundsTests.cs) check it against the cases above.
 
 ### Sources
 

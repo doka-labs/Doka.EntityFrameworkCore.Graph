@@ -151,9 +151,7 @@ public sealed partial class GraphRelationalMutationBoundaryTests
 
     [Theory]
     [InlineData(2, GraphRollbackDisposition.Unknown)]
-    [InlineData(
-        3,
-        GraphRollbackDisposition.HostAlreadyRolledBack)]
+    [InlineData(3, GraphRollbackDisposition.HostAlreadyRolledBack)]
     public async Task RunAsync_InactiveNativeState_RequiresQualifiedAbortReconciliation(
         int reconciliation,
         GraphRollbackDisposition expected
@@ -211,8 +209,9 @@ public sealed partial class GraphRelationalMutationBoundaryTests
         probe.Unit.Failure = primary;
 
         // Act
-        var error = await Record.ExceptionAsync(() =>
-            probe.RunAsync(preparation: null, cancellationToken: cancellation.Token));
+        var error = await Record.ExceptionAsync(() => probe.RunAsync(
+            preparation: null,
+            cancellationToken: cancellation.Token));
 
         // Assert
         Assert.Same(primary, error);

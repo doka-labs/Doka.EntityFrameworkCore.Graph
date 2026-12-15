@@ -2,12 +2,10 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 These comparisons retain complete native identity, original-edge ownership and
 the existing Graph mutation boundary. They compare public operations with their
@@ -17,22 +15,18 @@ there are no hardware- or load-dependent pass/fail thresholds.
 [D-060](../decisions/D-060-complete-native-and-compact-identity-comparisons.md)
 records the representation, qualification and responsibility boundaries.
 
-## Measurement scope: pre-remediation baseline
+## Measurement scope: earlier full-population path
 
-**PRE-REMEDIATION BASELINE:** Every measured table and run count on this page
-records the step-7 source before the November 3 incremental Host-save and native
-query repair. The 48-node PostgreSQL values 6,782 and 14,625 are preserved
-observations of that older full-population path; they are not current repaired
-Host-save costs. The same scope applies to the native/SQLite allocations,
-read/write/rebuild and transport tables below.
+Every measured table and run count on this page comes from a source revision of
+early November 2026 whose portable Host save processed the complete population
+of a graph. The 48-node PostgreSQL values 6,782 and 14,625 belong to that path;
+the current Host save processes only the affected points. The same scope applies
+to the native and SQLite allocations and the read, write, rebuild and transport
+tables below, and running the current source does not recreate them.
 
-Current source classes remain the reproduction entry points, but running changed
-source does not recreate these historical tables. The
-[scalability and SCIM workload page](scalability.md) separates the executed local
-SCIM comparison and corrected selected MariaDB 10k/100k result from remaining
-provider/full-suite qualification. Neither a small
-workload nor a previously passing large input establishes general profiling
-invisibility or a universal layout winner.
+The [scalability page](scalability.md) holds the measurements of the current
+Host-save path. Neither a small workload nor a previously passing large input
+establishes a universal layout winner.
 
 ## Broad node and original keys without narrow Host locators
 
@@ -157,9 +151,7 @@ or collation rules on a different native provider.
 
 ## Executed MariaDB result
 
-Scope: **PRE-REMEDIATION BASELINE**, before the November 3 incremental and query repairs.
-
-The recorded pre-remediation matrix passed all 53 native comparison cases on each selected MariaDB 12.3.3, 11.8.9,
+The recorded matrix passed all 53 native comparison cases on each selected MariaDB 12.3.3, 11.8.9,
 11.4.13 and 10.11.19, and MySQL 8.4.13 and 9.7.4 target. That MariaDB 12.3 full
 run had 3,384 passed and [two known transport failures](../../tests/README.md#known-external-transport-failures) outside this class; it
 is not a wholly green suite. The five other native comparison selections retain
@@ -217,9 +209,7 @@ an allocation ranking; use isolated BDN identity cases for that question.
 
 ## Executed portable result and observation limits
 
-Scope: **PRE-REMEDIATION BASELINE**, including the full-population Host-save path later identified as R-29.
-
-The recorded pre-remediation full portable run passed 1,710/1,710 cases with no skips. Within it,
+The recorded full portable run passed 1,710/1,710 cases with no skips. Within it,
 `ProviderAdjacencyComparisonTests` passed 72/72: ten matched 16/48-node workloads
 and two repeated simple/named online/write-paused lifecycle cases on each of
 PostgreSQL 15, 16, 17 and 18, SQLite file and SQLite memory. Sixty workload records
@@ -298,18 +288,17 @@ callback-failure controls passed; that did not establish acceptable scaling.
 
 The earlier duplicate-scan correction reduced EF-observed Host-add commands
 from 3,203 to 2,256 for native adjacency and from 7,057 to 4,929 for both compact
-roles. The resulting **pre-remediation** PostgreSQL costs were still 6,782 to
+roles. The resulting PostgreSQL costs were still 6,782 to
 14,625 native executions, versus three for the forwarded direct save; SQLite
 recorded 3,987 to 9,012 statement starts, versus three. Those are the older
 configured full-protection/maintenance costs, not an isolated arc insertion or
 an equal-protection microbenchmark.
 
-The subsequent incremental repair replaces unconditional local population work
+The current Host save replaces unconditional local population work
 with affected-point/incident processing under the common Host transition owner.
 The executed [actual SCIM local-save comparison](scalability.md#executed-local-scim-host-save-comparison)
 uses another declared mapping and population shape, so its values cannot be
-turned into a 6,782-to98 before/after ratio. The corrected selected MariaDB workload and still-pending remaining-provider/
-full-suite qualification are recorded separately there. The smaller Graph-local add
+turned into a before/after ratio. The smaller Graph-local add
 count must not hide Host-save/rebuild costs; zero EF-observed locking commands
 cannot establish absence of native protection or locks.
 

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterSourceShapeTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Pins unqualified current-read candidates whose normal dependency aliases remain stale.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
@@ -23,8 +25,9 @@ public sealed partial class GraphWriterSourceShapeTests
         await using var audit = fixture.CreateContext();
         await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await SharedProjection(
@@ -46,8 +49,8 @@ public sealed partial class GraphWriterSourceShapeTests
             await writer.SaveChangesAsync(cancellationToken);
         }
 
-        var detail = host.Model.FindEntityType(typeof(SharedOwner))!
-            .FindNavigation(nameof(SharedOwner.Detail))!.TargetEntityType;
+        var detail = host.Model.FindEntityType(typeof(SharedOwner))!.FindNavigation(nameof(SharedOwner.Detail))!
+            .TargetEntityType;
 
         var oracle = await ReadDetailOracleAsync(fixture, shape, detail, audit, cancellationToken);
         await using var waiter = CreateShape(fixture, shape);

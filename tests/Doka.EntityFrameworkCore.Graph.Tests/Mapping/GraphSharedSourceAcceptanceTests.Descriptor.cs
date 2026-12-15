@@ -115,12 +115,7 @@ public sealed partial class GraphSharedSourceAcceptanceTests
                 .Single()
                 .Name);
 
-        Assert.All(
-            nodes,
-            source => Assert.Single(
-                source.Roles,
-                role =>
-                    role.Kind == GraphRoleKind.EntityProjection));
+        Assert.All(nodes, source => Assert.Single(source.Roles, role => role.Kind == GraphRoleKind.EntityProjection));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -246,8 +241,7 @@ public sealed partial class GraphSharedSourceAcceptanceTests
             ConfigureMain(model, false);
             model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(
                 "NamedNodes",
-                node => node
-                    .HasEntity(row => new SharedProjection { Id = row.Id })));
+                node => node.HasEntity(row => new SharedProjection { Id = row.Id })));
         });
 
         // Act
@@ -321,9 +315,7 @@ public sealed partial class GraphSharedSourceAcceptanceTests
         Assert.Equal(GraphModelParityTests.Facts(descriptor), GraphModelParityTests.Facts(design));
         Assert.All(
             descriptor.Sources,
-            source => Assert.Same(
-                context.Model.FindEntityType(source.Metadata.Name),
-                source.Metadata));
+            source => Assert.Same(context.Model.FindEntityType(source.Metadata.Name), source.Metadata));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -419,8 +411,7 @@ public sealed partial class GraphSharedSourceAcceptanceTests
 
         Assert.All(
             compiled.Sources,
-            source =>
-                Assert.Same(model.FindEntityType(source.Metadata.Name), source.Metadata));
+            source => Assert.Same(model.FindEntityType(source.Metadata.Name), source.Metadata));
 
         Assert.All(compiled.Sources, source => Assert.True(source.Metadata.HasSharedClrType));
         Assert.Equal(0, fixture.Guard.OpenAttempts);

@@ -8,7 +8,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// </summary>
 internal sealed partial class MySqlGraphRuntimeFacts
 {
-    private const string MariaDbTransactionStateSql = "SELECT @@in_transaction, DATABASE()";
+    internal const string MariaDbTransactionStateSql = "SELECT @@in_transaction, DATABASE()";
 
     private const string MySqlInactiveTransactionStateSql =
         "SELECT CASE WHEN @@autocommit = 1 THEN FALSE ELSE NULL END, DATABASE()";
@@ -27,6 +27,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
         Capabilities = MySqlGraphServerCapabilities.FromVersion(version);
     }
 
+    /// <summary>Shares a single positive width between result roles on the same native operation.</summary>
+    internal (GraphNativePropertyFacts? Source, int Width) LookupWidth { get; set; }
+
     internal string VersionText { get; }
     internal string? Database { get; }
     internal long PageSize { get; }
@@ -37,23 +40,6 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
     /// <summary>Gets whether the SQL layer, not InnoDB, performs foreign key checks and cascades.</summary>
     private bool SqlLayerCascades { get; set; }
-
-    /// <summary>Rejects adjacency where SQL-layer foreign key handling can leave rows of a cascading delete behind.</summary>
-
-    // WHY: Measured on MySQL 9.7.4 with innodb_native_foreign_keys=OFF: deleting a parent whose child has two
-    // ON DELETE CASCADE keys to it, while a grandchild cascades from that child, removed only one of the two child
-    // rows and left the other referencing the deleted parent. Adjacency owners are such a grandchild of Host edges.
-    // The same statements remove both rows on MySQL 8.4 and on MySQL 9.7.4 with innodb_native_foreign_keys=ON.
-    internal void RequireCompleteCascades()
-    {
-        if (SqlLayerCascades)
-        {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.UnsupportedCombination,
-                "Graph adjacency on MySQL 9.6 and later requires the server option innodb_native_foreign_keys=ON; "
-                + "SQL-layer foreign key handling can leave rows of a cascading delete behind.");
-        }
-    }
 
     /// <summary>Reads native facts in the same session and clock as the logical graph answer.</summary>
     internal static ValueTask<MySqlGraphRuntimeFacts> ReadAsync(
@@ -80,10 +66,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
         try
         {
             var dispatched = await access
-                .ReadAsync(
-                    "SELECT VERSION(), DATABASE(), @@innodb_page_size",
-                    [],
-                    cancellationToken)
+                .ReadAsync("SELECT VERSION(), DATABASE(), @@innodb_page_size", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
@@ -135,7 +118,10 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
         if (facts.Capabilities.HasSqlLayerForeignKeys)
         {
-            facts.SqlLayerCascades = !await ReadNativeForeignKeysAsync(access, cancellationToken)
+            facts.SqlLayerCascades = !await ReadForeignKeyFlagAsync(
+                    access,
+                    "SELECT @@innodb_native_foreign_keys",
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -144,8 +130,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
     // WHY: The variable exists only from MySQL 9.6; reading it in the shared facts query would fail on every older
     // server and on MariaDB.
-    private static async ValueTask<bool> ReadNativeForeignKeysAsync(
+    private static async ValueTask<bool> ReadForeignKeyFlagAsync(
         Access access,
+        string sql,
         CancellationToken cancellationToken
     )
     {
@@ -156,7 +143,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
         try
         {
             var dispatched = await access
-                .ReadAsync("SELECT @@innodb_native_foreign_keys", [], cancellationToken)
+                .ReadAsync(sql, [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;

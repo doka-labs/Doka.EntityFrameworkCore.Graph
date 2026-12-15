@@ -186,9 +186,7 @@ internal static partial class MySqlGraphCheckGrammar
                 children.Sort(static (left, right) => StringComparer.Ordinal.Compare(left.Canonical, right.Canonical));
                 current.Value.Canonical = current.Value.Operation
                     + "("
-                    + string.Join(
-                        ',',
-                        children.Select(child => child.Canonical))
+                    + string.Join(',', children.Select(child => child.Canonical))
                     + ")";
             }
 

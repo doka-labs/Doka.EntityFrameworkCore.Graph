@@ -1,12 +1,12 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Builds one native relation for a closed direct-integer population layout.</summary>
+/// <summary>Builds one native relation for a closed direct scalar population layout.</summary>
 /// <remarks>Transport, protection, parameter binding and publication remain with the native caller.</remarks>
 internal sealed partial class GraphAdjacencySetPopulation
 {
     private readonly bool _currentRead;
     private readonly GraphModelDescriptor _definition;
-    private readonly IProperty _edgeKey;
+    private readonly IProperty? _edgeKey;
     private readonly IProperty _edgeScope;
     private readonly IProperty _from;
     private readonly IProperty _nodeKey;
@@ -33,13 +33,26 @@ internal sealed partial class GraphAdjacencySetPopulation
         _nodeScope = nodes.GraphKey!.Properties[0].Metadata;
         _nodeKey = nodes.Key!.Properties[0].Metadata;
         _edgeScope = originals.GraphKey!.Properties[0].Metadata;
-        _edgeKey = originals.Key!.Properties[0].Metadata;
+        _edgeKey = originals.Key?.Properties[0].Metadata;
         _from = originals.SourceKey!.Properties[0].Metadata;
         _to = originals.TargetKey!.Properties[0].Metadata;
         _currentRead = currentRead;
+        Roles = definition.IsMultigraph
+            ? [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc]
+            : [GraphAdjacencyTableRole.SimpleArc];
+
+        Coordinates = originals.Metadata.FindPrimaryKey()!
+            .Properties
+            .Where(property => property != _edgeScope)
+            .ToArray();
     }
 
     internal GraphSourceDescriptor OriginalSource { get; }
+
+    internal GraphAdjacencyTableRole[] Roles { get; }
+
+    /// <summary>Identifies originals within an already bound instance, in physical key order.</summary>
+    private IProperty[] Coordinates { get; }
 
     /// <summary>Admits only mappings whose whole projection is proved by native scoped primary keys.</summary>
     internal static GraphAdjacencySetPopulation? TryCreate(
@@ -49,10 +62,6 @@ internal sealed partial class GraphAdjacencySetPopulation
     )
     {
         if (definition.Kind is not GraphKind.Directed
-            || !definition.IsMultigraph
-            || definition.GraphKeyType != typeof(long)
-            || definition.NodeKeyType != typeof(long)
-            || definition.EdgeKeyType != typeof(long)
             || definition.Sources.Count != 3
             || definition.PrivateInstanceProofs is not null
             || definition.HostReadProofs.Count != 0
@@ -92,10 +101,11 @@ internal sealed partial class GraphAdjacencySetPopulation
                     nodes = source;
                     break;
                 case GraphSourceKind.Edge when edges is null
-                    && Scalar(source.Key)
                     && Scalar(source.SourceKey)
                     && Scalar(source.TargetKey)
-                    && PhysicalKey(source, source.GraphKey!, source.Key!):
+                    && (definition.IsMultigraph
+                        ? Scalar(source.Key) && PhysicalKey(source, source.GraphKey!, source.Key!)
+                        : PhysicalKey(source, source.GraphKey!, source.SourceKey!, source.TargetKey!)):
                     edges = source;
                     break;
                 default:
@@ -153,7 +163,7 @@ internal sealed partial class GraphAdjacencySetPopulation
         // stay on the complete reference path rather than acquiring an implicit default here.
         // WHY: Validate each installed role completely and stop before constructing a plan with an unsupported column.
         // ReSharper disable once LoopCanBeConvertedToQuery
-        foreach (var role in new[] { GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc })
+        foreach (var role in Roles)
         {
             var metadata = Metadata(role);
 

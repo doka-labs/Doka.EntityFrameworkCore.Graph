@@ -5,8 +5,7 @@ public sealed partial class SharedTableReadBasisTests
     /// <summary>Keeps actual nullable-provider behavior visible in both ordinary and protected model reads.</summary>
     public sealed class NullPayloadConverter : ValueConverter<int?, int>
     {
-        public NullPayloadConverter()
-            : base(value => value ?? -1, value => Read(value)) { }
+        public NullPayloadConverter() : base(value => value ?? -1, value => Read(value)) { }
 
         /// <inheritdoc />
         public override bool ConvertsNulls => true;
@@ -30,10 +29,7 @@ public sealed partial class SharedTableReadBasisTests
     /// <summary>Retains a different legitimate model decoder on the same actual shared native payload column.</summary>
     public sealed class PrincipalPayloadConverter : ValueConverter<int?, int>
     {
-        public PrincipalPayloadConverter()
-            : base(
-                value => value ?? -1,
-                value => Read(value)) { }
+        public PrincipalPayloadConverter() : base(value => value ?? -1, value => Read(value)) { }
 
         /// <inheritdoc />
         public override bool ConvertsNulls => true;

@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencyComparisonTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Measures actual broad physical identities, retained generations and both coordinated writers.</summary>
     [Theory]
     [MemberData(nameof(WidePhysicalLayouts))]
@@ -78,10 +80,7 @@ public sealed partial class GraphAdjacencyComparisonTests
             stages,
             operationCancellationToken => graph
                 .Mutations()
-                .AddNamedEdgeAsync(
-                    shortcutKey,
-                    new EdgeInput<NativeCode>(first, last),
-                    operationCancellationToken),
+                .AddNamedEdgeAsync(shortcutKey, new EdgeInput<NativeCode>(first, last), operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var local = await MeasureAsync(
@@ -117,13 +116,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         var host = await MeasureAsync(
@@ -140,13 +135,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationCancellationToken =>
-
-                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
-                // ReSharper disable once AccessToDisposedClosure
-                context.SaveGraphHostChangesAsync(
-                    context.SaveChangesAsync,
-                    operationCancellationToken),
+            operationCancellationToken => context.SaveGraphHostChangesAsync(
+                context.SaveChangesAsync,
+                operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
         context.ChangeTracker.Clear();
@@ -235,23 +226,28 @@ public sealed partial class GraphAdjacencyComparisonTests
         Assert.Equal(nodes - 1, originalCount);
         Assert.Equal(
             layout is "nodes" or "both",
-            descriptor.Adjacency?.Tables.Any(table =>
-                table.Role is GraphAdjacencyTableRole.CompactNode) is true);
+            descriptor.Adjacency?.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode) is true);
 
         Assert.Equal(
             layout is "originals" or "both",
-            descriptor.Adjacency?.Tables.Any(table =>
-                table.Role is GraphAdjacencyTableRole.CompactOriginal) is true);
+            descriptor.Adjacency?.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal) is true);
 
         Assert.Equal(
             layout is not "direct",
             arc is not null
-            && commands.Any(command =>
-                command.Kind == "reader" && command.Sql.Contains(arc.TableName, StringComparison.Ordinal)));
+            && commands.Any(command
+                => command.Kind == "reader" && command.Sql.Contains(arc.TableName, StringComparison.Ordinal)));
 
         Assert.NotNull(plan?.Plan);
         Assert.All(indexes, index => Assert.Null(index.PrefixLength));
         Assert.Equal(0, database.Probe.OpenReaders);
+        AssertReadStagesSkipHostMaterialization(stages);
+    }
+
+    private static void AssertReadStagesSkipHostMaterialization(
+        IEnumerable<NativeOperationMeasurement> stages
+    )
+    {
         Assert.All(
             stages.Where(stage => stage.Name.Contains("read", StringComparison.Ordinal)),
             stage =>

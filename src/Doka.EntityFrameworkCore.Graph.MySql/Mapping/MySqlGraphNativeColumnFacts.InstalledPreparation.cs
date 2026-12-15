@@ -168,8 +168,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     if (observed[index].Nullable != original.Nullable
                         || !SameCopiedDomain(original, observed[index])
                         || (IsFinite(original)
-                            && !original.NativeFiniteMemberHex!
-                                .SequenceEqual(observed[index].NativeFiniteMemberHex!)))
+                            && !original.NativeFiniteMemberHex!.SequenceEqual(observed[index].NativeFiniteMemberHex!)))
                     {
                         throw Unsupported("The installed copied field differs from its protected source domain.");
                     }
@@ -218,17 +217,11 @@ internal static partial class MySqlGraphNativeColumnFacts
 
                 // WHY: Preparation needs MDL and schema identity; empty operation gaps would block unrelated claims.
                 var rowLocator = await MySqlGraphWriteProtection
-                    .AcquireMetadataLocatorAsync(
-                        frame,
-                        rows,
-                        cancellationToken)
+                    .AcquireMetadataLocatorAsync(frame, rows, cancellationToken)
                     .ConfigureAwait(false);
 
                 var ownerLocator = await MySqlGraphWriteProtection
-                    .AcquireMetadataLocatorAsync(
-                        frame,
-                        owner,
-                        cancellationToken)
+                    .AcquireMetadataLocatorAsync(frame, owner, cancellationToken)
                     .ConfigureAwait(false);
 
                 RequireInstalled(
@@ -334,11 +327,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             {
                 primary = ReleaseFiniteStorage(observed, primary) ?? primary;
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        retained,
-                        primary));
+                    MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, retained, primary));
 
                 throw;
             }

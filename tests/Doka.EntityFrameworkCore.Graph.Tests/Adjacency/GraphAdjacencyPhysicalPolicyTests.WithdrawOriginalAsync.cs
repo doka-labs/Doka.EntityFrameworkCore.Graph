@@ -17,8 +17,8 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         var probe = new WithdrawalProbe { Removed = removed };
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
+        var error = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
                 new WithdrawalRows(probe),
                 intent is GraphAdjacencyWithdrawalIntent.Retiring
                     ? GraphAdjacencyGenerationParticipation.Retiring
@@ -60,8 +60,8 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         var probe = new WithdrawalProbe { Proof = (GraphAdjacencyEffectProof)proofValue };
 
         // Act
-        var capturedException = await Record.ExceptionAsync(async () =>
-            await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
+        var capturedException = await Record.ExceptionAsync(async ()
+            => await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
                 new WithdrawalRows(probe),
                 GraphAdjacencyGenerationParticipation.Complete,
                 GraphAdjacencyWithdrawalIntent.PreparedAfterHost,

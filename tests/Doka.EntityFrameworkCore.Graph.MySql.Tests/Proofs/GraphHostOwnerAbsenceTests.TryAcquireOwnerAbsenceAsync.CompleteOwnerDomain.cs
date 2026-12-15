@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphHostOwnerAbsenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses actual native domain equality rather than CLR keys or an invented missing physical PK.</summary>
     [Theory]
     [MemberData(nameof(CompositeCases))]
@@ -37,8 +39,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
                 cancellationToken);
         }
 
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(CompositeAbsenceGraph));
         var proof = binding.Descriptor.HostReadProofs.Single();
@@ -54,8 +57,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         MySqlGraphHostDomainProtection.OwnerAbsence? receipt = null;
@@ -116,8 +122,8 @@ public sealed partial class GraphHostOwnerAbsenceTests
         Assert.Equal(2, graphKey.Components.Count);
         Assert.Equal(
             "utf8mb4_unicode_ci",
-            binding.Descriptor.NativeFacts?.Properties.Single(property =>
-                    property.EntityName == typeof(CompositeOwner).FullName && property.PropertyName == "GraphId")
+            binding.Descriptor.NativeFacts?.Properties.Single(property
+                    => property.EntityName == typeof(CompositeOwner).FullName && property.PropertyName == "GraphId")
                 .Collation);
 
         if (mode is "literal" or "ci-insert")
@@ -147,6 +153,8 @@ public sealed partial class GraphHostOwnerAbsenceTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>A Host wrapper cannot supply selected-owner absence, token values or native comparison truth.</summary>
     [Theory]
     [MemberData(nameof(OwnerReaderCases))]
@@ -167,8 +175,9 @@ public sealed partial class GraphHostOwnerAbsenceTests
         var fault = new HiddenOwnerFault(mode);
         await using var context = database.CreateContext(interceptor: fault);
         await SeedAsync(context, true, cancellationToken);
-        await using var host =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var host = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
         var execution = new GraphExecutionScope(
@@ -176,8 +185,11 @@ public sealed partial class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);

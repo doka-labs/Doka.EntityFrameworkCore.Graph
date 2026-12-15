@@ -79,22 +79,11 @@ internal static partial class MySqlGraphPhysicalSource
 
             try
             {
-                return new Page(
-                    range,
-                    frame,
-                    properties,
-                    comparisons.Count,
-                    points?.Groups.Length ?? 0,
-                    maximumRead);
+                return new Page(range, frame, properties, comparisons.Count, points?.Groups.Length ?? 0, maximumRead);
             }
             catch (Exception primary)
             {
-                GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        frame.Boundary,
-                        frame.Execution,
-                        1,
-                        primary));
+                GraphReadCleanup.Throw(MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, primary));
 
                 throw;
             }

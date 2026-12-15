@@ -52,8 +52,8 @@ internal static partial class MySqlGraphConfiguredValueValidation
     )
     {
         if (!MySqlGraphFeatureSource.HasValues(original.Source)
-            && protection.Descriptor.Sources.All(source =>
-                !StringComparer.Ordinal.Equals(source.OwnerPath, original.Source.Path)))
+            && protection.Descriptor.Sources.All(source
+                => !StringComparer.Ordinal.Equals(source.OwnerPath, original.Source.Path)))
         {
             return;
         }

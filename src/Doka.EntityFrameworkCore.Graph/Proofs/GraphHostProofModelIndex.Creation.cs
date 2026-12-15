@@ -28,10 +28,9 @@ internal sealed partial class GraphHostProofModelIndex
                 || descriptor.HostReadProofs.Count > 0
                 || descriptor.PrivateInstanceProofs is not null
                 || (includeFeatures && descriptor.Sources.Any(HasFeatures))
-                || descriptor.Sources.Any(source =>
-                    source.PrivateProofs is not null
-                    || source.Roles.Any(role =>
-                        role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)))
+                || descriptor.Sources.Any(source
+                    => source.PrivateProofs is not null
+                    || source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)))
             {
                 (selected ??= []).Add(descriptor);
             }

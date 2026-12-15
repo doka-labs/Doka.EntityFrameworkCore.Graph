@@ -61,17 +61,13 @@ public sealed partial class CalendarCountTests
         var rule = Monthly(GraphMissingDay.Skip);
         var cuts = GraphWindowSet.Create(
         [
-            new GraphTimeWindow(
-                CalendarTestFixtures.Utc(2026, 3, 31, 9),
-                CalendarTestFixtures.Utc(2026, 3, 31, 10)),
+            new GraphTimeWindow(CalendarTestFixtures.Utc(2026, 3, 31, 9), CalendarTestFixtures.Utc(2026, 3, 31, 10)),
         ]);
 
         // Act
         var result = await CalendarTestFixtures.DrainAsync(
             rule,
-            CalendarTestFixtures.Range(
-                CalendarTestFixtures.Utc(2026, 1, 1),
-                CalendarTestFixtures.Utc(2026, 8, 1)),
+            CalendarTestFixtures.Range(CalendarTestFixtures.Utc(2026, 1, 1), CalendarTestFixtures.Utc(2026, 8, 1)),
             cuts,
             batchSize: 1,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -102,17 +98,13 @@ public sealed partial class CalendarCountTests
 
         var cuts = GraphWindowSet.Create(
         [
-            new GraphTimeWindow(
-                CalendarTestFixtures.Utc(2026, 1, 1, 10),
-                CalendarTestFixtures.Utc(2026, 1, 1, 11)),
+            new GraphTimeWindow(CalendarTestFixtures.Utc(2026, 1, 1, 10), CalendarTestFixtures.Utc(2026, 1, 1, 11)),
         ]);
 
         // Act
         var result = await CalendarTestFixtures.DrainAsync(
             rule,
-            CalendarTestFixtures.Range(
-                CalendarTestFixtures.Utc(2026, 1, 1),
-                CalendarTestFixtures.Utc(2026, 1, 3)),
+            CalendarTestFixtures.Range(CalendarTestFixtures.Utc(2026, 1, 1), CalendarTestFixtures.Utc(2026, 1, 3)),
             cuts,
             batchSize: 1,
             cancellationToken: TestContext.Current.CancellationToken);
@@ -285,9 +277,7 @@ public sealed partial class CalendarCountTests
 
         // Assert
         Assert.Equal(
-            CalendarTestFixtures.Range(
-                CalendarTestFixtures.Utc(2026, 3, 29),
-                CalendarTestFixtures.Utc(2026, 3, 29, 1)),
+            CalendarTestFixtures.Range(CalendarTestFixtures.Utc(2026, 3, 29), CalendarTestFixtures.Utc(2026, 3, 29, 1)),
             Assert.Single(result.Ranges));
     }
 
@@ -331,17 +321,13 @@ public sealed partial class CalendarCountTests
 
         var cuts = GraphWindowSet.Create(
         [
-            new GraphTimeWindow(
-                CalendarTestFixtures.Utc(2026, 1, 2),
-                CalendarTestFixtures.Utc(2026, 1, 3)),
+            new GraphTimeWindow(CalendarTestFixtures.Utc(2026, 1, 2), CalendarTestFixtures.Utc(2026, 1, 3)),
         ]);
 
         // Act
         var result = await GraphRecurrenceTestFixtures.DrainAsync(
             rule,
-            CalendarTestFixtures.Range(
-                CalendarTestFixtures.Utc(2026, 1, 1),
-                CalendarTestFixtures.Utc(2026, 1, 5)),
+            CalendarTestFixtures.Range(CalendarTestFixtures.Utc(2026, 1, 1), CalendarTestFixtures.Utc(2026, 1, 5)),
             cuts,
             batchSize: 2,
             cancellationToken: TestContext.Current.CancellationToken);

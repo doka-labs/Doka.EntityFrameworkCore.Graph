@@ -4,7 +4,7 @@ public sealed partial class ProviderScalabilityTests
 {
     /// <summary>Preserves the model-key and observer contracts inside the fixture-owned native service root.</summary>
     /// <param name="target">The selected real PostgreSQL profile.</param>
-    [Theory(SkipTestWithoutData = true)]
+    [Theory(Explicit = true, SkipTestWithoutData = true)]
     [MemberData(nameof(ExplainTargets))]
     public async Task GetService_OwnedServices_ReuseEqualModelsAndSeparateDirectFromAdjacency(
         string target
@@ -20,22 +20,17 @@ public sealed partial class ProviderScalabilityTests
         {
             configured = options;
 
-            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
             return services.CreateContext(options, adjacency: true, observer);
         });
 
-        await using var direct = database.CreateContext<ScaleContext>(options =>
+        await using var direct =
+            database.CreateContext<ScaleContext>(options => services.CreateContext(
+                options,
+                adjacency: false,
+                observer));
 
-            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
-            services.CreateContext(options, adjacency: false, observer));
-
-        await using var repeated = database.CreateContext<ScaleContext>(options =>
-
-            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
-            // ReSharper disable once AccessToDisposedClosure
-            services.CreateContext(options, adjacency: true, observer));
+        await using var repeated =
+            database.CreateContext<ScaleContext>(options => services.CreateContext(options, adjacency: true, observer));
 
         // Act
         var firstModel = first.Model;

@@ -137,27 +137,7 @@ public sealed partial class GraphFiniteColumnObservationTests
 
             var context = new NativeContext(options.Options)
             {
-                Configuration = model =>
-                {
-                    NativeGraphDefinitions.ConfigureScalar(model);
-                    model
-                        .Entity<FiniteValue>()
-                        .ToTable("FiniteValues")
-                        .UseStorageEngine("InnoDB")
-                        .HasKey(row => row.Id);
-
-                    model
-                        .Entity<FiniteValue>()
-                        .Property(row => row.Id)
-                        .ValueGeneratedNever();
-
-                    model
-                        .Entity<FiniteValue>()
-                        .Property(row => row.Value)
-                        .HasColumnType(declaration)
-                        .UseCollation("utf8mb4_unicode_ci")
-                        .IsRequired();
-                },
+                Configuration = model => ConfigureFiniteValues(model, declaration),
                 EngineVersion = database.Target.ServerVersion,
             };
 
@@ -225,6 +205,31 @@ public sealed partial class GraphFiniteColumnObservationTests
 
             throw;
         }
+    }
+
+    private static void ConfigureFiniteValues(
+        ModelBuilder model,
+        string declaration
+    )
+    {
+        NativeGraphDefinitions.ConfigureScalar(model);
+        model
+            .Entity<FiniteValue>()
+            .ToTable("FiniteValues")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<FiniteValue>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<FiniteValue>()
+            .Property(row => row.Value)
+            .HasColumnType(declaration)
+            .UseCollation("utf8mb4_unicode_ci")
+            .IsRequired();
     }
 
     private static string[] ProfileLabels(
@@ -318,12 +323,11 @@ public sealed partial class GraphFiniteColumnObservationTests
         return (columns, failure);
     }
 
-    private static async Task<(MySqlGraphNativeColumnFacts.Column[]? Columns, Exception? Failure)>
-        ReadObservationAsync(
-            GraphBinding binding,
-            GraphExecutionScope execution,
-            CancellationToken cancellationToken
-        )
+    private static async Task<(MySqlGraphNativeColumnFacts.Column[]? Columns, Exception? Failure)> ReadObservationAsync(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    )
     {
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         MySqlGraphNativeColumnFacts.Column[]? columns = null;

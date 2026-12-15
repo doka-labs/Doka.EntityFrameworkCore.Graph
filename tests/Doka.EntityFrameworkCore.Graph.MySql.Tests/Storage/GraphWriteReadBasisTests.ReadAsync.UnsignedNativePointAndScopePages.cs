@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriteReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(UnsignedRoots))]
     public async Task ReadAsync_UnsignedNativePointAndScopePages_PreserveTheUpperDomainAndParameterSignedness(
@@ -217,9 +219,7 @@ public sealed partial class GraphWriteReadBasisTests
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Contains(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "LOCK IN SHARE MODE",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -345,12 +345,11 @@ public sealed partial class GraphWriteReadBasisTests
             facts,
             cancellationToken);
 
-        using var root =
-            MySqlGraphWriterSourceQuery.BindScope(
-                frame,
-                Source(host),
-                GraphInstanceKey.Of(s_scope),
-                MySqlGraphWriterLock.Share);
+        using var root = MySqlGraphWriterSourceQuery.BindScope(
+            frame,
+            Source(host),
+            GraphInstanceKey.Of(s_scope),
+            MySqlGraphWriterLock.Share);
 
         int? first;
 
@@ -364,8 +363,8 @@ public sealed partial class GraphWriteReadBasisTests
         MySqlGraphRows<object?[]>? published = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            published = await root.ReadAsync(execution, 1, cancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => published = await root.ReadAsync(execution, 1, cancellationToken));
 
         var afterFailure = execution.RetainedRecords;
         var readersAfterFailure = database.Probe.OpenReaders;

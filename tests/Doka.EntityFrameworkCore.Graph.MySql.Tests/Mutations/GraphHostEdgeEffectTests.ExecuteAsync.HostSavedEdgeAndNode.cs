@@ -21,8 +21,9 @@ public sealed partial class GraphHostEdgeEffectTests
 
         await using var host = database.CreateContext();
         await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -49,39 +50,9 @@ public sealed partial class GraphHostEdgeEffectTests
                         .AddUsingHostAsync(
                             async saveCancellationToken =>
                             {
-                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                                // context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
-                                host.Add(
-                                    new NativeNode
-                                    {
-                                        GraphId = 7,
-                                        Id = 4,
-                                        Enabled = true,
-                                    });
+                                AddNodeFourWithEdge(host);
 
-                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                                // context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
-                                host.Add(
-                                    new NativeEdge
-                                    {
-                                        GraphId = 7,
-                                        FromId = 4,
-                                        ToId = 1,
-                                        Enabled = true,
-                                    });
-
-                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
-                                // context is disposed.
-                                // ReSharper disable once AccessToDisposedClosure
-                                await host.SaveGraphHostChangesAsync(
-
-                                    // WHY: The awaited Host save runs this save callback before the context is
-                                    // disposed.
-                                    // ReSharper disable once AccessToDisposedClosure
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -147,8 +118,9 @@ public sealed partial class GraphHostEdgeEffectTests
         await using var host = database.CreateContext();
         await SeedEdgeAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Payload` = 'UPPER'", cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -183,9 +155,7 @@ public sealed partial class GraphHostEdgeEffectTests
                                     .Property(edge => edge.Payload)
                                     .IsModified = true;
 
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -229,8 +199,9 @@ public sealed partial class GraphHostEdgeEffectTests
         await using var host = database.CreateContext();
         await SeedEdgeAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Enabled` = 2", cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -268,9 +239,7 @@ public sealed partial class GraphHostEdgeEffectTests
                                         .Property(edge => edge.Enabled)
                                         .IsModified = true;
 
-                                    await host.SaveGraphHostChangesAsync(
-                                        host.SaveChangesAsync,
-                                        saveCancellationToken);
+                                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                                 },
                                 signalCancellationToken);
                     },
@@ -294,8 +263,7 @@ public sealed partial class GraphHostEdgeEffectTests
 
         var actual = await host
             .Database
-            .SqlQueryRaw<long>(
-                "SELECT CAST(`Enabled` AS SIGNED) AS `Value` FROM `NativeEdges`")
+            .SqlQueryRaw<long>("SELECT CAST(`Enabled` AS SIGNED) AS `Value` FROM `NativeEdges`")
             .SingleAsync(cancellationToken);
 
         // Assert
@@ -307,5 +275,27 @@ public sealed partial class GraphHostEdgeEffectTests
 
         Assert.Equal(1, actual);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void AddNodeFourWithEdge(
+        DbContext host
+    )
+    {
+        host.Add(
+            new NativeNode
+            {
+                GraphId = 7,
+                Id = 4,
+                Enabled = true,
+            });
+
+        host.Add(
+            new NativeEdge
+            {
+                GraphId = 7,
+                FromId = 4,
+                ToId = 1,
+                Enabled = true,
+            });
     }
 }

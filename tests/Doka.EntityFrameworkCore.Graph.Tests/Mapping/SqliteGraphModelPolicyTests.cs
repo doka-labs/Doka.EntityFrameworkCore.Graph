@@ -158,11 +158,9 @@ public sealed class SqliteGraphModelPolicyTests
             .Property(part => part.Value)
             .ValueGeneratedOnAdd();
 
-        var complex = (IConventionProperty)model.Model
-            .FindEntityType(typeof(OwnerRow))!
-            .FindComplexProperty(nameof(OwnerRow.Part))!
-            .ComplexType
-            .FindProperty(nameof(OwnedPart.Value))!;
+        var complex =
+            (IConventionProperty)model.Model.FindEntityType(typeof(OwnerRow))!.FindComplexProperty(
+                nameof(OwnerRow.Part))!.ComplexType.FindProperty(nameof(OwnedPart.Value))!;
 
         // Act
         var identity = policy.IsServerIdentity(complex);
@@ -187,9 +185,7 @@ public sealed class SqliteGraphModelPolicyTests
     private static IConventionProperty Property<TEntity>(
         ModelBuilder model,
         string name
-    ) => (IConventionProperty)model.Model
-        .FindEntityType(typeof(TEntity))!
-        .FindProperty(name)!;
+    ) => (IConventionProperty)model.Model.FindEntityType(typeof(TEntity))!.FindProperty(name)!;
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class IdentityRow

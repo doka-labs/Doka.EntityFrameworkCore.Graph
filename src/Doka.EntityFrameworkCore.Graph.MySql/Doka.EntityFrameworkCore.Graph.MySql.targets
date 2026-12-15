@@ -1,0 +1,39 @@
+<Project>
+
+  <!-- WHY: Use the resolved compile assets so transitive provider references work in a separate startup
+       project. The plain Graph package must not add SafeMigrations to the application's dependency graph. -->
+  <Target Name="ResolveDokaGraphJournalAdapter" BeforeTargets="ResolveAssemblyReferences"
+          DependsOnTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_DokaGraphSafeCandidate Include="@(ResolvedCompileFileDefinitions)"
+                               Condition="'%(ResolvedCompileFileDefinitions.NuGetPackageId)' == 'Doka.EntityFrameworkCore.SafeMigrations.MySql'" />
+      <!-- WHY: The operation contract starts at stable 10.8.0. A new major needs its own qualification. -->
+      <_DokaGraphSafe Include="@(_DokaGraphSafeCandidate)"
+                      Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(_DokaGraphSafeCandidate.NuGetPackageVersion)', '^10[.](8|9|[1-9][0-9]+)[.][0-9]+$'))" />
+      <Reference Include="Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations" Condition="'@(_DokaGraphSafe)' != ''">
+        <HintPath>$(MSBuildThisFileDirectory)optional/net10.0/Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations.dll</HintPath>
+        <Private>true</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
+
+  <!-- WHY: Equal size and deterministic package timestamps can make CopyLocal retain an older adapter.
+       Compare only this companion and leave an identical output untouched. -->
+  <Target Name="RefreshDokaGraphJournalAdapter" AfterTargets="CopyFilesToOutputDirectory"
+          Condition="'@(_DokaGraphSafe)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_DokaGraphJournalRuntime Include="@(ReferenceCopyLocalPaths)"
+                                Condition="'%(ReferenceCopyLocalPaths.Filename)' == 'Doka.EntityFrameworkCore.Graph.MySql.SafeMigrations'" />
+    </ItemGroup>
+    <GetFileHash Files="@(_DokaGraphJournalRuntime)" Condition="'@(_DokaGraphJournalRuntime)' != ''">
+      <Output TaskParameter="Hash" PropertyName="_DokaGraphInputHash" />
+    </GetFileHash>
+    <GetFileHash Files="@(_DokaGraphJournalRuntime->'$(OutDir)%(Filename)%(Extension)')"
+                 Condition="'@(_DokaGraphJournalRuntime)' != ''">
+      <Output TaskParameter="Hash" PropertyName="_DokaGraphOutputHash" />
+    </GetFileHash>
+    <Copy SourceFiles="@(_DokaGraphJournalRuntime)" DestinationFolder="$(OutDir)"
+          Condition="'$(_DokaGraphInputHash)' != '$(_DokaGraphOutputHash)' and '@(_DokaGraphJournalRuntime)' != ''" />
+  </Target>
+
+</Project>

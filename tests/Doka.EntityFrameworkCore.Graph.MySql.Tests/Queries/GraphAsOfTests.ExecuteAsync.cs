@@ -66,6 +66,11 @@ public sealed partial class GraphAsOfTests
             .AsNoTracking()
             .SingleAsync(row => row.GraphId == 7 && row.Id == 2, cancellationToken);
 
+        var asOfContainsRemovedNode = await view.ContainsNodeAsync(2, cancellationToken);
+        var structuralContainsRemovedNode = await view
+            .Structural()
+            .ContainsNodeAsync(2, cancellationToken);
+
         // Assert
         Assert.Equal(s_start, request.AsOfUtc);
         Assert.Null(
@@ -77,11 +82,8 @@ public sealed partial class GraphAsOfTests
         Assert.Equal(1, removed);
         Assert.Equal(new long[] { 2 }, targets);
         Assert.False(actual.Present);
-        Assert.False(await view.ContainsNodeAsync(2, cancellationToken));
-        Assert.True(
-            await view
-                .Structural()
-                .ContainsNodeAsync(2, cancellationToken));
+        Assert.False(asOfContainsRemovedNode);
+        Assert.True(structuralContainsRemovedNode);
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());

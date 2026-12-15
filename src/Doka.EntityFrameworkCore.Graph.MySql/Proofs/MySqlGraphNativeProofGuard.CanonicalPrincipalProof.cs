@@ -76,16 +76,15 @@ internal sealed partial class MySqlGraphNativeProofGuard
                 var (headers, dependentHeaders) = FindHeaders(guard, owner, principal, dependent);
 
                 if (dependentHeaders is null
-                    && definition.HostReadProofs.Any(proof =>
-                        proof.SourcePaths.Contains(dependent.Path, StringComparer.Ordinal)
+                    && definition.HostReadProofs.Any(proof
+                        => proof.SourcePaths.Contains(dependent.Path, StringComparer.Ordinal)
                         || ReferenceEquals(proof.OwnerSource, dependent)))
                 {
                     throw Invariant("The canonical owner lost its declared original source-proof selection.");
                 }
 
                 var observations = new List<Observation>(
-                    headers.Observations.Count
-                    + (dependentHeaders?.Observations.Count ?? 0));
+                    headers.Observations.Count + (dependentHeaders?.Observations.Count ?? 0));
 
                 var seen = new HashSet<Observation>(ReferenceEqualityComparer.Instance);
                 Add(headers);

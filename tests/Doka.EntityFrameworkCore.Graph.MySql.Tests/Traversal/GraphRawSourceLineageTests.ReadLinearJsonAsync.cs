@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphRawSourceLineageTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>The wire wrapper preserves complete native point access and only bounded derived work.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]

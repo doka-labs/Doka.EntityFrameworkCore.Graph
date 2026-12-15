@@ -33,8 +33,8 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         internal int? SuccessfulNativeNonQueryCount() => _owner?.SuccessfulNativeNonQueryCount(_version);
 
         /// <summary>Lends the same workspace's original ADO failure without server-outcome proof.</summary>
-        internal MySqlGraphNativeCommandFailure? OriginalWorkspaceFailure() => _owner?.OriginalWorkspaceFailure(
-            _version);
+        internal MySqlGraphNativeCommandFailure? OriginalWorkspaceFailure()
+            => _owner?.OriginalWorkspaceFailure(_version);
 
         /// <summary>Lends only the sealed metadata producer's original actual ADO failure.</summary>
         internal MySqlGraphNativeCommandFailure? OriginalMetadataFailure() => _owner?.OriginalMetadataFailure(_version);
@@ -46,8 +46,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         ) => _owner is { } owner
             ? owner.FinishTypedAsync(_version, primary, efCleanup)
             : ValueTask.FromResult<Exception?>(
-                primary
-                ?? TypedFailure("The native point projection has no actual execution owner."));
+                primary ?? TypedFailure("The native point projection has no actual execution owner."));
 
         internal void RecordTypedIteration(
             Exception primary

@@ -114,8 +114,7 @@ internal sealed class GraphObservedRelationLayout
             || !canonical
                 .Properties
                 .Select(property => property.Metadata)
-                .SequenceEqual(
-                    endpoint.CanonicalPrincipalKey.Select(property => property.Metadata)))
+                .SequenceEqual(endpoint.CanonicalPrincipalKey.Select(property => property.Metadata)))
         {
             throw Invalid("An observed relation lost its exact principal source, navigation or complete key tuples.");
         }

@@ -7,8 +7,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
         /// <summary>
         /// Publishes detached scalars only after genuine native reading, cleanup and table completion.
         /// </summary>
-        private sealed class NativeRow
-            : IDisposable
+        private sealed class NativeRow : IDisposable
         {
             private readonly bool[]? _matches;
             private readonly MySqlGraphNativeProtectionRead _producer;
@@ -64,11 +63,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
                 Array.Clear(_types);
                 GraphReadCleanup.Throw(
-                    MySqlGraphMutationCleanup.Release(
-                        _scope.Boundary,
-                        _scope.Execution,
-                        _reserved,
-                        null));
+                    MySqlGraphMutationCleanup.Release(_scope.Boundary, _scope.Execution, _reserved, null));
             }
 
             internal void RequireCurrent()
@@ -86,8 +81,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
 
                 return MySqlGraphProjection.Snapshot(
                     property,
-                    (_values
-                        ?? throw Invariant("An absent native row has no retained scalar values."))[index]);
+                    (_values ?? throw Invariant("An absent native row has no retained scalar values."))[index]);
             }
 
             internal bool Applies(

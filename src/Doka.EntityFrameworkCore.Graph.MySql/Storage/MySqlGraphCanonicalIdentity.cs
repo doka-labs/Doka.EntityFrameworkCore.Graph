@@ -5,12 +5,9 @@ internal static class MySqlGraphCanonicalIdentity
 {
     // WHY: The shared policy invokes this native mechanism without constructing another closure or owner state.
     private static readonly Func<
-        GraphModelDescriptor,
-        GraphSourceDescriptor,
-        Expression,
-        GraphRelationalCanonicalIdentity.SimpleParts,
-        Func<GraphSourceDescriptor, IQueryable>,
-        Expression> s_simpleOwnerValue = MySqlGraphOriginalIdentity.FeatureOwnerValue;
+        GraphModelDescriptor, GraphSourceDescriptor, Expression, GraphRelationalCanonicalIdentity.SimpleParts,
+        Func<GraphSourceDescriptor, IQueryable>, Expression> s_simpleOwnerValue =
+        MySqlGraphOriginalIdentity.FeatureOwnerValue;
 
     /// <summary>Matches a feature's complete mapped owner reference against the actual parent row.</summary>
     internal static Expression FeatureOwner(

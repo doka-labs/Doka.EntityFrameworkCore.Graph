@@ -51,10 +51,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
                         .ConfigureAwait(false)
                     && await requested
                         .Incarnation
-                        .ContainsOwnerAsync(
-                            _scope,
-                            progress.IncarnationOwner,
-                            cancellationToken)
+                        .ContainsOwnerAsync(_scope, progress.IncarnationOwner, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     selected.Add(observation);
@@ -93,27 +90,14 @@ internal sealed partial class MySqlGraphNativeProofGuard
         {
             var candidate = _journal.Candidates[index];
             var sameVersionOwner = await MySqlGraphHostProofStore
-                .SameOwnerAsync(
-                    _scope,
-                    candidate.VersionOwner,
-                    currentVersion.Owner,
-                    cancellationToken)
+                .SameOwnerAsync(_scope, candidate.VersionOwner, currentVersion.Owner, cancellationToken)
                 .ConfigureAwait(false);
 
             var sameIncarnationOwner = await MySqlGraphHostProofStore
-                .SameOwnerAsync(
-                    _scope,
-                    candidate.IncarnationOwner,
-                    currentIncarnation.Owner,
-                    cancellationToken)
+                .SameOwnerAsync(_scope, candidate.IncarnationOwner, currentIncarnation.Owner, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (SameCandidate(
-                candidate,
-                currentVersion,
-                currentIncarnation,
-                sameVersionOwner,
-                sameIncarnationOwner))
+            if (SameCandidate(candidate, currentVersion, currentIncarnation, sameVersionOwner, sameIncarnationOwner))
             {
                 if (!candidate.Published
                     && (!version.Matches || !incarnation.Matches))
@@ -125,11 +109,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
                 var current = await request
                     .Storage
                     .Version
-                    .CompareCurrentAsync(
-                        _scope,
-                        candidate.VersionProperty,
-                        candidate.CurrentVersion,
-                        cancellationToken)
+                    .CompareCurrentAsync(_scope, candidate.VersionProperty, candidate.CurrentVersion, cancellationToken)
                     .ConfigureAwait(false);
 
                 var lifetime = ReferenceEquals(request.Storage.Version, request.Storage.Incarnation)
@@ -167,11 +147,7 @@ internal sealed partial class MySqlGraphNativeProofGuard
             throw Invariant("The ordinary Host baseline differs from its protected current proof.");
         }
 
-        return _journal.Remember(
-            request.Binding.Descriptor,
-            request.Proof,
-            currentVersion,
-            currentIncarnation);
+        return _journal.Remember(request.Binding.Descriptor, request.Proof, currentVersion, currentIncarnation);
     }
 
     /// <summary>Rejects an unusable candidate owner and reports whether it holds both current proof columns.</summary>

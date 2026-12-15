@@ -33,8 +33,7 @@ internal static partial class GraphManifestCodeGenerator
             1,
             adjacency
                 .Tables
-                .Select(table =>
-                    new object?[] { (int)table.Role, table.EntityName, table.TableName, table.Schema })
+                .Select(table => new object?[] { (int)table.Role, table.EntityName, table.TableName, table.Schema })
                 .ToArray(),
             includeShape
                 ? _descriptor.StorageShape?.Format

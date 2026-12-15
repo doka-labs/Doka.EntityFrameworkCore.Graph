@@ -2,12 +2,10 @@
 
 ## Runtime and allocation evidence
 
-The [BDN measurement contract](../../benchmarks/README.md)
-defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
-execution and repeated measurements are separate evidence gates; see the
-current repair status. xUnit retains structural and
-correctness controls. Historical tables retain their source scope; superseded
-one-shot timing/GC samples do not justify a performance ranking or decision.
+The [benchmark guide](../../benchmarks/README.md) defines the .NET 10 runtime
+and allocation workloads; the xUnit tests keep the structural and correctness
+controls. Every table on this page belongs to the source revision, engine
+versions and date it names and is no promise for another version or machine.
 
 V12-V14 compare complete operations with the same public contract. The internal
 call-local selections preserve a staged, rowwise and selected-initial-pair
@@ -103,20 +101,19 @@ test source or a single small workload.
 
 ## Executed qualification and observed work
 
-The current .NET 10 native mutation slice passed all 26
+The recorded .NET 10 native mutation slice passed all 26
 `GraphMutationComparisonTests` and six `GraphBulkCorrelationDomainTests` cases
 on each of MariaDB 10.11, 11.4, 11.8 and 12.3 plus MySQL 8.4 and 9.7. That is
 192 passed mutation/domain cases across the joint provider's six native targets.
 The recorded complete MariaDB 12.3 suite retains [two known transport failures](../../tests/README.md#known-external-transport-failures); passing this mutation slice does not claim a fully green native suite.
 
-The current complete portable run passed 1710 tests with zero failures or
+The recorded complete portable run passed 1,710 tests with zero failures or
 non-executed cases across SQLite file/memory and PostgreSQL 15, 16, 17 and 18.
 It includes 168 `ProviderMutationComparisonTests`, 48
 `ProviderGeneratedBatchComparisonTests`, 12 native correlation-domain cases and
 one SQL Server offline correlation capability case. Eighteen additional
 prepared-Host-save cases prove one shared before-definition preparation while
-retaining native guards. Earlier portable capability/discovery assertion
-failures are historical; they are not current blockers for this primary matrix.
+retaining native guards.
 SQL Server native execution was unavailable for this qualification, and its
 precision-38 decimal-correlation boundary remains explicit.
 
@@ -163,7 +160,10 @@ This supports specific decisions:
   commands fell from 314 to 239 for plain input and from 331 to 256 for typed
   input; parameter counts fell by 424 in both cases. It is a qualified IO
   optimization with additional bounded locator, claim and readback ownership.
-- Keep initial-pair capture as the reference/default delta representation.
+- Initial-pair capture remains the reference for explicit comparisons.
+  The [changed-origin path](../decisions/D-078-operation-local-delta-frontiers.md)
+  can now select a smaller set for unrestricted positive paths. The original
+  comparison below measured full old-fact reconstruction.
   Old-fact reconstruction added 40 observed commands, 19 SELECT counters and
   three INSERT counters in this small cyclic workload, although observed SQL
   text decreased from 154272 to 142948 characters. Both paths returned exactly

@@ -33,9 +33,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         if (request.Query is { } query
-            && !ReferenceEquals(
-                query.Provider,
-                request.Binding.Context.GetService<IAsyncQueryProvider>()))
+            && !ReferenceEquals(query.Provider, request.Binding.Context.GetService<IAsyncQueryProvider>()))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,
@@ -71,14 +69,13 @@ internal abstract partial class GraphRelationalMutationExecutor
 
     // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
     // async helper would allocate that helper's state machine on every suspending call.
-    protected override Task<GraphAddBatchReceipt>
-        ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-            GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-            Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>
-                ?
-                consume,
-            CancellationToken cancellationToken
-        ) => RunAsync(
+    protected override Task<GraphAddBatchReceipt> ExecuteBulkCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData,
+        TCorrelation>(
+        GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
+        Func<GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>, CancellationToken, Task>?
+            consume,
+        CancellationToken cancellationToken
+    ) => RunAsync(
         request.Binding,
         async (store, callbackCancellationToken) =>
         {
@@ -96,8 +93,9 @@ internal abstract partial class GraphRelationalMutationExecutor
                         .ConfigureAwait(false))
                 .ConfigureAwait(false);
 
-            if (request.Binding.Options.Algorithms?.MutationComparison?.InputCapture
-                is GraphInputCaptureStrategy.DatabaseStaging)
+            if (request.Query is null
+                && request.Binding.Options.Algorithms?.MutationComparison?.InputCapture is GraphInputCaptureStrategy
+                    .DatabaseStaging)
             {
                 // WHY: The reference must really use native input storage; merely choosing the
                 // existing lazy stage owner would still execute its small-input direct candidate.
@@ -137,7 +135,52 @@ internal abstract partial class GraphRelationalMutationExecutor
                 .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                 .ConfigureAwait(false);
 
-            if (!request.Named
+            if (request is { Named: true, Mapping: null }
+                && store is GraphRelationalDbMutationStore { SupportsNamedPageInsert: true } database
+                && GraphNamedEdgeBatch<TGraphKey, TNodeKey, TEdgeKey>.TryCreate(
+                    request.Binding,
+                    store.Execution,
+                    _active?.Direct is not null,
+                    database) is { } named
+                && await database
+                    .AllowsIndependentEdgesAsync(named.Plan, callbackCancellationToken)
+                    .ConfigureAwait(false))
+            {
+                await foreach (var row in stage
+                    .ReadAsync(callbackCancellationToken)
+
+                    // WHY: ReadAsync receives the same token. Keep enumeration cancellation explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    var input = layout.Restore(row.Values, default!);
+
+                    if (named.Append(input.Key.Value, input.Structure))
+                    {
+                        await named
+                            .FlushAsync(callbackCancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                }
+
+                await named
+                    .FlushAsync(callbackCancellationToken)
+                    .ConfigureAwait(false);
+
+                added = named.Added;
+                present = named.Present;
+
+                if (added != 0)
+                {
+                    await store
+                        .RecordChangedAsync<TEdgeKey>(GraphSourceKind.Edge, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                    Changed();
+                }
+            }
+            else if (!request.Named
                 && CanBundleGenerated(request.Binding, store))
             {
                 added = await CreateBundledAsync(store, stage, layout, request, outputs, callbackCancellationToken)
@@ -242,22 +285,19 @@ internal abstract partial class GraphRelationalMutationExecutor
         },
         cancellationToken);
 
-    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>
-        Correlated<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-            GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> relation,
-            IQueryable<GraphBulkCorrelationRow<TCorrelation>>? correlations
-        )
+    private static GraphQueryRelation<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>> Correlated<
+        TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+        GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>> relation,
+        IQueryable<GraphBulkCorrelationRow<TCorrelation>>? correlations
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
         where TCorrelation : notnull => relation.Join(
-        correlations
-        ?? throw GraphRelationalMutationRows.Invariant("The staged correlation relation disappeared."),
+        correlations ?? throw GraphRelationalMutationRows.Invariant("The staged correlation relation disappeared."),
         change => change.OperationIndex,
         input => input.Ordinal,
-        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-            input.Value,
-            change.Edge));
+        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(input.Value, change.Edge));
 
     private static async Task AppendAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphRelationalMutationStore store,

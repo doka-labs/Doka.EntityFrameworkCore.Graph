@@ -2,12 +2,12 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal static partial class MySqlGraphEdgeWriter
 {
-    internal static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExchangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphMutationValues.IInput? input,
-            CancellationToken cancellationToken
-        )
+    internal static Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExchangeAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphMutationValues.IInput? input,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull => MySqlGraphMutationGroup.RunCompositeAsync(
@@ -40,9 +40,7 @@ internal static partial class MySqlGraphEdgeWriter
             else
             {
                 var created = await CreateAsync(
-                        new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                            binding,
-                            request.Structure),
+                        new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, request.Structure),
                         input,
                         callbackCancellationToken)
                     .ConfigureAwait(false);
@@ -107,8 +105,8 @@ internal static partial class MySqlGraphEdgeWriter
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
-    private sealed class AddressUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : Unit<TGraphKey, AddressSnapshot<TGraphKey, TNodeKey, TEdgeKey>>
+    private sealed class
+        AddressUnit<TGraphKey, TNodeKey, TEdgeKey> : Unit<TGraphKey, AddressSnapshot<TGraphKey, TNodeKey, TEdgeKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull

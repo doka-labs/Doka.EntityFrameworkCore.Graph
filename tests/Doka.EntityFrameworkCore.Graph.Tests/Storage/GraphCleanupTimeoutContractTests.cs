@@ -40,15 +40,14 @@ public sealed class GraphCleanupTimeoutContractTests
         long? published = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
-                session,
-                execution,
-                "DELETE",
-                [],
-                cardinality,
-                changed => published = changed,
-                forward.Token));
+        var failure = await Record.ExceptionAsync(async () => await GraphRelationalWorkspaceCommand.ExecuteCountedAsync(
+            session,
+            execution,
+            "DELETE",
+            [],
+            cardinality,
+            changed => published = changed,
+            forward.Token));
 
         // Assert
         if (cancelAfterDispatch)
@@ -74,8 +73,7 @@ public sealed class GraphCleanupTimeoutContractTests
         Assert.All(connection.CompletionTokens, cancellationToken => Assert.False(cancellationToken.CanBeCanceled));
     }
 
-    private sealed class RecordingSession
-        : GraphRelationalReadSession
+    private sealed class RecordingSession : GraphRelationalReadSession
     {
         public RecordingSession(
             DbContext context,
@@ -288,8 +286,7 @@ public sealed class GraphCleanupTimeoutContractTests
 
         public override object GetValue(
             int ordinal
-        ) => _count
-            ?? throw new InvalidOperationException("The count reader has no current value.");
+        ) => _count ?? throw new InvalidOperationException("The count reader has no current value.");
 
         public override int GetValues(
             object[] values

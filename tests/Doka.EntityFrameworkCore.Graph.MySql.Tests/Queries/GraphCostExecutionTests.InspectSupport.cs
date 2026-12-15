@@ -108,8 +108,9 @@ public sealed partial class GraphCostExecutionTests
             "INSERT INTO `UnpricedEdges` (`Id`,`FromId`,`ToId`) VALUES (100,3,4)",
             cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var scope = host
             .Graph<CostGraph>()

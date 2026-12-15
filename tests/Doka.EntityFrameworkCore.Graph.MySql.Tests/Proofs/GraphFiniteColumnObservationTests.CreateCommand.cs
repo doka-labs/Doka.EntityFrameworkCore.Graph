@@ -20,17 +20,13 @@ public sealed partial class GraphFiniteColumnObservationTests
 
         await using var context = database.CreateContext();
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (701)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (701)", cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
             """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (702)", cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
@@ -62,11 +58,10 @@ public sealed partial class GraphFiniteColumnObservationTests
             {
                 catalog.Add(
                     (reader.GetString(0), reader.IsDBNull(1)
-                            ? null
-                            : reader.GetString(1),
-                        reader.IsDBNull(2)
-                            ? null
-                            : reader.GetString(2)));
+                        ? null
+                        : reader.GetString(1), reader.IsDBNull(2)
+                        ? null
+                        : reader.GetString(2)));
             }
         }
 

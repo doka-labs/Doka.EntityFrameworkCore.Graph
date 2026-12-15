@@ -163,11 +163,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
                 catch (Exception primary)
                 {
                     GraphReadCleanup.Throw(
-                        MySqlGraphMutationCleanup.Release(
-                            frame.Boundary,
-                            frame.Execution,
-                            1,
-                            primary));
+                        MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, primary));
 
                     throw;
                 }
@@ -214,12 +210,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
             _ownerPage.NativeRelation,
             _relations);
 
-        var staged = MySqlGraphObservedCursor.Open(
-            population,
-            _stagedInputs,
-            [_property],
-            participation,
-            [owners]);
+        var staged = MySqlGraphObservedCursor.Open(population, _stagedInputs, [_property], participation, [owners]);
 
         _staged = staged;
 
@@ -263,8 +254,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
             _ => throw Invalid("This private address use has no separately read principal field."),
         };
 
-        var property = projection.Property
-            ?? throw Invalid("A virtual principal coordinate has no raw mapped field.");
+        var property = projection.Property ?? throw Invalid("A virtual principal coordinate has no raw mapped field.");
 
         return (actual, projection, key, property);
     }
@@ -274,8 +264,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _ownerPage.RequireRow(_scope, _ownerPage[_ownerOrdinal]);
 
-        var inputs = _stagedInputs
-            ?? throw new ObjectDisposedException(nameof(MySqlGraphPrivateProofPrincipalRead));
+        var inputs = _stagedInputs ?? throw new ObjectDisposedException(nameof(MySqlGraphPrivateProofPrincipalRead));
 
         inputs.RequireCurrent();
         _ = _stagedPage?.NativePage;

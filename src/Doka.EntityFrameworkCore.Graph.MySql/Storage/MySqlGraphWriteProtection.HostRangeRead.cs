@@ -48,9 +48,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             if (!ReferenceEquals(Owner._hostRange, this)
                 || !ReferenceEquals(Source, source)
-                || (NativeAddress is null
-                    && Read is null
-                    && Owner.Descriptor.FixedInstanceKey is null))
+                || (NativeAddress is null && Read is null && Owner.Descriptor.FixedInstanceKey is null))
             {
                 throw Invariant("A Host impact range lost its actual native range or fixed-instance closure.");
             }

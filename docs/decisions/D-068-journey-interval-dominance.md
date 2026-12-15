@@ -1,11 +1,11 @@
 ---
 id: D-068
 status: implemented
-date: 2026-11-29
+date: 2026-12-13
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "Qualified R2 simulation of complete rounded-affine departure families"
+scope: "Qualified R2 interval simulation and R7 delay proofs for fastest journeys"
 supersedes: []
 superseded-by: []
 amends: []
@@ -147,6 +147,38 @@ Membership of arrivals in one continuously proved visit interval also follows
 from its endpoints. Different reduction disjuncts must not be mixed to claim
 this proof. All original R2 eligibility conditions remain in its single predicate.
 
+### Latest-start proof for fastest journeys (R7)
+
+R2 keeps distinct first departures when elapsed time matters. This can repeat
+the same expansion for every admissible first tick, even on a chain whose
+availability windows only open. R7 first tries the latest allowed departure
+with the same exact search. It requires a flexible start, unrestricted waiting,
+a finite latest departure after readiness and no later than a finite arrival
+deadline, and an exact nonexploratory request without execution budgets.
+The existing whole-relation translation proof takes precedence when enabled.
+
+The starting node and every discovered edge and destination must have no
+availability restriction, an empty set or a single window remaining open
+through the inclusive deadline. An exclusive end at the deadline fails this
+test. Every discovered edge must have a constant nonnegative duration with
+no profile source. The check precedes departure filtering, so it includes
+alternatives unavailable at the chosen start.
+
+Let the restricted winner depart at L and take D ticks. Any earlier journey
+that improves D or ties D with fewer hops can delay every instant by L minus
+its first departure. Waiting and hop count stay unchanged. Its arrival is
+at most L + D, so each shifted prefix stays within the deadline. The ordinary
+best-first search must cover each improving prefix or a dominating replacement.
+In particular, the first edge that could invalidate the shift must be discovered
+before the restricted winner is certified. This contradicts either a certified
+winner or a successful delay check.
+
+An unqualified alternative or a missing restricted witness discards the entire
+attempt, releases its resources and runs the original departure domain. An
+earlier start may still meet the deadline. This can cost an extra search.
+Cancellation and cleanup failures propagate. The delay proof never reports
+absence and never consumes a limited request's budget speculatively.
+
 ### Re-evaluation Triggers
 
 - An oracle counterexample makes the endpoint certificate disagree with a concrete
@@ -186,11 +218,16 @@ this proof. All original R2 eligibility conditions remain in its single predicat
   runs instead of the repository evidence ledger, which is no longer kept; the
   decision is unchanged.
 
+- 2026-12-13: Documented the independently qualified R7 delay proof and its
+  fallback. The original R2 certificate and its acceptance remain unchanged.
+
 ### Implementation References
 
 - [Qualified journey search and source-proof contract](D-036-exact-journey-search-and-source-proofs.md).
 - [Independent no-wait continuation certificate](D-055-qualified-journey-continuation-pruning.md).
 - [Shared dominance proof](../../src/Doka.Graph/Journeys/GraphJourneyDominance.cs).
+- [Latest-start qualification](../../src/Doka.Graph/Journeys/GraphJourneyDelay.cs).
+- [Delay, deadline and competing route controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyDelayTests.cs).
 - [Journey search and deferred interval ownership](../../src/Doka.Graph/Journeys/GraphJourneySearch.cs).
 - [Deterministic core and oracle controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyIntervalDominanceTests.cs).
 - [Public native regression](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.Waiting.cs).

@@ -83,8 +83,7 @@ internal static partial class GraphModelCompiler
             if (key.Properties.Any(property => property.IsNullable)
                 && declaration.NullOrder is GraphNodeIndexNullOrder.Unspecified)
             {
-                throw new GraphMappingException(
-                    "Nullable node-index sort components require explicit null order.");
+                throw new GraphMappingException("Nullable node-index sort components require explicit null order.");
             }
 
             source.Roles.Add(
@@ -148,8 +147,7 @@ internal static partial class GraphModelCompiler
                 || first.TablePrefix != declaration.TablePrefix
                 || first.Schema != declaration.Schema)
             {
-                throw new GraphMappingException(
-                    "Node sources declare incompatible contracts for one index name.");
+                throw new GraphMappingException("Node sources declare incompatible contracts for one index name.");
             }
         }
     }

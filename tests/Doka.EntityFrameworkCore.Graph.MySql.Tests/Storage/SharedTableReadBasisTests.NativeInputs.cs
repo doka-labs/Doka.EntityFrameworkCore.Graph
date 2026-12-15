@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Native original binders retain the actual row, page and scalar-loan boundaries.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
@@ -17,15 +19,24 @@ public sealed partial class SharedTableReadBasisTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
-        using var scope =
-            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, cancellationToken);
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            null,
+            cancellationToken);
 
         using var current = scope.OpenSource(source);
         using var other = scope.OpenSource(source);

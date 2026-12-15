@@ -37,8 +37,7 @@ public sealed partial class GraphRoleAcceptanceTests
         var projection = participation
             .Metadata
             .GetForeignKeys()
-            .Single(key =>
-                key.PrincipalEntityType.ClrType == typeof(FamilyUser));
+            .Single(key => key.PrincipalEntityType.ClrType == typeof(FamilyUser));
 
         // Assert
         Assert.Equal(
@@ -55,8 +54,7 @@ public sealed partial class GraphRoleAcceptanceTests
         Assert.Equal(s_namesId, projection.PrincipalKey.Properties.Select(property => property.Name));
         Assert.Contains(
             participation.Roles,
-            role => role.Kind == GraphRoleKind.EntityProjection
-                && role.ValueType == typeof(FamilyUser));
+            role => role.Kind == GraphRoleKind.EntityProjection && role.ValueType == typeof(FamilyUser));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

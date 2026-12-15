@@ -70,18 +70,13 @@ public sealed partial class GraphNativePrefixPointTests
         Assert.Equal(1, codec.Encoded);
         var point = Assert.Single(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "__doka_matches",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
 
         Assert.Contains(
             point.Parameters,
-            parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal)
-                && parameter.Value is 7L);
+            parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal) && parameter.Value is 7L);
 
-        Assert.Contains(
-            point.Parameters,
-            parameter => parameter is { Name: "@guard0", Value: 7L });
+        Assert.Contains(point.Parameters, parameter => parameter is { Name: "@guard0", Value: 7L });
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0L, execution.RetainedRecords);
@@ -93,6 +88,8 @@ public sealed partial class GraphNativePrefixPointTests
         Assert.Same(host, context.Database.CurrentTransaction);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects laundering an authenticated predicate input into another physical point owner.</summary>
     [Theory]
     [MemberData(nameof(Owners))]
@@ -228,9 +225,7 @@ public sealed partial class GraphNativePrefixPointTests
         Assert.Equal(1, codec.Encoded);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "__doka_matches",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
 
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -304,9 +299,7 @@ public sealed partial class GraphNativePrefixPointTests
         Assert.Equal(1, codec.Encoded);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql.Contains(
-                "__doka_matches",
-                StringComparison.Ordinal));
+            command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
 
         Assert.Equal(0L, execution.RetainedRecords);
         Assert.Equal(0, database.Probe.OpenReaders);

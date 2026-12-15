@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCanonicalPrincipalProofTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Retains the genuine native-only route without requiring a Host-proof declaration or capture.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -22,9 +24,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         await SeedAsync(context, true, cancellationToken);
         var hostCount = await context
             .Set<Principal>()
-            .CountAsync(
-                row => row.Domain == 7 && row.Key == 2,
-                cancellationToken);
+            .CountAsync(row => row.Domain == 7 && row.Key == 2, cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
@@ -107,6 +107,8 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Uses original proof unions while preserving canonical Host visibility independently of Graph.</summary>
     [Theory]
     [MemberData(nameof(VisibilityCases))]
@@ -128,9 +130,7 @@ public sealed partial class GraphCanonicalPrincipalProofTests
         await SeedAsync(context, visible, cancellationToken);
         var hostCount = await context
             .Set<Principal>()
-            .CountAsync(
-                row => row.Domain == 7 && row.Key == 2,
-                cancellationToken);
+            .CountAsync(row => row.Domain == 7 && row.Key == 2, cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,

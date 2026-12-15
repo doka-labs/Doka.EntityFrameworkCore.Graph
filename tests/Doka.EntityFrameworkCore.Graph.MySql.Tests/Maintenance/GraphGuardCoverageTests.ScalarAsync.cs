@@ -68,9 +68,7 @@ public sealed partial class GraphGuardCoverageTests
         var to = identity.Endpoint(source.TargetKey!, row);
         var query = MySqlGraphSourceQuery.Select<bool[]>(
             root,
-            Expression.Lambda(
-                Expression.NewArrayInit(typeof(bool), from.Exists, to.Exists),
-                row));
+            Expression.Lambda(Expression.NewArrayInit(typeof(bool), from.Exists, to.Exists), row));
 
         using var observation = database.Probe.Observe();
 

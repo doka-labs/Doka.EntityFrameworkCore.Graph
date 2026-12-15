@@ -116,13 +116,7 @@ internal sealed partial class MySqlGraphMutationTable
         scope.RequireRebuildGeneration(generation);
         protection.BeforeEffect();
         var affected = await MySqlGraphCommand
-            .ExecuteWorkspaceAsync(
-                frame,
-                statement,
-                parameters,
-                actualInputs.Dependency,
-                Completed,
-                cancellationToken)
+            .ExecuteWorkspaceAsync(frame, statement, parameters, actualInputs.Dependency, Completed, cancellationToken)
             .ConfigureAwait(false);
 
         actualInputs.RequireCurrent(frame, protection.Descriptor);

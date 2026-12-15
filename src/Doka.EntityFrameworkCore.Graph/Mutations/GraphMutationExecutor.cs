@@ -3,7 +3,16 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Shares metadata qualification and terminal preparation with the native operation owner.</summary>
 internal abstract partial class GraphMutationExecutor
 {
+    /// <summary>Gets the transaction isolation the host must supply for writes.</summary>
+    internal abstract IsolationLevel RequiredIsolation { get; }
+
     internal abstract string ProviderName { get; }
+
+    /// <summary>Reports only the migration-owned mapping, independent of operation eligibility.</summary>
+    internal virtual bool HasMappedChangeJournal(
+        IModel model,
+        string identity
+    ) => false;
 
     private GraphSupport Qualify<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -24,9 +33,7 @@ internal abstract partial class GraphMutationExecutor
 
         var common = InspectCommon<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, dataName, dataType);
 
-        return GraphQueryQualification.Combine(
-            common,
-            QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding));
+        return GraphQueryQualification.Combine(common, QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(binding));
     }
 
     internal Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -45,17 +52,17 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeEnsure,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
 
-    internal Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
-            CancellationToken cancellationToken
-        )
+    internal Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddAsync<TGraphKey, TNodeKey, TEdgeKey,
+        TData>(
+        GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -74,17 +81,17 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeEnsure,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
 
-    internal Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteRemoveAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    internal Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteRemoveAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -95,14 +102,18 @@ internal abstract partial class GraphMutationExecutor
         ArgumentNullException.ThrowIfNull(request.Key);
         request.Binding.RequireCompatible(request.ReferenceOperand);
         GraphQueryQualification.EnsureExecutable(
-            Qualify<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, GraphEdgeMutationOperation.Remove));
+            Qualify<TGraphKey, TNodeKey, TEdgeKey>(
+                request.Binding,
+                request.HostChange is null
+                    ? GraphEdgeMutationOperation.Remove
+                    : GraphEdgeMutationOperation.RemoveUsingHost));
 
         return GraphOperationDiagnostics.RunAsync(
             GraphTelemetryOperation.EdgeRemove,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteRemoveCoreAsync(state.Request, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteRemoveCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -116,31 +127,31 @@ internal abstract partial class GraphMutationExecutor
         where TEdgeKey : notnull;
 
     /// <summary>Owns the real native execution scope, atomic maintenance and completed failure boundary.</summary>
-    protected abstract Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
     /// <summary>Evaluates typed claims once per native attempt without implicit data replacement.</summary>
-    protected abstract Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
 
     /// <summary>Rechecks graph participation and supplied provenance even for an already absent logical edge.</summary>
-    protected abstract Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteRemoveCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        )
+    protected abstract Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteRemoveCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull;
@@ -200,6 +211,7 @@ internal abstract partial class GraphMutationExecutor
 
         if (operation is not (GraphEdgeMutationOperation.Ensure
             or GraphEdgeMutationOperation.Remove
+            or GraphEdgeMutationOperation.RemoveUsingHost
             or GraphEdgeMutationOperation.ReplaceWithNamed
             or GraphEdgeMutationOperation.ReplaceWithNew))
         {
@@ -228,8 +240,10 @@ internal abstract partial class GraphMutationExecutor
         }
 
         var temporal = descriptor.TimePolicy is not null
-            || descriptor.Sources.Any(source =>
-                source.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence or GraphSourceKind.DurationSection
+            || descriptor.Sources.Any(source
+                => source.Kind is GraphSourceKind.Window
+                    or GraphSourceKind.Recurrence
+                    or GraphSourceKind.DurationSection
                 || source.Roles.Any(role => role.Kind is GraphRoleKind.ValidityStart
                     or GraphRoleKind.ValidityEnd
                     or GraphRoleKind.ValidityPresence
@@ -245,7 +259,8 @@ internal abstract partial class GraphMutationExecutor
         }
 
         if (dataName is null != dataType is null
-            || (operation is GraphEdgeMutationOperation.Remove && dataName is not null))
+            || (operation is GraphEdgeMutationOperation.Remove or GraphEdgeMutationOperation.RemoveUsingHost
+                && dataName is not null))
         {
             throw new ArgumentException("A data claim requires a complete typed role on an ensure operation.");
         }

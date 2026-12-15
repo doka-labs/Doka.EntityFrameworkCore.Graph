@@ -26,8 +26,7 @@ internal readonly partial struct MySqlGraphNativeParameter
 
     private static class NativeBinarySnapshot
     {
-        internal static readonly ValueComparer Comparer =
-            ValueComparer.CreateDefault<byte[]>(true);
+        internal static readonly ValueComparer Comparer = ValueComparer.CreateDefault<byte[]>(true);
     }
 
     /// <summary>Uses the mapped provider comparer while independently owning a mutable binary snapshot.</summary>
@@ -77,10 +76,8 @@ internal readonly partial struct MySqlGraphNativeParameter
             DateTime date => date.Ticks == ((DateTime)actual).Ticks && date.Kind == ((DateTime)actual).Kind,
             DateTimeOffset date => date.Ticks == ((DateTimeOffset)actual).Ticks
                 && date.Offset == ((DateTimeOffset)actual).Offset,
-            float number => BitConverter.SingleToInt32Bits(number)
-                == BitConverter.SingleToInt32Bits((float)actual),
-            double number => BitConverter.DoubleToInt64Bits(number)
-                == BitConverter.DoubleToInt64Bits((double)actual),
+            float number => BitConverter.SingleToInt32Bits(number) == BitConverter.SingleToInt32Bits((float)actual),
+            double number => BitConverter.DoubleToInt64Bits(number) == BitConverter.DoubleToInt64Bits((double)actual),
             decimal number => SameDecimal(number, (decimal)actual),
             _ => Supports(expected) && Equals(expected, actual),
         };

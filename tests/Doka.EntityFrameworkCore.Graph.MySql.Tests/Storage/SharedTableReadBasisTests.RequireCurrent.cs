@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class SharedTableReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Equal native tables cannot substitute another graph source or a disposed native page.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
@@ -19,12 +21,16 @@ public sealed partial class SharedTableReadBasisTests
         var alias = GraphBinding.Create(context, typeof(AliasGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         var aliasSource = alias.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution =
-            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame =
-            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            cancellationToken);
 
         using var guard = new MySqlGraphNativeProofGuard(frame);
         await guard.ProtectAsync(
@@ -37,8 +43,13 @@ public sealed partial class SharedTableReadBasisTests
             ],
             cancellationToken);
 
-        using var scope =
-            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            guard,
+            cancellationToken);
 
         using var current = scope.OpenSource(source);
         using var page = await current.ReadAsync(1, cancellationToken)

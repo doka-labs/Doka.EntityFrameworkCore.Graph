@@ -2,6 +2,17 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphRuntimeFacts
 {
+    /// <summary>Retains the complete inventory after all source metadata locks have been proven.</summary>
+    internal void RetainProtectedEngines(
+        IEnumerable<StoreObjectIdentifier> tables
+    )
+    {
+        foreach (var table in tables)
+        {
+            _transactionalTables.Add((table.Schema ?? Database, table.Name));
+        }
+    }
+
     /// <summary>
     /// Checks only actually consumed host tables before a multistep answer relies on InnoDB isolation.
     /// </summary>
@@ -78,10 +89,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
                     if (observed >= count
                         || data.GetInt32(0) != observed
                         || data.IsDBNull(1)
-                        || !string.Equals(
-                            data.GetString(1),
-                            "InnoDB",
-                            StringComparison.OrdinalIgnoreCase))
+                        || !string.Equals(data.GetString(1), "InnoDB", StringComparison.OrdinalIgnoreCase))
                     {
                         throw UnqualifiedTable();
                     }
@@ -152,6 +160,21 @@ internal sealed partial class MySqlGraphRuntimeFacts
         MySqlGraphParameter[] parameters
     )
     {
+        // WHY: Use a direct catalog lookup for a known physical address. The same reader checks
+        // missing and duplicate rows, so this case needs neither a null extension nor a sort.
+        if (count == 1
+            && requested[offset].Schema is { } schema)
+        {
+            parameters[0] = new MySqlGraphParameter("s0", text, schema, true);
+            parameters[1] = new MySqlGraphParameter("t0", text, requested[offset].Table, false);
+
+            return """
+                SELECT requested.Ordinal, actual.ENGINE FROM (SELECT 0 AS Ordinal) AS requested
+                CROSS JOIN information_schema.TABLES AS actual
+                WHERE actual.TABLE_SCHEMA = @s0 AND actual.TABLE_NAME = @t0
+                """;
+        }
+
         var sql = new StringBuilder("SELECT requested.Ordinal, actual.ENGINE FROM (");
         for (var index = 0; index < count; index++)
         {
@@ -180,10 +203,19 @@ internal sealed partial class MySqlGraphRuntimeFacts
             """
             ) AS requested LEFT JOIN information_schema.TABLES AS actual ON actual.TABLE_SCHEMA =
              COALESCE(requested.RequestedSchema, DATABASE()) AND actual.TABLE_NAME =
-             requested.RequestedTable ORDER BY requested.Ordinal
+             requested.RequestedTable
             """);
 
-        return sql.ToString();
+        // WHY: Constant predicates let the catalog prune unrelated tables even when the optimizer
+        // does not propagate constants from a one-row derived table through the outer join.
+        if (count == 1)
+        {
+            sql.Append(" AND actual.TABLE_SCHEMA = COALESCE(@s0, DATABASE()) AND actual.TABLE_NAME = @t0");
+        }
+
+        return sql
+            .Append(" ORDER BY requested.Ordinal")
+            .ToString();
     }
 
     private static GraphQueryException UnqualifiedTable() => new(

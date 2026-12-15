@@ -117,8 +117,7 @@ internal static class GraphDatabaseImages
     /// <summary>Loads the catalog from this assembly so independently built consumers retain the same data.</summary>
     private static IReadOnlyDictionary<string, string> ReadCatalog()
     {
-        using var stream = typeof(GraphDatabaseImages).Assembly
-                .GetManifestResourceStream("Doka.Graph.DatabaseImages")
+        using var stream = typeof(GraphDatabaseImages).Assembly.GetManifestResourceStream("Doka.Graph.DatabaseImages")
             ?? throw new InvalidOperationException("The embedded docker/compose.yml is missing.");
 
         using var reader = new StreamReader(stream);

@@ -28,8 +28,7 @@ internal static partial class MySqlGraphObservedQueryPlan
                 }
 
                 if (node is not null
-                    && _plan._external.FirstOrDefault(root =>
-                        ReferenceEquals(root.Expression, node)) is not null)
+                    && _plan._external.FirstOrDefault(root => ReferenceEquals(root.Expression, node)) is not null)
                 {
                     if (!_plan._roots.ContainsKey(node))
                     {

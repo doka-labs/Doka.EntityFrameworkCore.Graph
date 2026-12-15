@@ -2,6 +2,14 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphModelPolicy
 {
+    /// <summary>Resolves the same effective dimensions for source declarations and runtime workset columns.</summary>
+    internal static (int? Length, int? Precision, int? Scale) EffectiveDimensions(
+        IReadOnlyProperty property,
+        RelationalTypeMapping mapping
+    ) => (property.GetMaxLength() ?? mapping.Size,
+        property.GetPrecision() ?? mapping.Precision ?? MySqlGraphIdentityFacts.TemporalPrecision(mapping),
+        property.GetScale() ?? mapping.Scale);
+
     /// <summary>Captures qualified native column facets for both retained facts and copied adjacency columns.</summary>
     internal IEnumerable<GraphNativePropertyFacts> CaptureProperty(
         IConventionEntityType entity,
@@ -15,6 +23,7 @@ internal sealed partial class MySqlGraphModelPolicy
     )
     {
         var mapping = Mapping(property);
+        var dimensions = EffectiveDimensions(property, mapping);
         var text = HasCharacterStorage(mapping);
         var finite = FiniteTextFacet(mapping);
 
@@ -91,9 +100,9 @@ internal sealed partial class MySqlGraphModelPolicy
                 collation,
                 mapping.Converter?.ProviderClrType ?? mapping.ClrType,
                 property.IsColumnNullable(table),
-                property.GetMaxLength() ?? mapping.Size,
-                property.GetPrecision() ?? mapping.Precision ?? MySqlGraphIdentityFacts.TemporalPrecision(mapping),
-                property.GetScale() ?? mapping.Scale,
+                dimensions.Length,
+                dimensions.Precision,
+                dimensions.Scale,
                 property.IsUnicode() ?? mapping.IsUnicode)
             {
                 CharacterSet = characterSet,
@@ -157,10 +166,8 @@ internal sealed partial class MySqlGraphModelPolicy
             return new GraphNativeCharacterSetFacts(MySqlGraphIdentityFacts.CharacterSet, tableCharacterSet);
         }
 
-        if (MySqlGraphIdentityFacts.TableAnnotation(
-                entity.Model,
-                table,
-                RelationalAnnotationNames.Collation) is not null
+        if (MySqlGraphIdentityFacts.TableAnnotation(entity.Model, table, RelationalAnnotationNames.Collation) is not
+                null
             || MySqlGraphIdentityFacts.TableAnnotation(entity.Model, table, "Doka:MySql:Collation") is not null)
         {
             return null;
@@ -247,8 +254,7 @@ internal sealed partial class MySqlGraphModelPolicy
                 _ when providerType == typeof(long)
                     && mapping.Converter is DateTimeToTicksConverter or DateTimeToBinaryConverter => GraphTimePrecision
                         .Ticks,
-                _ => throw Unsupported(
-                    "An active graph time field has no qualified lossless native precision."),
+                _ => throw Unsupported("An active graph time field has no qualified lossless native precision."),
             };
 
             if (result is not null

@@ -18,7 +18,8 @@ public sealed partial class GraphObservedProjectionTests
         var from = GraphWorksetDescriptor.ObservedLayout(definition, source, source.SourceKey!);
         var to = GraphWorksetDescriptor.ObservedLayout(definition, source, source.TargetKey!);
         var edge = Expression.Parameter(typeof(Relationship), "edge");
-        var constructor = typeof(EndpointRead).GetConstructor(
+        var constructor =
+            typeof(EndpointRead).GetConstructor(
                 [typeof(long), typeof(long), typeof(long), typeof(string), typeof(string)])
             ?? throw new InvalidOperationException("The fixture scalar constructor is unavailable.");
 
@@ -42,12 +43,7 @@ public sealed partial class GraphObservedProjectionTests
         var expected = await context
             .Set<Relationship>()
             .OrderBy(value => value.Id)
-            .Select(value => new EndpointRead(
-                value.Id,
-                value.From.Code,
-                value.To.Code,
-                value.From.Tag,
-                value.To.Tag))
+            .Select(value => new EndpointRead(value.Id, value.From.Code, value.To.Code, value.From.Tag, value.To.Tag))
             .ToArrayAsync(cancellationToken);
 
         var actual = await query.ToArrayAsync(cancellationToken);
@@ -71,9 +67,7 @@ public sealed partial class GraphObservedProjectionTests
             var predicate = GraphRelationalEndpointMembership.Match(layout.Endpoint, layout.Source, edge, original);
             root = MySqlGraphSourceQuery.Where(
                 root,
-                Expression.Lambda(
-                    MySqlGraphSourceQuery.RemapObserved(layout, original, carrier, predicate),
-                    carrier));
+                Expression.Lambda(MySqlGraphSourceQuery.RemapObserved(layout, original, carrier, predicate), carrier));
 
             var property = layout.Source.Metadata.FindProperty(name)
                 ?? throw new InvalidOperationException("The actual principal scalar is unavailable.");
@@ -88,6 +82,8 @@ public sealed partial class GraphObservedProjectionTests
         }
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Keeps literal families and native canonical counts for distinct row occurrences.</summary>
     [Theory]
     [MemberData(nameof(NativeTargets))]
@@ -113,11 +109,7 @@ public sealed partial class GraphObservedProjectionTests
         var other = Expression.Parameter(typeof(Principal), "sameName");
         var row = Expression.Parameter(root.ElementType, "left");
         var right = Expression.Parameter(root.ElementType, "right");
-        var predicate = GraphRelationalCanonicalIdentity.Equal(
-            layout.Source.Key!,
-            original,
-            layout.Source.Key!,
-            other);
+        var predicate = GraphRelationalCanonicalIdentity.Equal(layout.Source.Key!, original, layout.Source.Key!, other);
 
         predicate = MySqlGraphSourceQuery.RemapObserved(layout, original, row, predicate);
         predicate = MySqlGraphSourceQuery.RemapObserved(layout, other, right, predicate);
@@ -179,11 +171,9 @@ public sealed partial class GraphObservedProjectionTests
         var nativeScalarMatches = await context
             .Set<Principal>()
             .LongCountAsync(
-                value =>
-                    context
-                        .Set<AliasPrincipal>()
-                        .Any(candidate => value.Code == candidate.DecodedCode
-                            && value.Tag == candidate.Tag),
+                value => context
+                    .Set<AliasPrincipal>()
+                    .Any(candidate => value.Code == candidate.DecodedCode && value.Tag == candidate.Tag),
                 cancellationToken);
 
         // Assert

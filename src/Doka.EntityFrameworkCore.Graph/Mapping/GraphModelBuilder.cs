@@ -52,6 +52,20 @@ public sealed class GraphModelBuilder<TGraph>
         return this;
     }
 
+    /// <summary>Requests provider-managed change capture where the mapping supports it.</summary>
+    /// <returns>This builder for further configuration.</returns>
+    /// <remarks>
+    /// Apply ordinary EF migrations before writing. A provider without a qualified journal uses
+    /// exact comparison. Conflicting ownership remains an error. This preference cannot weaken
+    /// a provider-specific requirement. Check the writer for the resolved model choice.
+    /// </remarks>
+    public GraphModelBuilder<TGraph> PreferChangeJournal()
+    {
+        Declaration.PreferChangeJournal = true;
+
+        return this;
+    }
+
     /// <summary>Declares directed edges as the graph's stable mapped kind.</summary>
     /// <returns>This builder for fluent declaration composition.</returns>
     public GraphModelBuilder<TGraph> IsDirected()
@@ -141,10 +155,7 @@ public sealed class GraphModelBuilder<TGraph>
     {
         ArgumentNullException.ThrowIfNull(key);
         var value = new GraphFixedInstanceDeclaration<TKey>(key);
-        Declaration.FixedInstance = GraphDeclarationMerge.Select(
-            Declaration.FixedInstance,
-            value,
-            "FixedInstance");
+        Declaration.FixedInstance = GraphDeclarationMerge.Select(Declaration.FixedInstance, value, "FixedInstance");
 
         return this;
     }
@@ -176,10 +187,7 @@ public sealed class GraphModelBuilder<TGraph>
         ArgumentNullException.ThrowIfNull(configure);
         configure(
             new InstanceBuilder<TEntity>(
-                Declaration.Source(
-                    typeof(TEntity),
-                    GraphSourceKind.Instance,
-                    entityTypeName)));
+                Declaration.Source(typeof(TEntity), GraphSourceKind.Instance, entityTypeName)));
     }
 
     /// <summary>Describes a separate node participation source and its explicit key roles.</summary>
@@ -236,8 +244,7 @@ public sealed class GraphModelBuilder<TGraph>
         ArgumentException.ThrowIfNullOrWhiteSpace(entityTypeName);
         ArgumentNullException.ThrowIfNull(configure);
         configure(
-            new NodeBuilder<TEntity>(
-                Declaration.Source(typeof(TEntity), GraphSourceKind.HostNode, entityTypeName)));
+            new NodeBuilder<TEntity>(Declaration.Source(typeof(TEntity), GraphSourceKind.HostNode, entityTypeName)));
     }
 
     /// <summary>Describes an existing EF edge source and its explicit graph roles.</summary>

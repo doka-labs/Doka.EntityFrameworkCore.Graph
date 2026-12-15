@@ -41,10 +41,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
             MatchedFieldCount = result.FieldCount;
 
             return ValueTask.FromResult<DbDataReader>(
-                new BoundaryReader(
-                    result,
-                    AfterRead,
-                    () => Interlocked.Increment(ref _readRows)));
+                new BoundaryReader(result, AfterRead, () => Interlocked.Increment(ref _readRows)));
         }
 
         return ValueTask.FromResult(result);
@@ -69,8 +66,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
             DbDataReader reader,
             Action afterRead,
             Action rowRead
-        )
-            : base(reader)
+        ) : base(reader)
         {
             _reader = reader;
             _afterRead = afterRead;

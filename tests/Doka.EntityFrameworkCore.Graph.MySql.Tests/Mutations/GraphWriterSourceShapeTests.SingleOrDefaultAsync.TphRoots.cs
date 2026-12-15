@@ -18,21 +18,12 @@ public sealed partial class GraphWriterSourceShapeTests
         await using var audit = fixture.CreateContext();
         await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var before = await ReadFactsAsync(host, audit, cancellationToken);
-        var old = await host
-            .Set<MemberNode>()
-            .AsNoTracking()
-            .Where(row => row.StorageId == 101)
-            .Select(row => new ShapeRead(
-                row.StorageId,
-                row.GraphId,
-                row.PublicId,
-                row.Enabled,
-                row.Version,
-                row.MemberNote))
+        var old = await MemberShapeReads(host)
             .SingleAsync(cancellationToken);
 
         await using (var writer = CreateShape(fixture, ShapeProfile.Tph))
@@ -113,6 +104,8 @@ public sealed partial class GraphWriterSourceShapeTests
         AssertClean(fixture, host, audit);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Pins unqualified TEMPTABLE reads and strict physical/MERGE/UNDEFINED controls.</summary>
     [Theory]
     [MemberData(nameof(ViewCases))]
@@ -143,8 +136,9 @@ public sealed partial class GraphWriterSourceShapeTests
             ? "Physical"
             : await ReadViewAlgorithmAsync(host, audit, entity.GetViewName()!, cancellationToken);
 
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         await WriteSentinelAsync(host, cancellationToken);
         var before = await ReadFactsAsync(host, audit, cancellationToken);
@@ -194,15 +188,7 @@ public sealed partial class GraphWriterSourceShapeTests
 
         await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
-            "view algorithm "
-            + (algorithm == "TEMPTABLE"
-                ? "unqualified current-read candidate "
-                : "strict control ")
-            + algorithm
-            + "/stored="
-            + actualAlgorithm
-            + "/derivedOff="
-            + disableDerivedMerge,
+            ViewEvidenceLabel(algorithm, actualAlgorithm, disableDerivedMerge),
             before,
             after,
             old,
@@ -226,17 +212,7 @@ public sealed partial class GraphWriterSourceShapeTests
                 : new ShapeRead(101, 7, s_primaryId, true, 2, "after"),
             current);
 
-        Assert.Equal(
-            new WriterReadRow(
-                101,
-                7,
-                s_primaryId,
-                1,
-                true,
-                false,
-                2,
-                "after"),
-            oracle);
+        Assert.Equal(ScopedPrincipalRow(101, 7, 2, "after"), oracle);
 
         Assert.Equal("shape-host-pending", ownSentinel);
         Assert.Equal("committed-before", externalSentinel);
@@ -262,4 +238,32 @@ public sealed partial class GraphWriterSourceShapeTests
 
         AssertClean(fixture, host, audit);
     }
+
+    private static IQueryable<ShapeRead> MemberShapeReads(
+        DbContext host
+    ) => host
+        .Set<MemberNode>()
+        .AsNoTracking()
+        .Where(row => row.StorageId == 101)
+        .Select(row => new ShapeRead(
+            row.StorageId,
+            row.GraphId,
+            row.PublicId,
+            row.Enabled,
+            row.Version,
+            row.MemberNote));
+
+    private static string ViewEvidenceLabel(
+        string algorithm,
+        string actualAlgorithm,
+        bool disableDerivedMerge
+    ) => "view algorithm "
+        + (algorithm == "TEMPTABLE"
+            ? "unqualified current-read candidate "
+            : "strict control ")
+        + algorithm
+        + "/stored="
+        + actualAlgorithm
+        + "/derivedOff="
+        + disableDerivedMerge;
 }

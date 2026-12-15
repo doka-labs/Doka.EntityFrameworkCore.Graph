@@ -7,6 +7,13 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// <summary>Uses the active typed direct-result owner without runtime generic dispatch.</summary>
 internal interface IMySqlGraphHostChangePublisher
 {
+    Task PublishHostPairsAsync(
+        MySqlGraphWriteProtection protection,
+        (string Source, string Target)[] pairs,
+        GraphDirectEdgeChangeKind kind,
+        CancellationToken cancellationToken
+    );
+
     ValueTask<IMySqlGraphHostEdgeBefore?> CaptureHostBeforeAsync(
         MySqlGraphWriteProtection protection,
         MySqlGraphWriteProtection.ProtectedRow before,

@@ -253,10 +253,9 @@ internal sealed partial class GraphWorksetDescriptor
             includeDeclaredData
                 ? fields
                 : fields
-                    .Where((_, index) =>
-                        !layout[index]
-                            .Alias
-                            .StartsWith('D'))
+                    .Where((_, index) => !layout[index]
+                        .Alias
+                        .StartsWith('D'))
 
                     // WHY: Keep this eager materialization explicit instead of using a spread.
                     // ReSharper disable once UseCollectionExpression

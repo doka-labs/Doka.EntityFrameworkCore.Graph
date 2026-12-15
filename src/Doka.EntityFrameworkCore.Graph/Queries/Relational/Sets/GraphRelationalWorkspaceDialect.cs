@@ -3,6 +3,15 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Supplies only native temporary-workspace syntax and physical coordinate collation.</summary>
 internal abstract class GraphRelationalWorkspaceDialect
 {
+    /// <summary>Gets whether ordinary TEXT keys round trip under the native column comparison.</summary>
+    internal virtual bool SupportsTextSeeks => false;
+
+    /// <summary>Gets whether duplicate-eliminating recursive unions complete without a native depth cap.</summary>
+    internal virtual bool SupportsRecursiveClosure => false;
+
+    /// <summary>Gets whether borrowed pairs need ordered joins and a statement-local materialization fence.</summary>
+    internal virtual bool MaterializeBorrowedPairs => false;
+
     /// <summary>Gets whether successful rollback undoes temporary objects created inside that actual marker.</summary>
     internal abstract bool CreationRollsBackWithSavepoint { get; }
 
@@ -17,6 +26,12 @@ internal abstract class GraphRelationalWorkspaceDialect
 
     /// <summary>Gets native ascending NULL placement for relation ordering and matching seek boundaries.</summary>
     internal virtual bool AscendingNullsFirst => true;
+
+    /// <summary>Preserves null equality for optional components of the private result layout.</summary>
+    internal virtual string MatchResult(
+        string left,
+        string right
+    ) => $$"""({{left}} = {{right}} OR ({{left}} IS NULL AND {{right}} IS NULL))""";
 
     /// <summary>Reads a bounded typed input page after its exact native insertion ordinal.</summary>
     internal abstract string ReadInputPageSql(
@@ -78,7 +93,7 @@ internal abstract class GraphRelationalWorkspaceDialect
         CancellationToken cancellationToken
     ) => Task.CompletedTask;
 
-    /// <summary>Declares one nonunique lookup inside its temporary table definition, or null to create it afterward.</summary>
+    /// <summary>Declares an inline nonunique lookup or returns null for separate creation.</summary>
     internal virtual string? InlineLookupIndexSql(
         string quotedIndex,
         string quotedColumns

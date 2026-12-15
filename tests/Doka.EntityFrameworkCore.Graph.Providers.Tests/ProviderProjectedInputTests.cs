@@ -64,15 +64,11 @@ public sealed class ProviderProjectedInputTests
             ? host
                 .Inputs
                 .OrderBy(row => row.Id)
-                .Select(row => new NamedEdgeInput<long, long>(
-                    row.EdgeId,
-                    new EdgeInput<long>(1L, 1L)))
+                .Select(row => new NamedEdgeInput<long, long>(row.EdgeId, new EdgeInput<long>(1L, 1L)))
             : host
                 .Inputs
                 .OrderBy(row => row.Id)
-                .Select(row => new NamedEdgeInput<long, long>(
-                    row.EdgeId,
-                    new EdgeInput<long>(row.Source, row.Source)));
+                .Select(row => new NamedEdgeInput<long, long>(row.EdgeId, new EdgeInput<long>(row.Source, row.Source)));
 
         var expected = constants
             ? 1L

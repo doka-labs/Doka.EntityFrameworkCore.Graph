@@ -17,11 +17,11 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         var foreign = new NodeReference<int, long>(new GraphReference<int>(fixture.Graph.Domain!, 2), 2);
 
         // Act
-        var absent = await Record.ExceptionAsync(async () =>
-            await fixture.Snapshot.SuccessorAsync(missing, cancellationToken));
+        var absent =
+            await Record.ExceptionAsync(async () => await fixture.Snapshot.SuccessorAsync(missing, cancellationToken));
 
-        var wrongGraph = await Record.ExceptionAsync(async () =>
-            await fixture.Snapshot.PredecessorAsync(foreign, cancellationToken));
+        var wrongGraph = await Record.ExceptionAsync(async ()
+            => await fixture.Snapshot.PredecessorAsync(foreign, cancellationToken));
 
         var firstPredecessor = await fixture.Snapshot.PredecessorAsync(
             new NodeReference<int, long>(fixture.Graph, 1),

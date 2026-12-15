@@ -22,8 +22,7 @@ public sealed class GraphTimeException : ArgumentException
         DateTime? effectiveValue = null,
         GraphTimeWindow? originalWindow = null,
         GraphTimeWindow? effectiveWindow = null
-    )
-        : base(message)
+    ) : base(message)
     {
         Reason = reason;
         OriginalValue = originalValue;

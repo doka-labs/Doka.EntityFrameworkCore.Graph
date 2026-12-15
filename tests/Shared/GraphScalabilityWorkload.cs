@@ -131,6 +131,8 @@ internal static class GraphScalabilityWorkload
         await host.Database.ExecuteSqlRawAsync(edgeInsert, new object[] { edges }, cancellationToken);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Runs public reads, original writers and coordinated persistence in one Host frame.</summary>
     internal static async Task<GraphScaleOutcome> ExecuteAsync(
         DbContext host,
@@ -170,8 +172,7 @@ internal static class GraphScalabilityWorkload
 
                         return true;
                     },
-                    cancellationToken
-                );
+                    cancellationToken);
             }
         }
 
@@ -198,8 +199,7 @@ internal static class GraphScalabilityWorkload
                 callbackCancellationToken => graph
                     .IncomingNeighborsOf(5L)
                     .LongCountAsync(callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
         var populationPage = nativeSnapshot is null
             ? await graph
@@ -212,27 +212,19 @@ internal static class GraphScalabilityWorkload
                     .IncomingNeighborsOf(5L)
                     .OrderBy(row => row.Key)
                     .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true), callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
         var localKey = (long)edges + 1;
         var localAdd = nativeSnapshot is null
             ? await graph
                 .Mutations()
-                .AddNamedEdgeAsync(
-                    localKey,
-                    new EdgeInput<long>(1L, 3L),
-                    cancellationToken)
+                .AddNamedEdgeAsync(localKey, new EdgeInput<long>(1L, 3L), cancellationToken)
             : await ObserveAsync(
                 "local-add",
                 callbackCancellationToken => graph
                     .Mutations()
-                    .AddNamedEdgeAsync(
-                        localKey,
-                        new EdgeInput<long>(1L, 3L),
-                        callbackCancellationToken),
-                cancellationToken
-            );
+                    .AddNamedEdgeAsync(localKey, new EdgeInput<long>(1L, 3L), callbackCancellationToken),
+                cancellationToken);
 
         var localPath = nativeSnapshot is null
             ? await graph
@@ -243,8 +235,7 @@ internal static class GraphScalabilityWorkload
                 callbackCancellationToken => graph
                     .PathsBetween(1L, 3L)
                     .ShortestAsync(callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
         var localRemove = nativeSnapshot is null
             ? await graph
@@ -257,25 +248,17 @@ internal static class GraphScalabilityWorkload
                     .Mutations()
                     .Edge(localKey)
                     .RemoveAsync(callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
-        var hostOriginal = new GraphScaleEdge
-        {
-            GraphId = Instance,
-            Id = edges + 2L,
-            Source = 3L,
-            Target = 1L,
-            Payload = "Host insertion",
-        };
-
+        var hostOriginal = CreateHostOriginal(edges);
         host.Add(hostOriginal);
         var hostAdd = nativeSnapshot is null
             ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-add",
-                callbackCancellationToken =>
-                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                callbackCancellationToken => host.SaveGraphHostChangesAsync(
+                    host.SaveChangesAsync,
+                    callbackCancellationToken),
                 cancellationToken);
 
         var hostVisible = nativeSnapshot is null
@@ -283,16 +266,16 @@ internal static class GraphScalabilityWorkload
             : await ObserveAsync(
                 "read-after-host-add",
                 callbackCancellationToken => graph.CanReachAsync(3L, 1L, callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
         hostOriginal.Target = 2L;
         var hostUpdate = nativeSnapshot is null
             ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-endpoint-update",
-                callbackCancellationToken =>
-                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                callbackCancellationToken => host.SaveGraphHostChangesAsync(
+                    host.SaveChangesAsync,
+                    callbackCancellationToken),
                 cancellationToken);
 
         var replacementVisible = nativeSnapshot is null
@@ -300,16 +283,16 @@ internal static class GraphScalabilityWorkload
             : await ObserveAsync(
                 "read-after-host-update",
                 callbackCancellationToken => graph.CanReachAsync(3L, 2L, callbackCancellationToken),
-                cancellationToken
-            );
+                cancellationToken);
 
         host.Remove(hostOriginal);
         var hostRemove = nativeSnapshot is null
             ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-remove",
-                callbackCancellationToken =>
-                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                callbackCancellationToken => host.SaveGraphHostChangesAsync(
+                    host.SaveChangesAsync,
+                    callbackCancellationToken),
                 cancellationToken);
 
         host.ChangeTracker.Clear();
@@ -376,22 +359,41 @@ internal static class GraphScalabilityWorkload
             var before = await snapshot(localCancellationToken);
             var value = await operation(localCancellationToken);
             var after = await snapshot(localCancellationToken);
-            var delta = new Dictionary<string, long>(StringComparer.Ordinal);
-
-            foreach (var item in after)
-            {
-                if (before.TryGetValue(item.Key, out var prior))
-                {
-                    delta.Add(item.Key, item.Value - prior);
-                }
-            }
-
-            var stage = new GraphScaleStage(name, delta);
+            var stage = new GraphScaleStage(name, StageDelta(before, after));
             stages?.Add(stage);
             completedStage?.Invoke(stage);
 
             return value;
         }
+    }
+
+    private static GraphScaleEdge CreateHostOriginal(
+        int edges
+    ) => new()
+    {
+        GraphId = Instance,
+        Id = edges + 2L,
+        Source = 3L,
+        Target = 1L,
+        Payload = "Host insertion",
+    };
+
+    private static Dictionary<string, long> StageDelta(
+        IReadOnlyDictionary<string, long> before,
+        IReadOnlyDictionary<string, long> after
+    )
+    {
+        var delta = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        foreach (var item in after)
+        {
+            if (before.TryGetValue(item.Key, out var prior))
+            {
+                delta.Add(item.Key, item.Value - prior);
+            }
+        }
+
+        return delta;
     }
 
     private static async Task<GraphScaleRead> ReadAsync(

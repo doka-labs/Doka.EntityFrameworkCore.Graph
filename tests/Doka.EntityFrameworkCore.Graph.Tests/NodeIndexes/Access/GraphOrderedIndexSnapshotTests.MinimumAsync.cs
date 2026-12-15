@@ -69,8 +69,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         await fixture.DropAsync(cancellationToken);
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await fixture.Snapshot.MinimumAsync(cancellationToken));
+        var failure = await Record.ExceptionAsync(async () => await fixture.Snapshot.MinimumAsync(cancellationToken));
 
         // Assert
         Assert.IsType<GraphQueryException>(failure);
@@ -91,8 +90,7 @@ public sealed partial class GraphOrderedIndexSnapshotTests
         await canceled.CancelAsync();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await fixture.Snapshot.MinimumAsync(canceled.Token));
+        var failure = await Record.ExceptionAsync(async () => await fixture.Snapshot.MinimumAsync(canceled.Token));
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure, exactMatch: false);

@@ -23,8 +23,8 @@ public sealed class GraphSynchronousDisposalTests
         disposable.Dispose();
         await cursor.DisposeAsync();
 
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<ObjectDisposedException>(failure);
@@ -59,13 +59,9 @@ public sealed class GraphSynchronousDisposalTests
     {
         // Arrange
         var execution = Execution();
-        var source = new GraphWindowSetAvailabilitySource(
-            GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
+        var source = new GraphWindowSetAvailabilitySource(GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
 
-        var cursor = await source.OpenAsync(
-            new GraphTickRange(0, 4),
-            execution,
-            TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, TestContext.Current.CancellationToken);
 
         // Act
         var disposable = Assert.IsAssignableFrom<IDisposable>(cursor);
@@ -73,8 +69,8 @@ public sealed class GraphSynchronousDisposalTests
         disposable.Dispose();
         await cursor.DisposeAsync();
 
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await cursor.ReadAsync(1, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<ObjectDisposedException>(failure);
@@ -86,13 +82,9 @@ public sealed class GraphSynchronousDisposalTests
     {
         // Arrange
         var execution = Execution();
-        var source = new GraphWindowSetAvailabilitySource(
-            GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
+        var source = new GraphWindowSetAvailabilitySource(GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
 
-        var cursor = await source.OpenAsync(
-            new GraphTickRange(0, 4),
-            execution,
-            TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, TestContext.Current.CancellationToken);
 
         // Act
         using var batch = await cursor.ReadAsync(1, TestContext.Current.CancellationToken);
@@ -108,13 +100,9 @@ public sealed class GraphSynchronousDisposalTests
     {
         // Arrange
         var execution = Execution();
-        var source = new GraphWindowSetExceptionSource(
-            GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
+        var source = new GraphWindowSetExceptionSource(GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
 
-        var cursor = await source.OpenAsync(
-            new GraphTickRange(0, 4),
-            execution,
-            TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, TestContext.Current.CancellationToken);
 
         // Act
         var disposable = Assert.IsAssignableFrom<IDisposable>(cursor);
@@ -122,8 +110,8 @@ public sealed class GraphSynchronousDisposalTests
         disposable.Dispose();
         await cursor.DisposeAsync();
 
-        var failure = await Record.ExceptionAsync(async () =>
-            await cursor.ReadAsync(TestContext.Current.CancellationToken));
+        var failure =
+            await Record.ExceptionAsync(async () => await cursor.ReadAsync(TestContext.Current.CancellationToken));
 
         // Assert
         Assert.IsType<ObjectDisposedException>(failure);
@@ -135,13 +123,9 @@ public sealed class GraphSynchronousDisposalTests
     {
         // Arrange
         var execution = Execution();
-        var source = new GraphWindowSetExceptionSource(
-            GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
+        var source = new GraphWindowSetExceptionSource(GraphWindowSet.Create([new GraphTimeWindow(Utc(0), Utc(4))]));
 
-        var cursor = await source.OpenAsync(
-            new GraphTickRange(0, 4),
-            execution,
-            TestContext.Current.CancellationToken);
+        var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, TestContext.Current.CancellationToken);
 
         // Act
         using var batch = await cursor.ReadAsync(TestContext.Current.CancellationToken);

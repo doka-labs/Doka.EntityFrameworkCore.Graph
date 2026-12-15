@@ -39,12 +39,7 @@ internal static partial class MySqlGraphAdjacencyStore
             protection.Frame.Execution.Retain(1);
             reserved = true;
             reader = await MySqlGraphCommand
-                .ReadAsync(
-                    protection.Frame.Lease,
-                    protection.Frame.Execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadAsync(protection.Frame.Lease, protection.Frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             while (await reader

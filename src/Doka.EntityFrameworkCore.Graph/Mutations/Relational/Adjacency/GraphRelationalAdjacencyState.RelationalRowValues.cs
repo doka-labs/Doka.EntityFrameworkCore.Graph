@@ -62,8 +62,8 @@ internal static partial class GraphRelationalAdjacencyState
             var definition = _store!.Binding.Descriptor;
             var source = _row!.Source;
 
-            return definition.Adjacency!.Endpoints.FirstOrDefault(item =>
-                    item.NodeSourcePath == source.Path && item.Side == side)
+            return definition.Adjacency!.Endpoints.FirstOrDefault(item
+                    => item.NodeSourcePath == source.Path && item.Side == side)
                 ?? definition.Adjacency.Endpoints.Single(item => item.Side == side
                     && GraphRelationalAdjacencyIdentity.SameCanonicalShape(
                         source,

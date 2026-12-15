@@ -19,15 +19,15 @@ public sealed partial class GraphNodeIndexKeyOrderTests
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var binding = GraphBinding.Create(context, typeof(GraphNodeIndexSourceReaderTests.PopulationGraph));
-        await using var session = await SqliteGraphReadPlatform.Instance
-            .OpenSessionAsync(binding, execution, cancellationToken);
+        await using var session =
+            await SqliteGraphReadPlatform.Instance.OpenSessionAsync(binding, execution, cancellationToken);
 
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            await GraphNodeIndexKeyOrder.ReadSqliteEncodingAsync(session, canceled.Token));
+        var failure = await Record.ExceptionAsync(async ()
+            => await GraphNodeIndexKeyOrder.ReadSqliteEncodingAsync(session, canceled.Token));
 
         var first = await GraphNodeIndexKeyOrder.ReadSqliteEncodingAsync(session, cancellationToken);
         var second = await GraphNodeIndexKeyOrder.ReadSqliteEncodingAsync(session, cancellationToken);

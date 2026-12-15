@@ -139,11 +139,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         {
             reference = GraphValue.Specified(
                 await GraphRelationalMutationRows
-                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                        store,
-                        binding,
-                        row,
-                        cancellationToken)
+                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, row, cancellationToken)
                     .ConfigureAwait(false));
         }
 
@@ -155,12 +151,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             && reference.IsSpecified)
         {
             using var after = await GraphRelationalMutationRows
-                .FindAsync(
-                    store,
-                    store.GraphKey,
-                    GraphSourceKind.Edge,
-                    edgeKey,
-                    cancellationToken)
+                .FindAsync(store, store.GraphKey, GraphSourceKind.Edge, edgeKey, cancellationToken)
                 .ConfigureAwait(false);
 
             await RecordDirectAsync(
@@ -271,13 +262,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         try
         {
             await foreach (var row in store
-                .ReadRowsAsync(
-                    before.Source,
-                    null,
-                    null,
-                    predicates,
-                    cancellationToken,
-                    maximumRows: 2)
+                .ReadRowsAsync(before.Source, null, null, predicates, cancellationToken, maximumRows: 2)
 
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.

@@ -34,9 +34,8 @@ internal static partial class GraphConstraintReconciler
 
             var model = plan.Definition.Sources[0].EntityType.Model;
             var name = ProofEntityName(plan.Definition, requirement.Source);
-            var previous = _ownership.Proofs.FirstOrDefault(proof => StringComparer.Ordinal.Equals(
-                    proof.Definition,
-                    plan.Definition.Identity)
+            var previous = _ownership.Proofs.FirstOrDefault(proof
+                => StringComparer.Ordinal.Equals(proof.Definition, plan.Definition.Identity)
                 && StringComparer.Ordinal.Equals(proof.Path, requirement.Source?.Path ?? "$instance"));
 
             var existing = model.FindEntityType(name);
@@ -238,9 +237,7 @@ internal static partial class GraphConstraintReconciler
                         }
 
                         _ownership.ForeignKeys.Add(
-                            new GraphIndexOwnership.OwnedForeignKey(
-                                foreignKey,
-                                _plan.Definition.Identity));
+                            new GraphIndexOwnership.OwnedForeignKey(foreignKey, _plan.Definition.Identity));
                     }
 
                     _retainedForeignKeys.Add(foreignKey);

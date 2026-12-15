@@ -74,11 +74,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                 .ConfigureAwait(false);
 
             await store
-                .RequireVersionsAsync(
-                    request.Binding.VersionPreconditions,
-                    role,
-                    ownerKey,
-                    callbackCancellationToken)
+                .RequireVersionsAsync(request.Binding.VersionPreconditions, role, ownerKey, callbackCancellationToken)
                 .ConfigureAwait(false);
 
             using var plan = await GraphRelationalTemporalWritePlan
@@ -140,10 +136,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
 
             if (reference is { } changedEdge)
             {
-                await RecordDirectAsync(
-                        GraphDirectEdgeChangeKind.DataChanged,
-                        changedEdge,
-                        callbackCancellationToken)
+                await RecordDirectAsync(GraphDirectEdgeChangeKind.DataChanged, changedEdge, callbackCancellationToken)
                     .ConfigureAwait(false);
             }
 

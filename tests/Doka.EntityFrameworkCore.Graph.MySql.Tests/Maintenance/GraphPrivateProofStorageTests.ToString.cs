@@ -2,6 +2,19 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphPrivateProofStorageTests
 {
+    private static readonly string[] s_printerValues =
+    [
+        "\t",
+        "\\x09",
+        "a'" + (char)0x0001 + "\\z",
+        "plain'quote",
+        "caf\u00e9",
+        (char)0x0001 + "café",
+        (char)0x0001 + new string('é', 300),
+    ];
+
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>The actual Graph CHECK producer preserves values after real native installation.</summary>
     [Theory]
     [MemberData(nameof(GraphLiteralDomains))]
@@ -16,18 +29,7 @@ public sealed partial class GraphPrivateProofStorageTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
-            model =>
-            {
-                ConfigurePrinterProbe(model);
-                model
-                    .HasCharSet(charset)
-                    .UseCollation(collation);
-
-                model
-                    .Entity<PrinterValue>()
-                    .Property(row => row.Value)
-                    .HasMaxLength(512);
-            },
+            model => ConfigureWidePrinterProbe(model, charset, collation),
             hostFilters: false,
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
@@ -45,16 +47,7 @@ public sealed partial class GraphPrivateProofStorageTests
             context.GetService<IRelationalTypeMappingSource>(),
             context.GetService<ISqlGenerationHelper>());
 
-        var values = new[]
-        {
-            "\t",
-            "\\x09",
-            "a'" + (char)0x0001 + "\\z",
-            "plain'quote",
-            "caf\u00e9",
-            (char)0x0001 + "café",
-            (char)0x0001 + new string('é', 300),
-        };
+        var values = s_printerValues;
 
         // Act
         for (var index = 0; index < values.Length; index++)
@@ -126,5 +119,30 @@ public sealed partial class GraphPrivateProofStorageTests
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void ConfigureCollatedPrinterProbe(
+        ModelBuilder model,
+        string charset,
+        string collation
+    )
+    {
+        ConfigurePrinterProbe(model);
+        model
+            .HasCharSet(charset)
+            .UseCollation(collation);
+    }
+
+    private static void ConfigureWidePrinterProbe(
+        ModelBuilder model,
+        string charset,
+        string collation
+    )
+    {
+        ConfigureCollatedPrinterProbe(model, charset, collation);
+        model
+            .Entity<PrinterValue>()
+            .Property(row => row.Value)
+            .HasMaxLength(512);
     }
 }

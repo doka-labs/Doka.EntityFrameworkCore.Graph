@@ -90,8 +90,7 @@ public sealed partial class ProviderOnlineRebuildTests
     {
         public CompactOnlineContext(
             DbContextOptions<CompactOnlineContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override bool CompactReferences => true;
     }

@@ -82,7 +82,7 @@ public sealed class ScimMembershipService
         string groupId,
         bool add,
         Guid operationId,
-        Func<CancellationToken, Task>? beforeSave,
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task>? beforeSave,
         CancellationToken cancellationToken
     )
     {

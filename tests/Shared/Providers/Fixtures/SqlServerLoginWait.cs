@@ -15,9 +15,7 @@ internal sealed class SqlServerLoginWait : IWaitUntil
     /// <inheritdoc />
     public Task<bool> UntilAsync(
         IContainer container
-    ) => AcceptsLoginAsync(
-        Administration(container, _password),
-        CancellationToken.None);
+    ) => AcceptsLoginAsync(Administration(container, _password), CancellationToken.None);
 
     /// <summary>Returns the administrator connection string of the started server.</summary>
     internal static string Administration(

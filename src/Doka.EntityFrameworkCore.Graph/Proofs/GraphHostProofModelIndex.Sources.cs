@@ -39,11 +39,7 @@ internal sealed partial class GraphHostProofModelIndex
                 {
                     Builder(entities, binding.Key)
                         .AdjacencyBindings
-                        .Add(
-                            new GraphHostAdjacencyBinding(
-                                descriptor,
-                                source,
-                                binding.Value));
+                        .Add(new GraphHostAdjacencyBinding(descriptor, source, binding.Value));
                 }
             }
 

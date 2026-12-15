@@ -54,8 +54,7 @@ public sealed partial class GraphUnsignedWorksetIdentityTests
             Assert.Empty(probe.ColumnTypes);
             Assert.Contains(
                 database.Probe.Commands,
-                command =>
-                    command.Sql.Contains("UnsignedWork", StringComparison.Ordinal));
+                command => command.Sql.Contains("UnsignedWork", StringComparison.Ordinal));
         }
         else
         {
@@ -124,8 +123,7 @@ public sealed partial class GraphUnsignedWorksetIdentityTests
         Assert.DoesNotContain("unsigned", drifted.ColumnType, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT INTO `UnsignedWorkOwner`", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.StartsWith("INSERT INTO `UnsignedWorkOwner`", StringComparison.OrdinalIgnoreCase));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);

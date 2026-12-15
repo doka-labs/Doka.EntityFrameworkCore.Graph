@@ -54,8 +54,8 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 RequireCurrent();
 
-                return (_owner ?? throw new ObjectDisposedException(nameof(PrivateProofSource)))
-                    .Protection.RequireProofStorage(_binding)
+                return (_owner ?? throw new ObjectDisposedException(nameof(PrivateProofSource))).Protection
+                    .RequireProofStorage(_binding)
                     .Columns;
             }
         }
@@ -116,8 +116,8 @@ internal sealed partial class MySqlGraphWriteProtection
         )
         {
             RequireCurrent();
-            var boundary = (_owner ?? throw new ObjectDisposedException(nameof(PrivateProofSource)))
-                .Protection.Frame.Boundary;
+            var boundary = (_owner ?? throw new ObjectDisposedException(nameof(PrivateProofSource))).Protection.Frame
+                .Boundary;
 
             var page = await _range
                 .ReadGroupsAsync(_selected, groups, cancellationToken)

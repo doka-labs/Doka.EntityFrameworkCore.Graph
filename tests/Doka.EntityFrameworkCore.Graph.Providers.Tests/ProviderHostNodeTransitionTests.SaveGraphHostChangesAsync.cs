@@ -51,8 +51,6 @@ public sealed partial class ProviderHostNodeTransitionTests
             {
                 callbacks++;
 
-                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
-                // ReSharper disable once AccessToDisposedClosure
                 var saved = await state.Host.SaveChangesAsync(callbackCancellationToken);
 
                 if (scenario == "callback-failure")
@@ -97,15 +95,24 @@ public sealed partial class ProviderHostNodeTransitionTests
         Assert.Equal(scenario == "callback-failure", oldPresent);
         Assert.Equal(scenario != "callback-failure", newPresent);
         Assert.Equal(new long[] { 1002, 1003, 1004 }, neighbors.Order());
-        Assert.Equal(
-            scenario == "joint-edge"
-                ? s_expectedProviderHostNodeTransition1
-                : s_expectedProviderHostNodeTransition2,
-            labels);
-
+        Assert.Equal(ExpectedLabels(scenario), labels);
         Assert.True(report.IsValid);
         Assert.Same(transaction, state.Host.Database.CurrentTransaction);
+        AssertScenarioFailure(scenario, marker, failure);
+    }
 
+    private static string[] ExpectedLabels(
+        string scenario
+    ) => scenario == "joint-edge"
+        ? s_expectedProviderHostNodeTransition1
+        : s_expectedProviderHostNodeTransition2;
+
+    private static void AssertScenarioFailure(
+        string scenario,
+        InvalidOperationException marker,
+        Exception? failure
+    )
+    {
         if (scenario == "callback-failure")
         {
             Assert.Same(marker, failure);

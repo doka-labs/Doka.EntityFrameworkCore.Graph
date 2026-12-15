@@ -123,9 +123,7 @@ public sealed partial class GraphHostProofModelIndexTests
         Assert.All(actual.Entities, entity => Assert.Same(model, entity.Metadata.Model));
         Assert.Contains(
             sources.Values,
-            code => code.Contains(
-                GraphCompiledModelBindings.AccessTypesAnnotationName,
-                StringComparison.Ordinal));
+            code => code.Contains(GraphCompiledModelBindings.AccessTypesAnnotationName, StringComparison.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

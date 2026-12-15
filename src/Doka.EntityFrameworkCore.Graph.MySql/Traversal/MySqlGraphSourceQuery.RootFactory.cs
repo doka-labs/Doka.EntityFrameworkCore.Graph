@@ -10,8 +10,7 @@ internal static partial class MySqlGraphSourceQuery
         // ADO.NET exchange them as object.
         private Func<DbContext, string, object[], IQueryable>? _createSql;
 
-        // WHY: This is an identity token whose owner type differs per caller; it is only compared by reference.
-        private object? _sqlGate;
+        private Lock? _sqlGate;
 
         internal RootFactory(
             IEntityType metadata
@@ -46,7 +45,7 @@ internal static partial class MySqlGraphSourceQuery
             if (factory is null)
             {
                 // WHY: Ordinary graph reads neither compile nor allocate the optional writer delegate or gate.
-                var gate = LazyInitializer.EnsureInitialized(ref _sqlGate, static () => new object());
+                var gate = LazyInitializer.EnsureInitialized(ref _sqlGate, static () => new Lock());
 
                 lock (gate)
                 {
@@ -94,11 +93,7 @@ internal static partial class MySqlGraphSourceQuery
             // no-tracking IQueryable is not a DbSet and cannot be cast back into a valid native root.
 
             return Expression
-                .Lambda<Func<DbContext, string, object[], IQueryable>>(
-                    native,
-                    context,
-                    sql,
-                    parameters)
+                .Lambda<Func<DbContext, string, object[], IQueryable>>(native, context, sql, parameters)
                 .Compile();
         }
 

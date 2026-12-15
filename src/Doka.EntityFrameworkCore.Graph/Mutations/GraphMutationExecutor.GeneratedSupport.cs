@@ -24,8 +24,8 @@ internal abstract partial class GraphMutationExecutor
                     && role.ValueType == dataType)));
 
         var producer = sources.Any(source => source.Key is { } key
-            && key.Properties.Any(property => source.CreationProperties.Any(creation =>
-                ReferenceEquals(creation.Property.Metadata, property.Metadata)
+            && key.Properties.Any(property => source.CreationProperties.Any(creation
+                => ReferenceEquals(creation.Property.Metadata, property.Metadata)
                 && creation.NativeCreation is { HasServerDefault: true }
                     or { IsComputed: true }
                     or { IsServerIdentity: true })));

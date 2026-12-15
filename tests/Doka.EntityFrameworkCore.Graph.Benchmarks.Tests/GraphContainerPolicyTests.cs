@@ -125,16 +125,10 @@ public sealed class GraphContainerPolicyTests
             {
                 await reader.ReadLineAsync(cancellationToken);
 
-                // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
-                // scope.
-                // ReSharper disable once AccessToDisposedClosure
                 var incomplete = reader.ReadToEndAsync(headerCancellation.Token);
 
-                // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
-                // scope.
                 // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
                 // read resumes.
-                // ReSharper disable once AccessToDisposedClosure
                 // ReSharper disable once MethodHasAsyncOverload
                 headerCancellation.Cancel();
                 await incomplete;
@@ -360,7 +354,7 @@ public sealed class GraphContainerPolicyTests
         TcpListener listener,
         Task pending,
         CancellationTokenSource cancellation,
-        Func<StreamReader, CancellationToken, Task> observe,
+        [InstantHandle(RequireAwait = true)] Func<StreamReader, CancellationToken, Task> observe,
         CancellationToken cancellationToken
     )
     {

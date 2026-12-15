@@ -306,12 +306,7 @@ public sealed partial class GraphCompactReferenceTests
 
         foreach (var generation in new[] { 1UL, 2UL })
         {
-            var row = ScopeValues(descriptor);
-            row.Add("Generation", generation);
-            row.Add("ShapeFormat", shape.Format);
-            row.Add("ShapeDigest", Convert.FromHexString(shape.DigestHex));
-            row.Add("ShapeDocument", Encoding.UTF8.GetBytes(shape.Document));
-            row.Add("CoverageValidated", (byte)0);
+            var row = EmptyGenerationRow(descriptor, shape, generation);
             await NativeDatabase.InsertMappedFixtureRowAsync(host, generationRole.EntityName, row, cancellationToken);
         }
 
@@ -326,35 +321,7 @@ public sealed partial class GraphCompactReferenceTests
             {
                 foreach (var node in new[] { (s_first, FirstName), (s_isolate, IsolateName) })
                 {
-                    var row = ScopeValues(descriptor);
-                    row.Add("Generation", generation);
-
-                    var indexedComponents = source.Key!.Components;
-
-                    // WHY: Populate native key columns in the declared component order.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
-                    {
-                        var component = indexedComponents[componentIndex];
-                        row.Add(
-                            "N" + component.Index.ToString(CultureInfo.InvariantCulture),
-                            component.Path[^1] is nameof(NodeKey.Kind)
-                                ? (byte)3
-                                : node.Item2);
-                    }
-
-                    for (var index = 0; index < witness.PrincipalTuple.Count; index++)
-                    {
-                        row[witness.WitnessTuple[index].Name] = witness.PrincipalTuple[index].Name switch
-                        {
-                            nameof(NodeRow.Graph) => 7L,
-                            nameof(NodeRow.Tenant) => 11L,
-                            nameof(NodeRow.Physical) => node.Item1,
-                            nameof(NodeRow.Name) => node.Item2,
-                            _ => throw new InvalidOperationException("The fixture omitted an actual node witness."),
-                        };
-                    }
-
+                    var row = NodeMapRow(descriptor, source, witness, generation, node);
                     await NativeDatabase.InsertMappedFixtureRowAsync(host, nodeMap.EntityName, row, cancellationToken);
                 }
             }
@@ -405,5 +372,61 @@ public sealed partial class GraphCompactReferenceTests
             """,
             [new MySqlGraphParameter("shape", mapping, Convert.FromHexString(shape.DigestHex), false)],
             cancellationToken);
+    }
+
+    private static Dictionary<string, object> EmptyGenerationRow(
+        GraphModelDescriptor descriptor,
+        GraphStorageShape shape,
+        ulong generation
+    )
+    {
+        var row = ScopeValues(descriptor);
+        row.Add("Generation", generation);
+        row.Add("ShapeFormat", shape.Format);
+        row.Add("ShapeDigest", Convert.FromHexString(shape.DigestHex));
+        row.Add("ShapeDocument", Encoding.UTF8.GetBytes(shape.Document));
+        row.Add("CoverageValidated", (byte)0);
+
+        return row;
+    }
+
+    private static Dictionary<string, object> NodeMapRow(
+        GraphModelDescriptor descriptor,
+        GraphSourceDescriptor source,
+        GraphAdjacencyEndpointWitnessDescriptor witness,
+        ulong generation,
+        (Guid Physical, string Name) node
+    )
+    {
+        var row = ScopeValues(descriptor);
+        row.Add("Generation", generation);
+
+        var indexedComponents = source.Key!.Components;
+
+        // WHY: Populate native key columns in the declared component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
+        {
+            var component = indexedComponents[componentIndex];
+            row.Add(
+                "N" + component.Index.ToString(CultureInfo.InvariantCulture),
+                component.Path[^1] is nameof(NodeKey.Kind)
+                    ? (byte)3
+                    : node.Name);
+        }
+
+        for (var index = 0; index < witness.PrincipalTuple.Count; index++)
+        {
+            row[witness.WitnessTuple[index].Name] = witness.PrincipalTuple[index].Name switch
+            {
+                nameof(NodeRow.Graph) => 7L,
+                nameof(NodeRow.Tenant) => 11L,
+                nameof(NodeRow.Physical) => node.Physical,
+                nameof(NodeRow.Name) => node.Name,
+                _ => throw new InvalidOperationException("The fixture omitted an actual node witness."),
+            };
+        }
+
+        return row;
     }
 }

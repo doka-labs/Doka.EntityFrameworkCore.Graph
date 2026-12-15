@@ -54,8 +54,8 @@ public sealed partial class GraphJourneyCalendarTests
             GraphJourneyObjective.Fastest);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(source, diagnostics: diagnostics)
-            .ExecuteAsync(
+        var result =
+            await new GraphJourneyTraversal<string, string, int>(source, diagnostics: diagnostics).ExecuteAsync(
                 "S",
                 "T",
                 request,
@@ -212,18 +212,17 @@ public sealed partial class GraphJourneyCalendarTests
         var request = Exact(0);
 
         // Act
-        var result = await new GraphJourneyTraversal<string, string, int>(source, reductions: reductions)
-            .ExecuteAsync(
-                "S",
-                "T",
-                request,
-                options: new GraphQueryOptions
-                {
-                    MaxExaminedTransitions = 32,
-                    MaxRetainedSearchStates = 512,
-                },
-                direction: GraphTraversalDirection.Forward,
-                cancellationToken: TestContext.Current.CancellationToken);
+        var result = await new GraphJourneyTraversal<string, string, int>(source, reductions: reductions).ExecuteAsync(
+            "S",
+            "T",
+            request,
+            options: new GraphQueryOptions
+            {
+                MaxExaminedTransitions = 32,
+                MaxRetainedSearchStates = 512,
+            },
+            direction: GraphTraversalDirection.Forward,
+            cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(result.Journey);

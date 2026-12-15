@@ -85,9 +85,7 @@ public sealed class GraphNestedBudgetCleanupTests
         // Arrange
         const long retainedCap = 1000;
         var probe = new CleanupProbe(retainedCap + 1);
-        var source = new GraphCostReadSourceFixture<int, long>(
-            [0, 1],
-            [new CostTestEdge<int, long>(1, 0, 1, 1)])
+        var source = new GraphCostReadSourceFixture<int, long>([0, 1], [new CostTestEdge<int, long>(1, 0, 1, 1)])
         {
             BeforeRead = execution =>
             {
@@ -274,8 +272,7 @@ public sealed class GraphNestedBudgetCleanupTests
 
         var combined = GraphReadCleanup.Combine(
             null,
-            preserved
-            ?? throw new InvalidOperationException("The cleanup failure was lost before combination."));
+            preserved ?? throw new InvalidOperationException("The cleanup failure was lost before combination."));
 
         // Assert
         var cleanupFailure = Assert.IsType<GraphBudgetExceededException>(probe.Failure);

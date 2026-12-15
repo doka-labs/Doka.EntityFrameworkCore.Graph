@@ -27,8 +27,8 @@ public sealed partial class GraphCompactReferenceTests
             cancellationToken);
 
         using var protection = await operation.Protect(frame, cancellationToken);
-        var source = operation.Binding.Descriptor.Sources.Single(source =>
-            source.Metadata.ClrType == typeof(OriginalB));
+        var source =
+            operation.Binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
 
         // Act
         protection.BeforeEffect();

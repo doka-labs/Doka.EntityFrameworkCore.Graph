@@ -25,15 +25,13 @@ internal static class BenchmarkSmokeResults
                 .Where(report => run.BenchmarksCases.Contains(report.BenchmarkCase))
                 .ToArray();
 
-            var invalid = summaries.Any(summary =>
-                summary.HasCriticalValidationErrors
-                && summary.BenchmarksCases.Any(run.BenchmarksCases.Contains));
+            var invalid = summaries.Any(summary
+                => summary.HasCriticalValidationErrors && summary.BenchmarksCases.Any(run.BenchmarksCases.Contains));
 
             if (expected == 0
                 || invalid
                 || reports.Length != expected
-                || reports.Any(report =>
-                    !report.Success
+                || reports.Any(report => !report.Success
                     || report.ResultStatistics is null
                     || report.GetResultRuns()
                         .Count

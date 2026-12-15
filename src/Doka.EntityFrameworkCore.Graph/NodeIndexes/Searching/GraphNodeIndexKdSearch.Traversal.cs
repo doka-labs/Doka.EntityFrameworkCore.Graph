@@ -14,6 +14,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             .RequireGenerationAsync(_generation.Generation, cancellationToken)
             .ConfigureAwait(false);
 
+        using var window = new Window(this);
         var frontier = new PriorityQueue<RangePending, long>();
         _execution.Retain(3, GraphRetainedRole.Scratch);
         long retained = 3;
@@ -98,8 +99,11 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
 
             _execution.AcquireTransition();
             Retain();
-            var node = await _store
-                    .ReadNodeAsync(_generation.Generation, present, operationCancellationToken)
+
+            // WHY: The traversal awaits every Enqueue call before its window is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            var node = await window
+                    .ReadAsync(present, operationCancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("A persisted spatial child is missing.");
 
@@ -122,6 +126,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
     private async IAsyncEnumerable<GraphKdMatch<TGraphKey, TNodeKey>> Search(
         double[] origin,
         double? radius,
+        bool single,
         [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
@@ -129,7 +134,8 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             .RequireGenerationAsync(_generation.Generation, cancellationToken)
             .ConfigureAwait(false);
 
-        var frontier = new PriorityQueue<long, double>();
+        using var window = new Window(this);
+        var frontier = new PriorityQueue<long, (double Lower, long Ordinal)>();
         var matches = new PriorityQueue<Candidate, Candidate>(
             Comparer<Candidate>.Create((left, right) =>
             {
@@ -161,7 +167,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 var hasMatch = matches.TryPeek(out var candidate, out _);
 
                 // WHY: Expand every subtree whose conservative lower bound could beat or tie the next result.
-                if (hasMatch && (!frontier.TryPeek(out _, out var lower) || lower > candidate.Bounds.Upper))
+                if (hasMatch && (!frontier.TryPeek(out _, out var lower) || lower.Lower > candidate.Bounds.Upper))
                 {
                     matches.Dequeue();
                     Release();
@@ -183,8 +189,8 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                     throw Invalid("A persisted spatial tree repeats nodes or exceeds its generation count.");
                 }
 
-                var node = await _store
-                        .ReadNodeAsync(_generation.Generation, ordinal, cancellationToken)
+                var node = await window
+                        .ReadAsync(ordinal, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invalid("A persisted spatial child is missing.");
 
@@ -194,10 +200,23 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                 if (radius is not { } limit
                     || GraphKdDistance.WithinRadius(origin, node.Coordinates.Span, distance, limit))
                 {
-                    _execution.Retain(1, GraphRetainedRole.Scratch);
-                    retained++;
                     var match = new Candidate(node, distance);
-                    matches.Enqueue(match, match);
+
+                    if (single && hasMatch)
+                    {
+                        // WHY: Only the best candidate can be returned. Keep comparing exact distances and
+                        // identities even when every point has the same coordinates.
+                        if (matches.Comparer.Compare(match, candidate) < 0)
+                        {
+                            matches.DequeueEnqueue(match, match);
+                        }
+                    }
+                    else
+                    {
+                        _execution.Retain(1, GraphRetainedRole.Scratch);
+                        retained++;
+                        matches.Enqueue(match, match);
+                    }
                 }
 
                 var below = origin[node.SplitAxis] <= node.SplitValue;
@@ -205,7 +224,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                     below
                         ? node.Left
                         : node.Right,
-                    bound);
+                    bound.Lower);
 
                 if (radius is not { } finite
                     || GraphKdDistance.PlaneWithinRadius(origin[node.SplitAxis], node.SplitValue, finite))
@@ -215,7 +234,7 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
                             ? node.Right
                             : node.Left,
                         Math.Max(
-                            bound,
+                            bound.Lower,
                             GraphKdDistance.Axis(origin[node.SplitAxis], node.SplitValue)
                                 .Lower));
                 }
@@ -236,7 +255,9 @@ internal sealed partial class GraphNodeIndexKdSearch<TGraphKey, TNodeKey>
             {
                 _execution.Retain(1, GraphRetainedRole.Scratch);
                 retained++;
-                frontier.Enqueue(present, lower);
+
+                // WHY: Equal lower bounds visit nearby persisted ordinals together without skipping ties.
+                frontier.Enqueue(present, (lower, present));
             }
         }
 

@@ -4,8 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <typeparam name="TEntity">The existing EF-mapped host row or explicitly selected host entity type.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
 [PublicAPI]
-public partial class NodeBuilder<TEntity>
-    : GraphSourceBuilder<NodeBuilder<TEntity>, TEntity>
+public partial class NodeBuilder<TEntity> : GraphSourceBuilder<NodeBuilder<TEntity>, TEntity>
     where TEntity : class
 {
     internal NodeBuilder(

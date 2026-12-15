@@ -90,17 +90,14 @@ public sealed class ProviderTimestampContractTests
         CancellationToken cancellationToken
     )
     {
-        var database = resources.Own(
-            await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
+        var database = resources.Own(await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false));
 
         var host = resources.Own(
             database.CreateContext<TimestampContext<TCodec>>(options => new TimestampContext<TCodec>(options)));
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
         var transaction = resources.Own(
-            await host.Database.BeginTransactionAsync(
-                ProviderTarget.MutationIsolation,
-                cancellationToken));
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken));
 
         var expected = s_epoch.AddTicks(1_234_560);
         var hostClock = DateTime.SpecifyKind(s_epoch.AddDays(2), DateTimeKind.Unspecified);
@@ -283,13 +280,11 @@ public sealed class ProviderTimestampContractTests
         ValueConverter? Declared
     );
 
-    private sealed class TimestampContext<TCodec>
-        : DbContext
+    private sealed class TimestampContext<TCodec> : DbContext
     {
         public TimestampContext(
             DbContextOptions<TimestampContext<TCodec>> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

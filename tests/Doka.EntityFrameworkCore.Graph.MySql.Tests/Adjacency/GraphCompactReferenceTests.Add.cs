@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphCompactReferenceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     [Theory]
     [MemberData(nameof(NodeLayouts))]
     public async Task Add_GeneratedNodeMaps_PreserveIsolatesAndReuseTheirUnsignedNativeIdentity(
@@ -59,9 +61,7 @@ public sealed partial class GraphCompactReferenceTests
         var inserts = database
             .Probe
             .Commands
-            .Where(command => command.Sql.StartsWith(
-                "INSERT INTO ",
-                StringComparison.Ordinal))
+            .Where(command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal))
             .ToArray();
 
         var nodeCount = await CountAsync(
@@ -123,8 +123,7 @@ public sealed partial class GraphCompactReferenceTests
         Assert.All(inserts, command => Assert.DoesNotContain("`Node`", command.Sql, StringComparison.Ordinal));
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command =>
-                command.Sql.Contains("LAST_INSERT_ID", StringComparison.OrdinalIgnoreCase));
+            command => command.Sql.Contains("LAST_INSERT_ID", StringComparison.OrdinalIgnoreCase));
 
         Assert.True(facts.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);

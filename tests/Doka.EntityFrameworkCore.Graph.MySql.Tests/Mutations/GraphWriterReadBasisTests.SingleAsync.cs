@@ -39,11 +39,7 @@ public sealed partial class GraphWriterReadBasisTests
         var allowed = await WriterReadBasisFixture
             .ProjectNodes(
                 WriterReadBasisFixture
-                    .CurrentRoot(
-                        host,
-                        7,
-                        selectedId,
-                        WriterReadLock.Share)
+                    .CurrentRoot(host, 7, selectedId, WriterReadLock.Share)
                     .IgnoreQueryFilters([disabledFilter])
                     .Where(row => row.Enabled))
             .SingleAsync(cancellationToken);
@@ -51,11 +47,7 @@ public sealed partial class GraphWriterReadBasisTests
         var excluded = await WriterReadBasisFixture
             .ProjectNodes(
                 WriterReadBasisFixture
-                    .CurrentRoot(
-                        host,
-                        7,
-                        excludedId,
-                        WriterReadLock.Share)
+                    .CurrentRoot(host, 7, excludedId, WriterReadLock.Share)
                     .IgnoreQueryFilters([disabledFilter])
                     .Where(row => row.Enabled))
             .SingleOrDefaultAsync(cancellationToken);
@@ -86,28 +78,7 @@ public sealed partial class GraphWriterReadBasisTests
             []);
 
         // Assert
-        Assert.Equal(
-            disabledFilter == "Tenant"
-                ? new WriterReadRow(
-                    105,
-                    7,
-                    WriterReadBasisFixture.OtherTenantNodeId,
-                    2,
-                    true,
-                    false,
-                    1,
-                    "tenant-two-before")
-                : new WriterReadRow(
-                    104,
-                    7,
-                    WriterReadBasisFixture.DeletedNodeId,
-                    1,
-                    true,
-                    true,
-                    1,
-                    "deleted-before"),
-            allowed);
-
+        Assert.Equal(ExpectedNamedFilterRow(disabledFilter), allowed);
         Assert.Null(excluded);
         Assert.True(afterFacts.InTransaction);
         Assert.Equal(beforeFacts.ConnectionId, afterFacts.ConnectionId);
@@ -118,4 +89,18 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
     }
+
+    private static WriterReadRow ExpectedNamedFilterRow(
+        string disabledFilter
+    ) => disabledFilter == "Tenant"
+        ? OtherTenantRow()
+        : new WriterReadRow(
+            104,
+            7,
+            WriterReadBasisFixture.DeletedNodeId,
+            1,
+            true,
+            true,
+            1,
+            "deleted-before");
 }

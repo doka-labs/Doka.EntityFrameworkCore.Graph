@@ -4,23 +4,18 @@ Register the matching Graph adapter on the Host's native EF provider builder.
 All examples target .NET 10 and EF Core 10. The Host owns connection settings,
 entity mapping, migrations, transaction lifetime and retry policy.
 
-The joint MySQL/MariaDB adapter requires Doka 10.7.1 within its declared
-`[10.7.1,10.8.0)` compatibility range and MySqlConnector 3.0.0 within
-`[3.0.0,4.0.0)`. The shared EF dependency floor is 10.0.16; .NET 11 provider and
-framework lines are excluded. These are package requirements. Doka 10.6.4
-repairs accepted `byte[]` properties stored in fixed `BINARY(16)`; this reader
-correction does not require a database schema rewrite. Regenerate existing
-compiled EF models with `dotnet ef dbcontext optimize`: older generated models
-embed the old mapping and cannot acquire the corrected reader solely through a
-package update. See Doka's [fixed-binary mapping
-guidance](https://github.com/doka-labs/Doka.EntityFrameworkCore.MySql/blob/581047a524d25163818fd144146440ea4440a838/docs/provider-configuration.md#fixed-binary-byte-arrays).
+The package references bring the matching provider; the
+[product baseline](../support-and-qualification.md#product-baseline) lists
+every dependency with its version range. Regenerate compiled EF models with
+`dotnet ef dbcontext optimize` after an update of EF Core or the provider,
+because a generated model embeds the type mappings of the version that
+created it.
 
-MySqlConnector 3.0.0 fixes binary GUID escaping with `NO_BACKSLASH_ESCAPES`.
-It also reads `VARBINARY(16)` as `byte[]` rather than `Guid` under `Binary16`
-GUID formatting; fixed `BINARY(16)` and an explicitly requested `GetGuid` retain
-separate typed contracts. Hosts with raw ADO.NET projections must account for
-that documented distinction. The driver now emits only stable database
-telemetry conventions. See its [version history](https://mysqlconnector.net/overview/version-history/#300).
+MySqlConnector 3 reads `VARBINARY(16)` as `byte[]` rather than `Guid` under
+`Binary16` GUID formatting; `BINARY(16)` and an explicit `GetGuid` keep their
+typed contracts. Account for this in raw ADO.NET projections of the
+application. See the
+[version history](https://mysqlconnector.net/overview/version-history/#300).
 
 ## Registration
 
@@ -70,6 +65,25 @@ and Graph binds its own parameters from the same mapping. Without
 database collation, and EF Core stores a character that this code page lacks as
 `?`.
 
+## Physical keys on MySQL and MariaDB
+
+The physical primary key identifies a stored row. It can differ from the
+node or edge identity exposed by Graph. For example, a table can use a
+`datetime(6)` primary key and expose a separate `long` edge identifier.
+
+The native writer can carry `date`, `datetime`, `time`, `year`, `bit`, `float`,
+`double`, `enum` and `set` positions across protected reads without a model
+conversion round trip. It verifies the actual provider carrier. This does
+not authorize a lossy Host conversion or arbitrary graph identity types.
+Use exact types for new identifiers. When a table already uses `float`,
+a locator must identify the stored single-precision value.
+
+`enum` and `set` cursors order the labels as text to match the bound
+continuation values. This may require a sort. Use a short integral primary
+key when designing a new table for frequent mutations. Physical cursor
+order is private and does not specify the order of graph results.
+See [D-048](../decisions/D-048-current-native-upper-bounds-for-physical-pages.md).
+
 ## Read and write isolation
 
 | Adapter | Multi-step graph read | Mutation, coordinated Host save and protected maintenance | Runtime failure and Host action |
@@ -77,7 +91,16 @@ database collation, and EF Core stores a character that this code page lacks as
 | MariaDB / MySQL | Explicit active `RepeatableRead` or `Serializable` transaction. | Use explicit `RepeatableRead`. The mutation route rejects `Serializable`; a stronger-sounding enum is not a qualified substitute. | Missing/incompatible read view or unsupported mutation profile is a prerequisite failure. Preserve native deadlock/snapshot errors and inspect completed-boundary information before deciding whether the Host transaction can continue. |
 | PostgreSQL | Explicit active `RepeatableRead` or `Serializable`; a driver `Snapshot` alias must actually report one of these native levels. | Explicit `Serializable`. | Native serialization failures can require retry of the entire Host transaction. Graph does not retry. |
 | SQLite | Explicit active `Serializable`, with `PRAGMA read_uncommitted = 0`. | Explicit `Serializable`; writes also require `query_only = 0`. SQLite retains its single-writer constraint. | Busy/locked/snapshot conflicts are native outcomes; the Host decides whether and when to repeat a complete attempt. |
-| SQL Server, secondary | Explicit active `Snapshot` or `Serializable`, verified against the current native session. Database RCSI alone is insufficient. | Explicit `Serializable`. | Native x64 qualification is still pending. Offline model/SQL checks do not qualify production transactions or retries. |
+| SQL Server, secondary | Explicit active `Snapshot` or `Serializable`, verified against the current native session. Database RCSI alone is insufficient. | Explicit `Serializable`. | Deadlocks and snapshot conflicts are native errors; the Host decides whether and when to repeat the complete attempt. |
+
+`RequiredIsolation` of the mutation writer returns the write level of the
+adapter, so that code for several providers needs no constant of its own:
+
+```csharp
+var writer = context.Graph<MembershipGraph>().InGraph(tenant).Structural().Mutations();
+await using var transaction = await context.Database.BeginTransactionAsync(
+    writer.RequiredIsolation, cancellationToken);
+```
 
 The read column applies to operations that need a consistent multi-command view.
 A qualified single-command operation can use its native statement view without

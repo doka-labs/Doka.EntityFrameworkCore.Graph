@@ -23,8 +23,9 @@ public sealed partial class GraphPublicVersionTests
 
         await using var host = database.CreateContext();
         await host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')", cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<VersionGraph>()
@@ -66,6 +67,10 @@ public sealed partial class GraphPublicVersionTests
                 .EnsureAsync(cancellationToken);
         });
 
+        var nodeCount = await host
+            .Set<VersionNode>()
+            .CountAsync(cancellationToken);
+
         // Assert
         var query = Assert.IsType<GraphQueryException>(failure);
         Assert.Equal(GraphQueryFailureReason.InvalidRequest, query.Reason);
@@ -73,12 +78,7 @@ public sealed partial class GraphPublicVersionTests
             "The transported native coordinate is outside its declared closed provider representation.",
             query.Message);
 
-        Assert.Equal(
-            1,
-            await host
-                .Set<VersionNode>()
-                .CountAsync(cancellationToken));
-
+        Assert.Equal(1, nodeCount);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 }

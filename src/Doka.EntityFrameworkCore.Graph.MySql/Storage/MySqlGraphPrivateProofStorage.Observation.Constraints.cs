@@ -51,8 +51,7 @@ internal static partial class MySqlGraphPrivateProofStorage
                                 break;
                             default:
                                 throw Unsupported(
-                                    "The private constraint inventory has an unsupported or duplicate "
-                                    + "entry.");
+                                    "The private constraint inventory has an unsupported or duplicate " + "entry.");
                         }
                     },
                     cancellationToken)
@@ -87,8 +86,11 @@ internal static partial class MySqlGraphPrivateProofStorage
                 var name = index.GetDatabaseName(_range.Table.Store)
                     ?? throw Unqualified("A declared private index has no mapped native name.");
 
-                var native = _definition.NativeFacts?.Indexes.SingleOrDefault(fact =>
-                        fact.EntityName == _binding.Source.Metadata.Name && fact.Name == name && !fact.IsPrincipalKey)
+                var native =
+                    _definition.NativeFacts?.Indexes.SingleOrDefault(fact
+                        => fact.EntityName == _binding.Source.Metadata.Name
+                        && fact.Name == name
+                        && !fact.IsPrincipalKey)
                     ?? throw Unqualified("A private index has no retained actual native declaration.");
 
                 expected.Add(name, new Index(index.Properties, index.IsUnique, native.Descending));
@@ -191,8 +193,8 @@ internal static partial class MySqlGraphPrivateProofStorage
                         foreign
                             .PrincipalKey
                             .Properties
-                            .Select(property =>
-                                property.GetColumnName(principal)
+                            .Select(property
+                                => property.GetColumnName(principal)
                                 ?? throw Unqualified(
                                     "A private owner relationship lost a complete physical principal coordinate."))
                             .ToArray(),
@@ -289,8 +291,6 @@ internal static partial class MySqlGraphPrivateProofStorage
                                 "The native private CHECK inventory has an undeclared or duplicate entry.");
                         }
 
-                        // WHY: ReadAsync invokes this consumer inline and finishes before inventory is disposed.
-                        // ReSharper disable once AccessToDisposedClosure
                         if (inventory.Observe(data.GetString(1)))
                         {
                             return;

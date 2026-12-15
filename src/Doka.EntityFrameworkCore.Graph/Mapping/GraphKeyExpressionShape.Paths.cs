@@ -68,8 +68,7 @@ internal static partial class GraphKeyExpressionShape
             ?? throw new ArgumentException("Component construction requires explicit constructor metadata.");
 
         var parameters = constructor.GetParameters();
-        var members = constructed.Type.GetMembers(
-            BindingFlags.Public | BindingFlags.Instance);
+        var members = constructed.Type.GetMembers(BindingFlags.Public | BindingFlags.Instance);
 
         var tuple = IsValueTuple(constructed.Type);
 

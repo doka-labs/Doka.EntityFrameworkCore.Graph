@@ -2,6 +2,8 @@ namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderHostMaintenanceTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Counts direct Host-save children once and publishes their actual original-edge effects.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
@@ -34,17 +36,7 @@ public sealed partial class ProviderHostMaintenanceTests
             .ExecuteAsync(
                 async (_, callbackCancellationToken) =>
                 {
-                    host.Edges.Add(ProviderSeed.Edge(21, 3, 4));
-                    host.EdgeWindows.Add(new ProviderEdgeWindow { EdgeId = 21 });
-                    host.Sections.Add(
-                        new ProviderDurationSection
-                        {
-                            EdgeId = 21,
-                            Kind = GraphDurationSectionKind.Constant,
-                            BaseDuration = TimeSpan.FromSeconds(1),
-                            OriginUtc = ProviderSeed.Epoch,
-                        });
-
+                    AddConstantEdge(host, 21, 3, 4);
                     await ProviderExplicitKeys.SaveAsync<ProviderEdge>(
                         host,
                         () => host.SaveGraphHostChangesAsync(
@@ -95,10 +87,7 @@ public sealed partial class ProviderHostMaintenanceTests
                 async (effects, callbackCancellationToken) =>
                 {
                     direct = await effects.DirectEdges!
-                        .Select(change => new HostDirectEffect(
-                            change.OperationIndex,
-                            change.Kind,
-                            change.Edge.Key))
+                        .Select(change => new HostDirectEffect(change.OperationIndex, change.Kind, change.Edge.Key))
                         .ToListAsync(callbackCancellationToken);
 
                     direct.Sort(static (left, right) => left.Operation.CompareTo(right.Operation));
@@ -171,14 +160,7 @@ public sealed partial class ProviderHostMaintenanceTests
                         .AddUsingHostAsync(
                             async currentCancellationToken =>
                             {
-                                host.Nodes.Add(
-                                    new ProviderNode
-                                    {
-                                        Id = 7,
-                                        Name = "lifecycle-node",
-                                    });
-
-                                host.NodeWindows.Add(new ProviderNodeWindow { NodeId = 7 });
+                                AddLifecycleNode(host, 7);
                                 await host.SaveGraphHostChangesAsync(
                                     async saveCancellationToken =>
                                     {
@@ -203,9 +185,7 @@ public sealed partial class ProviderHostMaintenanceTests
                                         .ToListAsync(currentCancellationToken));
 
                                 host.Nodes.Remove(
-                                    await host.Nodes.SingleAsync(
-                                        row => row.Id == 7,
-                                        currentCancellationToken));
+                                    await host.Nodes.SingleAsync(row => row.Id == 7, currentCancellationToken));
 
                                 await host.SaveGraphHostChangesAsync(
                                     async saveCancellationToken =>
@@ -273,8 +253,7 @@ public sealed partial class ProviderHostMaintenanceTests
             .Inputs
             .Where(row => row.Id == 1)
             .ExecuteUpdateAsync(
-                update => update
-                    .SetProperty(row => row.Correlation, "outer-prefix"),
+                update => update.SetProperty(row => row.Correlation, "outer-prefix"),
                 cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
@@ -288,34 +267,15 @@ public sealed partial class ProviderHostMaintenanceTests
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
             async (_, callbackCancellationToken) =>
             {
-                // WHY: The awaited mutation group joins this callback and any nested save before disposing the captured
-                // Host.
-                // ReSharper disable once AccessToDisposedClosure
                 var edge = await host.Edges.SingleAsync(row => row.Id == 11, callbackCancellationToken);
                 edge.Label = "provisional-host-label";
 
-                // WHY: The awaited mutation group joins this callback and any nested save before disposing the captured
-                // Host.
-                // ReSharper disable once AccessToDisposedClosure
-                await host.SaveGraphHostChangesAsync(
-
-                    // WHY: The awaited mutation group runs this save callback before the captured Host is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    host.SaveChangesAsync,
-                    callbackCancellationToken);
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
 
                 firstChildCompleted = true;
                 edge.Duration = TimeSpan.FromTicks(-1);
 
-                // WHY: The awaited mutation group joins this callback and any nested save before disposing the captured
-                // Host.
-                // ReSharper disable once AccessToDisposedClosure
-                await host.SaveGraphHostChangesAsync(
-
-                    // WHY: The awaited mutation group runs this save callback before the captured Host is disposed.
-                    // ReSharper disable once AccessToDisposedClosure
-                    host.SaveChangesAsync,
-                    callbackCancellationToken);
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
             },
             cancellationToken));
 
@@ -353,5 +313,40 @@ public sealed partial class ProviderHostMaintenanceTests
         Assert.Equal("outer-prefix", prefix);
         Assert.True(report.IsValid);
         Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>Adds a Host edge with one open availability window and a constant one-second duration.</summary>
+    private static void AddConstantEdge(
+        ProviderContext host,
+        long id,
+        long source,
+        long target
+    )
+    {
+        host.Edges.Add(ProviderSeed.Edge(id, source, target));
+        host.EdgeWindows.Add(new ProviderEdgeWindow { EdgeId = id });
+        host.Sections.Add(
+            new ProviderDurationSection
+            {
+                EdgeId = id,
+                Kind = GraphDurationSectionKind.Constant,
+                BaseDuration = TimeSpan.FromSeconds(1),
+                OriginUtc = ProviderSeed.Epoch,
+            });
+    }
+
+    private static void AddLifecycleNode(
+        ProviderContext host,
+        long id
+    )
+    {
+        host.Nodes.Add(
+            new ProviderNode
+            {
+                Id = id,
+                Name = "lifecycle-node",
+            });
+
+        host.NodeWindows.Add(new ProviderNodeWindow { NodeId = id });
     }
 }

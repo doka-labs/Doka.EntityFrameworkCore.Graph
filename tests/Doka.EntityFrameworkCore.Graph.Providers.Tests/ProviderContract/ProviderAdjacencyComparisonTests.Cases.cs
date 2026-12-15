@@ -81,10 +81,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
 
         for (var index = 1; index <= nodes; index++)
         {
-            await host.Database.ExecuteSqlRawAsync(
-                insertNode,
-                new object[] { NodeKey(index) },
-                cancellationToken);
+            await host.Database.ExecuteSqlRawAsync(insertNode, new object[] { NodeKey(index) }, cancellationToken);
         }
 
         for (var index = 1; index < nodes; index++)
@@ -316,15 +313,11 @@ public sealed partial class ProviderAdjacencyComparisonTests
 
     private static string NodeKey(
         int index
-    ) => "node-r\u00e9sum\u00e9-"
-        + new string('x', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture);
+    ) => "node-r\u00e9sum\u00e9-" + new string('x', 112) + index.ToString("D4", CultureInfo.InvariantCulture);
 
     private static string OriginalKey(
         int index
-    ) => "edge-r\u00e9sum\u00e9-"
-        + new string('y', 112)
-        + index.ToString("D4", CultureInfo.InvariantCulture);
+    ) => "edge-r\u00e9sum\u00e9-" + new string('y', 112) + index.ToString("D4", CultureInfo.InvariantCulture);
 
     private sealed record ReadResult(
         bool Reachable,

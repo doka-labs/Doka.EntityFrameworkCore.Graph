@@ -30,8 +30,8 @@ public sealed partial class GraphJourneyRangeTests
         var tail = new GraphJourneyTargetTail(source, execution, new GraphJourneyDiagnostics());
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await tail.ReadAsync(TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async ()
+            => await tail.ReadAsync(TestContext.Current.CancellationToken));
 
         var held = execution.RetainedRecords;
         var ready = tail.IsComplete;

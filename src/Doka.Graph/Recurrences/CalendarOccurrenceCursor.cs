@@ -316,11 +316,7 @@ internal class CalendarOccurrenceCursor : IDisposable
         catch (Exception error)
         {
             GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    _execution,
-                    1,
-                    error,
-                    GraphRetainedRole.CalendarOccurrence));
+                GraphReadCleanup.Release(_execution, 1, error, GraphRetainedRole.CalendarOccurrence));
         }
         finally
         {

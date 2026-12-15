@@ -44,6 +44,15 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
                 .ToString("N", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Gets or sets the first owner lending native ranges within this frame.</summary>
+    internal MySqlGraphWriteProtection? LocalScopeOwner { get; set; }
+
+    /// <summary>Gets or sets the qualified instance barrier for this group's original transaction.</summary>
+    internal MySqlGraphJournalLease? Journal { get; set; }
+
+    /// <summary>Gets or sets whether this delta group can qualify its source inventory at first inspection.</summary>
+    internal bool BatchSourceInventory { get; set; }
+
     internal EndedInstance? Ended { get; private set; }
 
     /// <summary>Gets the shared session owner for bounded dependent commands and protection consumers.</summary>
@@ -61,17 +70,15 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
     /// <summary>Gets the optional lifecycle observation; it supplies no protected Host-domain proof.</summary>
     internal MySqlGraphHostProofAuthority.FrameRegistration? NativeFrame { get; private set; }
 
-    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows => _lifecycleRetirements
-            ?.Rows
-        ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
+    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows
+        => _lifecycleRetirements?.Rows ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
 
     /// <summary>Gets this unit's private marker name, including for explicit missing-marker diagnostics.</summary>
     internal string MarkerName { get; }
 
-    ValueTask<MySqlGraphMutationWitness?> IGraphRelationalMutationScope<MySqlGraphMutationWitness>
-        .CaptureWitnessAsync(
-            CancellationToken cleanupCancellationToken
-        ) => MySqlGraphMutationWitness.CaptureAsync(this, cleanupCancellationToken);
+    ValueTask<MySqlGraphMutationWitness?> IGraphRelationalMutationScope<MySqlGraphMutationWitness>.CaptureWitnessAsync(
+        CancellationToken cleanupCancellationToken
+    ) => MySqlGraphMutationWitness.CaptureAsync(this, cleanupCancellationToken);
 
     /// <summary>
     /// Finishes an abandoned marker conservatively and releases the original shared gates exactly once.
@@ -95,6 +102,8 @@ internal sealed partial class MySqlGraphMutationScope : IGraphRelationalMutation
                 .ConfigureAwait(false);
         }
 
+        LocalScopeOwner = null;
+        Journal = null;
         _state = State.Disposed;
         var gatesReleased = false;
 

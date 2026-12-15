@@ -11,8 +11,7 @@ internal static class MySqlGraphBinaryProjection
     [UsedImplicitly]
     public static T Value<T>(
         T value
-    ) => throw new InvalidOperationException(
-        "A Graph binary projection must be translated by its native provider.");
+    ) => throw new InvalidOperationException("A Graph binary projection must be translated by its native provider.");
 
     internal static Expression Wrap(
         Expression expression,
@@ -145,8 +144,7 @@ internal static class MySqlGraphBinaryProjection
         private BinaryReadMapping(
             RelationalTypeMapping source,
             RelationalTypeMappingParameters parameters
-        )
-            : base(parameters)
+        ) : base(parameters)
         {
             _source = source;
         }

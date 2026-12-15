@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphNativeMetadataOriginTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects substituted engine authority before producing locking readers or later table proof.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -33,9 +35,7 @@ public sealed partial class GraphNativeMetadataOriginTests
             """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (702)", cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
@@ -166,6 +166,8 @@ public sealed partial class GraphNativeMetadataOriginTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Rejects genuine catalog rows redirected to another physical table by Host parameters.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
@@ -189,9 +191,7 @@ public sealed partial class GraphNativeMetadataOriginTests
             """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
-        await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
-            cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (702)", cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,

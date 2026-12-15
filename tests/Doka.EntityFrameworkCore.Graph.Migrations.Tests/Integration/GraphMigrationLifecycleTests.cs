@@ -58,10 +58,14 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(chain, cancellationToken);
+        var installedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        var installedHistory = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(chain.Stage, chain.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
-        await AssertCurrentSchemaAsync(database, chain, cancellationToken);
-        Assert.Equal(chain.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        AssertCurrentSchema(database.Target, installedCatalog, context, hasPendingModelChanges);
+        Assert.Equal(chain.MigrationIds, installedHistory);
     }
 
     /// <summary>Adds Graph-owned access paths and private schema without replacing populated host tables.</summary>
@@ -81,14 +85,18 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(upgraded, cancellationToken);
+        var dataAfterUpgrade = await database.ReadDataAsync(cancellationToken);
+        var historyAfterUpgrade = await database.ReadHistoryAsync(cancellationToken);
+        var catalogAfterUpgrade = await database.ReadCatalogAsync(cancellationToken);
+        await using var context = database.CreateContext(upgraded.Stage, upgraded.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(upgraded.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        await AssertCurrentSchemaAsync(database, upgraded, cancellationToken);
-        var catalog = await database.ReadCatalogAsync(cancellationToken);
-        Assert.Contains(catalog, row => row.Contains("HostNodePayloadLookup", StringComparison.Ordinal));
-        Assert.Contains(catalog, row => row.Contains("HostEdgePayloadLookup", StringComparison.Ordinal));
+        Assert.Equal(expected, dataAfterUpgrade);
+        Assert.Equal(upgraded.MigrationIds, historyAfterUpgrade);
+        AssertCurrentSchema(database.Target, catalogAfterUpgrade, context, hasPendingModelChanges);
+        Assert.Contains(catalogAfterUpgrade, row => row.Contains("HostNodePayloadLookup", StringComparison.Ordinal));
+        Assert.Contains(catalogAfterUpgrade, row => row.Contains("HostEdgePayloadLookup", StringComparison.Ordinal));
     }
 
     /// <summary>Uses the public Graph API after migrating existing host data and rebuilding derived storage.</summary>
@@ -108,11 +116,13 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         var reachable = await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
+        var dataAfterRebuild = await database.ReadDataAsync(cancellationToken);
+        var historyAfterRebuild = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1L, reachable);
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(upgraded.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(expected, dataAfterRebuild);
+        Assert.Equal(upgraded.MigrationIds, historyAfterRebuild);
     }
 
     /// <summary>Reverses Graph schema ownership while preserving application data and history.</summary>
@@ -137,11 +147,14 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(upgraded, cancellationToken, baseline.MigrationIds[0]);
+        var dataAfterDown = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterDown = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterDown = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(expected, dataAfterDown);
+        Assert.Equal(catalog, catalogAfterDown);
+        Assert.Equal(baseline.MigrationIds, historyAfterDown);
         Assert.Contains(derived, row => row.Count > 0);
     }
 
@@ -170,11 +183,14 @@ public sealed partial class GraphMigrationLifecycleTests
         await database.MigrateAsync(upgraded, cancellationToken);
         var reachable = await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
         var reappliedDerived = await database.ReadDerivedCountsAsync(upgraded, cancellationToken);
+        var dataAfterReapply = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterReapply = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterReapply = await database.ReadHistoryAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(upgraded.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(expected, dataAfterReapply);
+        Assert.Equal(catalog, catalogAfterReapply);
+        Assert.Equal(upgraded.MigrationIds, historyAfterReapply);
         Assert.Contains(derived, row => row.Count > 0);
         Assert.Equal(derived, reappliedDerived);
         Assert.Equal(1L, reachable);
@@ -204,12 +220,14 @@ public sealed partial class GraphMigrationLifecycleTests
             current,
             cancellationToken);
 
-        // Assert
         await using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
         var migration = unchanged.GetMigration(context, 1);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
+
+        // Assert
         Assert.Empty(migration.UpOperations);
         Assert.Empty(migration.DownOperations);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Removes a graph mapping through a forward migration while preserving host schema.</summary>
@@ -242,14 +260,18 @@ public sealed partial class GraphMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(retired, cancellationToken);
+        var dataAfterRetirement = await database.ReadDataAsync(cancellationToken);
+        var catalogAfterRetirement = await database.ReadCatalogAsync(cancellationToken);
+        var historyAfterRetirement = await database.ReadHistoryAsync(cancellationToken);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        var hasPendingModelChanges = context.Database.HasPendingModelChanges();
 
         // Assert
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        Assert.Equal(expected, dataAfterRetirement);
+        Assert.Equal(catalog, catalogAfterRetirement);
+        Assert.Equal(retired.MigrationIds, historyAfterRetirement);
         Assert.Contains(derived, row => row.Count > 0);
-        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.False(hasPendingModelChanges);
     }
 
     /// <summary>Server index creation rejects conflicting names without advancing migration history.</summary>
@@ -278,8 +300,8 @@ public sealed partial class GraphMigrationLifecycleTests
         var index = migration
             .UpOperations
             .OfType<CreateIndexOperation>()
-            .First(operation =>
-                operation.Table == "MigrationEdges" && operation.Columns.Contains(nameof(GraphMigrationEdge.Source)));
+            .First(operation => operation.Table == "MigrationEdges"
+                && operation.Columns.Contains(nameof(GraphMigrationEdge.Source)));
 
         var sql = context.GetService<ISqlGenerationHelper>();
         var create = $"""
@@ -292,96 +314,22 @@ public sealed partial class GraphMigrationLifecycleTests
         await context.Database.ExecuteSqlRawAsync(create, cancellationToken);
         var catalog = await database.ReadCatalogAsync(cancellationToken);
         var conflicting = catalog
-            .Where(row => row.StartsWith(
-                $"index|{index.Table}|{index.Name}|",
-                StringComparison.Ordinal))
+            .Where(row => row.StartsWith($"index|{index.Table}|{index.Name}|", StringComparison.Ordinal))
             .ToArray();
 
         // Act
         var error = await Record.ExceptionAsync(() => database.MigrateAsync(upgraded, cancellationToken));
+        ExpectFailureArtifacts(error);
+        var dataAfterFailure = await database.ReadDataAsync(cancellationToken);
+        var historyAfterFailure = await database.ReadHistoryAsync(cancellationToken);
+        var catalogAfterFailure = await database.ReadCatalogAsync(cancellationToken);
 
         // Assert
         var failure = Assert.IsType<DbException>(error, exactMatch: false);
         Assert.Contains(index.Name, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        var after = await database.ReadCatalogAsync(cancellationToken);
+        Assert.Equal(expected, dataAfterFailure);
+        Assert.Equal(baseline.MigrationIds, historyAfterFailure);
         Assert.NotEmpty(conflicting);
-        Assert.All(conflicting, row => Assert.Contains(row, after));
-        DeleteExpectedFailureArtifacts(failure);
-    }
-
-    private static async Task AssertCurrentSchemaAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain chain,
-        CancellationToken cancellationToken
-    )
-    {
-        var catalog = await database.ReadCatalogAsync(cancellationToken);
-        await using var context = database.CreateContext(chain.Stage, chain.Assembly);
-        var model = context
-            .GetService<IDesignTimeModel>()
-            .Model
-            .GetRelationalModel();
-
-        foreach (var table in model.Tables)
-        {
-            Assert.Contains(
-                catalog,
-                row => row == $"table|{table.Name}"
-                    || row.StartsWith($"table|{table.Name}|", StringComparison.Ordinal));
-
-            foreach (var index in table.Indexes)
-            {
-                var prefix = $"index|{table.Name}|{index.Name}|";
-                var actual = catalog
-                    .Where(row => row.StartsWith(prefix, StringComparison.Ordinal))
-                    .ToArray();
-
-                var expected = index.Columns.Select((column, ordinal) =>
-                    FormattableString.Invariant($"{prefix}{(index.IsUnique ? 1 : 0)}|{ordinal + 1}|{column.Name}"));
-
-                Assert.Equal(expected.Order(StringComparer.Ordinal), actual);
-            }
-
-            foreach (var foreignKey in table.ForeignKeyConstraints)
-            {
-                // WHY: SQLite exposes an engine-local FK ordinal instead of the declared constraint name.
-                // Compare its full ordered relationship coordinates while retaining native names elsewhere.
-                var principal = foreignKey.PrincipalTable.Name;
-                var expected = foreignKey
-                    .Columns
-                    .Select((column, ordinal) => FormattableString.Invariant(
-                        $"{ordinal + 1}|{column.Name}|{principal}|{foreignKey.PrincipalColumns[ordinal].Name}"))
-                    .Order(StringComparer.Ordinal)
-                    .ToArray();
-
-                var prefix = $"foreign|{table.Name}|";
-                var actual = catalog.Where(row => row.StartsWith(prefix, StringComparison.Ordinal));
-
-                if (!database.Target.StartsWith("sqlite", StringComparison.Ordinal))
-                {
-                    actual = actual.Where(row => row.StartsWith(
-                        prefix + foreignKey.Name + "|",
-                        StringComparison.Ordinal));
-                }
-
-                var relationships = actual
-                    .Select(row => row.Split('|'))
-                    .GroupBy(fields => fields[2], StringComparer.Ordinal)
-                    .Select(group => group
-                        .Select(fields => string.Join('|', fields.Skip(3)))
-                        .Order(StringComparer.Ordinal)
-                        .ToArray())
-                    .ToArray();
-
-                Assert.Contains(relationships, coordinates => coordinates.SequenceEqual(expected));
-            }
-        }
-
-        Assert.Contains(model.Tables, table => table.Name == "MigrationNodeProofs");
-        Assert.Contains(model.Tables, table => table.Name.StartsWith("MigrationAdjacency", StringComparison.Ordinal));
-        Assert.Contains(model.Tables, table => table.Name.StartsWith("MigrationWork", StringComparison.Ordinal));
-        Assert.False(context.Database.HasPendingModelChanges());
+        Assert.All(conflicting, row => Assert.Contains(row, catalogAfterFailure));
     }
 }

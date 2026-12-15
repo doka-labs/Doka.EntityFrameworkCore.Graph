@@ -11,8 +11,8 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
         binding,
         GraphMaintenanceOperation.InitializePrivateProofs);
 
-    public Task<GraphPrivateProofInitializationReceipt<TGraphKey>> InitializePrivateProofsAsync<
-        TGraphKey, TNodeKey, TEdgeKey>(
+    public Task<GraphPrivateProofInitializationReceipt<TGraphKey>> InitializePrivateProofsAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         CancellationToken cancellationToken
     )
@@ -32,8 +32,8 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
             cancellationToken);
     }
 
-    private sealed class InitializationUnit<TGraphKey, TNodeKey, TEdgeKey>
-        : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphPrivateProofInitializationReceipt<TGraphKey>>
+    private sealed class InitializationUnit<TGraphKey, TNodeKey, TEdgeKey> : MySqlGraphEdgeWriter.Unit<TGraphKey,
+        GraphPrivateProofInitializationReceipt<TGraphKey>>
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -43,8 +43,7 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
         internal InitializationUnit(
             GraphMutationBinding<TGraphKey> binding,
             CancellationToken cancellationToken
-        )
-            : base(binding, cancellationToken) { }
+        ) : base(binding, cancellationToken) { }
 
         public override async ValueTask<GraphPrivateProofInitializationReceipt<TGraphKey>> ExecuteAsync(
             MySqlGraphMutationScope scope,

@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Stress.Tests;
 public sealed partial class ProviderScalabilityTests
 {
     /// <summary>Separates authoritative setup and public rebuild from read, local-write and Host-save costs.</summary>
-    [Theory(SkipTestWithoutData = true)]
+    [Theory(Explicit = true, SkipTestWithoutData = true)]
     [MemberData(nameof(Cases))]
     public async Task SeedAsync_LargeGraph_ReportsNativeReadLocalMutationAndHostSave(
         string target,
@@ -18,12 +18,7 @@ public sealed partial class ProviderScalabilityTests
         await using var native = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         var failures = new FailedCommandCapture();
         await using var host = database.CreateContext<ScaleContext>(
-            options =>
-
-                // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using
-                // scope.
-                // ReSharper disable once AccessToDisposedClosure
-                services.CreateContext(options, adjacency, failures),
+            options => services.CreateContext(options, adjacency, failures),
             sharedConnection: native.Connection);
 
         await host.Database.EnsureCreatedAsync(cancellationToken);
@@ -48,33 +43,11 @@ public sealed partial class ProviderScalabilityTests
                 _ => Task.FromResult<IReadOnlyDictionary<string, long>>(Snapshot(native)),
                 stages,
                 cancellationToken,
-                stage => _output.WriteLine(
-                    "GRAPH_SCALABILITY_STAGE "
-                    + JsonSerializer.Serialize(stage)));
+                stage => _output.WriteLine("GRAPH_SCALABILITY_STAGE " + JsonSerializer.Serialize(stage)));
         }
         catch
         {
-            try
-            {
-                _output.WriteLine(
-                    "GRAPH_SCALABILITY_FAILED "
-                    + JsonSerializer.Serialize(
-                        new
-                        {
-                            Target = target,
-                            Layout = adjacency
-                                ? "adjacency"
-                                : "direct",
-                            Edges = edges,
-                            CompletedStages = stages,
-                        }));
-
-                _output.WriteLine("GRAPH_SCALABILITY_FAILED_SQL " + failures.LastSql);
-            }
-            catch (Exception)
-            {
-                // WHY: A diagnostic sink must not replace the original native execution failure.
-            }
+            EmitFailureDiagnostics(target, adjacency, edges, stages, failures);
 
             throw;
         }
@@ -94,7 +67,8 @@ public sealed partial class ProviderScalabilityTests
                     SeedNative = seedNative,
                     Stages = stages,
                     Result = result,
-                    ReadWarmthBoundary = "cold-read is the first workload read after model/schema/seed/rebuild; "
+                    ReadWarmthBoundary =
+                        "cold-read is the first workload read after model/schema/seed/rebuild; "
                         + "it is not a cold process, EF model or server buffer cache",
                     ObservationBoundary = "native shared-connection commands; no SQL or payload retained",
                 }));
@@ -105,5 +79,36 @@ public sealed partial class ProviderScalabilityTests
         Assert.All(stages, stage => Assert.Equal(stage.Native["Starts"], stage.Native["Stops"]));
         Assert.All(stages, stage => Assert.Equal(0L, stage.Native["Failures"]));
         Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    private void EmitFailureDiagnostics(
+        string target,
+        bool adjacency,
+        int edges,
+        List<GraphScaleStage> stages,
+        FailedCommandCapture failures
+    )
+    {
+        try
+        {
+            _output.WriteLine(
+                "GRAPH_SCALABILITY_FAILED "
+                + JsonSerializer.Serialize(
+                    new
+                    {
+                        Target = target,
+                        Layout = adjacency
+                            ? "adjacency"
+                            : "direct",
+                        Edges = edges,
+                        CompletedStages = stages,
+                    }));
+
+            _output.WriteLine("GRAPH_SCALABILITY_FAILED_SQL " + failures.LastSql);
+        }
+        catch
+        {
+            // WHY: A diagnostic sink must not replace the original native execution failure.
+        }
     }
 }

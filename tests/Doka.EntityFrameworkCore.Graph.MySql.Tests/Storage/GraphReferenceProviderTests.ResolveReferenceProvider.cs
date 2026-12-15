@@ -28,8 +28,8 @@ public sealed partial class GraphReferenceProviderTests
         GraphReferenceProvider[] providers = [new ForeignGraphReferenceProvider()];
 
         // Act
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            extension.ResolveReferenceProvider(providers, "Doka.EntityFrameworkCore.MySql"));
+        var error = Assert.Throws<InvalidOperationException>(()
+            => extension.ResolveReferenceProvider(providers, "Doka.EntityFrameworkCore.MySql"));
 
         // Assert
         Assert.Contains("provider", error.Message, StringComparison.Ordinal);

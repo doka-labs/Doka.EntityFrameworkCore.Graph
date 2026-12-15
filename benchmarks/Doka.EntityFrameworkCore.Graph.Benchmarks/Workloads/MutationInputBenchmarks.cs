@@ -22,11 +22,7 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
 
     private protected override Task VerifyAsync(
         CancellationToken cancellationToken
-    ) => VerifyResultAsync(
-        Execute,
-        Rows,
-        cancellationToken
-    );
+    ) => VerifyResultAsync(Execute, Rows, cancellationToken);
 
     private protected override void Configure(
         ModelBuilder model
@@ -35,11 +31,7 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
     private protected override Task SeedAsync(
         GraphBenchmarkContext host,
         CancellationToken cancellationToken
-    ) => GraphBenchmarkModel.SeedAsync(
-        host,
-        132,
-        cancellationToken
-    );
+    ) => GraphBenchmarkModel.SeedAsync(host, 132, cancellationToken);
 
     /// <summary>Enumerates once through the real bulk mutation owner and rolls back the complete invocation.</summary>
     [Benchmark(Baseline = true)]
@@ -111,8 +103,7 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
 
             return (await operation.ExecuteAsync(cancellationToken: callbackCancellationToken)).Created;
         },
-        cancellationToken
-    );
+        cancellationToken);
 
     internal static async IAsyncEnumerable<T> Stream<T>(
         IEnumerable<T> rows,

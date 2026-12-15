@@ -9,8 +9,7 @@ public sealed partial class GraphHostProofNormalPathTests
         IServiceCollection registrations = new ServiceCollection();
         registrations.AddScoped<IDbContextOptions>(_ => new DbContextOptionsBuilder().Options);
         new EntityFrameworkRelationalServicesBuilder(registrations).TryAddCoreServices();
-        var original = registrations.Single(item => !item.IsKeyedService
-            && item.ServiceType == typeof(IInterceptors));
+        var original = registrations.Single(item => !item.IsKeyedService && item.ServiceType == typeof(IInterceptors));
 
         GraphHostProofServiceRegistration.WrapServices(
             registrations,
@@ -32,8 +31,7 @@ public sealed partial class GraphHostProofNormalPathTests
         // Assert
         Assert.Same(
             original,
-            registrations.Single(item => !item.IsKeyedService
-                && item.ServiceType == typeof(IInterceptors)));
+            registrations.Single(item => !item.IsKeyedService && item.ServiceType == typeof(IInterceptors)));
 
         Assert.Null(aggregate);
         Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(logger);

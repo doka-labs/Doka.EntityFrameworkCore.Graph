@@ -165,8 +165,9 @@ public sealed class ProviderTemporalContributionTests
         host.ChangeTracker.Clear();
 
         // Act
-        var receipt =
-            await edge.Availability.ReplaceAsync(ProviderSeed.Windows(s_epoch, s_epoch.AddHours(1)), cancellationToken);
+        var receipt = await edge.Availability.ReplaceAsync(
+            ProviderSeed.Windows(s_epoch, s_epoch.AddHours(1)),
+            cancellationToken);
 
         var rules = await host
             .UtcRules
@@ -233,8 +234,7 @@ public sealed class ProviderTemporalContributionTests
     {
         public ContributionContext(
             DbContextOptions<ContributionContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         protected override void OnModelCreating(
             ModelBuilder model

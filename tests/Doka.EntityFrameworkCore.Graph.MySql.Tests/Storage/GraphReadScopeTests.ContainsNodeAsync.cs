@@ -19,32 +19,7 @@ public sealed partial class GraphReadScopeTests
 
         await using (var seed = database.CreateContext())
         {
-            seed.Add(new NativeGraphInstance { Id = 7 });
-            seed.AddRange(
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = 1,
-                },
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = 2,
-                },
-                new NativeNode
-                {
-                    GraphId = 7,
-                    Id = 3,
-                });
-
-            seed.Add(
-                new NativeEdge
-                {
-                    GraphId = 7,
-                    FromId = 1,
-                    ToId = 2,
-                });
-
+            AddAbGraph(seed);
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -104,5 +79,36 @@ public sealed partial class GraphReadScopeTests
         Assert.Same(pinnedTransaction, pinned.Database.CurrentTransaction);
         Assert.Same(freshTransaction, fresh.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    private static void AddAbGraph(
+        DbContext seed
+    )
+    {
+        seed.Add(new NativeGraphInstance { Id = 7 });
+        seed.AddRange(
+            new NativeNode
+            {
+                GraphId = 7,
+                Id = 1,
+            },
+            new NativeNode
+            {
+                GraphId = 7,
+                Id = 2,
+            },
+            new NativeNode
+            {
+                GraphId = 7,
+                Id = 3,
+            });
+
+        seed.Add(
+            new NativeEdge
+            {
+                GraphId = 7,
+                FromId = 1,
+                ToId = 2,
+            });
     }
 }

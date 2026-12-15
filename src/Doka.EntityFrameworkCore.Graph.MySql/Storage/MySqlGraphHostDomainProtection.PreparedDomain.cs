@@ -39,10 +39,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
 
         private GraphInstanceKey GraphOperand => GraphInstanceKey.FromTracked(
             Request.Binding.Descriptor.GraphKeyType,
-            MySqlGraphHostProofStore.CaptureDomain(
-                Request.Binding,
-                Request.Proof,
-                _graphOperand.UntypedValue));
+            MySqlGraphHostProofStore.CaptureDomain(Request.Binding, Request.Proof, _graphOperand.UntypedValue));
 
         internal async Task ProtectFeaturesAsync(
             MySqlGraphMutationScope frame,

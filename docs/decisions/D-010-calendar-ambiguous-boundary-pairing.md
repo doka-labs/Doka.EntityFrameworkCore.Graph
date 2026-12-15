@@ -1,7 +1,7 @@
 ---
 id: D-010
 status: implemented
-date: 2026-11-29
+date: 2026-12-15
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -239,15 +239,15 @@ compatibility is promised.
   failures; a JetBrains inspection run with no findings; and a package audit
   with no known vulnerable packages. SQL Server native execution is not claimed.
 - 2026-11-29: Status changed from accepted to implemented.
+- 2026-12-15: Linked the implementation and its tests; the decision is unchanged.
 
 ### Implementation References
 
-No product implementation or executed CP acceptance tests exist.
-[D-007](D-007-calendar-window-boundary-composition.md),
-[D-008](D-008-unusable-generated-calendar-windows.md), and
-[D-009](D-009-calendar-ambiguous-local-times.md) are accepted domain
-contracts, rather than executed implementation evidence. Further
-references will follow only for repository artifacts that actually exist.
+- [GraphBoundaryPairing](../../src/Doka.Graph/Recurrences/GraphBoundaryPairing.cs),
+  [CalendarWindowComposer](../../src/Doka.Graph/Recurrences/CalendarWindowComposer.cs)
+  implement the boundary pairing.
+- [CalendarWindowCompositionTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarWindowCompositionTests.cs) and
+  [CalendarGeneratedWindowTests](../../tests/Doka.Graph.Tests/Recurrences/CalendarGeneratedWindowTests.cs) check it against the cases above.
 
 ### Sources
 

@@ -20,8 +20,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureNamed,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -82,8 +81,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureNamed,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -130,8 +128,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureNamed,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -182,8 +179,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureTph,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);

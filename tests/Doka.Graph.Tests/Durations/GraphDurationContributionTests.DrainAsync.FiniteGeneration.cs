@@ -70,11 +70,10 @@ public sealed partial class GraphDurationContributionTests
         GraphDurationContribution[]? rows = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            rows = (await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, 12),
-                cancellationToken: TestContext.Current.CancellationToken)).Rows);
+        var error = await Record.ExceptionAsync(async () => rows = (await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 12),
+            cancellationToken: TestContext.Current.CancellationToken)).Rows);
 
         // Assert
         if (conflict)
@@ -89,10 +88,7 @@ public sealed partial class GraphDurationContributionTests
             Assert.Null(error);
             Assert.Equal(
                 expected,
-                DurationContributionFixture.Values(
-                    Assert.IsType<GraphDurationContribution[]>(rows),
-                    0,
-                    12));
+                DurationContributionFixture.Values(Assert.IsType<GraphDurationContribution[]>(rows), 0, 12));
         }
     }
 
@@ -100,8 +96,8 @@ public sealed partial class GraphDurationContributionTests
     public async Task DrainAsync_Operationally_EmptyPrototypeContributesAfterTheSecondShift()
     {
         // Arrange
-        var template =
-            Template(new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(1)));
+        var template = Template(
+            new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(1)));
 
         var source = new GraphRecurringDurationSource(template, Rule(null, 0, 1, 2));
 
@@ -128,11 +124,10 @@ public sealed partial class GraphDurationContributionTests
         var source = new GraphRecurringDurationSource(template, Rule(null, 1, 1, 2));
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, 1),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 1),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal(
@@ -149,8 +144,8 @@ public sealed partial class GraphDurationContributionTests
     )
     {
         // Arrange
-        var template =
-            Template(new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(-1)));
+        var template = Template(
+            new GraphDurationSection.Constant(new GraphTimeWindow(null, Utc(0)), TimeSpan.FromTicks(-1)));
 
         var cuts = masked
             ? new JourneyLiteralAvailability([new GraphJourneyTemporalRange(null, null)])
@@ -160,11 +155,10 @@ public sealed partial class GraphDurationContributionTests
         GraphDurationContribution[]? rows = null;
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            rows = (await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, 1),
-                cancellationToken: TestContext.Current.CancellationToken)).Rows);
+        var error = await Record.ExceptionAsync(async () => rows = (await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 1),
+            cancellationToken: TestContext.Current.CancellationToken)).Rows);
 
         // Assert
         if (masked)
@@ -186,12 +180,7 @@ public sealed partial class GraphDurationContributionTests
     {
         // Arrange
         var template = Template(
-            new GraphDurationSection.Affine(
-                new GraphTimeWindow(Utc(0), Utc(3)),
-                TimeSpan.FromTicks(1),
-                Utc(0),
-                1,
-                1));
+            new GraphDurationSection.Affine(new GraphTimeWindow(Utc(0), Utc(3)), TimeSpan.FromTicks(1), Utc(0), 1, 1));
 
         var source = new GraphRecurringDurationSource(template, Rule(0, 3, 3, 2));
 
@@ -202,9 +191,7 @@ public sealed partial class GraphDurationContributionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(
-            [1, 2, 3, 1, 2, 3],
-            DurationContributionFixture.Values(result.Rows, 0, 6));
+        Assert.Equal([1, 2, 3, 1, 2, 3], DurationContributionFixture.Values(result.Rows, 0, 6));
 
         Assert.Collection(
             result.Rows,
@@ -239,11 +226,10 @@ public sealed partial class GraphDurationContributionTests
                 : null);
 
         // Act
-        var error = await Record.ExceptionAsync(async () =>
-            await DurationContributionFixture.DrainAsync(
-                source,
-                new GraphTickRange(0, 2),
-                cancellationToken: TestContext.Current.CancellationToken));
+        var error = await Record.ExceptionAsync(async () => await DurationContributionFixture.DrainAsync(
+            source,
+            new GraphTickRange(0, 2),
+            cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
         if (masked)
@@ -289,9 +275,7 @@ public sealed partial class GraphDurationContributionTests
         // Arrange
         var maximum = DateTime.MaxValue.Ticks;
         var template = Template(
-            new GraphDurationSection.Constant(
-                new GraphTimeWindow(Utc(maximum - 1), Utc(maximum)),
-                TimeSpan.Zero));
+            new GraphDurationSection.Constant(new GraphTimeWindow(Utc(maximum - 1), Utc(maximum)), TimeSpan.Zero));
 
         var source = new GraphRecurringDurationSource(template, Rule(maximum - 1, maximum, 1, 2));
 
@@ -332,9 +316,7 @@ public sealed partial class GraphDurationContributionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(
-            [11, 12, null, null, 13, 14],
-            DurationContributionFixture.Values(result.Rows, 2, 6));
+        Assert.Equal([11, 12, null, null, 13, 14], DurationContributionFixture.Values(result.Rows, 2, 6));
 
         Assert.All(result.Rows, row => Assert.Equal(BigInteger.Zero, row.OriginShift));
         Assert.Equal(new BigInteger(0), result.Rows[0].Domain.StartInclusive);

@@ -3,8 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Checks compact principal movement, incident attribution and rollback through public Host saves.</summary>
 public sealed partial class ProviderHostNodeTransitionTests
 {
-    private static readonly string[] s_expectedProviderHostNodeTransition1 =
-        ["first-owner", "second-owner", "edge"];
+    private static readonly string[] s_expectedProviderHostNodeTransition1 = ["first-owner", "second-owner", "edge"];
 
     private static readonly string[] s_expectedProviderHostNodeTransition2 = ["edge", "edge", "edge"];
     private readonly ProviderDatabaseFixture _fixture;
@@ -176,8 +175,7 @@ public sealed partial class ProviderHostNodeTransitionTests
         ProviderDatabase Database,
         ProviderNativeCommandProbe Probe,
         MoveContext Host
-    )
-        : IAsyncDisposable
+    ) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {

@@ -51,12 +51,10 @@ internal sealed partial class PostgresGraphWorkspaceDialect
 
                 observed.Add(
                     (reader.GetString(0), reader.IsDBNull(1)
-                            ? -1
-                            : reader.GetInt32(1),
-                        reader.IsDBNull(2)
-                            ? string.Empty
-                            : reader.GetString(2),
-                        !reader.IsDBNull(3) && reader.GetBoolean(3)));
+                        ? -1
+                        : reader.GetInt32(1), reader.IsDBNull(2)
+                        ? string.Empty
+                        : reader.GetString(2), !reader.IsDBNull(3) && reader.GetBoolean(3)));
             }
         }
 
@@ -76,11 +74,10 @@ internal sealed partial class PostgresGraphWorkspaceDialect
             if (!CanIndexLookup(
                 index
                     .Properties
-                    .Select(property =>
-                        GraphRelationalResultLookupLayout.Value(
-                            property.GetRelationalTypeMapping(),
-                            null,
-                            property.GetMaxLength()))
+                    .Select(property => GraphRelationalResultLookupLayout.Value(
+                        property.GetRelationalTypeMapping(),
+                        null,
+                        property.GetMaxLength()))
                     .ToArray(),
                 session))
             {

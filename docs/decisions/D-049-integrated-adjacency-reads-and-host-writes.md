@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-12-01
+date: 2026-12-13
 decision-makers: [Dominic Kalkbrenner]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -139,7 +139,8 @@ It does not introduce a cache of database coverage across operations or a second
 
 ### Endpoint witness delete actions
 
-Original witnesses cascade from their authoritative original on every provider. Endpoint witnesses
+Original witnesses normally cascade from their authoritative original. The MySQL guarded layout
+below uses restrictive witnesses and explicit cleanup instead. Endpoint witnesses
 cascade from their node on MariaDB, MySQL, PostgreSQL and SQLite. On the arc table both endpoint
 witnesses reference the same node table, which SQL Server rejects as multiple cascade paths, so on
 SQL Server the arc endpoint witnesses use NO ACTION. SQL Server applies all cascades of a delete
@@ -158,10 +159,32 @@ when the grandchild table is empty. Host edges with cascading source and target 
 child, and adjacency owners are such a grandchild. The same statements remove both rows on
 MySQL 8.4 and on MySQL 9.7.4 started with `innodb_native_foreign_keys=ON`.
 
-Graph therefore rejects adjacency reads, writes and maintenance on MySQL 9.6 and later unless the
-server reports `innodb_native_foreign_keys=ON`. The rejection happens before any adjacency table is
-read or written. Graphs without adjacency are unaffected, and MariaDB does not have this handling.
-MySQL 9.7.4 logs at startup that the option is deprecated and will be removed in a future release.
+With SQL-layer foreign keys, Graph checks the physical relationships before adjacency use.
+One cascading path from a given parent to an original does not require the guarded layout.
+Two or more paths from the same parent require the following explicit model configuration and an
+EF migration, or a server using InnoDB foreign key handling. MySQL 9.7.4 logs that the latter
+option is deprecated.
+
+```csharp
+modelBuilder.UseMySqlGraphCascadeGuards();
+```
+
+The setting covers all adjacency mappings on the model. The adapter replaces the cascading
+original witness with a restrictive foreign key. A MySQL `BEFORE DELETE` trigger removes
+matching witnesses when an edge is deleted. MySQL cascades skip edge triggers, so each cascading
+parent relationship also gets a trigger that joins witnesses to originals using the complete
+physical key and removes the matching rows while the parent still exists. Arcs still cascade
+from their owners. No host relationship changes. A failed delete rolls back its trigger effects.
+A higher-level cascade that skips both triggers can be blocked by the restrictive witness.
+
+The guard uses unqualified identifiers containing only ASCII letters, digits and underscores.
+Apply the migration with trigger privileges and keep the triggers visible to the runtime account.
+Allow for additional indexed deletes and locks on every affected host delete, including raw SQL.
+The guard migration emits ordinary provider SQL. Use standard EF migrations for this layout.
+Graph verifies each trigger body, the ordered column pairs and the physical delete actions of
+both the restrictive witness and its parent cascades at runtime. Missing triggers, legacy cascades
+and additional cascading children of a protected original cause rejection. Keep all relationships
+visible, including any external dependents. Graph cannot repair unrelated cascading host tables.
 
 ### Runtime and allocation confirmation
 
@@ -220,8 +243,14 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - 2026-12-01: Recorded the MySQL 9.6 foreign key requirement after the node deletion regression
   left an orphaned Host edge on MySQL 9.7.4 with SQL-layer foreign key handling; the composition is
   otherwise unchanged.
+- 2026-12-13: Qualified single-path SQL-layer deletes and added guarded original witnesses
+  for MySQL multi-path deletes. Preserve rejection for an unsafe physical layout.
 
 ### Implementation References
+
+- [MySQL adjacency guard migration](../../src/Doka.EntityFrameworkCore.Graph.MySql/Adjacency/MySqlGraphCascadeGuards.cs).
+- [MySQL physical qualification](../../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphRuntimeFacts.Cascades.cs).
+- [MySQL default-server regressions](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphAdjacencyNodeDeletionTests.SqlLayer.cs).
 
 - [Read qualification and adjacency predicate](../../src/Doka.EntityFrameworkCore.Graph.MySql/Adjacency/MySqlGraphAdjacencyRead.cs).
 - [Model-wide save selection](../../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphHostProofModelIndex.cs).

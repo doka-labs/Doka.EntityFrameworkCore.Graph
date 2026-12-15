@@ -17,8 +17,8 @@ public sealed partial class GraphNodeIndexGenerationStoreTests
 
         // Act
         var stale = await fixture.Store.TryPublishAsync(null, second, cancellationToken);
-        var retirement = await Record.ExceptionAsync(async () =>
-            await fixture.Store.RemoveGenerationAsync(first, cancellationToken));
+        var retirement = await Record.ExceptionAsync(async ()
+            => await fixture.Store.RemoveGenerationAsync(first, cancellationToken));
 
         var active = await fixture.Store.ReadActiveAsync(cancellationToken);
 

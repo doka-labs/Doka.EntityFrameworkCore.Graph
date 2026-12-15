@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterProtectionTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Proves retained clustered-row protection using unindexed writes and an orphan delete.</summary>
     [Theory]
     [MemberData(nameof(RowLocks))]
@@ -57,8 +59,7 @@ public sealed partial class GraphWriterProtectionTests
                     .Nodes
                     .Where(row => row.StorageId == 105)
                     .ExecuteUpdateAsync(
-                        update => update
-                            .SetProperty(row => row.Payload, "writer-after-release"),
+                        update => update.SetProperty(row => row.Payload, "writer-after-release"),
                         watchdog.Token);
 
             wait = await WriterReadBasisFixture.WaitForLockAsync(
@@ -85,10 +86,7 @@ public sealed partial class GraphWriterProtectionTests
             await ReleaseAndDrainAsync(holder, hostEnded, pending, actFailure);
         }
 
-        var current = await fixture.ReadFreshNodeAsync(
-            7,
-            WriterReadBasisFixture.OtherTenantNodeId,
-            cancellationToken);
+        var current = await fixture.ReadFreshNodeAsync(7, WriterReadBasisFixture.OtherTenantNodeId, cancellationToken);
 
         WriteEvidence(
             "clustered-row protection "

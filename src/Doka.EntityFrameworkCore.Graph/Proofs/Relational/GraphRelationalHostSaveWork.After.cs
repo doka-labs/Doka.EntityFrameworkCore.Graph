@@ -7,57 +7,21 @@ internal sealed partial class GraphRelationalHostSaveWork
     )
     {
         var attempt = _attempt ?? throw Invalid("The verified Host save attempt is absent.");
+        await ReadAfterSetsAsync(attempt, cancellationToken)
+            .ConfigureAwait(false);
 
-        // WHY: Keep ordered index access to capture final values before the next publication step.
-        // ReSharper disable once ForCanBeConvertedToForeach
+        var verified = 0;
+
         for (var index = 0; index < _effects.Count; index++)
         {
+            if (index == verified)
+            {
+                verified = await VerifyPageAsync(index, attempt, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             var effect = _effects[index];
             var store = effect.View.Store;
-            var locator = Locator(effect.Entry, original: false, attempt);
-            effect.After = effect.Entry.State is EntityState.Deleted
-                ? null
-                : await store
-                    .ReadPhysicalRowAsync(
-                        effect.Entry.EntityType,
-                        locator,
-                        cancellationToken,
-                        effect.Entry.Properties)
-                    .ConfigureAwait(false);
-
-            if (effect.Entry.State is EntityState.Deleted)
-            {
-                using var remaining = await store
-                    .ReadPhysicalRowAsync(
-                        effect.Entry.EntityType,
-                        Locator(effect.Entry, original: true, null),
-                        cancellationToken,
-                        effect.Entry.Properties)
-                    .ConfigureAwait(false);
-
-                if (remaining is not null)
-                {
-                    throw Invalid("The selected Host deletion left its actual physical owner present.");
-                }
-            }
-            else
-            {
-                var actual = effect.After ?? throw Invalid("The admitted Host write produced no physical after-image.");
-                if (!await store
-                    .MatchAsync(actual, FinalClaims(effect, attempt), cancellationToken)
-                    .ConfigureAwait(false))
-                {
-                    throw Invalid("The native Host after-image differs from its frozen admitted write/output slots.");
-                }
-            }
-
-            effect.Changed = effect.Before is null
-                ? effect.After is not null
-                : effect.After is null
-                || !await store
-                    .MatchAsync(effect.After, effect.Before.Values, cancellationToken)
-                    .ConfigureAwait(false);
-
             var participates = HasDependencyDomain(effect);
 
             // WHY: Keep ordered index access to capture final values before the next publication step.
@@ -65,17 +29,12 @@ internal sealed partial class GraphRelationalHostSaveWork
             for (var sourceIndex = 0; sourceIndex < effect.Sources.Count; sourceIndex++)
             {
                 var source = effect.Sources[sourceIndex];
-                source.After = effect.Entry.State is EntityState.Deleted
-                    ? null
+                source.After = effect.Entry.State is EntityState.Deleted || source.AfterRead
+                    ? source.After
                     : await LogicalAsync(
                             store,
                             source.Source,
-                            SourceLocator(
-                                effect.Entry,
-                                source.Source,
-                                source.Aliases,
-                                original: false,
-                                attempt),
+                            SourceLocator(effect.Entry, source.Source, source.Aliases, original: false, attempt),
                             cancellationToken)
                         .ConfigureAwait(false);
 
@@ -159,6 +118,103 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                 _executor.Changed();
             }
+        }
+    }
+
+    /// <summary>Validates contiguous effects of one protected store and returns the exclusive page end.</summary>
+    private async ValueTask<int> VerifyPageAsync(
+        int start,
+        GraphHostProofSaveAttempt attempt,
+        CancellationToken cancellationToken
+    )
+    {
+        const int pageSize = 32;
+        var store = _effects[start].View.Store;
+        var end = start + 1;
+
+        while (end < _effects.Count
+            && end - start < pageSize
+            && ReferenceEquals(_effects[end].View.Store, store))
+        {
+            end++;
+        }
+
+        // WHY: Keep the ordinary single-effect path free of batch buffers. For a page, pair every write
+        // with its optional before-image in input order so neither aliases nor repeated writes lose attribution.
+        List<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)>? matches = null;
+
+        for (var index = start; index < end; index++)
+        {
+            var effect = _effects[index];
+
+            if (effect.Entry.State is EntityState.Deleted)
+            {
+                effect.Changed = effect.Before is not null;
+
+                continue;
+            }
+
+            var actual = effect.After ?? throw Invalid("The admitted Host write produced no physical after-image.");
+            var claims = FinalClaims(effect, attempt);
+
+            if (end == start + 1)
+            {
+                RequireMatch(
+                    await store
+                        .MatchAsync(actual, claims, cancellationToken)
+                        .ConfigureAwait(false));
+
+                effect.Changed = effect.Before is null
+                    || !await store
+                        .MatchAsync(actual, effect.Before.Values, cancellationToken)
+                        .ConfigureAwait(false);
+
+                return end;
+            }
+
+            matches ??=
+                new List<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)>(end - start);
+
+            matches.Add((actual, claims));
+
+            if (effect.Before is { } before)
+            {
+                matches.Add((actual, before.Values));
+            }
+        }
+
+        if (matches is null)
+        {
+            return end;
+        }
+
+        var results = await store
+            .MatchPageAsync(matches, cancellationToken)
+            .ConfigureAwait(false);
+
+        var position = 0;
+
+        for (var index = start; index < end; index++)
+        {
+            var effect = _effects[index];
+
+            if (effect.Entry.State is not EntityState.Deleted)
+            {
+                RequireMatch(results[position++]);
+                effect.Changed = effect.Before is null || !results[position++];
+            }
+        }
+
+        return end;
+    }
+
+    private static void RequireMatch(
+        bool matches
+    )
+    {
+        if (!matches)
+        {
+            throw Invalid("The native Host after-image differs from its frozen admitted write/output slots.");
         }
     }
 

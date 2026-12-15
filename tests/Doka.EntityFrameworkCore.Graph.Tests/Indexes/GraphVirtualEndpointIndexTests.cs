@@ -35,8 +35,7 @@ public sealed class GraphVirtualEndpointIndexTests
         Assert.Equal(expectedRelationships, relationships.Length);
         Assert.Equal(
             runtimeIntegrity,
-            descriptor.IntegrityObligations
-                .Contains(GraphSchemaIntegrityObligation.ParticipationEndpointIntegrity));
+            descriptor.IntegrityObligations.Contains(GraphSchemaIntegrityObligation.ParticipationEndpointIntegrity));
 
         Assert.All(relationships, key => Assert.Equal(key.Properties.Count, key.PrincipalKey.Properties.Count));
 
@@ -171,48 +170,16 @@ public sealed class GraphVirtualEndpointIndexTests
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
+    // WHY: Longer than the 100-line guide value. GraphKey.Components infers anonymous parts types that the HasGraph
+    // projections must reproduce; no helper can name them, so the shapes and their graph stay in one method.
     private static void Configure(
         ModelBuilder model,
         string shape
     )
     {
-        model
-            .Entity<Instance>()
-            .ToTable("EndpointInstances")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.Id);
-
-        model
-            .Entity<Population>()
-            .ToTable("EndpointPopulation")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
-        model
-            .Entity<Relationship>()
-            .ToTable("EndpointRelationships")
-            .UseStorageEngine("InnoDB")
-            .HasKey(row => row.StorageId);
-
         var literalNode = shape is "equal-literals" or "different-literals";
 
-        if (literalNode)
-        {
-            model
-                .Entity<Population>()
-                .Ignore(row => row.Kind);
-
-            model
-                .Entity<Relationship>()
-                .Ignore(row => row.FromKind);
-        }
-
-        if (shape is not "physical")
-        {
-            model
-                .Entity<Relationship>()
-                .Ignore(row => row.ToKind);
-        }
+        ConfigureEndpointTables(model, shape, literalNode);
 
         var key = GraphKey.Components(
             (ResourceKey value) => new
@@ -314,6 +281,49 @@ public sealed class GraphVirtualEndpointIndexTests
                 }
             });
         });
+    }
+
+    private static void ConfigureEndpointTables(
+        ModelBuilder model,
+        string shape,
+        bool literalNode
+    )
+    {
+        model
+            .Entity<Instance>()
+            .ToTable("EndpointInstances")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<Population>()
+            .ToTable("EndpointPopulation")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        model
+            .Entity<Relationship>()
+            .ToTable("EndpointRelationships")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.StorageId);
+
+        if (literalNode)
+        {
+            model
+                .Entity<Population>()
+                .Ignore(row => row.Kind);
+
+            model
+                .Entity<Relationship>()
+                .Ignore(row => row.FromKind);
+        }
+
+        if (shape is not "physical")
+        {
+            model
+                .Entity<Relationship>()
+                .Ignore(row => row.ToKind);
+        }
     }
 
     public sealed class EndpointGraph : GraphAccess<long, ResourceKey, long>;

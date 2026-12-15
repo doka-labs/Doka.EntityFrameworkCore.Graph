@@ -22,7 +22,10 @@ public sealed partial class GraphAdjacencyPhysicalPolicyTests
         )
         {
             _probe.Calls.Add("activate");
-            if (_probe.Failure is { } failure) { throw failure; }
+            if (_probe.Failure is { } failure)
+            {
+                throw failure;
+            }
 
             return ValueTask.CompletedTask;
         }

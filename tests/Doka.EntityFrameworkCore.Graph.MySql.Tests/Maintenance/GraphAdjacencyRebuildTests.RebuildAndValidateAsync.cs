@@ -54,8 +54,8 @@ public sealed partial class GraphAdjacencyRebuildTests
                 ? typeof(MaintenanceFixture.NamedGraph)
                 : typeof(MaintenanceFixture.SimpleGraph));
 
-        var role = binding.Descriptor.Adjacency!.Tables.Single(role =>
-            role.Role is GraphAdjacencyTableRole.CompactNode);
+        var role = binding.Descriptor.Adjacency!.Tables.Single(role
+            => role.Role is GraphAdjacencyTableRole.CompactNode);
 
         var metadata = context.Model.FindEntityType(role.EntityName)
             ?? throw new InvalidOperationException("The projected-source fixture lost its selected compact-node role.");

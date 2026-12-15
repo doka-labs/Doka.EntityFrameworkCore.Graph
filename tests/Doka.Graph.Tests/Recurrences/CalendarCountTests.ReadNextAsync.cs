@@ -28,8 +28,8 @@ public sealed partial class CalendarCountTests
         GraphWindowBatch? batch = null;
 
         // Act
-        var failure = await Record.ExceptionAsync(async () =>
-            batch = await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
+        var failure = await Record.ExceptionAsync(async ()
+            => batch = await cursor.ReadNextAsync(1, TestContext.Current.CancellationToken));
 
         await cursor.DisposeAsync();
 

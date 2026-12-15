@@ -16,12 +16,7 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
             || _edgeDataPredicates.Count != 0;
 
         return new GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>(
-            new GraphMutationBinding<TGraphKey>(
-                Binding,
-                _identity,
-                _options,
-                _explicitStructural,
-                restricted));
+            new GraphMutationBinding<TGraphKey>(Binding, _identity, _options, _explicitStructural, restricted));
     }
 
     /// <summary>Validates the configured areas through the same complete maintenance facade.</summary>

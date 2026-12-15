@@ -28,8 +28,10 @@ internal sealed partial class MySqlGraphWriteProtection
         GraphSourceDescriptor child,
         GraphSourceKey owner,
         CancellationToken cancellationToken
-    ) => (_features ?? throw Invariant("The actual affected feature closure was not selected."))
-        .AcquireOwnerRangeAsync(child, owner, cancellationToken);
+    ) => (_features ?? throw Invariant("The actual affected feature closure was not selected.")).AcquireOwnerRangeAsync(
+        child,
+        owner,
+        cancellationToken);
 
     /// <summary>Protects every actual contribution of this owner before feature writes may dispatch.</summary>
     internal async Task PrepareOwnerFeaturesAsync(
@@ -90,8 +92,8 @@ internal sealed partial class MySqlGraphWriteProtection
         if (source.Kind is GraphSourceKind.Edge
             && !Descriptor.IsMultigraph)
         {
-            var child = Descriptor.Sources.First(candidate =>
-                StringComparer.Ordinal.Equals(candidate.OwnerPath, source.Path));
+            var child = Descriptor.Sources.First(candidate
+                => StringComparer.Ordinal.Equals(candidate.OwnerPath, source.Path));
 
             var key = GraphSourceScope.OwnerRole(child)
                     .KeyBinding
@@ -110,10 +112,9 @@ internal sealed partial class MySqlGraphWriteProtection
                     identity,
                     identity
                         .Components
-                        .Select(component =>
-                            component.Property is { } property
-                                ? value(property.Metadata)
-                                : component.Literal!.Value)
+                        .Select(component => component.Property is { } property
+                            ? value(property.Metadata)
+                            : component.Literal!.Value)
                         .ToArray()));
         }
 
@@ -172,9 +173,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         var address = MySqlGraphSourceQuery
             .Locator(page.Source)
-            .ToDictionary(
-                property => property,
-                property => page.Root.Value(page[ordinal], property));
+            .ToDictionary(property => property, property => page.Root.Value(page[ordinal], property));
 
         return await CaptureReadbackAsync(page.Source, address, cancellationToken)
                 .ConfigureAwait(false)

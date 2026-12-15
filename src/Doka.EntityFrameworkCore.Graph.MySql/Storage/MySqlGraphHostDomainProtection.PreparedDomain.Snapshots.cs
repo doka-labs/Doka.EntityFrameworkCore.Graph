@@ -172,9 +172,7 @@ internal sealed partial class MySqlGraphHostDomainProtection
                         Expression.AndAlso(
                             MySqlGraphSourceQuery.Any(HeaderRoot(anchor.Domain.Version, anchor.Header.Version)),
                             MySqlGraphSourceQuery.Any(
-                                HeaderRoot(
-                                    anchor.Domain.Incarnation,
-                                    anchor.Header.Incarnation))));
+                                HeaderRoot(anchor.Domain.Incarnation, anchor.Header.Incarnation))));
                 }
             }
 

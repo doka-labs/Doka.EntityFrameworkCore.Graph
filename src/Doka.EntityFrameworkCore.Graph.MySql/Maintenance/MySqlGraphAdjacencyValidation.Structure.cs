@@ -31,12 +31,7 @@ internal static partial class MySqlGraphAdjacencyValidation
             reserved = true;
             var seen = new bool[expectedRows];
             var actual = await MySqlGraphCommand
-                .ReadProtectionAsync(
-                    protection.Frame.Lease,
-                    execution,
-                    sql,
-                    parameters,
-                    cancellationToken)
+                .ReadProtectionAsync(protection.Frame.Lease, execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = actual.Reader;

@@ -6,8 +6,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     {
         public VolatileContext(
             DbContextOptions<VolatileContext> options
-        )
-            : base(options) { }
+        ) : base(options) { }
 
         internal DbSet<VolatileNode> Nodes => Set<VolatileNode>();
         internal DbSet<VolatileEdge> Edges => Set<VolatileEdge>();

@@ -56,28 +56,38 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
         cancellationToken);
 
     /// <inheritdoc />
+    internal override bool HasMappedChangeJournal(
+        IModel model,
+        string identity
+    ) => model.FindAnnotation(MySqlGraphJournalDefinition.OwnerAnnotation)
+            ?.Value is string owner
+        && owner == identity
+        && model.FindAnnotation(MySqlGraphJournalDefinition.AnnotationName)
+            ?.Value is string;
+
+    /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding
     ) => MySqlGraphEdgeWriter.Inspect(binding);
 
     /// <inheritdoc />
-    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => MySqlGraphEdgeWriter.EnsureAsync(request, cancellationToken);
+    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.EnsureAsync(request, cancellationToken);
 
     /// <inheritdoc />
-    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
-            CancellationToken cancellationToken
-        ) => MySqlGraphEdgeWriter.EnsureAsync(request, cancellationToken);
+    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.EnsureAsync(request, cancellationToken);
 
     /// <inheritdoc />
-    protected override Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteRemoveCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) => MySqlGraphEdgeWriter.RemoveAsync(request, cancellationToken);
+    protected override Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteRemoveCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.RemoveAsync(request, cancellationToken);
 }

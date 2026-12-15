@@ -80,17 +80,15 @@ public sealed partial class GraphHostReadProofMappingTests
         context.ChangeTracker.DetectChanges();
         var original = bindings
             .Select(binding => (long)entry.GetOriginalValue(
-                binding.Properties[
-                    binding.Dependency.DomainKey.Properties.Single()
-                        .Metadata])!)
+                binding.Properties[binding.Dependency.DomainKey.Properties.Single()
+                    .Metadata])!)
             .Order()
             .ToArray();
 
         var current = bindings
             .Select(binding => (long)entry.GetCurrentValue(
-                binding.Properties[
-                    binding.Dependency.DomainKey.Properties.Single()
-                        .Metadata])!)
+                binding.Properties[binding.Dependency.DomainKey.Properties.Single()
+                    .Metadata])!)
             .Order()
             .ToArray();
 
@@ -187,9 +185,7 @@ public sealed partial class GraphHostReadProofMappingTests
                     .Literal!.Value);
 
             var privateEntity = context.Model.FindEntityType(
-                GraphConstraintReconciler.ProofEntityName(
-                    definition.Identity,
-                    null))!;
+                GraphConstraintReconciler.ProofEntityName(definition.Identity, null))!;
 
             Assert.Empty(index.Find(privateEntity)!.DomainBindings);
         }
@@ -322,11 +318,11 @@ public sealed partial class GraphHostReadProofMappingTests
             .GetHostProofIndex(context.Model)
             .Find(entry.EntityType)!;
 
-        var first = selection.DomainBindings.Single(binding =>
-            binding.Definition.AccessType == typeof(FirstOwnerGraph));
+        var first = selection.DomainBindings.Single(binding
+            => binding.Definition.AccessType == typeof(FirstOwnerGraph));
 
-        var second = selection.DomainBindings.Single(binding =>
-            binding.Definition.AccessType == typeof(SecondOwnerGraph));
+        var second =
+            selection.DomainBindings.Single(binding => binding.Definition.AccessType == typeof(SecondOwnerGraph));
 
         // Act
         if (alias is not null)

@@ -1,8 +1,7 @@
 namespace Doka.Graph.Tests;
 
 /// <summary>Supplies joined weighted projections and actual full nonnegative validation for core-only tests.</summary>
-internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
-    : IGraphCostReadSource<string, TNodeKey, int, TCost>
+internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost> : IGraphCostReadSource<string, TNodeKey, int, TCost>
     where TNodeKey : notnull
     where TCost : struct, IComparable<TCost>
 {
@@ -23,12 +22,7 @@ internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
         for (var index = 0; index < edges.Count; index++)
         {
             var edge = edges[index];
-            structural[index] = new TestEdge<TNodeKey>(
-                edge.Key,
-                edge.Source,
-                edge.Target,
-                edge.Kind,
-                edge.IsAdmitted);
+            structural[index] = new TestEdge<TNodeKey>(edge.Key, edge.Source, edge.Target, edge.Kind, edge.IsAdmitted);
         }
 
         _structure = new GraphReadSourceFixture<TNodeKey>(nodes, structural, rules, comparer);

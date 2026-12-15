@@ -1,7 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
-internal sealed class MappingFinalizingProbe
-    : IModelFinalizingConvention
+internal sealed class MappingFinalizingProbe : IModelFinalizingConvention
 {
     private readonly Action<IConventionModel> _inspect;
 
@@ -14,7 +13,6 @@ internal sealed class MappingFinalizingProbe
 
     public void ProcessModelFinalizing(
         IConventionModelBuilder modelBuilder,
-        IConventionContext<
-            IConventionModelBuilder> context
+        IConventionContext<IConventionModelBuilder> context
     ) => _inspect(modelBuilder.Metadata);
 }

@@ -31,9 +31,7 @@ public sealed partial class GraphExecutionObservationsTests
 
         Assert.Null(error);
         Assert.False(later.IsValid);
-        Assert.NotEqual(
-            GraphObservationInvalidity.None,
-            later.Invalidity & GraphObservationInvalidity.CollectorReused);
+        Assert.NotEqual(GraphObservationInvalidity.None, later.Invalidity & GraphObservationInvalidity.CollectorReused);
 
         Assert.Equal(0, first.RetainedRecords);
         Assert.Equal(0, second.RetainedRecords);

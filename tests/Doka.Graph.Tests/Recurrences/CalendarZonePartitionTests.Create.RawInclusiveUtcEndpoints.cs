@@ -59,14 +59,8 @@ public sealed partial class CalendarZonePartitionTests
         CalendarReferenceOracle.OffsetInterval[] literal =
         [
             new(start, new DateTime(2024, 2, 28, 12, 0, 0).Ticks, 3 * TimeSpan.TicksPerHour),
-            new(
-                new DateTime(2024, 2, 28, 12, 0, 0).Ticks,
-                new DateTime(2024, 2, 29).Ticks,
-                2 * TimeSpan.TicksPerHour),
-            new(
-                new DateTime(2024, 2, 29).Ticks,
-                new DateTime(2024, 2, 29, 12, 0, 0).Ticks,
-                3 * TimeSpan.TicksPerHour),
+            new(new DateTime(2024, 2, 28, 12, 0, 0).Ticks, new DateTime(2024, 2, 29).Ticks, 2 * TimeSpan.TicksPerHour),
+            new(new DateTime(2024, 2, 29).Ticks, new DateTime(2024, 2, 29, 12, 0, 0).Ticks, 3 * TimeSpan.TicksPerHour),
             new(new DateTime(2024, 2, 29, 12, 0, 0).Ticks, end, 2 * TimeSpan.TicksPerHour),
         ];
 
@@ -97,10 +91,7 @@ public sealed partial class CalendarZonePartitionTests
         CalendarReferenceOracle.OffsetInterval[] literal =
         [
             new(start, new DateTime(2025, 2, 28, 12, 0, 0).Ticks, 3 * TimeSpan.TicksPerHour),
-            new(
-                new DateTime(2025, 2, 28, 12, 0, 0).Ticks,
-                new DateTime(2025, 3, 1).Ticks,
-                2 * TimeSpan.TicksPerHour),
+            new(new DateTime(2025, 2, 28, 12, 0, 0).Ticks, new DateTime(2025, 3, 1).Ticks, 2 * TimeSpan.TicksPerHour),
             new(new DateTime(2025, 3, 1).Ticks, end, 2 * TimeSpan.TicksPerHour),
         ];
 

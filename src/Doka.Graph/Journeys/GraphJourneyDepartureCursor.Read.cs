@@ -172,10 +172,7 @@ internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey>
 
         var edge = _edge.Availability is null
             ? Unbounded()
-            : Covering(
-                _edgeWindows,
-                _position,
-                new GraphTickRange(_edgeCoverage.Requested.StartInclusive, EdgeProof));
+            : Covering(_edgeWindows, _position, new GraphTickRange(_edgeCoverage.Requested.StartInclusive, EdgeProof));
 
         if (node is not { } nodeEvidence
             || !Contains(nodeEvidence.Known, _position)

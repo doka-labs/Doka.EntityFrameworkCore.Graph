@@ -4,6 +4,74 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [10.0.0] - 2026-12-15
+
+The first stable version. It adds typed graph operations to existing EF Core
+10 models on MariaDB, MySQL, PostgreSQL, SQLite and SQL Server; the sections
+of the two release candidates list the complete content. To update from
+10.0.0-rc.2, change the package version: the public API only gained members.
+From this version on, a breaking change needs a new major version.
+
+### Added
+
+- `ComposeGraph` joins an EF Core query of the application to a graph relation
+  for filtering, ordering and paging in one database query
+  ([guide](docs/guides/query-composition.md)).
+- `GraphReachabilityDeltaRequest.IncludingCyclicSelfPairs()` reports a self
+  pair as added or removed when a mutation group closes or opens the last path
+  of at least one edge back to the node, with the meaning it has for
+  `ConnectionsFrom` and `ConnectionsTo`; combining it with
+  `IncludingSelfPairs()` throws `InvalidOperationException`.
+- `GraphEdgeMutation.RemoveUsingHostAsync` runs a callback of the application
+  that cleans up its own rows of an edge, and then removes the edge, within one
+  rollback boundary.
+- `GraphMutationEffects.ReadAllAsync` returns the receipt, the reachability
+  changes and the direct edge changes of a mutation group as one
+  `GraphMutationSnapshot` that stays valid after the callback.
+- `AddEdgeAsync` and `RemoveEdgeAsync` on `GraphMutationCapture` change one
+  edge and pass its effects to a callback without opening a group.
+- `GraphMutationWriter.RequiredIsolation` returns the isolation level that the
+  provider requires for graph writes.
+- `GraphModelBuilder.PreferChangeJournal()` requests an optional change journal
+  for reachability effects of local changes: EF Core migrations install it on
+  MariaDB and MySQL, and PostgreSQL, SQLite and SQL Server derive it inside the
+  transaction; `GraphMutationWriter.HasMappedChangeJournal` tells whether the
+  model owns an installed journal
+  ([when to enable it](docs/performance/scalability.md#optional-change-journal)).
+- `Doka.EntityFrameworkCore.Graph.MySql`: `UseMariaDbChangeJournal()` requires
+  the journal on MariaDB, and `InstallGraphJournal`, `RemoveGraphJournal` and
+  `EnableGraphJournal` manage it by hand.
+- `Doka.EntityFrameworkCore.Graph.MySql` installs the journal through typed,
+  guarded operations when the application uses
+  `Doka.EntityFrameworkCore.SafeMigrations.MySql` from 10.8.0; applications
+  without SafeMigrations get no additional dependency
+  ([guide](docs/guides/migrations.md#guarded-journal-integration)).
+- `UseMySqlGraphCascadeGuards()` allows adjacency with several cascading paths
+  to an edge on MySQL 9.6 and later without the server option
+  `innodb_native_foreign_keys=ON`
+  ([details](docs/decisions/D-049-integrated-adjacency-reads-and-host-writes.md#mysql-foreign-key-handling)).
+
+### Changed
+
+- Reachability effects of a mutation group compare only the origins that the
+  change can affect, and mixed node and edge inserts of one coordinated save
+  are verified in batches, where the mapping allows it.
+- Small mutation groups on MariaDB and MySQL need fewer database commands.
+- `Doka.EntityFrameworkCore.Graph.MySql` accepts more
+  [physical key types](docs/guides/provider-setup.md#physical-keys-on-mysql-and-mariadb)
+  for protected writes, independent of the logical graph key.
+
+### Fixed
+
+- `Doka.EntityFrameworkCore.Graph.MySql` respects an incomplete EF Core
+  discriminator mapping also when the root type has no mapped subtypes, and
+  structure validation reports a missing endpoint instead of rejecting the
+  request.
+- `Doka.EntityFrameworkCore.Graph.Sqlite` expands reachability effects from the
+  affected nodes instead of scanning all nodes repeatedly.
+- `Doka.EntityFrameworkCore.Graph.MySql` takes the size of a temporary column
+  from the column type when the mapping sets no separate length.
+
 ## [10.0.0-rc.2] - 2026-12-11
 
 ### Added
@@ -52,6 +120,7 @@ All notable changes to this project are documented in this file. The format foll
 - `Doka.EntityFrameworkCore.Graph.MySql`: adjacency on MySQL 9.6 and later requires the server option `innodb_native_foreign_keys=ON`, because the default SQL-layer foreign key handling can leave rows of a cascading delete behind.
 - All six packages carry their own package icon.
 
-[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.2...HEAD
+[Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0...HEAD
+[10.0.0]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.2...v10.0.0
 [10.0.0-rc.2]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...v10.0.0-rc.2
 [10.0.0-rc.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/releases/tag/v10.0.0-rc.1

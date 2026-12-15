@@ -37,8 +37,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.CostPath,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationCancellationToken) =>
-                state.Executor.ExecuteCostCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TResult>(
+            static (state, operationCancellationToken)
+                => state.Executor.ExecuteCostCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TResult>(
                     state.Request,
                     operationCancellationToken),
             static result => result switch

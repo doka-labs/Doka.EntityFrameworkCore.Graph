@@ -13,7 +13,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     /// is no implicit commit, retry, SaveChanges, scheduler or write-paused fallback.
     /// </remarks>
     public Task<GraphRebuildReceipt<TGraphKey>> RebuildOnlineAsync(
-        GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey> runHostPhase,
+        [InstantHandle(RequireAwait = true)] GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey> runHostPhase,
         CancellationToken cancellationToken
     )
     {
@@ -24,11 +24,10 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceOnline,
             Binding.Descriptor.ProviderName,
             (Owner: this, Executor: executor, Runner: runHostPhase),
-            static (state, operationCancellationToken) =>
-                state.Owner.RebuildOnlineCoreAsync(
-                    state.Executor,
-                    state.Runner,
-                    operationCancellationToken),
+            static (state, operationCancellationToken) => state.Owner.RebuildOnlineCoreAsync(
+                state.Executor,
+                state.Runner,
+                operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -42,8 +41,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
         GraphTelemetryOperation.MaintenanceOnlineInspect,
         Binding.Descriptor.ProviderName,
         this,
-        static (state, operationCancellationToken) =>
-            state.InspectOnlineCoreAsync(operationCancellationToken),
+        static (state, operationCancellationToken) => state.InspectOnlineCoreAsync(operationCancellationToken),
         null,
         cancellationToken);
 
@@ -75,8 +73,8 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceOnlineRecover,
             Binding.Descriptor.ProviderName,
             (Owner: this, Runner: runHostPhase),
-            static (state, operationCancellationToken) =>
-                state.Owner.RecoverOnlineCoreAsync(state.Runner, operationCancellationToken),
+            static (state, operationCancellationToken)
+                => state.Owner.RecoverOnlineCoreAsync(state.Runner, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -295,10 +293,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
                         // WHY: Abort may have committed before the Host lost its acknowledgement.
                         // The pre-Abort observation is no longer evidence of the final recovery state.
                         observed = await executor
-                            .ObserveOnlineRebuildAsync(
-                                Binding,
-                                operation,
-                                CancellationToken.None)
+                            .ObserveOnlineRebuildAsync(Binding, operation, CancellationToken.None)
                             .ConfigureAwait(false);
                     }
                 }

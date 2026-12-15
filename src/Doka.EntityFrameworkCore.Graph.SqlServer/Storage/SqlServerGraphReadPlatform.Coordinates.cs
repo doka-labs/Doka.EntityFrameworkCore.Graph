@@ -182,8 +182,7 @@ internal sealed partial class SqlServerGraphReadPlatform
                 }
             }
 
-            if ((type is 106 or 108
-                    && (precision != mapping.Precision || scale != (mapping.Scale ?? 0)))
+            if ((type is 106 or 108 && (precision != mapping.Precision || scale != (mapping.Scale ?? 0)))
                 || (type is 41 or 42 or 43 && scale != (mapping.Precision ?? 7)))
             {
                 throw DomainConflict();

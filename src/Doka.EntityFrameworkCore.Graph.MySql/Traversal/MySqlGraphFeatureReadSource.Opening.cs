@@ -120,8 +120,7 @@ internal sealed partial class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, T
 
     private static Page RequirePage(
         IGraphFeaturePage<TNodeKey> page
-    ) => page as Page
-        ?? throw Invalid("A feature child requires its actual native parent page owner.");
+    ) => page as Page ?? throw Invalid("A feature child requires its actual native parent page owner.");
 
     private Cursor Owned(
         GraphSourceDescriptor child,

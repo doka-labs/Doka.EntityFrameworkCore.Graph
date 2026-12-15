@@ -100,8 +100,7 @@ internal static partial class GraphRelationalAdjacencyChecks
     {
         var originals = adjacency
             .Originals
-            .Where(original => original.Witness.Count > 0
-                && original.Witness[0].DeclaringType == entity)
+            .Where(original => original.Witness.Count > 0 && original.Witness[0].DeclaringType == entity)
             .ToArray();
 
         if (originals.Length > 0)
@@ -192,8 +191,8 @@ internal static partial class GraphRelationalAdjacencyChecks
                 clauses.AddRange(
                     LiteralClauses(mappings, literalOf, sql, entity, "S", selected.Endpoint.Source.GraphKey));
 
-                foreach (var coordinate in selected.Endpoint.Source.Key!.Components.Where(component =>
-                    component.Literal is not null))
+                foreach (var coordinate in selected.Endpoint.Source.Key!.Components.Where(component
+                    => component.Literal is not null))
                 {
                     var component = coordinate.Index;
                     var literal = coordinate.Literal!;

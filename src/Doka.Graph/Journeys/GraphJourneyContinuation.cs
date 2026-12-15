@@ -121,13 +121,7 @@ internal static class GraphJourneyContinuation
                     var edge = batch[index];
                     var arc = edge.Arc;
 
-                    if (!GraphArcRules.Admit(
-                        source.Rules,
-                        source.NodeComparer,
-                        node,
-                        direction,
-                        in arc,
-                        execution))
+                    if (!GraphArcRules.Admit(source.Rules, source.NodeComparer, node, direction, in arc, execution))
                     {
                         continue;
                     }
@@ -214,16 +208,10 @@ internal static class GraphJourneyContinuation
         }
 
         var firstArrival = range.First
-            + GraphDurationArithmetic.EvaluateTicks(
-                duration.Function,
-                range.First,
-                duration.OriginShift);
+            + GraphDurationArithmetic.EvaluateTicks(duration.Function, range.First, duration.OriginShift);
 
         var lastArrival = range.Last
-            + GraphDurationArithmetic.EvaluateTicks(
-                duration.Function,
-                range.Last,
-                duration.OriginShift);
+            + GraphDurationArithmetic.EvaluateTicks(duration.Function, range.Last, duration.OriginShift);
 
         var lower = BigInteger.Min(firstArrival, lastArrival);
         var upper = BigInteger.Max(firstArrival, lastArrival);

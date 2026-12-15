@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphWriterReadBasisTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>Distinguishes changed incarnations from unchanged and already executed own writes.</summary>
     [Theory]
     [MemberData(nameof(IncarnationReads))]
@@ -20,18 +22,7 @@ public sealed partial class GraphWriterReadBasisTests
         if (change == "deleted")
         {
             await using var seed = fixture.CreateContext();
-            seed.Nodes.Add(
-                new WriterReadNode
-                {
-                    StorageId = 106,
-                    GraphId = 7,
-                    PublicId = extraId,
-                    TenantId = 1,
-                    Enabled = true,
-                    Version = 1,
-                    Payload = "delete-before",
-                });
-
+            seed.Nodes.Add(IncarnationNode(extraId, "delete-before"));
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -87,18 +78,7 @@ public sealed partial class GraphWriterReadBasisTests
 
                     break;
                 case "new":
-                    writer.Nodes.Add(
-                        new WriterReadNode
-                        {
-                            StorageId = 106,
-                            GraphId = 7,
-                            PublicId = extraId,
-                            TenantId = 1,
-                            Enabled = true,
-                            Version = 1,
-                            Payload = "inserted-after",
-                        });
-
+                    writer.Nodes.Add(IncarnationNode(extraId, "inserted-after"));
                     changed = await writer.SaveChangesAsync(cancellationToken);
                     break;
                 case "unchanged":
@@ -189,37 +169,11 @@ public sealed partial class GraphWriterReadBasisTests
             nativeCommands);
 
         // Assert
-        var deletedBefore = new WriterReadRow(
-            106,
-            7,
-            extraId,
-            1,
-            true,
-            false,
-            1,
-            "delete-before");
-
-        var insertedAfter = new WriterReadRow(
-            106,
-            7,
-            extraId,
-            1,
-            true,
-            false,
-            1,
-            "inserted-after");
-
-        var ownAfter = BeforeRow() with
-        {
-            Version = 2,
-            Payload = "own-after",
-        };
-
         Assert.Equal(1, changed);
         Assert.Equal(
             change switch
             {
-                "deleted" => deletedBefore,
+                "deleted" => IncarnationRow(extraId, "delete-before"),
                 "new" => null,
                 _ => BeforeRow(),
             },
@@ -229,7 +183,7 @@ public sealed partial class GraphWriterReadBasisTests
             change switch
             {
                 "deleted" => null,
-                "new" => insertedAfter,
+                "new" => IncarnationRow(extraId, "inserted-after"),
                 _ => BeforeRow(),
             },
             oracle);
@@ -249,20 +203,7 @@ public sealed partial class GraphWriterReadBasisTests
         else
         {
             Assert.Null(error);
-            var expected = change switch
-            {
-                "deleted" => read == "ordinary"
-                    ? deletedBefore
-                    : null,
-                "new" => read == "ordinary"
-                    ? null
-                    : insertedAfter,
-                "unchanged" => BeforeRow(),
-                "own" => ownAfter,
-                _ => throw new ArgumentOutOfRangeException(nameof(change)),
-            };
-
-            Assert.Equal(expected, observed);
+            Assert.Equal(ExpectedIncarnationRead(change, read, extraId), observed);
             Assert.True(afterFacts.InTransaction);
             Assert.Equal("host-pending", ownSentinel);
         }
@@ -277,4 +218,52 @@ public sealed partial class GraphWriterReadBasisTests
         Assert.Equal(0, fixture.Probe.OpenReaders);
         Assert.Equal(0, fixture.Probe.HostMaterializations);
     }
+
+    private static WriterReadNode IncarnationNode(
+        Guid extraId,
+        string payload
+    ) => new()
+    {
+        StorageId = 106,
+        GraphId = 7,
+        PublicId = extraId,
+        TenantId = 1,
+        Enabled = true,
+        Version = 1,
+        Payload = payload,
+    };
+
+    private static WriterReadRow IncarnationRow(
+        Guid extraId,
+        string payload
+    ) => new(
+        106,
+        7,
+        extraId,
+        1,
+        true,
+        false,
+        1,
+        payload);
+
+    private static WriterReadRow? ExpectedIncarnationRead(
+        string change,
+        string read,
+        Guid extraId
+    ) => change switch
+    {
+        "deleted" => read == "ordinary"
+            ? IncarnationRow(extraId, "delete-before")
+            : null,
+        "new" => read == "ordinary"
+            ? null
+            : IncarnationRow(extraId, "inserted-after"),
+        "unchanged" => BeforeRow(),
+        "own" => BeforeRow() with
+        {
+            Version = 2,
+            Payload = "own-after",
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(change)),
+    };
 }

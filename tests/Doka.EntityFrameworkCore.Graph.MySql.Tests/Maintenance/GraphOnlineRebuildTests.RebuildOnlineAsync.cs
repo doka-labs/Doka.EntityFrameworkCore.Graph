@@ -11,8 +11,12 @@ public sealed partial class GraphOnlineRebuildTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database =
-            await MaintenanceFixture.CreateAsync(_servers, target, "native", false, cancellationToken);
+        await using var database = await MaintenanceFixture.CreateAsync(
+            _servers,
+            target,
+            "native",
+            false,
+            cancellationToken);
 
         await using var caller = database.CreateContext();
         var invoked = false;

@@ -106,8 +106,8 @@ public sealed partial class GraphAdjacencySchemaTests
 
         using var protection = await operation.Protect(frame, cancellationToken);
         await InsertOriginalAsync(host, cancellationToken);
-        var source = operation.Binding.Descriptor.Sources.Single(source =>
-            source.Metadata.ClrType == typeof(OriginalB));
+        var source =
+            operation.Binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
 
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,
@@ -207,8 +207,8 @@ public sealed partial class GraphAdjacencySchemaTests
                 : "UPDATE `StoreOriginalB` SET `To` = 'isolate' WHERE `Graph` = 7",
             cancellationToken);
 
-        var source = operation.Binding.Descriptor.Sources.Single(source =>
-            source.Metadata.ClrType == typeof(OriginalB));
+        var source =
+            operation.Binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
 
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,
@@ -255,6 +255,8 @@ public sealed partial class GraphAdjacencySchemaTests
         Assert.False(facts.EffectsMayHaveDispatched);
     }
 
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Restores the entire marker after a real native conflict following successful earlier-generation writes.
     /// </summary>
@@ -296,8 +298,8 @@ public sealed partial class GraphAdjacencySchemaTests
         using var protection = await operation.Protect(frame, cancellationToken);
         protection.BeforeEffect();
         await InsertOriginalAsync(host, cancellationToken);
-        var source = operation.Binding.Descriptor.Sources.Single(source =>
-            source.Metadata.ClrType == typeof(OriginalB));
+        var source =
+            operation.Binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(OriginalB));
 
         using var root = MySqlGraphWriterSourceQuery.BindScope(
             frame,

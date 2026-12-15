@@ -17,9 +17,7 @@ internal static partial class GraphRelationalProjection
                 "A native reference projection requires its actual bound graph domain.");
 
         var constructor = typeof(GraphReference<TGraphKey>)
-            .GetConstructors(
-                BindingFlags.Instance
-                | BindingFlags.NonPublic)
+            .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
             .Single(candidate => candidate.GetParameters()
                     .Length
                 == 2);
@@ -31,8 +29,7 @@ internal static partial class GraphRelationalProjection
     internal static GraphConstantValue KindConstant(
         GraphSourceDescriptor source,
         EdgeKind kind
-    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
-                && role.Name == kind.ToString())
+    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind && role.Name == kind.ToString())
             .Constant
         ?? throw new GraphQueryException(
             GraphQueryFailureReason.QualificationUndetermined,
@@ -57,18 +54,14 @@ internal static partial class GraphRelationalProjection
         var directed = Equal(
             native,
             Parameter(
-                KindConstant(
-                        source,
-                        Doka.Graph.EdgeKind.Directed)
+                KindConstant(source, Doka.Graph.EdgeKind.Directed)
                     .Value,
                 property.ClrType));
 
         var undirected = Equal(
             native,
             Parameter(
-                KindConstant(
-                        source,
-                        Doka.Graph.EdgeKind.Undirected)
+                KindConstant(source, Doka.Graph.EdgeKind.Undirected)
                     .Value,
                 property.ClrType));
 
@@ -87,8 +80,7 @@ internal static partial class GraphRelationalProjection
         IReadOnlyList<IProperty> properties
     ) => Expression.NewArrayInit(
         typeof(object),
-        properties.Select(property =>
-            Expression.Convert(Property(row, property), typeof(object))));
+        properties.Select(property => Expression.Convert(Property(row, property), typeof(object))));
 
     /// <summary>
     /// Reduces reference/key member paths to their declared component expressions before EF translation.

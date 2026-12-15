@@ -50,18 +50,14 @@ public sealed partial class GraphPrivateProofStorageTests
         {
             Assert.Contains(
                 expectedCheck,
-                inspection
-                    .Definition
-                    .Descriptor
-                    .StorageChecks
+                inspection.Definition.Descriptor.StorageChecks
                     .Single(check => check.EntityName == inspection.Binding.Source.Metadata.Name)
                     .Sql);
         }
 
         Assert.DoesNotContain(
             inspection.Database.Probe.Commands,
-            command =>
-                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+            command => command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
                 || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
 

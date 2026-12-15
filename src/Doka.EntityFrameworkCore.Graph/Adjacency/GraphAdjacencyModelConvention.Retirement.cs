@@ -53,9 +53,7 @@ internal static partial class GraphAdjacencyModelConvention
                 || left.Name != right.Name
                 || left.Flags != right.Flags
                 || left.ValueType != right.ValueType
-                || !GraphDeclarationMerge.Equivalent(
-                    left.Expression,
-                    right.Expression)
+                || !GraphDeclarationMerge.Equivalent(left.Expression, right.Expression)
                 || !GraphDeclarationMerge.Equivalent(left.Constant, right.Constant))
             {
                 throw Conflict("Aliases of one original have incompatible data or feature authority.");
@@ -91,8 +89,7 @@ internal static partial class GraphAdjacencyModelConvention
         && (first.CanonicalPrincipalKey ?? [])
         .Select(property => (property.GetColumnName(), property.ClrType))
         .SequenceEqual(
-            (second.CanonicalPrincipalKey ?? [])
-            .Select(property => (property.GetColumnName(), property.ClrType)));
+            (second.CanonicalPrincipalKey ?? []).Select(property => (property.GetColumnName(), property.ClrType)));
 
     private static void Retire(
         IConventionModel model,

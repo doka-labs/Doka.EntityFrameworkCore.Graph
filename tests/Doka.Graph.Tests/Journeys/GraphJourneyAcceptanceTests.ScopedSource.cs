@@ -3,8 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed partial class GraphJourneyAcceptanceTests
 {
     /// <summary>Supplies two bound populations without changing the actual A fixture implementation.</summary>
-    private sealed class ScopedSource
-        : IGraphJourneyReadSource<string, string, int>
+    private sealed class ScopedSource : IGraphJourneyReadSource<string, string, int>
     {
         private readonly GraphJourneyReadSourceFixture<string> _inner;
 

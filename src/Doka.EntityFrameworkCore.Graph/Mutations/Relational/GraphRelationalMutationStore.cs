@@ -7,8 +7,8 @@ namespace Doka.EntityFrameworkCore.Graph;
 // ADO.NET accept them only as object.
 /// <summary>Exposes source/property operations under the same protected native transaction.</summary>
 /// <remarks>Native SQL, equality, protection, generated output and failure evidence belong to this owner.</remarks>
-internal abstract class GraphRelationalMutationStore
-    : IGraphRelationalMutationScope<GraphRelationalMutationStoreWitness>
+internal abstract class
+    GraphRelationalMutationStore : IGraphRelationalMutationScope<GraphRelationalMutationStoreWitness>
 {
     /// <summary>Gets the exact captured Host rental and graph definition.</summary>
     internal abstract GraphBinding Binding { get; }
@@ -101,6 +101,34 @@ internal abstract class GraphRelationalMutationStore
         IReadOnlyList<IProperty>? additionalProperties = null
     );
 
+    /// <summary>
+    /// Reads the actual physical owners of several complete native primary locators without Host filters, with the
+    /// result of <see cref="ReadPhysicalRowAsync" /> for each locator.
+    /// </summary>
+    /// <remarks>
+    /// The result is aligned with the locators; an absent owner is null. The consumer owns every returned row.
+    /// </remarks>
+    internal abstract ValueTask<GraphRelationalMutationRow?[]> ReadPhysicalRowsAsync(
+        IEntityType metadata,
+        IReadOnlyList<IReadOnlyDictionary<IProperty, object?>> locators,
+        CancellationToken cancellationToken,
+        IReadOnlyList<IProperty>? additionalProperties = null
+    );
+
+    /// <summary>
+    /// Reads the participating rows of one source for several complete logical locators, with the result of
+    /// <see cref="ReadRowsAsync" /> bounded to two rows for each locator.
+    /// </summary>
+    /// <remarks>
+    /// The result is aligned with the locators; a locator without a participating row is null. Null instead of an
+    /// array means the source needs its owner image and the caller reads each locator on its own.
+    /// </remarks>
+    internal abstract ValueTask<GraphRelationalMutationRow?[]?> ReadLogicalRowsAsync(
+        GraphSourceDescriptor source,
+        IReadOnlyList<IReadOnlyDictionary<IProperty, object?>> locators,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Streams native filtered rows under retained protection and bounded reader buffers.</summary>
     /// <remarks>
     /// The consumer owns each returned row until disposal; predicates use mapped native equality.
@@ -121,6 +149,20 @@ internal abstract class GraphRelationalMutationStore
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken
     );
+
+    /// <summary>Deletes an exact retired page or declines before reading the first row.</summary>
+    internal virtual ValueTask<int?> TryDeleteRetiredPageAsync(
+        GraphSourceDescriptor source,
+        ulong generation,
+        int maximum,
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult<int?>(null);
+
+    /// <summary>Copies one bounded page and reports exhaustion, or declines before dispatch.</summary>
+    internal virtual Task<bool?> TryPopulateOnlinePageAsync(
+        ulong generation,
+        CancellationToken cancellationToken
+    ) => Task.FromResult<bool?>(null);
 
     /// <summary>Populates a qualified complete generation without per-original transport.</summary>
     internal virtual ValueTask<long?> TryPopulateAdjacencyAsync(
@@ -231,6 +273,12 @@ internal abstract class GraphRelationalMutationStore
     internal abstract ValueTask<bool> MatchAsync(
         GraphRelationalMutationRow row,
         IReadOnlyDictionary<IProperty, object?> claims,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Tests a bounded Host page in order, preserving native equality for every address and claim.</summary>
+    internal abstract ValueTask<bool[]> MatchPageAsync(
+        IReadOnlyList<(GraphRelationalMutationRow Row, IReadOnlyDictionary<IProperty, object?> Claims)> matches,
         CancellationToken cancellationToken
     );
 

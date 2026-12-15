@@ -12,26 +12,24 @@ internal sealed partial class MySqlGraphSetTable
     private static string[] CompleteColumns(
         IReadOnlyList<string> selected
     ) => selected
-        .Concat(
-            s_completeColumns.Where(column => !selected.Contains(column)))
+        .Concat(s_completeColumns.Where(column => !selected.Contains(column)))
 
         // WHY: Keep this eager materialization explicit instead of using a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
 
-    private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
-        "G" + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> GraphColumns()
+        => _graphParts.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture));
 
-    private IEnumerable<string> GraphValues() => _graphParts.Select((_, index) => $$"""
+    internal override IEnumerable<string> GraphValues() => _graphParts.Select((_, index) => $$"""
         @{{_parameterPrefix}}g{{
             index.ToString(CultureInfo.InvariantCulture)
         }}
         """);
 
     private IEnumerable<string> PrefixColumns() => (_installed
-            ? s_installedPrefixColumns
-            : s_transientPrefixColumns)
-        .Concat(GraphColumns());
+        ? s_installedPrefixColumns
+        : s_transientPrefixColumns).Concat(GraphColumns());
 
     private IEnumerable<string> PrefixValues(
         string sequence
@@ -58,6 +56,10 @@ internal sealed partial class MySqlGraphSetTable
     private List<MySqlGraphParameter> ScopeParameters()
     {
         List<MySqlGraphParameter> result = [];
+        if (_closureInstant is { } instant)
+        {
+            result.Add(instant);
+        }
 
         if (_installed)
         {
@@ -107,15 +109,53 @@ internal sealed partial class MySqlGraphSetTable
         string sql,
         IReadOnlyList<MySqlGraphParameter>? parameters,
         Action<int> completed,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool compactCommand = false
     )
     {
+        if (compactCommand && Session.MutationOwner?.Journal is { Definition.IsMySql: false } journal)
+        {
+            // WHY: Inspect diagnostics inside the same command. A separate SHOW can only observe
+            // the most recent statement on the connection, including intervening interceptor work.
+            var statement = MySqlGraphJournalWalk.CountStatement(sql);
+            _context.Validate(cancellationToken);
+            var count = await journal
+                .ReadCountAsync(statement, parameters ?? [], cancellationToken)
+                .ConfigureAwait(false);
+
+            _context.Validate(cancellationToken);
+            if (count < 0)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.QualificationUndetermined,
+                    "A native operation-result transition has warnings or no exact warning proof.");
+            }
+
+            completed(count);
+
+            return;
+        }
+
         await _context
             .ExecuteAsync(sql, parameters, completed, cancellationToken)
             .ConfigureAwait(false);
 
+        if (!await HasCleanDiagnosticsAsync(cancellationToken)
+            .ConfigureAwait(false))
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.QualificationUndetermined,
+                "A native operation-result transition has warnings or no exact warning proof.");
+        }
+    }
+
+    private async Task<bool> HasCleanDiagnosticsAsync(
+        CancellationToken cancellationToken
+    )
+    {
         RelationalDataReader? reader = null;
         Exception? failure = null;
+        var clean = false;
 
         try
         {
@@ -123,16 +163,11 @@ internal sealed partial class MySqlGraphSetTable
                 .ReadAsync(Session, "SHOW COUNT(*) WARNINGS", null, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (!await reader
+            clean = await reader
                     .DbDataReader
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)
-                || reader.DbDataReader.GetInt64(0) != 0)
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.QualificationUndetermined,
-                    "A native operation-result transition has warnings or no exact warning proof.");
-            }
+                && reader.DbDataReader.GetInt64(0) == 0;
         }
         catch (Exception primary)
         {
@@ -145,5 +180,7 @@ internal sealed partial class MySqlGraphSetTable
 
         GraphReadCleanup.Throw(failure);
         _context.Validate(cancellationToken);
+
+        return clean;
     }
 }

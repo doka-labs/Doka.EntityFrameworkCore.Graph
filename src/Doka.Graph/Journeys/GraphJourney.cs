@@ -5,8 +5,8 @@ namespace Doka.Graph;
 /// <typeparam name="TNodeKey">The complete canonical node key.</typeparam>
 /// <typeparam name="TEdgeKey">The complete original edge key.</typeparam>
 [PublicAPI]
-public sealed class GraphJourney<TGraphKey, TNodeKey, TEdgeKey>
-    : IReadOnlyList<GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>>
+public sealed class
+    GraphJourney<TGraphKey, TNodeKey, TEdgeKey> : IReadOnlyList<GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>>
     where TGraphKey : notnull
     where TNodeKey : notnull
     where TEdgeKey : notnull

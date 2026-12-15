@@ -81,9 +81,7 @@ internal static class GraphVersionTransport
     {
         try
         {
-            using var document = JsonDocument.Parse(
-                json,
-                new JsonDocumentOptions { MaxDepth = 12 });
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 12 });
 
             var root = document.RootElement;
             RequireLength(root, 12);

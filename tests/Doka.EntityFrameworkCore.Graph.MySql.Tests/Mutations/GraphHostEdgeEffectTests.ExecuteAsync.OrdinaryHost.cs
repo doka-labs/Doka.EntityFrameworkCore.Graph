@@ -21,8 +21,9 @@ public sealed partial class GraphHostEdgeEffectTests
 
         await using var host = database.CreateContext();
         await SeedEdgeAsync(host, cancellationToken);
-        await using var transaction =
-            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
 
         var graph = host
             .Graph<HostEffectGraph>()
@@ -52,18 +53,15 @@ public sealed partial class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "ordinary";
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
                 cancellationToken);
 
-        var ordinary = database.Probe.Commands
-            .Count(command => GraphNativeSqlPatterns
-                .DerivedAlias()
-                .IsMatch(command.Sql));
+        var ordinary = database.Probe.Commands.Count(command => GraphNativeSqlPatterns
+            .DerivedAlias()
+            .IsMatch(command.Sql));
 
         await graph
             .Mutations()
@@ -81,9 +79,7 @@ public sealed partial class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "captured";
-                                await host.SaveGraphHostChangesAsync(
-                                    host.SaveChangesAsync,
-                                    saveCancellationToken);
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
@@ -91,10 +87,9 @@ public sealed partial class GraphHostEdgeEffectTests
                     .LongCountAsync(signalCancellationToken),
                 cancellationToken);
 
-        var requested = database.Probe.Commands
-            .Count(command => GraphNativeSqlPatterns
-                .DerivedAlias()
-                .IsMatch(command.Sql));
+        var requested = database.Probe.Commands.Count(command => GraphNativeSqlPatterns
+            .DerivedAlias()
+            .IsMatch(command.Sql));
 
         // Assert
         Assert.Equal(0, ordinary);

@@ -18,7 +18,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         projected = Bounded(projected);
 
-        await EnsureTableAsync(cancellationToken)
+        await EnsureTableAsync(cancellationToken, projected: true)
             .ConfigureAwait(false);
 
         DbCommand? prepared = null;
@@ -139,6 +139,10 @@ internal sealed partial class GraphRelationalDbMutationInputStage
                 yield break;
             }
 
+            // WHY: The direct buffer also owns the tail of a spilled CLR input.
+            await FlushAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             long after = 0;
             long emitted = 0;
 
@@ -200,8 +204,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         Validate(cancellationToken);
 
         if ((uint)columnOrdinal >= (uint)_columns.Count
-            || _columns[columnOrdinal].Mapping.ClrType
-            != typeof(TCorrelation)
+            || _columns[columnOrdinal].Mapping.ClrType != typeof(TCorrelation)
             || _reading)
         {
             throw Invalid("A correlation relation requires its exact requested typed staging column.");

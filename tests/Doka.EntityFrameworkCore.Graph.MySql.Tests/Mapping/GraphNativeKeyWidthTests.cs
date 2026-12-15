@@ -33,9 +33,7 @@ public sealed class GraphNativeKeyWidthTests
         var property = context.Model.FindEntityType(typeof(KeyWidthRow))!.FindProperty(propertyName)!;
 
         // Act
-        var width = MySqlGraphIdentityFacts.FullWidth(
-            [property],
-            context.GetService<IRelationalTypeMappingSource>());
+        var width = MySqlGraphIdentityFacts.FullWidth([property], context.GetService<IRelationalTypeMappingSource>());
 
         // Assert
         Assert.NotNull(width);

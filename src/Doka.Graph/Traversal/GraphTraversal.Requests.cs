@@ -154,9 +154,7 @@ internal sealed partial class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return new GraphSetExploration<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(
-            result.Edges!,
-            result.StopReason);
+        return new GraphSetExploration<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(result.Edges!, result.StopReason);
     }
 
     /// <summary>Finds an admissible path using the shared breadth-first reference traversal.</summary>

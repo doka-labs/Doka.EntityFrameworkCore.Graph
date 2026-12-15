@@ -140,8 +140,8 @@ internal static partial class MySqlGraphFeatureProtection
         {
             if (values.TryGetValue(property, out var previous))
             {
-                var collation = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
-                        fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name)
+                var collation = Binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact
+                        => fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name)
                     ?.Collation;
 
                 if (!await MySqlGraphNativeLiteralEquality
@@ -204,12 +204,7 @@ internal static partial class MySqlGraphFeatureProtection
             {
                 var middle = low + (high - low) / 2;
                 var comparison = await MySqlGraphNativeLiteralEquality
-                    .CompareKeysAsync(
-                        Frame,
-                        ordering,
-                        ordered,
-                        _domains[middle].Parts,
-                        cancellationToken)
+                    .CompareKeysAsync(Frame, ordering, ordered, _domains[middle].Parts, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (comparison == 0)
@@ -269,8 +264,7 @@ internal static partial class MySqlGraphFeatureProtection
 
         private GraphSourceDescriptor Declared(
             string path
-        ) => Binding.Descriptor.Sources.Single(source =>
-            StringComparer.Ordinal.Equals(source.Path, path));
+        ) => Binding.Descriptor.Sources.Single(source => StringComparer.Ordinal.Equals(source.Path, path));
 
         private static IProperty[] Required(
             GraphSourceDescriptor source

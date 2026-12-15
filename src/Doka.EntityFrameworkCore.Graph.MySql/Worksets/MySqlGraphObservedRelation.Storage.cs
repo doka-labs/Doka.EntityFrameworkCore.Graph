@@ -163,23 +163,12 @@ internal sealed partial class MySqlGraphObservedRelation
         {
             var storage = Binding.Descriptor.Workset.InstalledObserved(Layout);
             _installed = await MySqlGraphInstalledObservedClaim
-                .CreatePendingAsync(
-                    Frame,
-                    Binding,
-                    storage,
-                    OperationId,
-                    cancellationToken)
+                .CreatePendingAsync(Frame, Binding, storage, OperationId, cancellationToken)
                 .ConfigureAwait(false);
 
             _domains = await MySqlGraphNativeColumnFacts
                 .StageDomains
-                .CreateInstalledAsync(
-                    Frame,
-                    Binding,
-                    Layout,
-                    _sourceColumns,
-                    _installed,
-                    cancellationToken)
+                .CreateInstalledAsync(Frame, Binding, Layout, _sourceColumns, _installed, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -238,11 +227,7 @@ internal sealed partial class MySqlGraphObservedRelation
         catch (Exception primary)
         {
             GraphReadCleanup.Throw(
-                MySqlGraphMutationCleanup.Release(
-                    Frame.Boundary,
-                    Frame.Execution,
-                    checked(1L + page.Count),
-                    primary));
+                MySqlGraphMutationCleanup.Release(Frame.Boundary, Frame.Execution, checked(1L + page.Count), primary));
 
             throw;
         }

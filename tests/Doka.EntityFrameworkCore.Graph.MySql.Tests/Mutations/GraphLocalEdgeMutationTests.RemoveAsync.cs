@@ -16,8 +16,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -47,8 +46,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Single(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("DELETE FROM `NativeEdges`", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("DELETE FROM `NativeEdges`", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -67,8 +65,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -90,8 +87,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("DELETE FROM", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("DELETE FROM", StringComparison.Ordinal));
 
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -111,8 +107,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -141,8 +136,7 @@ public sealed partial class GraphLocalEdgeMutationTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.DoesNotContain(
             database.Probe.Commands,
-            command => command.Sql
-                .StartsWith("DELETE FROM", StringComparison.Ordinal));
+            command => command.Sql.StartsWith("DELETE FROM", StringComparison.Ordinal));
     }
 
     /// <summary>Does not turn a missing required graph population into an already-absent named edge.</summary>
@@ -159,8 +153,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureNamed,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
@@ -201,8 +194,7 @@ public sealed partial class GraphLocalEdgeMutationTests
             ConfigureNamed,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken:
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);

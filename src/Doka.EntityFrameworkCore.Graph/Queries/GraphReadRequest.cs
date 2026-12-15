@@ -58,6 +58,13 @@ internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
     internal IReadOnlyList<GraphTraversalDataPredicate> EdgeDataPredicates { get; }
     internal virtual bool MembershipOnly => false;
 
+    /// <summary>Gets whether only the mapped structural membership rules apply to this traversal.</summary>
+    internal bool IsUnfilteredStatic => AsOfUtc is null
+        && NodePredicates.Count == 0
+        && NodeDataPredicates.Count == 0
+        && EdgePredicates.Count == 0
+        && EdgeDataPredicates.Count == 0;
+
     private static IReadOnlyList<T> Snapshot<T>(
         IReadOnlyList<T> values
     ) => values.Count == 0

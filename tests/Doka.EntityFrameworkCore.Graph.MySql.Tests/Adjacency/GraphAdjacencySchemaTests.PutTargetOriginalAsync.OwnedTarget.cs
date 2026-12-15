@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphAdjacencySchemaTests
 {
+    // WHY: Longer than the 100-line guide value. Only synchronous steps are extracted; moving an await into its own
+    // async helper would allocate that helper's state machine on every suspending call.
     /// <summary>
     /// Keeps target population separate from coverage while preserving actual original orientation and native self
     /// aliases.
@@ -50,11 +52,7 @@ public sealed partial class GraphAdjacencySchemaTests
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, stored, cancellationToken);
         var actual = await ReadArcsAsync(host, binding.Descriptor, cancellationToken);
         var ownerCount = named
-            ? await CountAsync(
-                host,
-                binding.Descriptor,
-                GraphAdjacencyTableRole.MultiOwner,
-                cancellationToken)
+            ? await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.MultiOwner, cancellationToken)
             : 0;
 
         var nodeCount = layout is "nodes" or "both"
@@ -62,11 +60,7 @@ public sealed partial class GraphAdjacencySchemaTests
             : 0;
 
         var originalCount = layout is "originals" or "both"
-            ? await CountAsync(
-                host,
-                binding.Descriptor,
-                GraphAdjacencyTableRole.CompactOriginal,
-                cancellationToken)
+            ? await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal, cancellationToken)
             : 0;
 
         var coverage = await ScalarAsync(
