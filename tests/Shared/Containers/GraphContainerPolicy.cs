@@ -156,8 +156,11 @@ internal static class GraphContainerPolicy
         };
 
         // WHY: These are distinct engine caches; using one engine's option on the other prevents startup.
-        // MySQL reparses stored CHECK literals when table handles reopen. Preserve its native table-cache
-        // sizing instead of introducing test-only eviction pressure into the SQL-mode cases.
+        // MySQL reparses stored CHECK literals when table handles reopen, and under NO_BACKSLASH_ESCAPES it fails on
+        // a literal with a quote (bugs #111892 and #112179). Preserve its native table-cache sizing, but do not split
+        // it: a connection uses only its own partition, by default 250 of 4000 handles, so tables of other cases evict
+        // the handle between two statements. This suite fills all 4000. One partition evicts the oldest handle of all.
+        // https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_table_open_cache_instances
         return mariaDb
             ?
             [
@@ -170,6 +173,7 @@ internal static class GraphContainerPolicy
                 ?
                 [
                     .. common,
+                    "--table-open-cache-instances=1",
                     "--temptable-max-ram=33554432",
                     "--temptable-max-mmap=0",
 
@@ -177,7 +181,13 @@ internal static class GraphContainerPolicy
                     // default SQL-layer handling can leave rows of a cascading delete behind.
                     "--innodb-native-foreign-keys=ON",
                 ]
-                : [.. common, "--temptable-max-ram=33554432", "--temptable-max-mmap=0"];
+                :
+                [
+                    .. common,
+                    "--table-open-cache-instances=1",
+                    "--temptable-max-ram=33554432",
+                    "--temptable-max-mmap=0",
+                ];
     }
 
     /// <summary>Rejects a silently clamped or ignored native startup configuration before cases run.</summary>
