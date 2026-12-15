@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-12-15.1",
+  "revision": "2026-12-15.2",
   "repository": "doka-labs/Doka.EntityFrameworkCore.Graph",
   "authorityRef": "refs/heads/main",
   "release": {
@@ -88,6 +88,9 @@
     ],
     "testResults": {
       "skips": [
+        {
+          "project": "Doka.EntityFrameworkCore.Graph.Migrations.Tests"
+        },
         {
           "project": "Doka.EntityFrameworkCore.Graph.MySql.Tests"
         },
