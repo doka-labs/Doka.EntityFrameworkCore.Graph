@@ -13,6 +13,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     where TEdgeKey : notnull
 {
     private readonly GraphMutationBinding<TGraphKey> _binding;
+    private readonly GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>? _changes;
     private readonly GraphExecutionScope? _queryExecution;
     private readonly GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> _request;
     private readonly GraphRelationalMutationStore _scope;
@@ -27,9 +28,11 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     private GraphRelationalMutationDelta(
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> request,
         GraphMutationBinding<TGraphKey> binding,
-        GraphRelationalMutationStore scope
+        GraphRelationalMutationStore scope,
+        GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>? changes = null
     )
     {
+        _changes = changes;
         _request = request;
         _binding = binding;
         _scope = scope;
@@ -88,6 +91,33 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         _oldSteps = null;
         GraphReadCleanup.Throw(failure);
     }
+
+    /// <summary>Prepares a group that consists of one save, whose verified edge changes replace the old view.</summary>
+    /// <returns>Whether the store proved that no other write can change an edge of the graph.</returns>
+    internal static async ValueTask<bool> TryPrepareSavedAsync(
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> request,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphRelationalMutationStore scope,
+        CancellationToken cancellationToken
+    )
+    {
+        var capture = new GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>(request, binding, scope);
+
+        return GraphMutationOldView.CanRestrictOrigins(request, capture._selection, scope.Execution)
+            && capture._selection.IsUnfilteredStatic
+            && GraphRelationalFactLayout.CoversSavedPaths(binding.Descriptor)
+            && await scope
+                .TryProtectSavedChangesAsync(cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    /// <summary>Opens the delta of a prepared save without reading the graph.</summary>
+    internal static GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey> OpenSaved(
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> request,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphRelationalMutationStore scope,
+        GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey> changes
+    ) => new(request, binding, scope, changes);
 
     internal static async ValueTask<GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> request,
@@ -179,6 +209,24 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
 
         _scope.Execution.Checkpoint(cancellationToken);
         using var query = _queryExecution?.Activate();
+
+        if (_changes is { } saved)
+        {
+            var (storage, address) = await saved
+                .LendAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            _initial = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
+                .FromSavedAsync(
+                    _selection,
+                    _scope.ReadPlatform,
+                    _scope.ReadPlatform.WorkspaceDialect,
+                    _scope.ReadSession,
+                    storage,
+                    address,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         if (_oldSteps is { } original
             && _oldNodes is null)

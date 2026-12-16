@@ -88,6 +88,15 @@ internal abstract class
         CancellationToken cancellationToken
     );
 
+    /// <summary>Protects the graph as for its images and proves that the database writes no edge on its own.</summary>
+    /// <remarks>
+    /// The proof covers triggers on any table and referential actions on the graph tables. Without it, a save can
+    /// change an edge that EF Core does not track.
+    /// </remarks>
+    internal abstract Task<bool> TryProtectSavedChangesAsync(
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Marks the actual Host EF dispatch boundary before its first possible selected write.</summary>
     internal abstract Task BeforeHostEffectsAsync(
         CancellationToken cancellationToken

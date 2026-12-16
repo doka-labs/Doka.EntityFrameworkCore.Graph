@@ -126,7 +126,8 @@ public sealed class GraphCyclicSelfPairDeltaTests
         GraphCyclicSelfPairDeltaScenario.AssertMatchesReference(result);
 
         // WHY: An equivalent full closure passes the result oracle but expands the unrelated component.
-        // Require one shared endpoint comparison and one restricted seed query per snapshot.
+        // Require one shared endpoint comparison and walks that start only at the changed sources: both in one
+        // recursive statement, or one restricted seed query per snapshot.
         var commands = database.Probe.Commands;
         var comparisons = commands.Count(command => command.Sql.Contains("AS dg_changed", StringComparison.Ordinal));
         var seeds = commands.Count(command => command.Sql.Contains("WHERE EXISTS (", StringComparison.Ordinal)
@@ -138,6 +139,8 @@ public sealed class GraphCyclicSelfPairDeltaTests
             && MariaDbTarget.Resolve(target)
                 .IsMariaDb;
 
+        // WHY: A maintained adjacency keeps the general capture, whose two snapshots close separately.
+        var paired = recursive && !adjacency;
         Assert.Equal(
             recursive
                 ? 1
@@ -145,9 +148,19 @@ public sealed class GraphCyclicSelfPairDeltaTests
             commands.Count(command => command.Sql.Contains("WITH RECURSIVE dg_sources", StringComparison.Ordinal)));
 
         Assert.Equal(
-            recursive
-                ? 2
+            paired
+                ? 1
                 : 0,
+            commands.Count(command => command.Sql.Contains("FROM dg_old", StringComparison.Ordinal)
+                && command.Sql.Contains("FROM dg_new", StringComparison.Ordinal)
+                && command.Sql.Split("FROM dg_sources AS dg_origin")
+                    .Length
+                == 4));
+
+        Assert.Equal(
+            (recursive && !adjacency) || !recursive
+                ? 0
+                : 2,
             commands.Count(command => command.Sql.Contains("WITH RECURSIVE dg_snapshot", StringComparison.Ordinal)));
 
         Assert.Equal(
@@ -157,7 +170,7 @@ public sealed class GraphCyclicSelfPairDeltaTests
             comparisons);
 
         Assert.Equal(
-            reconstruct is null
+            reconstruct is null && !paired
                 ? 2
                 : 0,
             seeds);

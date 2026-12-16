@@ -2,8 +2,14 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalMutationExecutor
 {
-    /// <summary>Gets whether the current actual group requested direct edge-effect publication.</summary>
-    internal bool CapturesHostDirect => _active?.Direct is not null;
+    /// <summary>Gets whether the current group records the edge changes of this graph instance.</summary>
+    /// <remarks>
+    /// One Host save can change several graphs and instances. The effect relation belongs to the instance of the group
+    /// and has no column for another one.
+    /// </remarks>
+    internal bool CapturesHostDirect(
+        GraphRelationalMutationStore store
+    ) => _active is { Direct: not null } frame && ReferenceEquals(frame.Store, store);
 
     /// <summary>Borrows only the actual active frame's execution; another Host context cannot inherit it.</summary>
     internal GraphExecutionScope? BorrowExecution(

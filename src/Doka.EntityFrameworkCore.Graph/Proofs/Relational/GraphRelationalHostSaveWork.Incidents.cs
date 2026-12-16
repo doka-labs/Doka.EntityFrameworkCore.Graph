@@ -192,7 +192,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     ?? throw Invalid("A captured incident lost its physical before owner.");
             }
 
-            var reference = _executor.CapturesHostDirect
+            var reference = _executor.CapturesHostDirect(view.Store)
                 ? await GraphRelationalHostEdgeEffects
                     .For(view.Store.Binding.Descriptor)
                     .CaptureAsync(view.Store, row, cancellationToken)

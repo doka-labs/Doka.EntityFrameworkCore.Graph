@@ -22,15 +22,26 @@ internal sealed partial class MySqlGraphWriteProtection
             return null;
         }
 
-        var firstEdge = FirstHostBatchEdge(plan, edge);
+        var state = removal
+            ? EntityState.Deleted
+            : EntityState.Added;
 
-        if (firstEdge == plan.Entries.Count
-            || (removal && (population is not null || plan.Entries.Count != 1)))
+        var firstEdge = FirstHostBatchEdge(plan, edge, state);
+        var removed = removal
+            ? []
+            : RemovedHostBatchEdges(plan, edge);
+
+        // WHY: One removed edge alone keeps its combined point read. A maintained adjacency withdraws
+        // every removed orientation itself, so its removals keep the individual path.
+        if ((firstEdge == plan.Entries.Count && removed.Length == 0)
+            || (population is not null && (removal || removed.Length != 0))
+            || (removal && plan.Entries.Count != 1)
+            || (removed.Length == 1 && plan.Entries.Count == 1))
         {
             return null;
         }
 
-        var sample = plan.Entries[firstEdge];
+        var sample = plan.Entries[Math.Min(firstEdge, plan.Entries.Count - 1)];
 
         if (HostBatchPayload(sample) is not { } payload)
         {
@@ -57,9 +68,22 @@ internal sealed partial class MySqlGraphWriteProtection
                 continue;
             }
 
-            if (HostBatchEdgeStart(entry, sample, shape, removal) is not { } start)
+            var deleted = !removal && entry.State is EntityState.Deleted;
+
+            if (HostBatchEdgeStart(
+                    entry,
+                    deleted
+                        ? entry
+                        : sample,
+                    shape,
+                    removal || deleted) is not { } start)
             {
                 return null;
+            }
+
+            if (deleted)
+            {
+                continue;
             }
 
             if (edgeCount == 0)
@@ -90,7 +114,8 @@ internal sealed partial class MySqlGraphWriteProtection
             population,
             plan,
             firstEdge,
-            edgeCount);
+            edgeCount,
+            removed);
     }
 
     /// <summary>Binds the node and edge columns of a Host descriptor whose shape a batch can join.</summary>
@@ -118,10 +143,7 @@ internal sealed partial class MySqlGraphWriteProtection
             || HostTextKey(edge.GraphKey) is not { } edgeGraph
             || HostTextKey(edge.SourceKey) is not { } from
             || HostTextKey(edge.TargetKey) is not { } to
-            || node.Metadata.FindPrimaryKey()
-                ?.Properties is not [var inventory, var id]
-            || inventory != nodeGraph
-            || id != key
+            || !IsHostBatchNodeKey(node, nodeGraph, key)
             || edge.Metadata.FindPrimaryKey()
                 ?.Properties is not [var scope, var first, var second]
             || scope != edgeGraph
@@ -129,11 +151,12 @@ internal sealed partial class MySqlGraphWriteProtection
             || second != to
             || (Descriptor.Adjacency is null
                 && (TryRequireSourceScope(node) is null || TryRequireSourceScope(edge) is null))
-            || HostCollation(node, nodeGraph) is not { } graphCollation
-            || HostCollation(edge, edgeGraph) != graphCollation
-            || HostCollation(node, key) is not { } keyCollation
-            || HostCollation(edge, from) != keyCollation
-            || HostCollation(edge, to) != keyCollation)
+            || HostTextColumn(node, nodeGraph) is not { } graphColumn
+            || HostTextColumn(edge, edgeGraph) != graphColumn
+            || HostTextColumn(node, key) is not { } keyColumn
+            || HostTextColumn(edge, from) != keyColumn
+            || HostTextColumn(edge, to) != keyColumn
+            || !IsStoredUnchanged(graph, graphColumn.Fixed))
         {
             return null;
         }
@@ -147,8 +170,29 @@ internal sealed partial class MySqlGraphWriteProtection
             edgeGraph,
             from,
             to,
-            keyCollation);
+            keyColumn.Collation,
+            keyColumn.Fixed);
     }
+
+    /// <summary>Accepts the scoped node key, or a node key that is unique across all graph instances.</summary>
+    private static bool IsHostBatchNodeKey(
+        GraphSourceDescriptor node,
+        IProperty graph,
+        IProperty key
+    ) => node.Metadata.FindPrimaryKey()
+            ?.Properties switch
+        {
+            [var id] => id == key,
+            [var inventory, var id] => inventory == graph && id == key,
+            _ => false,
+        };
+
+    // WHY: A fixed-length column drops trailing spaces on storage. The batch compares the written operand with
+    // the stored value, which only the individual proof can do for such a key under every collation.
+    private static bool IsStoredUnchanged(
+        string value,
+        bool fixedLength
+    ) => !fixedLength || !value.EndsWith(' ');
 
     /// <summary>Binds the adjacency set population an adjacency-backed batch maintains with the edge rows.</summary>
     /// <returns><see langword="false" /> when the adjacency state cannot take a batch.</returns>
@@ -177,7 +221,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
     private static int FirstHostBatchEdge(
         GraphHostMutationPlan plan,
-        GraphSourceDescriptor edge
+        GraphSourceDescriptor edge,
+        EntityState state
     )
     {
         // WHY: Principals can precede the edge block. Locate its first record without
@@ -185,13 +230,22 @@ internal sealed partial class MySqlGraphWriteProtection
         var firstEdge = 0;
 
         while (firstEdge < plan.Entries.Count
-            && plan.Entries[firstEdge].EntityType != edge.Metadata)
+            && (plan.Entries[firstEdge].EntityType != edge.Metadata || plan.Entries[firstEdge].State != state))
         {
             firstEdge++;
         }
 
         return firstEdge;
     }
+
+    private static int[] RemovedHostBatchEdges(
+        GraphHostMutationPlan plan,
+        GraphSourceDescriptor edge
+    ) => Enumerable
+        .Range(0, plan.Entries.Count)
+        .Where(index => plan.Entries[index].State is EntityState.Deleted
+            && plan.Entries[index].EntityType == edge.Metadata)
+        .ToArray();
 
     /// <summary>Selects the written payload columns, or none when a column cannot be bound natively.</summary>
     private static IProperty[]? HostBatchPayload(
@@ -207,7 +261,9 @@ internal sealed partial class MySqlGraphWriteProtection
         return payload.Length > 16
             || payload.Any(property => property.GetRelationalTypeMapping()
                     .Converter is not null
-                || (property.ClrType != typeof(string) && property.ClrType != typeof(int)))
+                || (property.ClrType != typeof(string)
+                    && property.ClrType != typeof(int)
+                    && property.ClrType != typeof(long)))
                 ? null
                 : payload;
     }
@@ -229,7 +285,8 @@ internal sealed partial class MySqlGraphWriteProtection
         && domain == shape.Graph
         && entry.IsWritten(shape.Key)
         && !entry.IsUnknown(shape.Key)
-        && entry.Value(shape.Key, original: false) is string;
+        && entry.Value(shape.Key, original: false) is string id
+        && IsStoredUnchanged(id, shape.FixedKey);
 
     /// <summary>Reads the source key of one batchable edge entry.</summary>
     /// <returns>The source key, or <see langword="null" /> when the entry cannot join the batch.</returns>
@@ -253,7 +310,9 @@ internal sealed partial class MySqlGraphWriteProtection
         && entry.Value(shape.EdgeGraph, original: removal) is string value
         && value == shape.Graph
         && entry.Value(shape.From, original: removal) is string start
-        && entry.Value(shape.To, original: removal) is string
+        && entry.Value(shape.To, original: removal) is string end
+        && IsStoredUnchanged(start, shape.FixedKey)
+        && IsStoredUnchanged(end, shape.FixedKey)
         && SameWrittenProperties(sample, entry)
             ? start
             : null;
@@ -307,7 +366,9 @@ internal sealed partial class MySqlGraphWriteProtection
         {
             if (source.GraphKey is { } key)
             {
-                return HostTextKey(key) is { } property && HostCollation(source, property) is not null;
+                return HostTextKey(key) is { } property
+                    && HostTextColumn(source, property) is { } column
+                    && IsStoredUnchanged(graph, column.Fixed);
             }
         }
 
@@ -328,15 +389,15 @@ internal sealed partial class MySqlGraphWriteProtection
             ? property.Metadata
             : null;
 
-    private string? HostCollation(
+    private (string Collation, bool Fixed)? HostTextColumn(
         GraphSourceDescriptor source,
         IProperty property
     ) => RequireSourceColumns(source)
             ?.RequireSource(Frame, Descriptor, source, property) is
         {
-            DataType: "varchar", CharacterSet: "utf8mb4", Nullable: false,
+            DataType: "varchar" or "char", CharacterSet: "utf8mb4", Nullable: false, Collation: { } collation,
         } column
-        ? column.Collation
+        ? (collation, column.DataType == "char")
         : null;
 
     private readonly record struct HostBatchShape(
@@ -348,6 +409,7 @@ internal sealed partial class MySqlGraphWriteProtection
         IProperty EdgeGraph,
         IProperty From,
         IProperty To,
-        string KeyCollation
+        string KeyCollation,
+        bool FixedKey
     );
 }

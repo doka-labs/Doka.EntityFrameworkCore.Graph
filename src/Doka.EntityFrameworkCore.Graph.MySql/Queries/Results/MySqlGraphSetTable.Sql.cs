@@ -110,11 +110,12 @@ internal sealed partial class MySqlGraphSetTable
         IReadOnlyList<MySqlGraphParameter>? parameters,
         Action<int> completed,
         CancellationToken cancellationToken,
-        bool compactCommand = false
+        bool compactCommand = false,
+        string? setting = null
     )
     {
         // WHY: Native transitions rank, group and deduplicate by mapped keys of any length.
-        sql = MySqlGraphExactSort.Apply(sql, Session.RuntimeFacts.IsMariaDb);
+        sql = MySqlGraphExactSort.Apply(sql, Session.RuntimeFacts.IsMariaDb, setting);
 
         if (compactCommand && Session.MutationOwner?.Journal is { Definition.IsMySql: false } journal)
         {

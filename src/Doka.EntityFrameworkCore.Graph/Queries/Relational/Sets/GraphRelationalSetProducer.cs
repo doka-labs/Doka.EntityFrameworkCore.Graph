@@ -198,7 +198,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             && (snapshotPairs is GraphPairSnapshot.Final
                 || (snapshotPairs is GraphPairSnapshot.Initial && beforeSource is not null));
 
-        if (CanProjectFacts(borrow)
+        if (CanProjectFacts(borrow, snapshotPairs is not GraphPairSnapshot.None)
             && await TryProjectFactsAsync(snapshotPairs, borrow, beforeSource, cancellationToken)
                 .ConfigureAwait(false))
         {

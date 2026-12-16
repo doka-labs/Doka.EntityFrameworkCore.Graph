@@ -61,10 +61,35 @@ internal static class GraphRelationalFactLayout
         && PhysicalSource(edge)
         && edge.Key is { } key
         && PlainKey(key)
-        && CoversPrimaryKey(edge, key, null, exact: true)
+        && CoversPrimaryKey(edge, key, null, exact: false)
         && SameDomain(node.Key!, edge.SourceKey!)
         && SameDomain(node.Key!, edge.TargetKey!)
         && (node.GraphKey is null || SameDomain(node.GraphKey, edge.GraphKey!));
+
+    /// <summary>Proves that the edge rows alone determine the paths between the stored node keys.</summary>
+    internal static bool CoversSavedPaths(
+        GraphModelDescriptor model
+    ) => model is { Kind: GraphKind.Directed, Adjacency: null }
+        && model
+            .Sources
+            .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+            .Take(2)
+            .ToArray() is [var node]
+        && model
+                .Sources
+                .Where(source => source.Kind is GraphSourceKind.Edge)
+                .Take(2)
+                .ToArray() is
+            [
+                {
+                    EdgeKind: null,
+                    SourceKey.BindingKind: not GraphEndpointBindingKind.PrincipalJoin,
+                    TargetKey.BindingKind: not GraphEndpointBindingKind.PrincipalJoin,
+                } edge,
+            ]
+        && (model.IsMultigraph
+            ? CoversNamedPairs(node, edge)
+            : Covers(node, edge));
 
     private static bool PhysicalSource(
         GraphSourceDescriptor source
@@ -116,9 +141,9 @@ internal static class GraphRelationalFactLayout
             .Select(property => property.Metadata)
             .ToHashSet();
 
-        // WHY: A physical surrogate outside the mapped tuple could hide conflicting logical claims. A node key
-        // inside the tuple, for example one that is unique across graphs, already makes the tuple unique. Edge
-        // reads force the primary index as an incident prefix, so an edge key must be the complete tuple.
+        // WHY: A physical surrogate outside the mapped tuple could hide conflicting logical claims. A key
+        // inside the tuple, for example one that is unique across graphs, already makes the tuple unique. Reads of
+        // unnamed edges force the primary index as an incident prefix, so their key must be the complete tuple.
         return exact
             ? mapped.SetEquals(primary.Properties)
             : mapped.IsSupersetOf(primary.Properties);
@@ -172,7 +197,8 @@ internal static class GraphRelationalFactLayout
         bool exposeMissing = false,
         Func<GraphSourceDescriptor, string>? beforeSource = null,
         string? edgeHint = null,
-        string principalJoin = "JOIN"
+        string principalJoin = "JOIN",
+        bool distinct = false
     ) => BuildProjection(
         tables,
         node,
@@ -183,7 +209,8 @@ internal static class GraphRelationalFactLayout
         null,
         beforeSource: beforeSource,
         edgeHint: edgeHint,
-        principalJoin: principalJoin);
+        principalJoin: principalJoin,
+        distinct: distinct);
 
     /// <summary>Exposes the raw incident key only for comparison with a known principal frontier.</summary>
     internal static string FrontierProjection(
@@ -224,7 +251,8 @@ internal static class GraphRelationalFactLayout
         GraphRelationalSetStorage tables,
         GraphSourceDescriptor node,
         GraphSourceDescriptor edge,
-        GraphTraversalDirection direction
+        GraphTraversalDirection direction,
+        bool distinct
     ) => BuildProjection(
         tables,
         node,
@@ -233,7 +261,8 @@ internal static class GraphRelationalFactLayout
         false,
         true,
         null,
-        checkedPair: true);
+        checkedPair: true,
+        distinct: distinct);
 
     private static string BuildProjection(
         GraphRelationalSetStorage tables,
@@ -247,7 +276,8 @@ internal static class GraphRelationalFactLayout
         Func<GraphSourceDescriptor, string>? beforeSource = null,
         bool checkedPair = false,
         string? edgeHint = null,
-        string principalJoin = "JOIN"
+        string principalJoin = "JOIN",
+        bool distinct = false
     )
     {
         var forward = direction is GraphTraversalDirection.Forward;
@@ -300,8 +330,12 @@ internal static class GraphRelationalFactLayout
                 """;
         }
 
+        var quantifier = distinct
+            ? "DISTINCT "
+            : string.Empty;
+
         return $$"""
-            SELECT {{string.Join(", ", columns)}}
+            SELECT {{quantifier}}{{string.Join(", ", columns)}}
             FROM {{Table(edge)}} AS e{{edgeHint}}
             {{join}} {{nodes}} AS s ON {{string.Join(" AND ", from)}}
             {{join}} {{nodes}} AS t ON {{string.Join(" AND ", to)}}

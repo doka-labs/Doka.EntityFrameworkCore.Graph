@@ -45,7 +45,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     .ConfigureAwait(false);
             }
 
-            if (_executor.CapturesHostDirect)
+            if (_executor.CapturesHostDirect(view.Store))
             {
                 await GraphRelationalHostEdgeEffects
                     .For(view.Store.Binding.Descriptor)
@@ -161,7 +161,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                                 view.Changed = true;
 
-                                if (_executor.CapturesHostDirect)
+                                if (_executor.CapturesHostDirect(view.Store))
                                 {
                                     await GraphRelationalHostEdgeEffects
                                         .For(store.Binding.Descriptor)

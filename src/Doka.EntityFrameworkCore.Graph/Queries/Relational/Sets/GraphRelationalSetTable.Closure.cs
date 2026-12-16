@@ -4,6 +4,9 @@ internal sealed partial class GraphRelationalSetTable
 {
     internal bool SupportsRecursiveClosure => _dialect.SupportsRecursiveClosure && !Installed;
 
+    /// <summary>Gets whether one join term can read a subquery that depends on the preceding row.</summary>
+    internal bool SupportsLateralJoin => _dialect.SupportsLateralJoin;
+
     /// <summary>Closes an already validated complete directed relation under native coordinate equality.</summary>
     internal Task CloseAsync(
         string steps,

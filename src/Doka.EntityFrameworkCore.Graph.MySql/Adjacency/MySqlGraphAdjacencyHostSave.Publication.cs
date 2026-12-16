@@ -60,7 +60,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             await PublishPairsAsync(removal, GraphDirectEdgeChangeKind.Removed, cancellationToken)
                 .ConfigureAwait(false);
 
-            return;
+            if (_preparedAdditions is null or { EdgeCount: 0, HasNodes: false })
+            {
+                return;
+            }
         }
 
         if (_verifiedAdditions is { } additions)

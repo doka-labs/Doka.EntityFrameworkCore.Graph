@@ -93,17 +93,9 @@ internal sealed partial class MySqlGraphJournalLease
         CancellationToken cancellationToken
     )
     {
-        Validate(_frame);
-
         // WHY: The installation remains qualified and the instance barrier stays exclusive.
         // Triggers resolve this connection's private role while other sessions keep their own target.
-        var context = await MySqlGraphWorksetContext
-            .BorrowAsync(_frame, _frame.Binding, cancellationToken)
-            .ConfigureAwait(false);
-
-        _events = new MySqlGraphTemporaryWorkspace(context);
-        await _events
-            .CreateJournalEventsAsync(_frame, this, cancellationToken)
+        await OpenEventsAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var mapping = _node.GraphKey!
@@ -131,6 +123,21 @@ internal sealed partial class MySqlGraphJournalLease
         }
     }
 
+    private async Task OpenEventsAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        Validate(_frame);
+        var context = await MySqlGraphWorksetContext
+            .BorrowAsync(_frame, _frame.Binding, cancellationToken)
+            .ConfigureAwait(false);
+
+        _events = new MySqlGraphTemporaryWorkspace(context);
+        await _events
+            .CreateJournalEventsAsync(_frame, this, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>Closes a successful capture inside the group. Failure rolls back the registration and events.</summary>
     internal async Task CompleteAsync(
         CancellationToken cancellationToken
@@ -144,6 +151,11 @@ internal sealed partial class MySqlGraphJournalLease
 
         await DisposeAsync()
             .ConfigureAwait(false);
+
+        if (IsSaved)
+        {
+            return;
+        }
 
         // WHY: Only after the private role has been dropped can the persistent events be checked.
         // Refuse to cascade away any misrouted event before the result is handed to the caller.

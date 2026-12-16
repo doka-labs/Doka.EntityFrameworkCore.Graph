@@ -43,6 +43,7 @@ internal sealed partial class MySqlGraphJournalWalk
         """;
 
     private readonly string _edges;
+    private readonly string _forward;
     private readonly string _graph;
     private readonly MySqlGraphJournalDefinition _mapping;
     private readonly string _reverse;
@@ -55,6 +56,7 @@ internal sealed partial class MySqlGraphJournalWalk
     )
     {
         _mapping = journal.Definition;
+        _forward = journal.ForwardIndex;
         _reverse = journal.ReverseIndex;
         _graph = graph;
         _walk = walk;
@@ -66,7 +68,7 @@ internal sealed partial class MySqlGraphJournalWalk
     internal string Seed => $"""
         INSERT INTO {_walk} (O0, K0, side, depth)
         SELECT DISTINCT p.s, p.s, {Origins}, 0 FROM ({Prior}) AS p
-        LEFT JOIN {_edges} AS live FORCE INDEX (PRIMARY)
+        LEFT JOIN {_edges} AS live FORCE INDEX ({_forward})
             ON live.`{_mapping.EdgeScope}` = {_graph}
             AND live.`{_mapping.Source}` = p.s AND live.`{_mapping.Target}` = p.t
         WHERE p.existed <> (live.`{_mapping.Source}` IS NOT NULL)
@@ -191,7 +193,7 @@ internal sealed partial class MySqlGraphJournalWalk
             SELECT DISTINCT step.O0, step.K0, step.side, dg_depth + 1
             FROM (
                 (SELECT w.O0, e.`{_mapping.Target}` AS K0, {side} AS side
-                FROM {_walk} AS w {both} STRAIGHT_JOIN {_edges} AS e FORCE INDEX (PRIMARY)
+                FROM {_walk} AS w {both} STRAIGHT_JOIN {_edges} AS e FORCE INDEX ({_forward})
                     ON e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Source}` = w.K0
                 LEFT JOIN prior AS p ON p.s = w.K0 AND p.t = e.`{_mapping.Target}`
                 WHERE {source} AND ({side} = {Current} OR p.s IS NULL)
@@ -233,7 +235,7 @@ internal sealed partial class MySqlGraphJournalWalk
             JOIN LATERAL (
                 SELECT facts.K0 FROM (
                     (SELECT e.`{_mapping.Target}` AS K0, NULL AS existed
-                    FROM {_edges} AS e FORCE INDEX (PRIMARY)
+                    FROM {_edges} AS e FORCE INDEX ({_forward})
                     WHERE e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Source}` = w.K0
                     LOCK IN SHARE MODE)
                     UNION ALL

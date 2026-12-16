@@ -60,7 +60,8 @@ internal sealed partial class MySqlGraphWriteProtection
         private async Task ProtectPageAsync(
             string sql,
             List<MySqlGraphParameter> parameters,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            bool requireEmpty = false
         )
         {
             var frame = _owner.Frame;
@@ -84,6 +85,11 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ReadAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
+                    if (requireEmpty)
+                    {
+                        throw Invariant("The actual Host save did not persist its closed selected mapped effect.");
+                    }
+
                     frame.Execution.AcquireTransition();
                 }
 

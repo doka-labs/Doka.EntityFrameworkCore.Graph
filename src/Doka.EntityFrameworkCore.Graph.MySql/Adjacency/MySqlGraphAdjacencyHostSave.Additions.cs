@@ -12,7 +12,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         if (!_captureDirect
             || _plan.Domains.Count != 0
             || _plan.Entries.Count == 0
-            || _plan.Entries[0].State is not EntityState.Added
+            || _plan.Entries[0].State is not (EntityState.Added or EntityState.Deleted)
             || _envelopes is not [var envelope]
             || envelope.DependentSources.Count != 0
             || !ReferenceEquals(_scope.Binding.Descriptor, envelope.Binding.Descriptor))
@@ -20,9 +20,39 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             return null;
         }
 
-        // WHY: Pure additions without proof consumers or subtype exclusions need protection
+        // WHY: A removed node can end lifecycles and incident ranges, which need their individual captures.
+        // Pure edge changes and node additions without proof consumers or subtype exclusions need protection
         // for the original keys, but have no prior values to compare or publish.
         return envelope.Protection.BindHostBatch(_plan);
+    }
+
+    /// <summary>Reads all removed edges before the save, or returns the save to its individual captures.</summary>
+    internal async Task<bool> CaptureRemovalsAsync(
+        MySqlGraphWriteProtection.HostBatch batch,
+        CancellationToken cancellationToken
+    )
+    {
+        if (batch.RemovedCount == 0)
+        {
+            return true;
+        }
+
+        Retain(batch.RemovedCount);
+        var pairs = new (string Source, string Target)[batch.RemovedCount];
+
+        if (await batch
+            .CaptureRemovalsAsync(_plan, pairs, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            _verifiedRemoval = pairs;
+
+            return true;
+        }
+
+        Release(pairs.Length);
+        _preparedAdditions = null;
+
+        return false;
     }
 
     /// <summary>Verifies every mapped effect before any additions can be published.</summary>
@@ -32,6 +62,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         CancellationToken cancellationToken
     )
     {
+        await batch
+            .VerifyRemovalsAsync(_plan, cancellationToken)
+            .ConfigureAwait(false);
+
         var count = batch.EdgeCount;
         Retain(count);
 

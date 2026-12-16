@@ -83,7 +83,7 @@ internal sealed partial class MySqlGraphJournalWalk
         return $"""
             INSERT INTO {_walk} (O0, K0, side, depth)
             SELECT DISTINCT w.O0, e.`{_mapping.Target}`, IF(w.side = 1, 1, 0), dg_depth + 1
-            FROM {_walk} AS w STRAIGHT_JOIN {_edges} AS e FORCE INDEX (PRIMARY)
+            FROM {_walk} AS w STRAIGHT_JOIN {_edges} AS e FORCE INDEX ({_forward})
                 ON e.`{_mapping.EdgeScope}` = {_graph} AND e.`{_mapping.Source}` = w.K0
             {exclusion}
             LEFT JOIN {_walk} AS seen ON seen.side = IF(w.side = 1, 1, 0)

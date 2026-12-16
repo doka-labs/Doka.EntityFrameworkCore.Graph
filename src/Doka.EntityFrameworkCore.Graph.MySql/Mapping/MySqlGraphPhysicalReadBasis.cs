@@ -49,6 +49,13 @@ internal static class MySqlGraphPhysicalReadBasis
             // WHY: Native index direction does not identify a text column's comparison domain.
             // Its fresh charset/collation facts belong to this same held source witness.
             selected = selected.Concat(primary.Where(IsTextLocator));
+
+            // WHY: A node key that is unique across all instances leaves the graph key outside the
+            // primary key. The scoped comparison needs the same native facts for both columns.
+            selected = selected.Concat(
+                (source.GraphKey?.Properties ?? [])
+                .Select(property => property.Metadata)
+                .Where(IsTextLocator));
         }
 
         if (binaryOrigin)

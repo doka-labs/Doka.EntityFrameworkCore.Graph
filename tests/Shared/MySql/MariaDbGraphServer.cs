@@ -205,6 +205,29 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Reports whether a schema directory holds only trigger backups that the server left behind.</summary>
+    /// <remarks>
+    /// MariaDB 12.3.4 can keep the backup file "table.TRG-" of a concurrent CREATE TRIGGER, and DROP DATABASE then
+    /// cannot remove the directory. Plain SQL without Graph reproduces it in about 0.5 % of parallel runs.
+    /// </remarks>
+    internal async Task<bool> HasOnlyTriggerBackupsAsync(
+        string database
+    )
+    {
+        if (!Target.IsMariaDb
+            || Target.ServerVersion != new Version(12, 3, 4))
+        {
+            return false;
+        }
+
+        var listing = await _container.ExecAsync(["ls", "-A", $"/var/lib/mysql/{database}"], CancellationToken.None);
+        var files = listing.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return listing.ExitCode == 0
+            && files.Length != 0
+            && files.All(file => file.EndsWith(".TRG-", StringComparison.Ordinal));
+    }
+
     /// <summary>Preserves server evidence before teardown, independently of canceled test operations.</summary>
     internal Task<AggregateException> CaptureCleanupFailureAsync(
         IReadOnlyList<Exception> failures

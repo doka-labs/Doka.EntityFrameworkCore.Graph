@@ -34,7 +34,7 @@ internal sealed partial class MySqlGraphJournalLease : IAsyncDisposable
     )
     {
         if (!ReferenceEquals(scope, _frame)
-            || !ReferenceEquals(scope.Journal, this))
+            || !(ReferenceEquals(scope.Journal, this) || ReferenceEquals(scope.SavedChanges, this)))
         {
             throw Invalid("The journal belongs to a different operation.");
         }

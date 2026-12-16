@@ -17,6 +17,7 @@ internal sealed partial class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdge
 {
     private const int BatchSize = 128;
     private const int InlineLimit = 8;
+    private const int EventPage = 256;
 
     private readonly GraphMutationBinding<TGraphKey> _binding;
 

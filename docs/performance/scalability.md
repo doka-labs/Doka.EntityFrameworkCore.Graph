@@ -542,20 +542,81 @@ decides departures, waiting, arrival and tie breaking.
 ### Delta capture without a journal
 
 Without a journal, a reachability delta reads the one-hop facts of the
-whole selected instance before and after the change. In a graph without
-parallel edges, the node primary key must lie within the mapped graph and
-node key, and the edge primary key must equal the mapped graph, source and
-target key. Then Graph reads the facts with single set-based statements.
-Other mappings, including multigraphs, read the facts in pages. Each page covers at most 128 frontier rows, so the work
-grows linearly with the instance. The page reads still cost more than the
-single statement, and both grow with the unrelated edges of the instance.
-The journal below limits the work to the changed sources.
+whole selected instance before and after the change. Graph reads them with
+single set-based statements if the primary keys meet these conditions:
+
+- The node primary key lies within the mapped graph and node key.
+- In a graph without parallel edges, the edge primary key equals the mapped
+  graph, source and target key.
+- In a multigraph, the edge primary key lies within the mapped graph and
+  edge key. Parallel edges count as one endpoint pair.
+
+Other mappings read the facts in pages of at most 128 frontier rows. Both
+ways grow linearly with the unrelated edges of the instance, and the pages
+need many more statements. If the group is one save, use the delta of one
+save below. For other work, the journal limits the reads to the changed
+sources.
+
+On MariaDB, the closure runs as one recursive statement that lifts
+`max_recursive_iterations` for itself. A session value below the server
+default of 1000 keeps the iterative search, which needs several statements
+per step of the walk.
+
+### Delta of one save
+
+If a group only saves the tracked changes of one context, call
+`SaveChangesAsync` on the capture instead of `ExecuteAsync`:
+
+```csharp
+var writer = db
+    .Graph<Membership>()
+    .InGraph(inventory)
+    .Structural()
+    .Mutations();
+
+await writer
+    .WithReachabilityDelta(writer.ReachabilityDelta().Structural().IncludingCyclicSelfPairs())
+    .SaveChangesAsync(
+        db.SaveChangesAsync,
+        async (effects, token) =>
+        {
+            var added = await effects.Reachability!.Added.ToListAsync(token);
+            var removed = await effects.Reachability.Removed.ToListAsync(token);
+        },
+        cancellationToken);
+```
+
+Graph then knows every edge change. It derives the old view from the final
+edges and these changes, and it walks only from the changed edges. It neither
+copies nor reads the unrelated part of the graph instance. No journal and no
+migration is necessary.
+
+The delegate must not change nodes or edges in any other way, for example
+with SQL from an interceptor. Use `ExecuteAsync` for such work.
+
+The result is always exact. Graph uses the full comparison of the previous
+section if one of these conditions is not met:
+
+- The graph is directed, without a maintained adjacency, and has one node and
+  one edge source with the primary keys of the previous section.
+- The graph and node keys have the type `int`, `long` or `string` and no value
+  converter. On MariaDB and MySQL, each of them is one column.
+- The request selects no source nodes, does not include all self pairs, and
+  sets no query limit.
+- No table of the database has a trigger, and the foreign keys of the three
+  graph tables have neither a cascade nor a set action.
+- The account can prove this. MySQL needs the `TRIGGER` privilege for the
+  schema and SQL Server the `VIEW DEFINITION` permission for the database,
+  because both hide triggers from other accounts.
+- On MariaDB and MySQL, an index of the edge table starts with the source key
+  and another one with the target key, each alone or after the graph key.
 
 ### When to enable capture
 
 Use the [transactional journal](../decisions/D-080-transactional-change-journal.md)
-for frequent, local structural deltas when most edges in the same graph
-instance are unrelated to each change. Leave it off by default. It records
+for frequent, local structural deltas that are not one save, when most edges
+in the same graph instance are unrelated to each change. Leave it off by
+default. It records
 the first state of touched pairs for the current transaction. It supplies
 neither an audit history nor a replacement for the application's SCIM events.
 

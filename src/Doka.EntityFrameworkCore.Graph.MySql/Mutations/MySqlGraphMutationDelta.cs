@@ -103,7 +103,7 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
             .CaptureAsync(_finalSteps, failure)
             .ConfigureAwait(false);
 
-        if (_scope.Journal is { } journal)
+        if ((_scope.Journal ?? _scope.SavedChanges) is { } journal)
         {
             failure = await GraphReadCleanup
                 .CaptureAsync(journal, failure)
@@ -125,6 +125,12 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
     )
     {
         var capture = new MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>(request, binding, scope, protection);
+
+        // WHY: The old view follows from the final edges and the verified changes of the save.
+        if (scope.SavedChanges is not null)
+        {
+            return capture;
+        }
 
         try
         {
@@ -202,7 +208,7 @@ internal sealed partial class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdge
         _scope.Validate(cancellationToken);
         using var query = _queryExecution?.Activate();
 
-        if (_scope.Journal is { } journal)
+        if ((_scope.Journal ?? _scope.SavedChanges) is { } journal)
         {
             journal.Validate(_scope);
             var inline = CanReadPairs;

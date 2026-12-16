@@ -8,6 +8,7 @@ internal abstract partial class GraphMutationExecutor
         Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
         bool direct,
+        bool saved,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull

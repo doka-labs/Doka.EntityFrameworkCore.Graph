@@ -13,6 +13,15 @@ internal static class MySqlGraphExactSort
     // https://dev.mysql.com/doc/refman/8.4/en/innodb-limits.html
     private const string Setting = "max_sort_length=65535";
 
+    // https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables#max_recursive_iterations
+    /// <summary>The recursion limit that MariaDB ships with since 10.6.</summary>
+    internal const int DefaultRecursionLimit = 1000;
+
+    // WHY: UNION DISTINCT over a finite pair set ends every walk by itself. The iterative search
+    // visits the same pairs without a limit, so the server maximum only prevents a truncated result.
+    /// <summary>Lifts the recursion limit for one MariaDB statement.</summary>
+    internal const string UnlimitedRecursion = "max_recursive_iterations=4294967295";
+
     /// <summary>Marks an EF Core query whose command needs the setting.</summary>
     internal const string Tag = "doka-graph-exact-sort";
 

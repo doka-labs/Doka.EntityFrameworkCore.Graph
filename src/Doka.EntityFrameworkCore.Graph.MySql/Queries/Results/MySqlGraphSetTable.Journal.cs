@@ -80,6 +80,39 @@ internal sealed partial class MySqlGraphSetTable
         }
     }
 
+    /// <summary>Writes verified save changes into the private event table and requires an exact, clean count.</summary>
+    internal Task ExecuteEventsAsync(
+        string sql,
+        IReadOnlyList<MySqlGraphParameter>? parameters,
+        CancellationToken cancellationToken
+    ) => ExecuteExactAsync(sql, [.. ScopeParameters(), .. parameters ?? []], RequireKnownCount, cancellationToken);
+
+    internal Task ExecuteRetiredNodesAsync(
+        MySqlGraphJournalLease journal,
+        string removed,
+        IReadOnlyList<MySqlGraphParameter> parameters,
+        CancellationToken cancellationToken
+    ) => ExecuteExactAsync(
+        journal.RetiredNodesSql(
+            GraphValues()
+                .Single(),
+            removed),
+        [.. ScopeParameters(), .. parameters],
+        RequireKnownCount,
+        cancellationToken);
+
+    private static void RequireKnownCount(
+        int count
+    )
+    {
+        if (count < 0)
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.QualificationUndetermined,
+                "The saved graph changes have no exact row count.");
+        }
+    }
+
     private void RetainRoots(
         int count
     )
