@@ -4,6 +4,44 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [10.1.0] - 2026-12-16
+
+A minor release that makes a reachability delta of one save fast. The
+database structures are unchanged and the public API gained one member; to
+update from 10.0.1, change the package version.
+
+### Added
+
+- `GraphMutationCapture.SaveChangesAsync` runs one Host save and hands over
+  its delta. Graph derives the delta from the edge changes of the save, so its
+  cost no longer depends on the unrelated edges of the graph instance. It
+  needs no change journal and works on all providers, also for multigraphs
+  ([details](docs/performance/scalability.md#delta-of-one-save)).
+
+### Changed
+
+- On MariaDB and MySQL, a Host save with direct changes verifies its added and
+  removed edges in pages. Before, each edge needed several statements.
+
+### Fixed
+
+- A reachability delta without a change journal could take time that grew with
+  the square of the graph instance size. It reads the facts of the whole
+  instance, and every page of that read evaluated the join for all remaining
+  rows. Each page now covers at most 128 frontier rows
+  ([details](docs/performance/scalability.md#delta-capture-without-a-journal)).
+- The delta now uses single statements instead of pages for more mappings on
+  all providers: if the primary key of a node, or of an edge in a multigraph,
+  lies within its mapped key, for example a key that is unique across all
+  graph instances. On MariaDB and MySQL, multigraphs used pages before in
+  every case.
+- On MariaDB, a delta in an instance with about 500 or more edge sources used
+  a step-by-step search instead of one recursive statement, even for a small
+  change, because it compared all sources with `max_recursive_iterations`.
+- On PostgreSQL, SQLite and SQL Server, the direct changes of a group no
+  longer include the edges of another graph or graph instance that the same
+  Host save changed.
+
 ## [10.0.1] - 2026-12-16
 
 A patch release for MariaDB and MySQL. The public API and the database
@@ -142,6 +180,7 @@ From this version on, a breaking change needs a new major version.
 - All six packages carry their own package icon.
 
 [Unreleased]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.1...HEAD
+[10.1.0]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.1...v10.1.0
 [10.0.1]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0...v10.0.1
 [10.0.0]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.2...v10.0.0
 [10.0.0-rc.2]: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/compare/v10.0.0-rc.1...v10.0.0-rc.2

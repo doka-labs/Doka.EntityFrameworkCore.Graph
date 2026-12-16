@@ -16,7 +16,7 @@ Only public read access is needed; no account or token beyond an anonymous
 The commands read the version from `VERSION`.
 
 ```sh
-VERSION=10.0.1
+VERSION=10.1.0
 git clone https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph.git
 cd Doka.EntityFrameworkCore.Graph
 git fetch --tags origin

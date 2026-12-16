@@ -166,7 +166,7 @@ Run the package check after packing all six packages to an absolute directory,
 using the version from the feed (the local default is shown here).
 
 ```sh
-bash eng/verify-journal-package.sh /path/to/packages 10.0.1-dev
+bash eng/verify-journal-package.sh /path/to/packages 10.1.0-dev
 ```
 
 The check publishes ordinary and guarded consumers from an isolated NuGet
@@ -256,7 +256,7 @@ policy without Docker. Actual generated-process Dry execution runs in the toolin
 test project, and a Dry result is execution evidence rather than steady-state timing.
 
 All six packages are locally packable; a local pack carries the version
-`10.0.1-dev` from `src/Directory.Build.props`. After a Release
+`10.1.0-dev` from `src/Directory.Build.props`. After a Release
 build, pack each selected `src/<package>/<package>.csproj` using `dotnet pack`
 with `--no-build --no-restore --configuration Release --output <directory>`.
 The package check of `doka-labs/workflows` compares every package with

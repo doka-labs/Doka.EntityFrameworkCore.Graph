@@ -56,7 +56,7 @@ Run the steps in this order.
 ### Prepare the version
 
 In a pull request into `main`, add the dated section of the version, for
-example `## [10.0.1] - 2026-12-15`, with its link reference to
+example `## [10.1.0] - 2026-12-16`, with its link reference to
 `CHANGELOG.md`, and set `version` and `date-released` in `CITATION.cff`. In
 `src/Directory.Build.props`, set `VersionPrefix` to the version and
 `PackageValidationBaselineVersion` to the last stable version on nuget.org.
@@ -65,7 +65,7 @@ Doka.EntityFrameworkCore.Graph, set the version, update `main` and record the
 candidate commit:
 
 ```sh
-release_version='10.0.1'
+release_version='10.1.0'
 release_tag="v${release_version}"
 
 git switch main
@@ -133,7 +133,7 @@ create it again.
 
 Push only that tag; never use `git push --tags`. The push succeeds with the
 notice
-`Bypassed rule violations for refs/tags/v10.0.1: Cannot create ref due to creations being restricted.`;
+`Bypassed rule violations for refs/tags/v10.1.0: Cannot create ref due to creations being restricted.`;
 the ruleset `release-tags` lets only organization admins create tags and
 records the bypass. The tag push starts no second workflow. From the push on,
 the version is taken; if the publication then cannot complete, see
@@ -158,7 +158,7 @@ gh release verify "${release_tag}" --repo doka-labs/Doka.EntityFrameworkCore.Gra
 
 Expected: `isDraft` false, `isImmutable` true, `isPrerelease` true exactly
 for a version with a suffix, the candidate assets, and
-`Release v10.0.1 verified!`. All six packages show the version on
+`Release v10.1.0 verified!`. All six packages show the version on
 nuget.org, for example
 `https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph`, and the
 `api-reference` job published the site. If that job failed for a reason
@@ -258,7 +258,7 @@ gh release view "${release_tag}" --repo doka-labs/Doka.EntityFrameworkCore.Graph
 
 1. Leave the tag in place; the version is taken.
 2. Fix the cause in a pull request with the next version in `CHANGELOG.md`,
-   for example `10.0.1`.
+   for example `10.1.0`.
 3. Publish the next version with this procedure.
 
 **Verify.** The next version passes [Confirm completion](#confirm-completion).
