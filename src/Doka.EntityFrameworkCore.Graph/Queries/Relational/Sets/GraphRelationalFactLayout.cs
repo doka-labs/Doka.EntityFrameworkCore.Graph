@@ -7,7 +7,7 @@ internal static class GraphRelationalFactLayout
     internal static bool CoversNodes(
         GraphSourceDescriptor node
     ) => PhysicalSource(node)
-        && CoversPrimaryKey(node, node.Key!, null)
+        && CoversPrimaryKey(node, node.Key!, null, exact: false)
         && PlainKey(node.Key!)
         && (node.GraphKey is null || PlainKey(node.GraphKey));
 
@@ -46,8 +46,8 @@ internal static class GraphRelationalFactLayout
     ) => node.GraphKey?.Components.Count == edge.GraphKey?.Components.Count
         && PhysicalSource(node)
         && PhysicalSource(edge)
-        && CoversPrimaryKey(node, node.Key!, null)
-        && CoversPrimaryKey(edge, edge.SourceKey!, edge.TargetKey!)
+        && CoversPrimaryKey(node, node.Key!, null, exact: false)
+        && CoversPrimaryKey(edge, edge.SourceKey!, edge.TargetKey!, exact: true)
         && SameDomain(node.Key!, edge.SourceKey!)
         && SameDomain(node.Key!, edge.TargetKey!)
         && (node.GraphKey is null || SameDomain(node.GraphKey, edge.GraphKey!));
@@ -61,7 +61,7 @@ internal static class GraphRelationalFactLayout
         && PhysicalSource(edge)
         && edge.Key is { } key
         && PlainKey(key)
-        && CoversPrimaryKey(edge, key, null)
+        && CoversPrimaryKey(edge, key, null, exact: true)
         && SameDomain(node.Key!, edge.SourceKey!)
         && SameDomain(node.Key!, edge.TargetKey!)
         && (node.GraphKey is null || SameDomain(node.GraphKey, edge.GraphKey!));
@@ -99,7 +99,8 @@ internal static class GraphRelationalFactLayout
     private static bool CoversPrimaryKey(
         GraphSourceDescriptor source,
         GraphKeyDescriptor first,
-        GraphKeyDescriptor? second
+        GraphKeyDescriptor? second,
+        bool exact
     )
     {
         if (source.Metadata.FindPrimaryKey() is not { } primary)
@@ -111,11 +112,16 @@ internal static class GraphRelationalFactLayout
             .Concat(first.Properties)
             .Concat(second?.Properties ?? []);
 
-        // WHY: A physical surrogate outside the mapped tuple could hide conflicting logical claims.
-        return properties
+        var mapped = properties
             .Select(property => property.Metadata)
-            .ToHashSet()
-            .SetEquals(primary.Properties);
+            .ToHashSet();
+
+        // WHY: A physical surrogate outside the mapped tuple could hide conflicting logical claims. A node key
+        // inside the tuple, for example one that is unique across graphs, already makes the tuple unique. Edge
+        // reads force the primary index as an incident prefix, so an edge key must be the complete tuple.
+        return exact
+            ? mapped.SetEquals(primary.Properties)
+            : mapped.IsSupersetOf(primary.Properties);
     }
 
     private static bool PlainKey(

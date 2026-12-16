@@ -539,6 +539,18 @@ decides departures, waiting, arrival and tie breaking.
 
 ## Optional change journal
 
+### Delta capture without a journal
+
+Without a journal, a reachability delta reads the one-hop facts of the
+whole selected instance before and after the change. In a graph without
+parallel edges, the node primary key must lie within the mapped graph and
+node key, and the edge primary key must equal the mapped graph, source and
+target key. Then Graph reads the facts with single set-based statements.
+Other mappings, including multigraphs, read the facts in pages. Each page covers at most 128 frontier rows, so the work
+grows linearly with the instance. The page reads still cost more than the
+single statement, and both grow with the unrelated edges of the instance.
+The journal below limits the work to the changed sources.
+
 ### When to enable capture
 
 Use the [transactional journal](../decisions/D-080-transactional-change-journal.md)

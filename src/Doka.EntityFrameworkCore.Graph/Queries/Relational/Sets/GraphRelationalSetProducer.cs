@@ -13,6 +13,9 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
+    // WHY: Matches the scan batch, so one window yields about one page for a sparse frontier.
+    private const int FrontierWindow = 128;
+
     private readonly IQueryable<Dictionary<string, object>>? _descriptionRoot;
     private readonly GraphRelationalSetStorage? _ownedTables;
     private long _currentCount;
