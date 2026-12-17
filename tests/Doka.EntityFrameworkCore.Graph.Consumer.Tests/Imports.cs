@@ -34,6 +34,7 @@ global using JetBrains.Annotations;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Diagnostics;
 global using Microsoft.EntityFrameworkCore.Storage;
+global using Microsoft.EntityFrameworkCore.Update;
 global using MySqlConnector;
 global using Testcontainers.MariaDb;
 global using Xunit;

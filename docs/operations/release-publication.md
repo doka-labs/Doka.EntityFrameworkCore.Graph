@@ -56,7 +56,7 @@ Run the steps in this order.
 ### Prepare the version
 
 In a pull request into `main`, add the dated section of the version, for
-example `## [10.1.0] - 2026-12-16`, with its link reference to
+example `## [10.1.0] - 2026-12-17`, with its link reference to
 `CHANGELOG.md`, and set `version` and `date-released` in `CITATION.cff`. In
 `src/Directory.Build.props`, set `VersionPrefix` to the version and
 `PackageValidationBaselineVersion` to the last stable version on nuget.org.

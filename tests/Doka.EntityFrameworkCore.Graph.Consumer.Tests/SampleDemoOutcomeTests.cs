@@ -15,6 +15,12 @@ public sealed class SampleDemoOutcomeTests
         "Direct groups: Team A, Team B",
         "All groups: Engineering (inherited), Team A (direct), Team B (direct)",
         "Persisted journal entries: 0.",
+        "Tracked save with a write-set guard:",
+        "Removed Alice -> Team A; Engineering remains reachable through Team B.",
+        "Direct groups: Team B",
+        "All groups: Engineering (inherited), Team B (direct)",
+        "Journal entries in the same transaction: 2.",
+        "Rejected: The save writes a row outside the approved SCIM write set.",
     ];
 
     private static readonly string[] s_familyOutput =

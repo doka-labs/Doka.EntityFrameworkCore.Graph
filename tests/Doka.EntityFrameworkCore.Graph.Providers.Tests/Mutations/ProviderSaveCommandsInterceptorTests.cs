@@ -172,6 +172,87 @@ public sealed class ProviderSaveCommandsInterceptorTests
         Assert.Equal(2, recorder.Entries.Count);
     }
 
+    /// <summary>A replaced batch preparer must not skip the check on a graph that needs no Host proofs.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task SaveChangesAsync_ForeignBatchPreparerOnAGraphModel_RejectsTheSave(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var recorder = new Recorder();
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host = database.CreateContext<SavedContext>(options
+            => new SavedContext(options, recorder, null, foreignPreparer: true));
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        host.Add(new Note { Id = 1 });
+
+        // Act
+        var error = await Record.ExceptionAsync(() => host.SaveChangesAsync(cancellationToken));
+
+        // Assert
+        Assert.Contains(
+            "exact scoped wrappers",
+            Assert.IsType<InvalidOperationException>(error)
+                .Message);
+
+        Assert.Equal(0, recorder.Saves);
+    }
+
+    /// <summary>A replaced batch preparer must not skip the check of a model without a graph.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task SaveChangesAsync_ForeignBatchPreparerOnAModelWithoutGraph_RejectsTheSave(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var recorder = new Recorder();
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host =
+            database.CreateContext<PlainContext>(options => new PlainContext(options, recorder, foreignPreparer: true));
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        host.Add(new Note { Id = 1 });
+
+        // Act
+        var error = await Record.ExceptionAsync(() => host.SaveChangesAsync(cancellationToken));
+
+        // Assert
+        Assert.Contains(
+            "exact scoped wrappers",
+            Assert.IsType<InvalidOperationException>(error)
+                .Message);
+
+        Assert.Equal(0, recorder.Saves);
+    }
+
+    /// <summary>Without an application check, a model without a graph keeps the services the application chose.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task SaveChangesAsync_ForeignBatchPreparerWithoutACheck_KeepsTheApplicationServices(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host =
+            database.CreateContext<PlainContext>(options => new PlainContext(options, null, foreignPreparer: true));
+
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        host.Add(new Note { Id = 1 });
+
+        // Act
+        var written = await host.SaveChangesAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(0, written);
+    }
+
     private static async Task<SavedContext> OpenAsync(
         ProviderDatabase database,
         Recorder? configured,
@@ -255,6 +336,27 @@ public sealed class ProviderSaveCommandsInterceptorTests
         }
     }
 
+    /// <summary>Stands for an application's own batch preparer that sends nothing.</summary>
+    [UsedImplicitly]
+    private sealed class ForeignPreparer : ICommandBatchPreparer
+    {
+        public IEnumerable<ModificationCommandBatch> BatchCommands(
+            IList<IUpdateEntry> entries,
+            IUpdateAdapter updateAdapter
+        ) => [];
+
+        public IEnumerable<ModificationCommandBatch> CreateCommandBatches(
+            IEnumerable<IReadOnlyModificationCommand> commandSet,
+            bool moreCommandSets
+        ) => [];
+
+        public void ResetState() { }
+
+        public Task ResetStateAsync(
+            CancellationToken cancellationToken = default
+        ) => Task.CompletedTask;
+    }
+
     /// <summary>Registers an interceptor as a scoped service, as libraries do through their own options.</summary>
 
     // WHY: The recorder belongs to the context, so the extension stays free of state and registers the interceptor
@@ -327,23 +429,37 @@ public sealed class ProviderSaveCommandsInterceptorTests
 
     private sealed class PlainContext : DbContext
     {
-        private readonly Recorder _recorder;
+        private readonly bool _foreignPreparer;
+        private readonly Recorder? _recorder;
 
         public PlainContext(
             DbContextOptions<PlainContext> options,
-            Recorder recorder
+            Recorder? recorder,
+            bool foreignPreparer = false
         ) : base(options)
         {
             _recorder = recorder;
+            _foreignPreparer = foreignPreparer;
         }
 
         // WHY: This one-off model owns its provider lifetime. Cached, it would count toward EF's limit of twenty
         // internal service providers per process, which other tests turn into an error.
         protected override void OnConfiguring(
             DbContextOptionsBuilder options
-        ) => options
-            .AddInterceptors(_recorder)
-            .EnableServiceProviderCaching(false);
+        )
+        {
+            options.EnableServiceProviderCaching(false);
+
+            if (_recorder is not null)
+            {
+                options.AddInterceptors(_recorder);
+            }
+
+            if (_foreignPreparer)
+            {
+                options.ReplaceService<ICommandBatchPreparer, ForeignPreparer>();
+            }
+        }
 
         protected override void OnModelCreating(
             ModelBuilder model
@@ -356,15 +472,18 @@ public sealed class ProviderSaveCommandsInterceptorTests
     private sealed class SavedContext : DbContext
     {
         private readonly Recorder? _configured;
+        private readonly bool _foreignPreparer;
 
         public SavedContext(
             DbContextOptions<SavedContext> options,
             Recorder? configured,
-            Recorder? injected
+            Recorder? injected,
+            bool foreignPreparer = false
         ) : base(options)
         {
             _configured = configured;
             Injected = injected;
+            _foreignPreparer = foreignPreparer;
         }
 
         internal Recorder? Injected { get; }
@@ -385,6 +504,11 @@ public sealed class ProviderSaveCommandsInterceptorTests
             if (Injected is not null)
             {
                 ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(new InjectedInterceptor());
+            }
+
+            if (_foreignPreparer)
+            {
+                options.ReplaceService<ICommandBatchPreparer, ForeignPreparer>();
             }
         }
 

@@ -27,6 +27,24 @@ after Graph qualified it.
    application.
 3. Build the model again.
 
+## A save fails because of its command services
+
+**Symptom.** `SaveChanges`, `SaveChangesAsync` or a Graph write fails with an
+`InvalidOperationException` whose message says that the Host-proof integration
+requires its exact scoped wrappers and private native originals.
+
+**Cause.** Another registration replaced or wrapped `ICommandBatchPreparer` or
+`IBatchExecutor`, for example with `ReplaceService` or a library that
+decorates them. Graph rejects this in every save that its proofs need, and in
+every save of a context with an `IGraphSaveCommandsInterceptor`, because the
+replaced service would skip the checks.
+
+**Fix.**
+
+1. Remove the replacement or decoration of these two services.
+2. To check what a save sends, implement `IGraphSaveCommandsInterceptor`
+   ([provider setup](guides/provider-setup.md#checking-what-a-save-sends)).
+
 ## An operation has no qualified route
 
 **Symptom.** A call fails with the code [`OperationUnsupported`](https://doka-labs.github.io/Doka.EntityFrameworkCore.Graph/api/Doka.Graph.GraphErrorCode.html#Doka_Graph_GraphErrorCode_OperationUnsupported), for

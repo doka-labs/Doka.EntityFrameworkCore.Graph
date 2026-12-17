@@ -131,6 +131,12 @@ includes its async methods and iterators:
 | `GraphRelationalHostSaveCoordinator` | 91 % | 75 % |
 | `GraphRelationalMutationBoundaryRunner` | 93 % | 88 % |
 | `GraphRelationalMutationExecutor` | 89 % | 71 % |
+| `` GraphRelationalSetProducer`3 `` | 94 % | 90 % |
+| `GraphSaveCommandsInterception` | 98 % | 79 % |
+| `GraphHostProofCommandBatchPreparer` | 98 % | 93 % |
+| `GraphHostProofSaveAdmissionInterceptor` | 98 % | 81 % |
+| `GraphHostProofScopeState` | 91 % | 67 % |
+| `` GraphRelationalMutationDelta`3 `` | 97 % | 85 % |
 | `MySqlGraphAdjacencyStore` | 95 % | 87 % |
 | `MySqlGraphEdgeWriter` | 90 % | 69 % |
 | `MySqlGraphHostProofStore` | 90 % | 67 % |
@@ -140,6 +146,7 @@ includes its async methods and iterators:
 | `MySqlGraphNativeProtectionRead` | 90 % | 69 % |
 | `MySqlGraphSetTable` | 93 % | 78 % |
 | `MySqlGraphWriteProtection` | 91 % | 77 % |
+| `` MySqlGraphDirectEffects`3 `` | 92 % | 79 % |
 | `PostgresGraphMutationDialect` | 97 % | 92 % |
 | `PostgresGraphReadPlatform/Session` | 92 % | 79 % |
 | `SqliteGraphMutationDialect` | 98 % | 81 % |

@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-## [10.1.0] - 2026-12-16
+## [10.1.0] - 2026-12-17
 
 A minor release that makes a reachability delta of one save fast and lets an
 application check the commands of every save. The database structures are
@@ -19,8 +19,10 @@ change the package version.
   needs no change journal and works on all providers, also for multigraphs
   ([details](docs/performance/scalability.md#delta-of-one-save)).
 - `IGraphSaveCommandsInterceptor` checks a save once before its first command
-  and each batch with exactly its own entries. Graph rejects other wrappers of
-  the EF Core save services, so this is the way to guard what a save sends.
+  and each batch with exactly its own entries. While such an interceptor is
+  registered, Graph rejects every save whose EF Core command services are
+  replaced or wrapped, also on a model without a graph, so the check cannot be
+  skipped.
   Checking every batch only with its own entries keeps the cost linear in the
   size of the save
   ([details](docs/architecture.md#checking-the-commands-of-a-save)).
@@ -52,6 +54,13 @@ change the package version.
 - On PostgreSQL, SQLite and SQL Server, the direct changes of a group no
   longer include the edges of another graph or graph instance that the same
   Host save changed.
+- On MariaDB and MySQL, a coordinated Host save maintains the private proofs of
+  the nodes and edges it inserts and deletes, as on the other providers.
+  Before, deleting such an owner failed on the foreign key of its proof, and
+  an inserted owner had no proof until the next `InitializePrivateProofsAsync`.
+- On MariaDB and MySQL, a group that requested direct changes and a delta with
+  its own query options failed with a duplicate temporary table. Both now take
+  their tables from the same execution.
 
 ## [10.0.1] - 2026-12-16
 

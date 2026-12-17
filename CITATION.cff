@@ -5,6 +5,6 @@ authors:
   - given-names: Dominic
     family-names: Kalkbrenner
 version: 10.1.0
-date-released: 2026-12-16
+date-released: 2026-12-17
 license: MIT
 repository-code: https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph

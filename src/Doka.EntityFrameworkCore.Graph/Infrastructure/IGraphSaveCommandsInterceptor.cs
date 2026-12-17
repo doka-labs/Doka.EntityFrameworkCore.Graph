@@ -5,7 +5,9 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <para>
 /// Register an implementation like any other EF Core interceptor, with <c>AddInterceptors</c> or as an
 /// <see cref="IInterceptor" /> service of the context. It takes effect in every save of a context that is configured
-/// with <c>UseGraphs</c>, including saves that change no graph and coordinated Host saves.
+/// with <c>UseGraphs</c>, including saves that change no graph and coordinated Host saves. While an implementation
+/// is registered, Graph rejects every save whose command services are replaced or wrapped, also on a model without a
+/// graph, because such a service would skip the check.
 /// </para>
 /// <para>
 /// <see cref="SavingCommands" /> runs once per save attempt, after every <see cref="SaveChangesInterceptor" />, and
@@ -29,7 +31,11 @@ public interface IGraphSaveCommandsInterceptor : IInterceptor
 
     /// <summary>Runs before EF Core sends one command batch.</summary>
     /// <param name="context">The saving context.</param>
-    /// <param name="entries">The entries whose commands the batch contains, in command order.</param>
+    /// <param name="entries">
+    /// The entries whose commands the batch contains, in command order. Code that runs during the save can change the
+    /// state of an entry after EF Core built its command, so judge an entry by being in the batch, not only by its
+    /// current state.
+    /// </param>
     void ExecutingBatch(
         DbContext context,
         IReadOnlyList<IUpdateEntry> entries

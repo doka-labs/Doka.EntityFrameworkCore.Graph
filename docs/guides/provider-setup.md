@@ -48,6 +48,38 @@ if (GraphRegistration.IsGraphRegistered(optionsBuilder.Options))
 The answer covers only the registration through `UseGraphs()`. Model
 finalization and graph access still validate the provider and the model.
 
+### Checking what a save sends
+
+Graph owns the EF Core services that prepare and execute the commands of a
+save, `ICommandBatchPreparer` and `IBatchExecutor`. A library that must check
+what a save sends, for example one that guards an approved write set,
+implements `IGraphSaveCommandsInterceptor` and registers it like any EF Core
+interceptor, with `AddInterceptors` or as an `IInterceptor` service:
+
+```csharp
+internal sealed class WriteSetCheck : IGraphSaveCommandsInterceptor
+{
+    public void SavingCommands(DbContext context)
+    {
+        // Runs once per save attempt, after every SaveChangesInterceptor.
+    }
+
+    public void ExecutingBatch(DbContext context, IReadOnlyList<IUpdateEntry> entries)
+    {
+        // Runs before each command batch with exactly the entries of that batch.
+    }
+}
+
+options.AddInterceptors(new WriteSetCheck());
+```
+
+An exception from either method aborts the save before the batch is sent.
+While such an interceptor is registered, Graph rejects every save whose command
+services are replaced or wrapped, also on a model without a graph, so the
+check cannot be skipped. Do not decorate these services; the
+[architecture](../architecture.md#checking-the-commands-of-a-save) describes
+the call order.
+
 On SQL Server, map a `varchar` or `char` column whose collation uses another
 code page than the database collation with Unicode parameters:
 

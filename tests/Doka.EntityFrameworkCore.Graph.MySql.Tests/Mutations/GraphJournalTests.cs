@@ -587,6 +587,11 @@ public sealed partial class GraphJournalTests
 
     private static GraphMutationCapture<string, string, SimpleEdgeKey<string>> Capture(
         NativeContext host
+    ) => Capture(host, static delta => delta.IncludingCyclicSelfPairs());
+
+    private static GraphMutationCapture<string, string, SimpleEdgeKey<string>> Capture(
+        NativeContext host,
+        Func<GraphReachabilityDeltaRequest<string, string>, GraphReachabilityDeltaRequest<string, string>> shape
     )
     {
         var writer = host
@@ -595,10 +600,10 @@ public sealed partial class GraphJournalTests
             .Structural()
             .Mutations();
 
-        var request = writer
-            .ReachabilityDelta()
-            .Structural()
-            .IncludingCyclicSelfPairs();
+        var request = shape(
+            writer
+                .ReachabilityDelta()
+                .Structural());
 
         return writer
             .WithReachabilityDelta(request)

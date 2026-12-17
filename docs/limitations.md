@@ -23,6 +23,7 @@
 | Read and write isolation are fixed per provider | Only the isolation levels listed for the provider are accepted | [Provider setup](guides/provider-setup.md#read-and-write-isolation) |
 | Some reads need temporary database objects | A read-only database, transaction, replica or SQLite `query_only` setting fails for routes that materialize a workspace | [Provider setup](guides/provider-setup.md#temporary-workspaces-and-permissions) |
 | Durable private structures come from migrations | Graph never installs private proof, adjacency or worktable schema at run time | [Migrations](guides/migrations.md#schema-ownership) |
+| Graph owns the EF Core command services | A replaced or wrapped `ICommandBatchPreparer` or `IBatchExecutor` fails every save that Graph proofs need or that an `IGraphSaveCommandsInterceptor` checks; check commands through that interceptor | [Checking what a save sends](guides/provider-setup.md#checking-what-a-save-sends) |
 | Host-owned feature rows need explicit coordination | Use `Edge(key).RemoveUsingHostAsync` to remove Host-owned rows before Graph removes the edge. Ordinary removal, node detach, instance clear and instance end reject remaining Host-owned rows with `HostLifecycleRequired`. | [Coordinated Host save flow](architecture.md#coordinated-host-save-flow) |
 
 ### Providers

@@ -13,6 +13,25 @@ public sealed class ProviderSavedChangesDeltaTests
         _fixture = fixture;
     }
 
+    /// <summary>Gets the selected targets whose provider places tables in schemas.</summary>
+    public static TheoryData<string> SchemaTargets
+    {
+        get
+        {
+            var data = new TheoryData<string>();
+
+            foreach (var target in ProviderTarget.Selected())
+            {
+                if (!target.IsSqlite)
+                {
+                    data.Add(target.Alias);
+                }
+            }
+
+            return data;
+        }
+    }
+
     /// <summary>Cycles, self edges, alternative paths and mixed saves must match an independent closure.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
@@ -61,6 +80,32 @@ public sealed class ProviderSavedChangesDeltaTests
 
         // Assert
         Assert.Equal(expected, actual);
+    }
+
+    /// <summary>Graph tables in their own schema must keep the exact delta of every save.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(SchemaTargets))]
+    public async Task SaveChangesAsync_TablesInASchema_ReportsTheExactClosureDifference(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var host = await OpenAsync(database, 4, cancellationToken, schema: true);
+        await using var transaction = await BeginAsync(host, cancellationToken);
+        host.AddRange(Edge((0, 1)), Edge((1, 2)));
+        await SaveAsync(host, Instance, cancellationToken);
+        host.ChangeTracker.Clear();
+        host.Add(Edge((2, 3)));
+        host.Remove(Edge((0, 1)));
+
+        // Act
+        var (added, removed) = await SaveAsync(host, Instance, cancellationToken);
+
+        // Assert
+        Assert.Equal(new[] { (1, 3), (2, 3) }, added.Order());
+        Assert.Equal(new[] { (0, 1), (0, 2) }, removed.Order());
     }
 
     /// <summary>A save must not copy the instance, unlike a group of arbitrary work on the same graph.</summary>
@@ -305,13 +350,17 @@ public sealed class ProviderSavedChangesDeltaTests
         };
     }
 
-    private static async Task<SavedContext> OpenAsync(
+    private static async Task<DbContext> OpenAsync(
         ProviderDatabase database,
         int nodes,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool schema = false
     )
     {
-        var host = database.CreateContext<SavedContext>(options => new SavedContext(options));
+        DbContext host = schema
+            ? database.CreateContext<SchemaContext>(options => new SchemaContext(options))
+            : database.CreateContext<SavedContext>(options => new SavedContext(options));
+
         await host.Database.EnsureCreatedAsync(cancellationToken);
 
         foreach (var instance in new[] { Instance, "other" })
@@ -435,6 +484,82 @@ public sealed class ProviderSavedChangesDeltaTests
         Target = KeyOf(pair.Target),
     };
 
+    private static void Configure(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<Note>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<Scope>()
+            .Property(row => row.Id)
+            .HasMaxLength(16);
+
+        var item = model.Entity<Item>();
+        item.HasKey(row => new
+        {
+            row.InstanceId,
+            row.Key,
+        });
+
+        item
+            .Property(row => row.InstanceId)
+            .HasMaxLength(16);
+
+        item
+            .Property(row => row.Key)
+            .HasMaxLength(16);
+
+        var link = model.Entity<Link>();
+        link.HasKey(row => new
+        {
+            row.InstanceId,
+            row.Source,
+            row.Target,
+        });
+
+        link
+            .Property(row => row.InstanceId)
+            .HasMaxLength(16);
+
+        link
+            .Property(row => row.Source)
+            .HasMaxLength(16);
+
+        link
+            .Property(row => row.Target)
+            .HasMaxLength(16);
+
+        model.HasGraph<SavedGraph>(graph =>
+        {
+            graph
+                .HasIdentity("testing.saved-delta")
+                .IsDirected()
+                .AllowSelfEdges();
+
+            graph.Instances<Scope>(source => source.HasGraphKey(row => row.Id));
+            graph.Nodes<Item>(source => source
+                .HasGraphKey(row => row.InstanceId)
+                .HasNodeKey(row => row.Key));
+
+            graph.Edges<Link>(source => source
+                .HasGraphKey(row => row.InstanceId)
+                .HasSource(row => row.Source)
+                .HasTarget(row => row.Target));
+        });
+
+        foreach (var key in model
+            .Model
+            .GetEntityTypes()
+            .SelectMany(entity => entity.GetForeignKeys()))
+        {
+            key.DeleteBehavior = DeleteBehavior.Restrict;
+        }
+    }
+
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed class SavedGraph : GraphAccess<string, string>;
 
@@ -469,78 +594,22 @@ public sealed class ProviderSavedChangesDeltaTests
 
         protected override void OnModelCreating(
             ModelBuilder model
+        ) => Configure(model);
+    }
+
+    // WHY: A context type of its own keeps the schema model apart in the model cache of EF Core.
+    private sealed class SchemaContext : DbContext
+    {
+        public SchemaContext(
+            DbContextOptions<SchemaContext> options
+        ) : base(options) { }
+
+        protected override void OnModelCreating(
+            ModelBuilder model
         )
         {
-            model
-                .Entity<Note>()
-                .Property(row => row.Id)
-                .ValueGeneratedNever();
-
-            model
-                .Entity<Scope>()
-                .Property(row => row.Id)
-                .HasMaxLength(16);
-
-            var item = model.Entity<Item>();
-            item.HasKey(row => new
-            {
-                row.InstanceId,
-                row.Key,
-            });
-
-            item
-                .Property(row => row.InstanceId)
-                .HasMaxLength(16);
-
-            item
-                .Property(row => row.Key)
-                .HasMaxLength(16);
-
-            var link = model.Entity<Link>();
-            link.HasKey(row => new
-            {
-                row.InstanceId,
-                row.Source,
-                row.Target,
-            });
-
-            link
-                .Property(row => row.InstanceId)
-                .HasMaxLength(16);
-
-            link
-                .Property(row => row.Source)
-                .HasMaxLength(16);
-
-            link
-                .Property(row => row.Target)
-                .HasMaxLength(16);
-
-            model.HasGraph<SavedGraph>(graph =>
-            {
-                graph
-                    .HasIdentity("testing.saved-delta")
-                    .IsDirected()
-                    .AllowSelfEdges();
-
-                graph.Instances<Scope>(source => source.HasGraphKey(row => row.Id));
-                graph.Nodes<Item>(source => source
-                    .HasGraphKey(row => row.InstanceId)
-                    .HasNodeKey(row => row.Key));
-
-                graph.Edges<Link>(source => source
-                    .HasGraphKey(row => row.InstanceId)
-                    .HasSource(row => row.Source)
-                    .HasTarget(row => row.Target));
-            });
-
-            foreach (var key in model
-                .Model
-                .GetEntityTypes()
-                .SelectMany(entity => entity.GetForeignKeys()))
-            {
-                key.DeleteBehavior = DeleteBehavior.Restrict;
-            }
+            model.HasDefaultSchema("graphs");
+            Configure(model);
         }
     }
 }

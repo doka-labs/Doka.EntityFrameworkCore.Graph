@@ -143,6 +143,22 @@ only its own protected scope and attaches the resulting state, from
 **Residual risk.** `Unknown` means the outcome is not known; the application
 decides how to continue.
 
+### A save check of the application is skipped
+
+**Threat.** An application or library checks what a save writes, for example
+an approved write set, and a replaced EF Core command service sends commands
+without that check.
+
+**Controls.** Graph calls every `IGraphSaveCommandsInterceptor` once before the
+first command of a save and before every command batch with the entries of
+that batch. While one is registered, Graph rejects every save whose command
+services are replaced or wrapped, also on a model without a graph
+([architecture](../architecture.md#checking-the-commands-of-a-save)).
+
+**Residual risk.** Code that runs during the save can change the state of an
+entry after EF Core built its command; the check judges an entry by being in
+the batch.
+
 ### Disclosure through diagnostics
 
 **Threat.** Keys, values or names of the model appear in traces or metrics
@@ -316,3 +332,5 @@ checks the tags of a call with private values and unchanged SQL.
 - A budget dimension is added or a default limit is introduced.
 - Graph takes a new dependency.
 - A new kind of working table or schema object is written.
+- Graph wraps another EF Core service or changes when it calls the save
+  command interceptors.

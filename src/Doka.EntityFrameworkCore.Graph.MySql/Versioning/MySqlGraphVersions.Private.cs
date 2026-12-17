@@ -146,6 +146,67 @@ internal static partial class MySqlGraphVersions
             .ConfigureAwait(false);
     }
 
+    /// <summary>Initializes the private proofs of an owner that a Host save inserted.</summary>
+    /// <remarks>
+    /// An instance without its own initialized proof is still being introduced; InitializePrivateProofsAsync
+    /// initializes all of its owners later, and Graph writes reject the instance until then.
+    /// </remarks>
+    internal static async Task InitializeHostOwnerAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphWriteProtection.ProtectedRow owner,
+        CancellationToken cancellationToken
+    )
+    {
+        if (protection.Descriptor.PrivateInstanceProofs is null
+            || await HasPrivateAsync(protection, null, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            await RefreshPrivateAsync(protection, owner, inserted: true, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Retires the private proof of an owner that a Host save deletes, if the owner has one.</summary>
+    /// <remarks>
+    /// A lifecycle operation retires the proofs of its owners before its Host callback, and an instance that is still
+    /// being introduced has none, so an owner without a proof leaves nothing to retire.
+    /// </remarks>
+    internal static async Task RetireHostOwnerAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphWriteProtection.ProtectedRow owner,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await HasPrivateAsync(protection, owner, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            await RetirePrivateAsync(protection, owner, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<bool> HasPrivateAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphWriteProtection.ProtectedRow? owner,
+        CancellationToken cancellationToken
+    )
+    {
+        var present = false;
+        await UsePrivateAsync(
+                protection,
+                owner,
+                (_, _, _, existing, _) =>
+                {
+                    present = existing is not null;
+
+                    return Task.CompletedTask;
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return present;
+    }
+
     internal static async Task RetireInstancePrivateAsync(
         MySqlGraphWriteProtection protection,
         CancellationToken cancellationToken

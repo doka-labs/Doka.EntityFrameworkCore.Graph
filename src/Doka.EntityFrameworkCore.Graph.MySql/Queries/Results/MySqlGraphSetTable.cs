@@ -46,9 +46,12 @@ internal sealed partial class MySqlGraphSetTable : GraphRelationalSetStorage
             : graphKey.Split(_graphKey);
 
         _installed = session.Descriptor.Workset.IsInstalled;
+
+        // WHY: A restricted account of the same execution shares its connection and therefore its temporary tables,
+        // so every account of one execution claims from the slots of its root.
         _producerRole = "r"
             + s_producers
-                .GetValue(session.Execution, static _ => new ProducerSlots())
+                .GetValue(session.Execution.Root, static _ => new ProducerSlots())
                 .Claim()
                 .ToString(CultureInfo.InvariantCulture);
 

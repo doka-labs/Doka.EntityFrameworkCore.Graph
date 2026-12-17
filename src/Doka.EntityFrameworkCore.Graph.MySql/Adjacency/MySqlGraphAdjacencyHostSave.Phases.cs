@@ -42,6 +42,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             }
         }
 
+        await RetirePrivateOwnersAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         _beforeComplete = true;
     }
 

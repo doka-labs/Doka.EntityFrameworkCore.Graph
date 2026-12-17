@@ -40,12 +40,21 @@ internal sealed class ConsumerDatabase : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
-    internal ScimGraphContext CreateContext() => new(
-        new DbContextOptionsBuilder<ScimGraphContext>().UseMySql(
-                _connectionString,
-                _version,
-                provider => provider.UseGraphs())
-            .Options);
+    internal ScimGraphContext CreateContext() => CreateContext(static _ => { });
+
+    internal ScimGraphContext CreateContext(
+        Action<DbContextOptionsBuilder<ScimGraphContext>> configure
+    )
+    {
+        var options = new DbContextOptionsBuilder<ScimGraphContext>().UseMySql(
+            _connectionString,
+            _version,
+            provider => provider.UseGraphs());
+
+        configure(options);
+
+        return new ScimGraphContext(options.Options);
+    }
 
     internal TContext CreateContext<TContext>(
         Func<DbContextOptions<TContext>, TContext> factory

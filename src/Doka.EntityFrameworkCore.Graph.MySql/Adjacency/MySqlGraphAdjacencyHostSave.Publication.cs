@@ -47,6 +47,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             await PublishNodeBirthsAsync(attempt, cancellationToken)
                 .ConfigureAwait(false);
 
+            await InitializePrivateOwnersAsync(attempt, cancellationToken)
+                .ConfigureAwait(false);
+
             return;
         }
 
