@@ -1,6 +1,7 @@
 global using System.Buffers.Binary;
 global using System.Collections;
 global using System.Diagnostics.CodeAnalysis;
+global using System.Reflection;
 global using System.Runtime.ExceptionServices;
 global using System.Text.Json.Nodes;
 global using Docker.DotNet;
