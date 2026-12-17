@@ -63,6 +63,126 @@ public sealed class GraphScimLayoutTests
 
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(Targets))]
+    public async Task SaveChangesAsync_RemovedMembers_SkipsTheSecondReadOfTheRemovedEdges(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction = await BeginAsync(host, 4, cancellationToken);
+        host.AddRange(Edge((0, 1)), Edge((0, 2)), Edge((0, 3)));
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.RemoveRange(Edge((0, 1)), Edge((0, 2)));
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var (added, removed) = await SaveAsync(host, cancellationToken);
+
+        // Assert
+        Assert.Empty(added);
+        Assert.Equal([(0, 1), (0, 2)], removed.Order());
+        Assert.DoesNotContain(database.Probe.Commands, command => IsRemovalCheck(command.Sql));
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ExecuteAsync_RemovedMembers_ReadsTheRemovedEdgesAgainAfterTheSave(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext();
+        await using var transaction = await BeginAsync(host, 4, cancellationToken);
+        host.AddRange(Edge((0, 1)), Edge((0, 2)), Edge((0, 3)));
+        await host.SaveChangesAsync(cancellationToken);
+        host.ChangeTracker.Clear();
+        host.RemoveRange(Edge((0, 1)), Edge((0, 2)));
+        var writer = host
+            .Graph<Membership>()
+            .InGraph(InventoryKey)
+            .Structural()
+            .Mutations();
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        await writer
+            .WithReachabilityDelta(writer.ReachabilityDelta())
+            .WithDirectChanges()
+            .ExecuteAsync(
+                (_, saveToken) => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, saveToken),
+                (_, _) => Task.CompletedTask,
+                cancellationToken);
+
+        // Assert
+        Assert.Contains(database.Probe.Commands, command => IsRemovalCheck(command.Sql));
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task SaveChangesAsync_SaveCommandsInterceptor_ChecksTheSaveOnceAndEveryEdgeInItsBatch(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var recorder = new SaveRecorder();
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext(interceptor: recorder);
+        await using var transaction = await BeginAsync(host, 121, cancellationToken);
+        host.AddRange(
+            Enumerable
+                .Range(1, 120)
+                .Select(index => Edge((0, index))));
+
+        recorder.Clear();
+
+        // Act
+        var (added, _) = await SaveAsync(host, cancellationToken);
+
+        // Assert
+        Assert.Equal(120, added.Count);
+        Assert.Equal(1, recorder.Saves);
+        Assert.Equal(
+            120,
+            recorder.Entries.Count(entry => entry.ToEntityEntry()
+                .Entity is Member));
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task SaveChangesAsync_SaveCommandsInterceptorRejectsTheEdges_RestoresTheGraph(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var recorder = new SaveRecorder { RejectEdges = true };
+        await using var database = await CreateAsync(target, cancellationToken);
+        await using var host = database.CreateContext(interceptor: recorder);
+        await using var transaction = await BeginAsync(host, 3, cancellationToken);
+        host.AddRange(Edge((0, 1)), Edge((1, 2)));
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => SaveAsync(host, cancellationToken));
+        host.ChangeTracker.Clear();
+        var edges = await host
+            .Set<Member>()
+            .CountAsync(cancellationToken);
+
+        // Assert
+        Assert.Same(recorder.Rejection, failure);
+        Assert.Equal(0, edges);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
     public async Task SaveChangesAsync_SuccessiveMixedSaves_ReportsTheExactClosureDifference(
         string target
     )
@@ -356,6 +476,11 @@ public sealed class GraphScimLayoutTests
         return database.Probe.Commands.Count - before;
     }
 
+    /// <summary>Recognizes the read after the save that requires every removed edge to be absent.</summary>
+    private static bool IsRemovalCheck(
+        string sql
+    ) => sql.StartsWith("SELECT q.i FROM", StringComparison.Ordinal);
+
     private static bool IsInstanceCapture(
         string sql
     ) => sql.Contains("`Broken`", StringComparison.Ordinal);
@@ -604,6 +729,39 @@ public sealed class GraphScimLayoutTests
                 .HasSource(row => row.GroupKey)
                 .HasTarget(row => row.MemberKey));
         });
+    }
+
+    private sealed class SaveRecorder : IGraphSaveCommandsInterceptor
+    {
+        internal int Saves { get; private set; }
+        internal List<IUpdateEntry> Entries { get; } = [];
+        internal bool RejectEdges { get; init; }
+        internal InvalidOperationException Rejection { get; } = new("rejected");
+
+        public void SavingCommands(
+            DbContext context
+        ) => Saves++;
+
+        public void ExecutingBatch(
+            DbContext context,
+            IReadOnlyList<IUpdateEntry> entries
+        )
+        {
+            if (RejectEdges
+                && entries.Any(entry => entry.ToEntityEntry()
+                    .Entity is Member))
+            {
+                throw Rejection;
+            }
+
+            Entries.AddRange(entries);
+        }
+
+        internal void Clear()
+        {
+            Saves = 0;
+            Entries.Clear();
+        }
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

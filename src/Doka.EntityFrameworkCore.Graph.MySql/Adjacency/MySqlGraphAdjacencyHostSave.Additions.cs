@@ -62,9 +62,15 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         CancellationToken cancellationToken
     )
     {
-        await batch
-            .VerifyRemovalsAsync(_plan, cancellationToken)
-            .ConfigureAwait(false);
+        // WHY: A saved group proved before the save that neither a trigger nor a referential action can write a graph
+        // table, and EF Core requires one affected row for every DELETE. The removed rows are then gone and stay
+        // locked until commit, so a further read would only repeat that proof.
+        if (_scope.SavedChanges is null)
+        {
+            await batch
+                .VerifyRemovalsAsync(_plan, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         var count = batch.EdgeCount;
         Retain(count);

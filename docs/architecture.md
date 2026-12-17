@@ -142,6 +142,29 @@ flowchart LR
 4. The transition checks the persisted outputs and publishes the derived rows
    again; local changes maintain only their affected witnesses.
 
+## Checking the commands of a save
+
+Graph wraps the EF Core services that prepare and execute the commands of a
+save, and it rejects other wrappers of these services. An application that
+must check what a save sends, for example a library that guards an approved
+write set, implements `IGraphSaveCommandsInterceptor` instead. It registers
+the interceptor like any EF Core interceptor, with `AddInterceptors` or as an
+`IInterceptor` service of the context.
+
+- `SavingCommands` runs once per save attempt, after every
+  `SaveChangesInterceptor` and before the first command.
+- `ExecutingBatch` runs before each command batch and receives the entries of
+  exactly that batch. A value that other code changes during the save reaches
+  the check of its own batch before it is sent.
+
+Checking only the entries of the batch keeps the cost of a save linear in its
+size. Checking the whole save before every command would cost the square of
+its size on SQLite, which sends every command on its own. An exception from
+either method aborts the save before the affected batch is sent; Graph
+restores its own state as for any other failed save. The calls happen in
+every save of a context configured with `UseGraphs`, also when the save
+changes no graph.
+
 ## Host-owned edge removal flow
 
 ```mermaid

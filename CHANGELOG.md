@@ -6,9 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [10.1.0] - 2026-12-16
 
-A minor release that makes a reachability delta of one save fast. The
-database structures are unchanged and the public API gained one member; to
-update from 10.0.1, change the package version.
+A minor release that makes a reachability delta of one save fast and lets an
+application check the commands of every save. The database structures are
+unchanged and the public API only gained members; to update from 10.0.1,
+change the package version.
 
 ### Added
 
@@ -17,11 +18,21 @@ update from 10.0.1, change the package version.
   cost no longer depends on the unrelated edges of the graph instance. It
   needs no change journal and works on all providers, also for multigraphs
   ([details](docs/performance/scalability.md#delta-of-one-save)).
+- `IGraphSaveCommandsInterceptor` checks a save once before its first command
+  and each batch with exactly its own entries. Graph rejects other wrappers of
+  the EF Core save services, so this is the way to guard what a save sends.
+  Checking every batch only with its own entries keeps the cost linear in the
+  size of the save
+  ([details](docs/architecture.md#checking-the-commands-of-a-save)).
 
 ### Changed
 
 - On MariaDB and MySQL, a Host save with direct changes verifies its added and
-  removed edges in pages. Before, each edge needed several statements.
+  removed edges in pages. Before, each edge needed several statements. Within
+  `SaveChangesAsync`, Graph no longer reads the removed edges a second time
+  after the save: the absence of triggers and referential actions, proved
+  before the save, and the row count that EF Core requires for every delete
+  already prove their removal.
 
 ### Fixed
 

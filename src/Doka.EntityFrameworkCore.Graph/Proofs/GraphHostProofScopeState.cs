@@ -10,6 +10,7 @@ internal sealed class GraphHostProofScopeState : IResettableService, IDisposable
     private IDisposable? _participation;
 
     private GraphContextRental? _rental;
+    private bool _saveCommandsResolved;
 
     public GraphHostProofScopeState(
         IServiceProvider services
@@ -44,6 +45,22 @@ internal sealed class GraphHostProofScopeState : IResettableService, IDisposable
             _index = GraphModelMapping.GetHostProofIndex(model);
 
             return _index;
+        }
+    }
+
+    /// <summary>Gets the application's checks of the save commands, or null if there is none.</summary>
+    /// <remarks>The interceptors of a scope cannot change, so they are resolved once.</remarks>
+    internal GraphSaveCommandsInterception? SaveCommands
+    {
+        get
+        {
+            if (!_saveCommandsResolved)
+            {
+                field = GraphSaveCommandsInterception.Find(Services);
+                _saveCommandsResolved = true;
+            }
+
+            return field;
         }
     }
 
