@@ -670,9 +670,11 @@ flowchart LR
   area_Adjacency --> area_Mapping
   area_Adjacency --> area_Mutations
   area_Adjacency --> area_NodeIndexes
+  area_Adjacency --> area_PrivateProofInitialization
   area_Adjacency --> area_Proofs
   area_Adjacency --> area_Storage
   area_Adjacency --> area_Traversal
+  area_Adjacency --> area_Versioning
   area_Costs --> area_Mutations
   area_Costs --> area_Storage
   area_Costs --> area_Traversal
@@ -788,7 +790,7 @@ flowchart LR
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
-| `Adjacency` | `Costs`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `Proofs`, `Storage`, `Traversal` |
+| `Adjacency` | `Costs`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Storage`, `Traversal`, `Versioning` |
 | `Costs` | `Mutations`, `Storage`, `Traversal` |
 | `Extensions` | `Costs`, `Journal`, `Mapping`, `Proofs`, `Storage`, `Worksets` |
 | `Journal` | `Adjacency`, `Mapping`, `Queries`, `Storage`, `Worksets` |
