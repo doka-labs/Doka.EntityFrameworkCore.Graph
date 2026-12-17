@@ -268,7 +268,7 @@ public sealed class ProviderDatabaseBeforeImageTests
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static async Task<long> CountPrivateTablesAsync(
+    internal static async Task<long> CountPrivateTablesAsync(
         DbContext context,
         ProviderTarget target,
         CancellationToken cancellationToken

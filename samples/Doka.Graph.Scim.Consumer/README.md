@@ -14,6 +14,8 @@ adjacency, then populates resources and memberships through a coordinated Host s
 It prints direct/inherited groups, removes one
 alternative membership path, displays journal effects and rolls the Host
 transaction back. A fresh context shows the restored memberships and empty journal.
+It then removes the same membership as a tracked row under a write-set guard,
+shows that a save with an unapproved change is rejected, and rolls back again.
 See [execution options](../README.md) for external servers and cancellation.
 
 This .NET 10 example consumes only public Graph and EF APIs. The accompanying
@@ -39,7 +41,8 @@ migration/schema workflow. The model includes its required indexes, private
 version/incarnation proofs and explicitly configured maintained adjacency.
 When introducing Graph over existing Host rows, initialize their private
 proofs and explicitly rebuild derived storage through `Maintenance()`.
-New ordinary Graph writes maintain their own proofs and adjacency atomically.
+Graph writes and coordinated Host saves then maintain the proofs and adjacency
+of the nodes and edges they insert and delete atomically.
 
 ```csharp
 await using var transaction = await context.Database.BeginTransactionAsync(
@@ -69,6 +72,45 @@ coordinates its one Host save within the graph mutation group.
 Rollback restores database state. After a failed callback the Host must also
 coordinate its tracked entries or discard that unit of work; Graph does not
 restore or refresh EF tracking state automatically.
+
+### Two ways to change a membership
+
+The sample changes a direct membership in two ways. Both request the same
+delta and produce the same revisions and journal entries
+([ScimRepresentationRevisions](ScimRepresentationRevisions.cs)).
+
+| Way | Who writes the edge | Use it when |
+| --- | --- | --- |
+| [`ScimMembershipService.ChangeAsync`](ScimMembershipService.cs) | Graph, with `AddEdgeAsync` or `RemoveAsync` in `ExecuteAsync` | Graph owns the write of the edge |
+| [`ScimTrackedMembershipService.SaveAsync`](ScimTrackedMembershipService.cs) | the application, as a tracked `ScimMembership` row saved through `SaveChangesAsync` on the capture | the application keeps its own rows and checks what a save writes |
+
+In the second way, [`ScimWriteSetGuard`](ScimWriteSetGuard.cs) implements
+`IGraphSaveCommandsInterceptor`. The service approves exactly one membership
+change, and the guard then accepts only that row, new revisions and journal
+entries of the same directory:
+
+```csharp
+var guard = new ScimWriteSetGuard();
+var options = new DbContextOptionsBuilder<ScimGraphContext>()
+    .UseMySql(connectionString, version, provider => provider.UseGraphs())
+    .AddInterceptors(guard)
+    .Options;
+
+await using var context = new ScimGraphContext(options);
+var memberships = new ScimTrackedMembershipService(context, guard);
+await memberships.SaveAsync(directoryId, user, opaqueGroupId, add: true,
+    operationId, cancellationToken);
+```
+
+Graph calls the guard once before the first command of every save and before
+every command batch with the entries of that batch. Any other tracked change
+fails the save before its first command, and the transaction stays usable.
+While the guard is registered, Graph also rejects a save whose EF Core command
+services are replaced, so no command bypasses it
+([checking what a save sends](../../docs/guides/provider-setup.md#checking-what-a-save-sends)).
+This sample maps a maintained adjacency and composite node keys, so
+`SaveChangesAsync` computes its exact delta with the full comparison
+([delta of one save](../../docs/performance/scalability.md#delta-of-one-save)).
 
 ### Directory-scoped lookups
 

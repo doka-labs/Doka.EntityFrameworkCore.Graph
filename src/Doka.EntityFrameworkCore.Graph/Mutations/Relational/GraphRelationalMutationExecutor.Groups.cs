@@ -22,6 +22,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
         bool direct,
+        bool saved,
         CancellationToken cancellationToken
     )
     {
@@ -39,15 +40,26 @@ internal abstract partial class GraphRelationalMutationExecutor
             writer.Binding,
             async (store, callbackCancellationToken) =>
             {
-                await store
-                    .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
-                    .ConfigureAwait(false);
+                // WHY: One save verifies every changed row against its own image. Only a group of arbitrary work
+                // needs a copy of the whole graph, both for its old view and for its rollback.
+                var derived = saved
+                    && delta is not null
+                    && await GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
+                        .TryPrepareSavedAsync(delta, writer.Binding, store, callbackCancellationToken)
+                        .ConfigureAwait(false);
+
+                if (!derived)
+                {
+                    await store
+                        .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
+                        .ConfigureAwait(false);
+                }
 
                 var frame = _active ?? throw GraphRelationalMutationRows.Invariant("The actual group frame is absent.");
                 GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>? directEffects = null;
                 GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>? capture = null;
 
-                if (direct)
+                if (direct || derived)
                 {
                     directEffects = await OwnAsync(
                             await GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
@@ -71,9 +83,15 @@ internal abstract partial class GraphRelationalMutationExecutor
                         .ConfigureAwait(false);
 
                     capture = await OwnAsync(
-                            await GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
-                                .OpenAsync(delta, writer.Binding, store, callbackCancellationToken)
-                                .ConfigureAwait(false))
+                            derived && directEffects is not null
+                                ? GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>.OpenSaved(
+                                    delta,
+                                    writer.Binding,
+                                    store,
+                                    directEffects)
+                                : await GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
+                                    .OpenAsync(delta, writer.Binding, store, callbackCancellationToken)
+                                    .ConfigureAwait(false))
                         .ConfigureAwait(false);
                 }
 
@@ -100,7 +118,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                                     frame.Ended)
                                 .ConfigureAwait(false);
 
-                        var changes = directEffects is null
+                        var changes = directEffects is null || !direct
                             ? null
                             : await directEffects
                                 .PublishDirectAsync(

@@ -1,6 +1,8 @@
 namespace Doka.Graph.Scim.Consumer;
 
-/// <summary>Demonstrates direct and inherited groups, an alternative path, journaling and Host rollback.</summary>
+/// <summary>
+/// Demonstrates direct and inherited groups, an alternative path, journaling, Host rollback and a guarded tracked save.
+/// </summary>
 public static class ScimMembershipDemo
 {
     internal static Task RunAsync(
@@ -88,6 +90,63 @@ public static class ScimMembershipDemo
             cancellationToken);
 
         await read.CommitAsync(cancellationToken);
+        await RunTrackedAsync(connectionString, version, directory, user, output, cancellationToken);
+    }
+
+    // WHY: The second way saves the membership as a tracked row. The guard of the context approves exactly that row,
+    // so the following save with an unapproved change fails before its first command.
+    private static async Task RunTrackedAsync(
+        string connectionString,
+        MySqlServerVersion version,
+        Guid directory,
+        ScimResourceKey user,
+        TextWriter output,
+        CancellationToken cancellationToken
+    )
+    {
+        var guard = new ScimWriteSetGuard();
+        var options = new DbContextOptionsBuilder<ScimGraphContext>()
+            .UseMySql(connectionString, version, provider => provider.UseGraphs())
+            .AddInterceptors(guard)
+            .Options;
+
+        await using var host = new ScimGraphContext(options);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            host
+                .Graph<ScimMembershipGraph>()
+                .InGraph(directory)
+                .Mutations()
+                .RequiredIsolation,
+            cancellationToken);
+
+        var service = new ScimTrackedMembershipService(host, guard);
+        await output.WriteLineAsync("Tracked save with a write-set guard:".AsMemory(), cancellationToken);
+        await service.SaveAsync(directory, user, "team:a", false, Guid.NewGuid(), cancellationToken);
+        await output.WriteLineAsync(
+            "Removed Alice -> Team A; Engineering remains reachable through Team B.".AsMemory(),
+            cancellationToken);
+
+        await PrintGroupsAsync(new ScimMembershipService(host), directory, user, output, cancellationToken);
+        await output.WriteLineAsync(
+            $"Journal entries in the same transaction: {await host.Journal.CountAsync(cancellationToken)}.".AsMemory(),
+            cancellationToken);
+
+        var teamB = await host.Resources.SingleAsync(
+            resource => resource.DirectoryId == directory && resource.Id == "team:b",
+            cancellationToken);
+
+        teamB.DisplayName = "Renamed outside the write set";
+
+        try
+        {
+            await service.SaveAsync(directory, user, "team:a", true, Guid.NewGuid(), cancellationToken);
+        }
+        catch (InvalidOperationException rejection)
+        {
+            await output.WriteLineAsync($"Rejected: {rejection.Message}".AsMemory(), cancellationToken);
+        }
+
+        await transaction.RollbackAsync(CancellationToken.None);
     }
 
     private static async Task SeedAsync(
@@ -141,10 +200,8 @@ public static class ScimMembershipDemo
             Membership(directory, ScimResourceKinds.Group, "team:b", "engineering"));
 
         // WHY: Populate the initialized domain through the same coordinated save used by later Host edits.
+        // WHY: The coordinated save also initializes the private proofs of the new resources and memberships.
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
-
-        // WHY: The initial generated Host rows now have their permanent keys for complete proof initialization.
-        await maintenance.InitializePrivateProofsAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 

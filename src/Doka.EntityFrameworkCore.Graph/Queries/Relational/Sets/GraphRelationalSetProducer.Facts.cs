@@ -7,7 +7,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
     /// <summary>Qualifies whole-population reads whose structural identity is the physical primary key.</summary>
     private bool CanProjectFacts(
-        bool borrow
+        bool borrow,
+        bool snapshot
     ) => Request is
         {
             IsUnfilteredStatic: true,
@@ -23,7 +24,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         && HasDirectOrientation
         && GraphKey?.Components.Count == Identity.Nodes[0].GraphKey?.Components.Count
         && (Request.Binding.Descriptor.IsMultigraph
-            ? borrow && GraphRelationalFactLayout.CoversNamedPairs(Identity.Nodes[0], EdgeSources[0])
+            ? (borrow || snapshot) && GraphRelationalFactLayout.CoversNamedPairs(Identity.Nodes[0], EdgeSources[0])
             : GraphRelationalFactLayout.Covers(Identity.Nodes[0], EdgeSources[0]));
 
     /// <summary>Transfers all original facts without materializing either endpoint or edge rows in the host.</summary>
@@ -93,8 +94,19 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
         if (oriented)
         {
+            // WHY: A snapshot of a multigraph consumes only the positive endpoint relation. Parallel
+            // edges share one pair, so the copy needs neither their identities nor their number.
+            var named = Request.Binding.Descriptor.IsMultigraph;
             await Tables
-                .AppendSelectAsync(_visited, EdgeColumns(true), projection, cancellationToken)
+                .AppendSelectAsync(
+                    _visited,
+                    named
+                        ? pairs
+                        : EdgeColumns(true),
+                    named
+                        ? EndpointPairsProjection(source)
+                        : projection,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return true;
@@ -175,6 +187,17 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Request.Direction,
         oriented: false,
         exposeMissing: true);
+
+    /// <summary>Projects each endpoint pair once, independently of the number of parallel edges.</summary>
+    private string EndpointPairsProjection(
+        GraphSourceDescriptor source
+    ) => GraphRelationalFactLayout.Projection(
+        Tables,
+        Identity.Nodes[0],
+        source,
+        Request.Direction,
+        oriented: false,
+        distinct: true);
 
     private string FactsProjection(
         GraphSourceDescriptor source,

@@ -135,8 +135,9 @@ internal sealed partial class MySqlGraphSetTable
                 HasForwardPrefix = prefix,
 
                 // WHY: MySQL cannot reopen the initial temporary role in two anti-joins.
-                // Its grouped comparison reads each side once.
-                HasPairLookup = Session.RuntimeFacts.IsMariaDb,
+                // Its grouped comparison reads each side once. Parallel edges have no index over
+                // the endpoint pair, so probing the live edges would scan them for every copied pair.
+                HasPairLookup = Session.RuntimeFacts.IsMariaDb && !Session.Descriptor.IsMultigraph,
             });
 
         return address;
@@ -168,12 +169,19 @@ internal sealed partial class MySqlGraphSetTable
         var invalid = "O0 IS NULL OR K0 IS NULL";
         if (forward)
         {
-            // WHY: The full scoped pair is already unique under the original primary key.
+            // WHY: The full scoped pair is already unique under the original primary key, except
+            // for parallel edges, which share one endpoint pair and are merged by the projection.
             // Cluster the copy by that pair instead of writing a hidden row ID and another
             // complete index. A separate marker preserves the missing-endpoint diagnostic.
             fields.Add("`Broken` TINYINT NOT NULL");
             fields.Add($"PRIMARY KEY ({columns})");
-            projection = GraphRelationalFactLayout.CheckedPairProjection(this, node, edge, direction);
+            projection = GraphRelationalFactLayout.CheckedPairProjection(
+                this,
+                node,
+                edge,
+                direction,
+                distinct: Session.Descriptor.IsMultigraph);
+
             inserted += ", `Broken`";
             invalid = "`Broken` = 1";
         }
@@ -326,6 +334,11 @@ internal sealed partial class MySqlGraphSetTable
             PrefixValues,
             CompleteColumns(columns));
 
+        var recursion = Session.RuntimeFacts.IsMariaDb
+            && projection.StartsWith("WITH RECURSIVE", StringComparison.Ordinal)
+                ? MySqlGraphExactSort.UnlimitedRecursion
+                : null;
+
         if (InlineSnapshot
             && role.Sequence == 0
             && columns is ["O0", "K0", "EffectKind"]
@@ -350,7 +363,7 @@ internal sealed partial class MySqlGraphSetTable
             var receipt = await MySqlGraphNativeReceipt
                     .ReadProjectionAsync(
                         frame,
-                        MySqlGraphExactSort.Apply(statement, mariaDb: true),
+                        MySqlGraphExactSort.Apply(statement, mariaDb: true, recursion),
                         parameters,
                         true,
                         cancellationToken)
@@ -375,7 +388,8 @@ internal sealed partial class MySqlGraphSetTable
                     AccountProjection(role, affected);
                     count = affected;
                 },
-                cancellationToken)
+                cancellationToken,
+                setting: recursion)
             .ConfigureAwait(false);
 
         return count;

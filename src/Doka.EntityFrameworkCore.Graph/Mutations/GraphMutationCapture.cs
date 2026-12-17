@@ -57,24 +57,62 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
     {
         ArgumentNullException.ThrowIfNull(consume);
 
-        return GraphOperationDiagnostics.RunAsync(
-            GraphTelemetryOperation.Group,
-            _writer.Binding.Descriptor.ProviderName,
-            (Writer: _writer, Work: work, Consume: consume, Delta: _delta, Direct: _direct),
-            static (state, operationCancellationToken) => state
-                .Writer
-                .Binding
-                .ResolveExecutor()
-                .ExecuteGroupAsync(
-                    state.Writer,
-                    state.Work,
-                    state.Consume,
-                    state.Delta,
-                    state.Direct,
-                    operationCancellationToken),
-            null,
+        return RunAsync(work, consume, saved: false, cancellationToken);
+    }
+
+    /// <summary>Executes one Host save and hands its requested results to one awaited callback.</summary>
+    /// <param name="saveChanges">The Host's single save invocation, normally its base implementation.</param>
+    /// <param name="consume">Consumes borrowed effects; owned result copies may survive.</param>
+    /// <param name="cancellationToken">Cancels forward work.</param>
+    /// <returns>The completed group receipt.</returns>
+    /// <remarks>
+    /// Use this method if the group consists of the tracked changes of one save. Graph then knows every edge change
+    /// and can derive a reachability delta from these changes instead of reading the whole graph instance.
+    /// <paramref name="saveChanges" /> must not change nodes or edges of the graph in any other way, for example with
+    /// SQL from an interceptor. Use <see cref="ExecuteAsync" /> for such work. Triggers and referential actions in the
+    /// database are detected and select the complete comparison.
+    /// </remarks>
+    public Task<GraphGroupReceipt> SaveChangesAsync(
+        [InstantHandle(RequireAwait = true)] Func<CancellationToken, Task<int>> saveChanges,
+        [InstantHandle(RequireAwait = true)]
+        Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> consume,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(saveChanges);
+        ArgumentNullException.ThrowIfNull(consume);
+        var context = _writer.Binding.Context;
+
+        return RunAsync(
+            (_, saveCancellationToken) => context.SaveGraphHostChangesAsync(saveChanges, saveCancellationToken),
+            consume,
+            saved: true,
             cancellationToken);
     }
+
+    private Task<GraphGroupReceipt> RunAsync(
+        Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,
+        Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> consume,
+        bool saved,
+        CancellationToken cancellationToken
+    ) => GraphOperationDiagnostics.RunAsync(
+        GraphTelemetryOperation.Group,
+        _writer.Binding.Descriptor.ProviderName,
+        (Writer: _writer, Work: work, Consume: consume, Delta: _delta, Direct: _direct, Saved: saved),
+        static (state, operationCancellationToken) => state
+            .Writer
+            .Binding
+            .ResolveExecutor()
+            .ExecuteGroupAsync(
+                state.Writer,
+                state.Work,
+                state.Consume,
+                state.Delta,
+                state.Direct,
+                state.Saved,
+                operationCancellationToken),
+        null,
+        cancellationToken);
 
     /// <summary>Inspects the complete requested mutation combination without executing callbacks.</summary>
     /// <returns>Native and common prerequisites.</returns>

@@ -2,6 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 internal sealed partial class MySqlGraphJournalLease
 {
+    internal string ForwardIndex { get; private set; } = "PRIMARY";
     internal string ReverseIndex { get; private set; } = string.Empty;
     internal MySqlGraphJournalDefinition Definition { get; }
 
@@ -16,45 +17,13 @@ internal sealed partial class MySqlGraphJournalLease
         where TNodeKey : notnull
     {
         if (MySqlGraphJournalDefinition.Resolve(binding.Context, binding.Descriptor.Identity) is not { } definition
-            || delta.SourcePredicate is not null
-            || delta.SelfPairs is GraphSelfPairs.All
-            || delta.AsOfUtc is not null
-            || binding.AsOfUtc is not null
-            || binding.Options.Algorithms?.MutationComparison is not null
-            || delta.Options is { MaxExaminedTransitions: not null } or { MaxRetainedSearchStates: not null }
-            || frame.Execution is not
-            {
-                Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
-                HasElapsedTimeLimit: false,
-            }
             || !MySqlGraphJournalDefinition.Supports(binding.Descriptor)
-            || binding.Graph.Key is not (int or long or string)
+            || !IsEligible(frame, binding, delta)
             || (await frame
                 .GetRuntimeFactsAsync(cancellationToken)
                 .ConfigureAwait(false)).IsMariaDb
-            == definition.IsMySql)
-        {
-            return null;
-        }
-
-        var model = binding.Descriptor;
-        var instance = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Instance);
-        var node = model.Sources.FirstOrDefault(source
-            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
-
-        var edge = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge);
-
-        if (instance is null
-            || node is null
-            || edge is null
-            || !GraphRelationalFactLayout.Covers(node, edge)
-            || !Matches(instance, definition.InstanceTable, definition.InstanceKey)
-            || !Matches(node, definition.NodeTable, definition.NodeScope)
-            || !Matches(edge, definition.EdgeTable, definition.EdgeScope)
-            || !Coordinate(node.Key, definition.NodeKey)
-            || !Coordinate(edge.SourceKey, definition.Source)
-            || !Coordinate(edge.TargetKey, definition.Target)
-            || edge.EdgeKind is not null)
+            == definition.IsMySql
+            || BindSources(binding.Descriptor, definition) is not var (node, edge))
         {
             return null;
         }
@@ -80,9 +49,71 @@ internal sealed partial class MySqlGraphJournalLease
             }
         }
 
-        var index = await lease
-            .ReadScalarAsync(
-                definition.AccessSql,
+        return await lease
+            .BindReverseIndexAsync(binding.Context, definition.AccessSql, cancellationToken)
+            .ConfigureAwait(false)
+            ? lease
+            : null;
+    }
+
+    /// <summary>Accepts only deltas whose result and accounting the event walk reproduces exactly.</summary>
+    private static bool IsEligible<TGraphKey, TNodeKey>(
+        MySqlGraphMutationScope frame,
+        GraphMutationBinding<TGraphKey> binding,
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> delta
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull => delta.SourcePredicate is null
+        && delta.SelfPairs is not GraphSelfPairs.All
+        && delta.AsOfUtc is null
+        && binding.AsOfUtc is null
+        && binding.Options.Algorithms?.MutationComparison is null
+        && delta.Options is not { MaxExaminedTransitions: not null } and not { MaxRetainedSearchStates: not null }
+        && frame.Execution is
+        {
+            Observations: null, RemainingTransitions: null, RemainingRetainedRecords: null,
+            HasElapsedTimeLimit: false,
+        }
+        && binding.Graph.Key is int or long or string;
+
+    /// <summary>Binds the mapped node and edge tables to the physical names of the definition.</summary>
+    private static (GraphSourceDescriptor Node, GraphSourceDescriptor Edge)? BindSources(
+        GraphModelDescriptor model,
+        MySqlGraphJournalDefinition definition
+    )
+    {
+        var instance = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Instance);
+        var node = model.Sources.FirstOrDefault(source
+            => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode);
+
+        var edge = model.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge);
+
+        return instance is null
+            || node is null
+            || edge is null
+            || !(model.IsMultigraph
+                ? GraphRelationalFactLayout.CoversNamedPairs(node, edge)
+                : GraphRelationalFactLayout.Covers(node, edge))
+            || !Matches(instance, definition.InstanceTable, definition.InstanceKey)
+            || !Matches(node, definition.NodeTable, definition.NodeScope)
+            || !Matches(edge, definition.EdgeTable, definition.EdgeScope)
+            || !Coordinate(node.Key, definition.NodeKey)
+            || !Coordinate(edge.SourceKey, definition.Source)
+            || !Coordinate(edge.TargetKey, definition.Target)
+            || edge.EdgeKind is not null
+                ? null
+                : (node, edge);
+    }
+
+    /// <summary>Runs the admission statement, which returns the reverse index only for a qualified schema.</summary>
+    private async Task<bool> BindReverseIndexAsync(
+        DbContext context,
+        string sql,
+        CancellationToken cancellationToken
+    )
+    {
+        var index = await ReadScalarAsync(
+                sql,
                 static row => row.IsDBNull(0)
                     ? null
                     : row.GetString(0),
@@ -93,15 +124,21 @@ internal sealed partial class MySqlGraphJournalLease
 
         if (string.IsNullOrEmpty(index))
         {
-            return null;
+            return false;
         }
 
-        lease.ReverseIndex = binding
-            .Context
-            .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(index);
+        var helper = context.GetService<ISqlGenerationHelper>();
 
-        return lease;
+        // WHY: Only a saved group selects its forward index. The journal requires the primary edge key.
+        if (index.Split(IndexSeparator) is [var forward, var reverse])
+        {
+            ForwardIndex = helper.DelimitIdentifier(forward);
+            index = reverse;
+        }
+
+        ReverseIndex = helper.DelimitIdentifier(index);
+
+        return true;
     }
 
     private static bool Matches(

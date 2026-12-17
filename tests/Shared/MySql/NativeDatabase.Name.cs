@@ -65,7 +65,20 @@ internal sealed partial class NativeDatabase
             await using var connection = await _server.OpenAdministrationAsync(CancellationToken.None);
             await using var command = connection.CreateCommand();
             command.CommandText = $$"""DROP DATABASE `{{Name}}`""";
-            await command.ExecuteNonQueryAsync(CancellationToken.None);
+
+            try
+            {
+                await command.ExecuteNonQueryAsync(CancellationToken.None);
+            }
+            catch (MySqlException failure) when (failure.ErrorCode is MySqlErrorCode.DatabaseDropRemoveDir)
+            {
+                // WHY: Only the leftover of the known server defect is harmless. Every other cause stays a failure.
+                if (!await _server.HasOnlyTriggerBackupsAsync(Name))
+                {
+                    throw;
+                }
+            }
+
             _removed(this);
         }
         catch (Exception error)

@@ -30,13 +30,17 @@ internal sealed class GraphHostProofSaveAdmissionInterceptor : SaveChangesInterc
         return ValueTask.FromResult(result);
     }
 
+    // WHY: Graph's batch wrappers are the only place that calls an application's save command check. A replaced
+    // batch service would skip that check without notice, so it is rejected also on a model without a graph.
     private static void Check(
         DbContext? context
     )
     {
         if (context is not null
-            && !GraphModelMapping.GetHostProofIndex(context.Model)
-                .IsEmpty)
+            && (!GraphModelMapping.GetHostProofIndex(context.Model)
+                    .IsEmpty
+                || context.GetService<GraphHostProofScopeState>()
+                    .SaveCommands is not null))
         {
             GraphHostProofServiceRegistration.ValidateFinalTopology(context);
         }

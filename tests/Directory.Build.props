@@ -61,6 +61,13 @@
              Link="Infrastructure/GraphTestExecutionPolicy.cs" />
   </ItemGroup>
 
+  <ItemGroup Label="Compiler acceptance" Condition="'$(DokaTestApplication)' == 'true'">
+    <!-- WHY: GraphCompilerDriver runs the compiler and reference assemblies of the SDK that builds the tests, which
+         global.json pins, so the two cannot drift apart. -->
+    <AssemblyMetadata Include="DokaCompilerSdkVersion" Value="$(NETCoreSdkVersion)" />
+    <AssemblyMetadata Include="DokaCompilerReferencePackVersion" Value="$(BundledNETCoreAppPackageVersion)" />
+  </ItemGroup>
+
   <ItemGroup Label="Database image catalog" Condition="'$(DokaTestApplication)' == 'true'">
     <!-- WHY: Database fixtures read the digest-pinned service images as data instead of keeping a second copy. -->
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docker/compose.yml"

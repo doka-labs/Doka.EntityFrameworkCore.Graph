@@ -43,6 +43,8 @@ global using Microsoft.EntityFrameworkCore.Migrations;
 global using Microsoft.EntityFrameworkCore.Migrations.Operations;
 global using Microsoft.EntityFrameworkCore.Storage;
 global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+global using Microsoft.EntityFrameworkCore.Update;
+global using Microsoft.Extensions.DependencyInjection;
 global using Npgsql;
 global using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 global using SQLitePCL;

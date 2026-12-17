@@ -18,6 +18,7 @@ internal sealed partial class MySqlGraphMutationExecutor
         Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
         bool direct,
+        bool saved,
         CancellationToken cancellationToken
     )
     {
@@ -35,7 +36,14 @@ internal sealed partial class MySqlGraphMutationExecutor
         }
 
         return MySqlGraphMutationBoundaryRunner.RunAsync(
-            new GroupUnit<TGraphKey, TNodeKey, TEdgeKey>(writer, work, consume, delta, direct, cancellationToken),
+            new GroupUnit<TGraphKey, TNodeKey, TEdgeKey>(
+                writer,
+                work,
+                consume,
+                delta,
+                direct,
+                saved,
+                cancellationToken),
             cancellationToken);
     }
 
@@ -48,6 +56,8 @@ internal sealed partial class MySqlGraphMutationExecutor
     {
         private readonly Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? _consume;
         private readonly GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? _delta;
+        private readonly bool _exposeDirect;
+        private readonly bool _saved;
         private readonly Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> _work;
         private readonly GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> _writer;
         private MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>? _capture;
@@ -60,6 +70,7 @@ internal sealed partial class MySqlGraphMutationExecutor
             Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
             GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
             bool direct,
+            bool saved,
             CancellationToken cancellationToken
         ) : base(
             writer.Binding,
@@ -74,7 +85,11 @@ internal sealed partial class MySqlGraphMutationExecutor
             _work = work;
             _consume = consume;
             _delta = delta;
-            CaptureDirect = direct;
+            _exposeDirect = direct;
+            _saved = saved && delta is not null;
+
+            // WHY: The delta of a saved group derives the old view from the verified direct changes.
+            CaptureDirect = direct || _saved;
         }
 
         public bool CaptureDirect { get; }
@@ -107,6 +122,13 @@ internal sealed partial class MySqlGraphMutationExecutor
                 scope.Journal = await MySqlGraphJournalLease
                     .TryBindAsync(scope, OperationBinding, _delta, cancellationToken)
                     .ConfigureAwait(false);
+
+                if (_saved && scope.Journal is null)
+                {
+                    scope.SavedChanges = await MySqlGraphJournalLease
+                        .TryBindSavedAsync(scope, OperationBinding, _delta, cancellationToken)
+                        .ConfigureAwait(false);
+                }
 
                 // WHY: The first range check can sample transaction activity and inspect
                 // the complete source layout together. Never lend that sample to a child.
@@ -161,6 +183,19 @@ internal sealed partial class MySqlGraphMutationExecutor
             scope.Validate(cancellationToken);
             GraphReachabilityDelta<TGraphKey, TNodeKey>? reachability = null;
 
+            if (scope.SavedChanges is { } saved
+                && _direct is { } changes)
+            {
+                await saved
+                    .StageAsync(
+                        (events, stageCancellationToken) => changes.AppendEventsAsync(
+                            saved,
+                            events,
+                            stageCancellationToken),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             if (_capture is not null)
             {
                 reachability = await _capture
@@ -168,7 +203,7 @@ internal sealed partial class MySqlGraphMutationExecutor
                     .ConfigureAwait(false);
             }
 
-            var direct = _direct is null
+            var direct = _direct is null || !_exposeDirect
                 ? null
                 : await _direct
                     .PublishAsync(
@@ -233,7 +268,8 @@ internal sealed partial class MySqlGraphMutationExecutor
             GraphGroupReceipt receipt
         )
         {
-            if (_capture?.PublishedJournalTable is not { } pairs
+            if (!_exposeDirect
+                || _capture?.PublishedJournalTable is not { } pairs
                 || _direct?.PublishedScalarTable is not { } edges)
             {
                 return null;

@@ -18,7 +18,14 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
             .Writer
             .Binding
             .ResolveExecutor()
-            .ExecuteGroupAsync(state.Writer, state.Work, null, null, false, operationCancellationToken),
+            .ExecuteGroupAsync(
+                state.Writer,
+                state.Work,
+                null,
+                null,
+                false,
+                false,
+                operationCancellationToken),
         null,
         cancellationToken);
 

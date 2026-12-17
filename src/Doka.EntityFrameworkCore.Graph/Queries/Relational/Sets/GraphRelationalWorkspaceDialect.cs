@@ -9,6 +9,9 @@ internal abstract class GraphRelationalWorkspaceDialect
     /// <summary>Gets whether duplicate-eliminating recursive unions complete without a native depth cap.</summary>
     internal virtual bool SupportsRecursiveClosure => false;
 
+    /// <summary>Gets whether a recursive term can correlate a subquery instead of using several terms.</summary>
+    internal virtual bool SupportsLateralJoin => false;
+
     /// <summary>Gets whether borrowed pairs need ordered joins and a statement-local materialization fence.</summary>
     internal virtual bool MaterializeBorrowedPairs => false;
 

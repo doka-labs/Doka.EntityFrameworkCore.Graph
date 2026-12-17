@@ -13,6 +13,60 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var adjacency = await AdjacencyAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        if (current is null
+            || _currentCount <= FrontierWindow)
+        {
+            await ReadEdgeWindowAsync(current, adjacency, cancellationToken)
+                .ConfigureAwait(false);
+
+            return;
+        }
+
+        // WHY: A page orders the joined rows by frontier sequence and edge key. The native planners evaluate
+        // that join for every later frontier row before they apply the page limit, so one unbounded frontier
+        // costs time quadratic in its size. A fixed sequence window bounds each page to that window.
+        var sequence = RowMetadata.FindProperty("Sequence")!;
+        var row = Expression.Parameter(current.ElementType, "frontier");
+        var values = GraphRelationalSourceQuery.Select<long>(
+            current,
+            Expression.Lambda(GraphRelationalProjection.Property(row, sequence), row));
+
+        var first = await values
+            .MinAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var last = await values
+            .MaxAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        for (var after = first - 1; after < last; after = checked(after + FrontierWindow))
+        {
+            var bounds = Expression.AndAlso(
+                Expression.GreaterThan(
+                    GraphRelationalProjection.Property(row, sequence),
+                    GraphRelationalProjection.Parameter(after, typeof(long))),
+                Expression.LessThanOrEqual(
+                    GraphRelationalProjection.Property(row, sequence),
+                    GraphRelationalProjection.Parameter(Math.Min(last, after + FrontierWindow), typeof(long))));
+
+            var window = (IQueryable<Dictionary<string, object>>)GraphRelationalSourceQuery.Where(
+                current,
+                Expression.Lambda(bounds, row));
+
+            await ReadEdgeWindowAsync(window, adjacency, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    // WHY: EF Core supports only Dictionary<string, object> as a property-bag entity type, so these rows keep
+    // that type.
+    // https://learn.microsoft.com/ef/core/modeling/shadow-properties#property-bag-entity-types
+    private async Task ReadEdgeWindowAsync(
+        IQueryable<Dictionary<string, object>>? current,
+        GraphRelationalSetAdjacency? adjacency,
+        CancellationToken cancellationToken
+    )
+    {
         // WHY: Compose indexed edge populations sequentially with their original identity and admission rules.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < EdgeSources.Count; sourceIndex++)

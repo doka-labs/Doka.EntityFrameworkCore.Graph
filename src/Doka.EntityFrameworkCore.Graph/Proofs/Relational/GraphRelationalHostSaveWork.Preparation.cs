@@ -117,7 +117,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                     effect.View.Changed = true;
 
-                    if (_executor.CapturesHostDirect
+                    if (_executor.CapturesHostDirect(store)
                         && source.Source.Kind is GraphSourceKind.Edge)
                     {
                         await GraphRelationalHostEdgeEffects

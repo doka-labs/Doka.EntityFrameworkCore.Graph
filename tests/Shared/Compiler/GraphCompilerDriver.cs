@@ -17,12 +17,14 @@ internal sealed partial class GraphCompilerDriver : IDisposable
         _dotnetRoot = Environment.GetEnvironmentVariable("DOKA_GRAPH_TEST_DOTNET_ROOT")
             ?? Directory.GetParent(typeof(object).Assembly.Location)!.Parent!.Parent!.Parent!.FullName;
 
-        _compiler = Path.Combine(_dotnetRoot, "sdk", "10.0.404", "Roslyn", "bincore", "csc.dll");
+        var sdkVersion = BuildMetadata("DokaCompilerSdkVersion");
+        var referencePackVersion = BuildMetadata("DokaCompilerReferencePackVersion");
+        _compiler = Path.Combine(_dotnetRoot, "sdk", sdkVersion, "Roslyn", "bincore", "csc.dll");
         var referencePack = Path.Combine(
             _dotnetRoot,
             "packs",
             "Microsoft.NETCore.App.Ref",
-            "10.0.15",
+            referencePackVersion,
             "ref",
             "net10.0");
 
@@ -30,8 +32,8 @@ internal sealed partial class GraphCompilerDriver : IDisposable
             || !Directory.Exists(referencePack))
         {
             throw new InvalidOperationException(
-                "Compiler acceptance requires SDK 10.0.404 and .NET 10.0.15 reference assemblies. "
-                + "Set DOKA_GRAPH_TEST_DOTNET_ROOT to their installed SDK root.");
+                $"Compiler acceptance requires SDK {sdkVersion} and .NET {referencePackVersion} reference "
+                + "assemblies. Set DOKA_GRAPH_TEST_DOTNET_ROOT to their installed SDK root.");
         }
 
         // WHY: These are the actual product and package assemblies from this test build. A copied API
@@ -58,6 +60,18 @@ internal sealed partial class GraphCompilerDriver : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_directory, true);
+
+    // WHY: The compiler and reference pack are those of the SDK that global.json pins and that built this test
+    // application. Versions written here drifted from global.json and failed once a runner image dropped the older
+    // SDK.
+    private static string BuildMetadata(
+        string key
+    ) => typeof(GraphCompilerDriver)
+            .Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>()
+            .SingleOrDefault(attribute => attribute.Key == key)
+            ?.Value
+        ?? throw new InvalidOperationException($"The test build did not record {key}.");
 
     /// <summary>Compiles owned temporary sources and preserves exact compiler diagnostics for assertions.</summary>
     /// <param name="sources">The owned temporary filenames and their source text.</param>

@@ -25,7 +25,11 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
     {
         if (State.Index.IsEmpty)
         {
-            return Inner.BatchCommands(entries, updateAdapter);
+            var batches = Inner.BatchCommands(entries, updateAdapter);
+
+            return State.SaveCommands is { } interception
+                ? interception.Wrap(batches)
+                : batches;
         }
 
         var rental = State.Rental;
@@ -40,7 +44,13 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
             attempt.BindWriteSet(entries, updateAdapter);
         }
 
-        return new CheckedBatches(Inner.BatchCommands(entries, updateAdapter), State, attempt, entries, rental);
+        return new CheckedBatches(
+            Inner.BatchCommands(entries, updateAdapter),
+            State,
+            attempt,
+            entries,
+            rental,
+            State.SaveCommands);
     }
 
     /// <inheritdoc />
@@ -122,6 +132,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
 
         private readonly GraphHostProofModelIndex _index;
         private readonly IEnumerable<ModificationCommandBatch> _inner;
+        private readonly GraphSaveCommandsInterception? _interception;
         private readonly GraphContextRental _rental;
         private readonly GraphHostProofScopeState _scope;
         private int _checked;
@@ -133,9 +144,11 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
             GraphHostProofScopeState scope,
             GraphHostProofSaveAttempt? attempt,
             IList<IUpdateEntry>? entries,
-            GraphContextRental rental
+            GraphContextRental rental,
+            GraphSaveCommandsInterception? interception = null
         )
         {
+            _interception = interception;
             _inner = inner;
             _scope = scope;
             Attempt = attempt;
@@ -158,6 +171,7 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
             try
             {
                 Validate();
+                _interception?.SavingCommands();
 
                 return new CheckedEnumerator(_inner.GetEnumerator(), this);
             }
@@ -221,6 +235,16 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
         }
 
         internal void CheckBatch(
+            ModificationCommandBatch batch
+        )
+        {
+            CheckGraphBatch(batch);
+
+            // WHY: The application checks after Graph, so it never sees a batch that Graph rejects.
+            _interception?.ExecutingBatch(batch);
+        }
+
+        private void CheckGraphBatch(
             ModificationCommandBatch batch
         )
         {

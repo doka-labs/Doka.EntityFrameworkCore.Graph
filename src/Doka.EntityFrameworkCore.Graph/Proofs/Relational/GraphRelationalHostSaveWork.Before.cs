@@ -331,7 +331,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     .CaptureKeysAsync(store, before, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_executor.CapturesHostDirect
+                if (_executor.CapturesHostDirect(store)
                     && before.Source.Kind is GraphSourceKind.Edge)
                 {
                     Reserve(1);

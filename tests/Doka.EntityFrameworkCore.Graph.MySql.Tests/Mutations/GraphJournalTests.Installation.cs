@@ -329,7 +329,8 @@ public sealed partial class GraphJournalTests
 
     private static async Task SeedAsync(
         NativeContext host,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string edgeTable = "Link"
     )
     {
         await host.Database.ExecuteSqlRawAsync("INSERT INTO `Inventory` (`Id`) VALUES ('graph')", cancellationToken);
@@ -340,12 +341,12 @@ public sealed partial class GraphJournalTests
             """,
             cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync(
-            """
-            INSERT INTO `Link` (`Inventory`, `Source`, `Target`)
+        var edges = $"""
+            INSERT INTO `{edgeTable}` (`Inventory`, `Source`, `Target`)
             VALUES ('graph','a','b'),('graph','b','c'),('graph','d','e')
-            """,
-            cancellationToken);
+            """;
+
+        await host.Database.ExecuteSqlRawAsync(edges, cancellationToken);
     }
 
     private static void Configure(

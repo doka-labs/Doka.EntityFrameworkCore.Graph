@@ -13,6 +13,65 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
         _fixture = fixture;
     }
 
+    /// <summary>Accepts only the trigger backup of MariaDB 12.3.4, never another file or version.</summary>
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(GraphJournalTests.MariaDbTargets), MemberType = typeof(GraphJournalTests))]
+    public async Task DisposeAsync_LeftoverFile_AcceptsOnlyTheKnownTriggerBackup(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var backup = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
+        await using var other = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
+        await CreateFileAsync(backup, "edge.TRG-", cancellationToken);
+        await CreateFileAsync(other, "edge.unknown", cancellationToken);
+        var affected = backup.Target.ServerVersion == new Version(12, 3, 4);
+
+        // Act
+        // WHY: The owners are disposed inside the probe to observe their cleanup result.
+        // ReSharper disable once DisposeOnUsingVariable
+        var backupFailure = await Record.ExceptionAsync(async () => await backup.DisposeAsync());
+
+        // ReSharper disable once DisposeOnUsingVariable
+        var otherFailure = await Record.ExceptionAsync(async () => await other.DisposeAsync());
+
+        foreach (var failure in new[] { backupFailure, otherFailure })
+        {
+            if (failure?.Data[NativeCleanupDiagnostics.DirectoryKey] is string directory)
+            {
+                DeleteOwnedDiagnosticDirectory(directory);
+            }
+        }
+
+        // Assert
+        Assert.Equal(affected, backupFailure is null);
+        Assert.Equal(
+            MySqlErrorCode.DatabaseDropRemoveDir,
+            Assert.IsType<MySqlException>(
+                    Assert.Single(
+                        Assert.IsType<AggregateException>(otherFailure)
+                            .InnerExceptions))
+                .ErrorCode);
+    }
+
+    private static async Task CreateFileAsync(
+        NativeDatabase database,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.CommandText = $"SELECT 1 INTO OUTFILE '/var/lib/mysql/{database.Name}/{name}'";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     /// <summary>Preserves real server logs and the actual DROP failure without retrying or hiding it.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]

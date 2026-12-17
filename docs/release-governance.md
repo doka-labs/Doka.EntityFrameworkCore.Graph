@@ -22,7 +22,7 @@ A release starts only when:
 - `VersionPrefix` in `src/Directory.Build.props` has the major of the line;
 - the last pull request into that head passed `required / Required` and was
   attested;
-- the tag of the version, for example `v10.0.1`, does not exist and the
+- the tag of the version, for example `v10.1.0`, does not exist and the
   version is not on nuget.org.
 
 ## Separation of stages

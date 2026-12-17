@@ -87,6 +87,35 @@ internal abstract class GraphRelationalMutationDialect
         GraphRelationalNativeGraphDomains? domains = null
     );
 
+    /// <summary>Returns one if no trigger and no referential action of the catalog can write a graph table.</summary>
+    /// <param name="command">Receives the parameters of the statement.</param>
+    /// <param name="tables">The instance, node and edge tables of the graph, the edge table last.</param>
+    internal abstract string DerivedWriteCheckSql(
+        DbCommand command,
+        IReadOnlyList<GraphRelationalMutationTable> tables
+    );
+
+    /// <summary>Binds one physical name per table and returns the parameter references in the given order.</summary>
+    protected static string[] BindNames(
+        DbCommand command,
+        IReadOnlyList<GraphRelationalMutationTable> tables,
+        Func<GraphRelationalMutationTable, string> name
+    )
+    {
+        var references = new string[tables.Count];
+
+        for (var index = 0; index < references.Length; index++)
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "table" + index.ToString(CultureInfo.InvariantCulture);
+            parameter.Value = name(tables[index]);
+            command.Parameters.Add(parameter);
+            references[index] = "@" + parameter.ParameterName;
+        }
+
+        return references;
+    }
+
     /// <summary>Renders exact stored-value equality independently of a column's aliasing collation.</summary>
     internal abstract string ExactImageValueSql(
         string first,

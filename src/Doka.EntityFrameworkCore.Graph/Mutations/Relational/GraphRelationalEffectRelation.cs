@@ -193,6 +193,18 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
         return new GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>(relation, validate, lifetime);
     }
 
+    /// <summary>Stores the buffered changes and lends their relation to a statement of the same session.</summary>
+    internal async Task<(GraphRelationalSetStorage Storage, string Address)> LendAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        Validate(cancellationToken);
+        await FlushAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return (_table, _address);
+    }
+
     private GraphQueryRelation<TResult> Relation<TResult>(
         ParameterExpression row,
         Expression output

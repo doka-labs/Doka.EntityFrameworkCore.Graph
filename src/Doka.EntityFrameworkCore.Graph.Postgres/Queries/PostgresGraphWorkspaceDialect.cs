@@ -7,6 +7,8 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
 
     internal override bool SupportsRecursiveClosure => true;
 
+    internal override bool SupportsLateralJoin => true;
+
     internal override bool CreationRollsBackWithSavepoint => true;
 
     internal override bool AscendingNullsFirst => false;

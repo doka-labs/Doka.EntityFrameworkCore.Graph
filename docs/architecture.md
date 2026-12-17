@@ -142,6 +142,42 @@ flowchart LR
 4. The transition checks the persisted outputs and publishes the derived rows
    again; local changes maintain only their affected witnesses.
 
+The save keeps private proofs in step with their owners. The proofs of deleted
+nodes and edges are retired before the delegate runs, and those of inserted
+ones are initialized after it, as Graph writes do. A new graph instance keeps
+its explicit initialization with `InitializePrivateProofsAsync` and
+`RebuildAsync`.
+
+## Checking the commands of a save
+
+Graph wraps the EF Core services that prepare and execute the commands of a
+save. It rejects other wrappers of these services in every save that its
+proofs need, and in every save of a context with an
+`IGraphSaveCommandsInterceptor`, also when the model has no graph. An
+application that must check what a save sends, for example a library that
+guards an approved write set, implements `IGraphSaveCommandsInterceptor`
+instead of such a wrapper. It registers the interceptor like any EF Core
+interceptor, with `AddInterceptors` or as an `IInterceptor` service of the
+context.
+
+- `SavingCommands` runs once per save attempt, after every
+  `SaveChangesInterceptor` and before the first command.
+- `ExecutingBatch` runs before each command batch and receives the entries of
+  exactly that batch. A value that other code changes during the save reaches
+  the check of its own batch before it is sent.
+
+Checking only the entries of the batch keeps the cost of a save linear in its
+size. Checking the whole save before every command would cost the square of
+its size on SQLite, which sends every command on its own. An exception from
+either method aborts the save before the affected batch is sent; Graph
+restores its own state as for any other failed save. The calls happen in
+every save of a context configured with `UseGraphs`, also when the save
+changes no graph. A replaced or wrapped command service would skip the
+check, so such a save fails before its first command. Code that runs
+during the save can change the state of an entry after EF Core built its
+command, so a check judges an entry by being in the batch, not only by its
+current state.
+
 ## Host-owned edge removal flow
 
 ```mermaid
@@ -634,9 +670,11 @@ flowchart LR
   area_Adjacency --> area_Mapping
   area_Adjacency --> area_Mutations
   area_Adjacency --> area_NodeIndexes
+  area_Adjacency --> area_PrivateProofInitialization
   area_Adjacency --> area_Proofs
   area_Adjacency --> area_Storage
   area_Adjacency --> area_Traversal
+  area_Adjacency --> area_Versioning
   area_Costs --> area_Mutations
   area_Costs --> area_Storage
   area_Costs --> area_Traversal
@@ -752,7 +790,7 @@ flowchart LR
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
-| `Adjacency` | `Costs`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `Proofs`, `Storage`, `Traversal` |
+| `Adjacency` | `Costs`, `Maintenance`, `Mapping`, `Mutations`, `NodeIndexes`, `PrivateProofInitialization`, `Proofs`, `Storage`, `Traversal`, `Versioning` |
 | `Costs` | `Mutations`, `Storage`, `Traversal` |
 | `Extensions` | `Costs`, `Journal`, `Mapping`, `Proofs`, `Storage`, `Worksets` |
 | `Journal` | `Adjacency`, `Mapping`, `Queries`, `Storage`, `Worksets` |

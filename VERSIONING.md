@@ -72,4 +72,4 @@ version is the major version of .NET and EF Core they target: `10.x` targets
 packages use internals of `Doka.Graph`, and the provider packages also those of
 `Doka.EntityFrameworkCore.Graph`. Each package therefore depends on exactly the
 version of the same release of the package it builds on, for example
-`[10.0.1]`.
+`[10.1.0]`.

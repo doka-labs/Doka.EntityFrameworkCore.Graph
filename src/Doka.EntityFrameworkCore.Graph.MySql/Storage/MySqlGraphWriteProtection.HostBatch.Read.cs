@@ -21,6 +21,8 @@ internal sealed partial class MySqlGraphWriteProtection
         private readonly MySqlGraphWriteProtection _owner;
         private readonly IProperty[] _payload;
         private readonly GraphAdjacencySetPopulation? _population;
+        private readonly string _removedJoin;
+        private readonly int[] _removedOrdinals;
         private readonly string _right;
         private readonly string _rightJoin;
         private readonly IProperty _to;
@@ -41,13 +43,15 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphAdjacencySetPopulation? population,
             GraphHostMutationPlan plan,
             int firstEdge,
-            int edgeCount
+            int edgeCount,
+            int[] removedOrdinals
         )
         {
-            HasNodes = edgeCount != plan.Entries.Count;
+            _removedOrdinals = removedOrdinals;
+            HasNodes = edgeCount + removedOrdinals.Length != plan.Entries.Count;
             EdgeCount = edgeCount;
             _firstEdge = firstEdge;
-            _edgeOrdinals = HasNodes
+            _edgeOrdinals = edgeCount != 0 && edgeCount != plan.Entries.Count
                 ? InterleavedOrdinals(plan, firstEdge, edgeCount)
                 : null;
 
@@ -81,6 +85,11 @@ internal sealed partial class MySqlGraphWriteProtection
                     ON {{domain}} = @graph AND {{source}} = {{start}} AND {{target}} = q.b
                 """;
 
+            _removedJoin = $$"""
+                JOIN {{edges.Address}} AS e
+                    ON {{domain}} = @graph AND {{source}} = q.a AND {{target}} = q.b
+                """;
+
             _leftJoin = $$"""
                 LEFT JOIN {{nodes.Address}} AS f ON {{nodes.Column(nodeGraph, "f")}} = {{domain}}
                     AND {{_left}} = {{source}}
@@ -97,6 +106,9 @@ internal sealed partial class MySqlGraphWriteProtection
 
         /// <summary>Gets the number of direct changes, excluding independent node effects.</summary>
         internal int EdgeCount { get; }
+
+        /// <summary>Gets the number of removed edges that this batch reads before and after the save.</summary>
+        internal int RemovedCount => _removedOrdinals.Length;
 
         /// <summary>Identifies edge rows after admission has proved one exact binding per entry.</summary>
         internal static bool IsEdge(
@@ -115,7 +127,7 @@ internal sealed partial class MySqlGraphWriteProtection
             var end = firstEdge + edgeCount;
 
             while (next < end
-                && IsEdge(plan.Entries[next]))
+                && IsAddedEdge(plan.Entries[next]))
             {
                 next++;
             }
@@ -130,7 +142,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             for (var index = firstEdge; index < plan.Entries.Count; index++)
             {
-                if (IsEdge(plan.Entries[index]))
+                if (IsAddedEdge(plan.Entries[index]))
                 {
                     ordinals[position++] = index;
                 }
@@ -138,6 +150,10 @@ internal sealed partial class MySqlGraphWriteProtection
 
             return ordinals;
         }
+
+        private static bool IsAddedEdge(
+            GraphHostMutationPlan.EntrySnapshot entry
+        ) => entry.State is EntityState.Added && IsEdge(entry);
 
         private GraphHostMutationPlan.EntrySnapshot EdgeAt(
             GraphHostMutationPlan plan,

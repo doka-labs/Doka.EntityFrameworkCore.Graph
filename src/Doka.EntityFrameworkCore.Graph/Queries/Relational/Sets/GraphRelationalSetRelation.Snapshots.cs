@@ -5,8 +5,28 @@ namespace Doka.EntityFrameworkCore.Graph;
 // allocates 104 B against 96 B. Task<T> would allocate on every synchronous completion.
 internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
 {
+    /// <summary>Derives the paired delta of one completed save from its verified edge changes.</summary>
+    internal static ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromSavedAsync(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphRelationalReadPlatform platform,
+        GraphRelationalWorkspaceDialect dialect,
+        GraphRelationalReadSession session,
+        GraphRelationalSetStorage changes,
+        string address,
+        CancellationToken cancellationToken
+    ) => BorrowAsync(
+        request,
+        platform,
+        dialect,
+        session,
+        relation => relation.InitializeSavedAsync(
+            changes,
+            address,
+            callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
+            cancellationToken));
+
     /// <summary>Reconstructs a selected old relation without reopening changed original populations.</summary>
-    internal static async ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromSnapshotAsync(
+    internal static ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> FromSnapshotAsync(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphRelationalReadPlatform platform,
         GraphRelationalWorkspaceDialect dialect,
@@ -15,6 +35,26 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey> steps,
         CancellationToken cancellationToken,
         GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>? finalFacts = null
+    ) => BorrowAsync(
+        request,
+        platform,
+        dialect,
+        session,
+        relation => relation.InitializeSnapshotAsync(
+            nodes,
+            steps,
+            callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
+            dialect.SupportsLongOffsets(session.Context),
+            cancellationToken,
+            finalFacts));
+
+    /// <summary>Publishes a relation over the borrowed session only after its initialization completes.</summary>
+    private static async ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> BorrowAsync(
+        GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphRelationalReadPlatform platform,
+        GraphRelationalWorkspaceDialect dialect,
+        GraphRelationalReadSession session,
+        Func<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>, Task> initialize
     )
     {
         var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform);
@@ -38,14 +78,7 @@ internal sealed partial class GraphRelationalSetRelation<TGraphKey, TNodeKey, TE
                 session,
                 table);
 
-            await relation
-                .InitializeSnapshotAsync(
-                    nodes,
-                    steps,
-                    callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
-                    dialect.SupportsLongOffsets(session.Context),
-                    cancellationToken,
-                    finalFacts)
+            await initialize(relation)
                 .ConfigureAwait(false);
 
             return relation;

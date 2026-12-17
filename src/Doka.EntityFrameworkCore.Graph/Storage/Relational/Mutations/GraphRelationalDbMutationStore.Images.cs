@@ -123,6 +123,40 @@ internal sealed partial class GraphRelationalDbMutationStore
         _databaseImagesReady = true;
     }
 
+    /// <inheritdoc />
+    internal override async Task<bool> TryProtectSavedChangesAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        Validate(cancellationToken);
+        await _dialect
+            .ProtectDatabaseImagesAsync(Lease, Binding.Descriptor, GraphKey, cancellationToken, _nativeDomains)
+            .ConfigureAwait(false);
+
+        var tables = Binding
+            .Descriptor
+            .Sources
+            .Where(source => source.Kind is GraphSourceKind.Instance
+                or GraphSourceKind.Node
+                or GraphSourceKind.HostNode
+                or GraphSourceKind.Edge)
+            .OrderBy(source => source.Kind is GraphSourceKind.Edge)
+            .Select(Table)
+            .DistinctBy(table => table.Store)
+            .ToArray();
+
+        var command = Lease.CreateCommand(string.Empty, cancellationToken);
+        await using var commandDisposal = command.ConfigureAwait(false);
+        command.CommandText = _dialect.DerivedWriteCheckSql(command, tables);
+        var value = await command
+            .ExecuteScalarAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        Validate(cancellationToken);
+
+        return value is not null and not DBNull && Convert.ToInt64(value, CultureInfo.InvariantCulture) == 1;
+    }
+
     /// <summary>Exposes only the exact protected source image captured before this group's callback.</summary>
     internal string BeforeSource(
         GraphSourceDescriptor source

@@ -146,6 +146,14 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 .PrepareEnvelopesAsync(protectedGuard, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (batch is not null
+                && !await _adjacency
+                    .CaptureRemovalsAsync(batch, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                batch = null;
+            }
+
             if (batch is not null)
             {
                 await batch

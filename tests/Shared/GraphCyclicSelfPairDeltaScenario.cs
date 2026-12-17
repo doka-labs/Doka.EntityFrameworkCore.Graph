@@ -11,7 +11,8 @@ internal static class GraphCyclicSelfPairDeltaScenario
     /// <summary>Maps six nodes in one instance, with self edges, and optionally a maintained adjacency.</summary>
     internal static void Configure(
         ModelBuilder model,
-        bool adjacency
+        bool adjacency,
+        bool globalKeys = false
     )
     {
         var instance = model
@@ -27,11 +28,18 @@ internal static class GraphCyclicSelfPairDeltaScenario
             .Entity<GraphScaleNode>()
             .ToTable("CyclicNodes");
 
-        node.HasKey(row => new
+        if (globalKeys)
         {
-            row.GraphId,
-            row.Id,
-        });
+            node.HasKey(row => row.Id);
+        }
+        else
+        {
+            node.HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+        }
 
         node
             .Property(row => row.Id)
@@ -41,11 +49,18 @@ internal static class GraphCyclicSelfPairDeltaScenario
             .Entity<GraphScaleEdge>()
             .ToTable("CyclicEdges");
 
-        edge.HasKey(row => new
+        if (globalKeys)
         {
-            row.GraphId,
-            row.Id,
-        });
+            edge.HasKey(row => row.Id);
+        }
+        else
+        {
+            edge.HasKey(row => new
+            {
+                row.GraphId,
+                row.Id,
+            });
+        }
 
         edge
             .Property(row => row.Id)

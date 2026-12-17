@@ -130,10 +130,14 @@ public sealed partial class MySqlGraphJournalDefinition
 
     internal static bool Supports(
         GraphModelDescriptor descriptor
+    ) => descriptor is { IsMultigraph: false, AllowSelfEdges: true } && IsStatic(descriptor);
+
+    /// <summary>Accepts a directed graph whose three sources alone determine every path.</summary>
+    internal static bool IsStatic(
+        GraphModelDescriptor descriptor
     ) => descriptor is
     {
-        Kind: GraphKind.Directed, IsMultigraph: false, AllowSelfEdges: true,
-        Adjacency: null, Workset.IsInstalled: false, Sources.Count: 3,
+        Kind: GraphKind.Directed, Adjacency: null, Workset.IsInstalled: false, Sources.Count: 3,
         HostReadProofs.Count: 0, NodeIndexes.Count: 0, PrivateInstanceProofs: null,
     };
 

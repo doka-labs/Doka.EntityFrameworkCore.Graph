@@ -95,6 +95,42 @@
       "minimumBranchPercent": 71
     },
     {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalSetProducer`3",
+      "minimumLinePercent": 94,
+      "minimumBranchPercent": 90
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphSaveCommandsInterception",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 79
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphHostProofCommandBatchPreparer",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 93
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphHostProofSaveAdmissionInterceptor",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 81
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphHostProofScopeState",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 67
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph",
+      "name": "Doka.EntityFrameworkCore.Graph.GraphRelationalMutationDelta`3",
+      "minimumLinePercent": 97,
+      "minimumBranchPercent": 85
+    },
+    {
       "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
       "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphAdjacencyStore",
       "minimumLinePercent": 95,
@@ -147,6 +183,12 @@
       "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphWriteProtection",
       "minimumLinePercent": 91,
       "minimumBranchPercent": 77
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Graph.MySql",
+      "name": "Doka.EntityFrameworkCore.Graph.MySql.MySqlGraphDirectEffects`3",
+      "minimumLinePercent": 92,
+      "minimumBranchPercent": 79
     },
     {
       "assembly": "Doka.EntityFrameworkCore.Graph.Postgres",

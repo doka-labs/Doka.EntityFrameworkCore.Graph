@@ -247,21 +247,20 @@ internal sealed partial class MySqlGraphSetTable
         }
 
         var role = RequireRole(steps);
-        var inspection = ComparisonSql(steps);
         if (role.PairProjection is null
             && role.ComparisonPairs is null)
         {
-            return CanCloseAsync(inspection, cancellationToken);
+            return CanCloseAsync(ComparisonSql(steps), cancellationToken);
         }
 
         // WHY: Both private captures already checked the complete relation for unresolved
-        // endpoints and forbidden loops. Only the current session depth remains to be proved.
-        var sql = $$"""
-            SELECT @@session.max_recursive_iterations >= 2 * COUNT(DISTINCT O0) + 3
-            FROM ({{inspection}}) AS dg_inspection
-            """;
-
-        return ReadProofAsync(sql, cancellationToken);
+        // endpoints and forbidden loops. The walk starts at changed sources only, so counting
+        // every origin of the instance would refuse a short walk in a large graph. The recursive
+        // statement lifts the limit for itself. A Host value below the server default is a
+        // deliberate restriction and keeps the iterative search.
+        return ReadProofAsync(
+            $"SELECT @@session.max_recursive_iterations >= {MySqlGraphExactSort.DefaultRecursionLimit}",
+            cancellationToken);
     }
 
     /// <summary>Proves the current session can cover every nonterminal state without truncating recursion.</summary>

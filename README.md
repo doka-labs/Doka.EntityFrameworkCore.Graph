@@ -240,10 +240,18 @@ look up an edge directly through a `DbSet`, include the graph key alongside
 the endpoints. Omitting it can match another graph and cause a full table
 scan. See [edge lookups and indexes](docs/guides/migrations.md#edge-lookups-and-indexes).
 
-A mutation group can report which nodes became reachable or unreachable. For
-frequent local changes in a large graph on MariaDB or MySQL, an optional
-change journal replaces the comparison of the whole graph; its triggers add
-work to every writer of the mapped tables:
+A mutation group can report which nodes became reachable or unreachable. If
+the group consists of the tracked changes of one save, call `SaveChangesAsync`
+on the capture: Graph then derives the delta from the saved edge changes, on
+all providers and without a journal
+([delta of one save](docs/performance/scalability.md#delta-of-one-save)). A
+library that must check what a save sends registers an
+`IGraphSaveCommandsInterceptor`
+([checking what a save sends](docs/guides/provider-setup.md#checking-what-a-save-sends)).
+
+For other frequent local changes in a large graph on MariaDB or MySQL, an
+optional change journal replaces the comparison of the whole graph; its
+triggers add work to every writer of the mapped tables:
 
 ```csharp
 modelBuilder.HasGraph<FamilyTreeGraph>(graph =>

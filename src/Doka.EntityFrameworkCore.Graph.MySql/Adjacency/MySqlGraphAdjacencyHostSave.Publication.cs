@@ -47,6 +47,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             await PublishNodeBirthsAsync(attempt, cancellationToken)
                 .ConfigureAwait(false);
 
+            await InitializePrivateOwnersAsync(attempt, cancellationToken)
+                .ConfigureAwait(false);
+
             return;
         }
 
@@ -60,7 +63,10 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
             await PublishPairsAsync(removal, GraphDirectEdgeChangeKind.Removed, cancellationToken)
                 .ConfigureAwait(false);
 
-            return;
+            if (_preparedAdditions is null or { EdgeCount: 0, HasNodes: false })
+            {
+                return;
+            }
         }
 
         if (_verifiedAdditions is { } additions)

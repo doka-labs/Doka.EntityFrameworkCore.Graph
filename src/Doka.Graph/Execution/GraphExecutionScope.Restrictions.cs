@@ -43,7 +43,7 @@ internal sealed partial class GraphExecutionScope
     /// <summary>Gets the optional current participant without changing ordinary execution ownership.</summary>
     internal GraphExecutionScope Current => Volatile.Read(ref Root._activeParticipant) ?? Root;
 
-    private GraphExecutionScope Root => _parent?.Root ?? this;
+    internal GraphExecutionScope Root => _parent?.Root ?? this;
 
     /// <summary>Creates optional query accounting charged to the same enclosing execution and clock source.</summary>
     /// <remarks>

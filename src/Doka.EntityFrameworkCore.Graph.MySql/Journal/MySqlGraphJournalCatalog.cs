@@ -103,6 +103,26 @@ internal static class MySqlGraphJournalCatalog
         ) AS dg_reverse
         """;
 
+    /// <summary>Selects the best index that finds the edges at one endpoint, alone or within the graph key.</summary>
+    internal static string EndpointIndexSql(
+        MySqlGraphJournalDefinition mapping,
+        string endpoint,
+        string opposite
+    ) => $"""
+        SELECT INDEX_NAME FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND BINARY TABLE_SCHEMA = BINARY DATABASE()
+            AND TABLE_NAME = '{mapping.EdgeTable}' AND BINARY TABLE_NAME = '{mapping.EdgeTable}'
+            AND INDEX_TYPE = 'BTREE' AND {(mapping.IsMySql ? "IS_VISIBLE = 'YES'" : "IGNORED = 'NO'")}
+            AND SUB_PART IS NULL
+        GROUP BY INDEX_NAME
+        HAVING MAX(SEQ_IN_INDEX = 1 AND BINARY COLUMN_NAME = '{endpoint}') = 1
+            OR (MAX(SEQ_IN_INDEX = 1 AND BINARY COLUMN_NAME = '{mapping.EdgeScope}') = 1
+                AND MAX(SEQ_IN_INDEX = 2 AND BINARY COLUMN_NAME = '{endpoint}') = 1)
+        ORDER BY INDEX_NAME = 'PRIMARY' DESC,
+            MAX(SEQ_IN_INDEX <= 3 AND BINARY COLUMN_NAME = '{opposite}') DESC, INDEX_NAME
+        LIMIT 1
+        """;
+
     private static string Keys(
         MySqlGraphJournalDefinition m,
         string tables,

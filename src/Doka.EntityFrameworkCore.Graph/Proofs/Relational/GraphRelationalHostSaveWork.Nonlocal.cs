@@ -183,7 +183,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                     GraphRelationalHostEdgeEffects.Reference? previous = null;
 
-                    if (_executor.CapturesHostDirect
+                    if (_executor.CapturesHostDirect(store)
                         && before.Source.Kind is GraphSourceKind.Edge)
                     {
                         previous = await GraphRelationalHostEdgeEffects
@@ -198,7 +198,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                     view.Changed = true;
 
-                    if (_executor.CapturesHostDirect
+                    if (_executor.CapturesHostDirect(store)
                         && before.Source.Kind is GraphSourceKind.Edge)
                     {
                         await GraphRelationalHostEdgeEffects
@@ -235,7 +235,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                     view.Changed = true;
 
-                    if (_executor.CapturesHostDirect
+                    if (_executor.CapturesHostDirect(store)
                         && after.Source.Kind is GraphSourceKind.Edge)
                     {
                         await GraphRelationalHostEdgeEffects
