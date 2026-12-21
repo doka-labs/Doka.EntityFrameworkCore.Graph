@@ -12,7 +12,7 @@ name: doka-graph
 
 services:
   mariadb1011:
-    image: mariadb:10.11.20@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
+    image: mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -33,7 +33,7 @@ services:
       start_period: 40s
 
   mariadb114:
-    image: mariadb:11.4.14@sha256:221c31c85c2243416cd7067326bc803694243bcf1d1edd3e655bee3e3124a476
+    image: mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -52,7 +52,7 @@ services:
       start_period: 40s
 
   mariadb118:
-    image: mariadb:11.8.10@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    image: mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -71,7 +71,7 @@ services:
       start_period: 40s
 
   mariadb123:
-    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MARIADB_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -90,7 +90,7 @@ services:
       start_period: 40s
 
   mysql84:
-    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MYSQL_DATABASE: "${GRAPH_DEV_DATABASE:-graph}"
@@ -109,7 +109,7 @@ services:
       start_period: 40s
 
   mysql97:
-    image: mysql:9.7.4@sha256:b0007ee20ed1ad58819dda860ec0c5959bb649f2bcfaf5f772ba568a7b950afb
+    image: mysql:9.7.4@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0
     # WHY: Graph adjacency on MySQL 9.6 and later requires InnoDB foreign key handling; the default SQL-layer
     # handling can leave rows of a cascading delete behind. The tests start this engine the same way.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci, --innodb-native-foreign-keys=ON]
@@ -130,7 +130,7 @@ services:
       start_period: 40s
 
   postgres15:
-    image: postgres:15.20-bookworm@sha256:0cb925629e7eb35c77276f3165440d1670c35c2ddbe92b346c579299b75a520f
+    image: postgres:15.20-bookworm@sha256:d779f60c7ab018259d986f11f14f5ab741e76f94d2d8781019d1b946bb4bd4f7
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -147,7 +147,7 @@ services:
       start_period: 10s
 
   postgres16:
-    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -164,7 +164,7 @@ services:
       start_period: 10s
 
   postgres17:
-    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -181,7 +181,7 @@ services:
       start_period: 10s
 
   postgres18:
-    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
@@ -200,7 +200,7 @@ services:
       start_period: 10s
 
   postgres19:
-    image: postgres:19.0-bookworm@sha256:f8b826440669ad283328d2ac8326682539eddd91867904ad5abf4ec19269d241
+    image: postgres:19.0-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
     environment:
       POSTGRES_DB: "${GRAPH_DEV_DATABASE:-graph}"
       POSTGRES_USER: "${GRAPH_DEV_USER:-graph}"
