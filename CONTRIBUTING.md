@@ -55,7 +55,9 @@ owned database servers.
 
 The required check `required / Required` judges these jobs of
 `.github/workflows/ci.yml`; `dependency-review / Review` is required as well.
-The commands reproduce them locally from the repository root.
+Both start once a pull request is ready for review: a draft runs neither, and
+marking it ready starts them without a push. The commands reproduce the jobs
+locally from the repository root.
 
 | Gate | Local command |
 | --- | --- |
@@ -68,8 +70,8 @@ The commands reproduce them locally from the repository root.
 | Workflow lint | `actionlint` and `zizmor --offline --persona=regular .github/workflows` |
 | Pack and package check | `dotnet pack src/<package>/<package>.csproj --configuration Release` for each of the six packable projects under `src/`; the package check itself runs only in CI |
 
-A pull request also runs the tooling tests when it changes samples, benchmarks
-or test infrastructure; the stress tests run with `.github/workflows/tests-stress.yml`.
+A pull request also runs the tooling tests unless it changes only
+documentation; the stress tests run with `.github/workflows/tests-stress.yml`.
 [The test documentation](tests/README.md#test-groups) describes both groups.
 
 ## Product rules
